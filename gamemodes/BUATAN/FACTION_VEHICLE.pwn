@@ -72,7 +72,6 @@ Svpoint_Refresh(svid)
 		svData[svid][svPickup] = CreateDynamicPickup(1239, 23, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ], svData[svid][svVw], svData[svid][svInt], _, 30.0);
 		format(str, sizeof(str), "[FACTION VEHICLE ID: %d]\n"WHITE_E"Faction: "GREEN_LIGHT"%s\n"WHITE_E"Location: "GREEN_LIGHT"%s\n"WHITE_E"/fspawnveh - to spawn faction vehicle\n"WHITE_E"/fdespawnveh - to despawn faction vehicle", svid, type, GetLocation(svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]));
 		svData[svid][svLabel] = CreateDynamic3DTextLabel(str, COLOR_YELLOW, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ], 5.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, svData[svid][svVw], svData[svid][svInt]);
-	}
 	return 1;
 }
 
@@ -211,9 +210,7 @@ Svpoint_Listmenu(playerid, svid)
     static
     	str[512];
 
-   	switch(svData[svid][svType])
-    {
-    	case 1: //SAPD
+   	if (FactionCore_IsType(svData[svid][svType], "SAPD"))
     	{
     		format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n",
     			GetVehicleModelName(596),
@@ -230,7 +227,7 @@ Svpoint_Listmenu(playerid, svid)
     			);
     		ShowPlayerDialog(playerid, SVPOINT_SAPD, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SAPD)", str, "Select", "Cancel");
     	}
-    	case 2: //SAGS
+    	else if (FactionCore_IsType(svData[svid][svType], "SAGS"))
     	{
     		format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s\n",
     			GetVehicleModelName(405),
@@ -242,7 +239,7 @@ Svpoint_Listmenu(playerid, svid)
     			);
     		ShowPlayerDialog(playerid, SVPOINT_SAGS, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SAGS)", str, "Select", "Cancel");
 	    }
-	    case 3: //SAMD
+	    else if (FactionCore_IsType(svData[svid][svType], "SAMD"))
 	    {
 	    	format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n",
 	    		GetVehicleModelName(407),
@@ -256,7 +253,7 @@ Svpoint_Listmenu(playerid, svid)
     			);
 	    	ShowPlayerDialog(playerid, SVPOINT_SAMD, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SAMD)", str, "Select", "Cancel");
 	    }
-	    case 4: //SANEW
+	    else if (FactionCore_IsType(svData[svid][svType], "SANA"))
 	    {
 	    	format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s",
     			GetVehicleModelName(582),
@@ -268,7 +265,7 @@ Svpoint_Listmenu(playerid, svid)
     			);
 	    	ShowPlayerDialog(playerid, SVPOINT_SANEWS, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SANA)", str, "Select", "Cancel");
 	    }
-	    case 5: //SACF
+	    else if (FactionCore_IsType(svData[svid][svType], "SACF"))
 	    {
 	    	format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s",
     			GetVehicleModelName(588),
