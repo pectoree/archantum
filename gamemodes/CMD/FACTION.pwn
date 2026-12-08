@@ -522,7 +522,7 @@ CMD:invite(playerid, params[])
 		return Error(playerid, "Player sudah bergabung dengan faction.");
 	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
 		return Error(playerid, "Faction Anda sedang tidak aktif.");
-	if (pData[otherid][pFacOffer] != -1 && pData[otherid][pFacInviteExpire] >= gettime())
+	if (pData[otherid][pFacOffer] != -1 && pData[otherid][pFacInviteExpire] > gettime())
 		return Error(playerid, "Player masih memiliki undangan faction yang aktif.");
 
 	pData[otherid][pFacInvite] = pData[playerid][pFaction];
