@@ -169,6 +169,7 @@ stock FactionCore_AcceptInvite(playerid)
     FactionCore_ClearInvite(playerid);
 
     UpdatePlayerData(playerid);
+    SetFactionColor(playerid);
     Info(playerid, "Anda menerima undangan faction dari %s.", inviterName);
     Info(inviterid, "%s menerima undangan faction Anda.", pData[playerid][pName]);
     return 1;
@@ -282,7 +283,7 @@ CMD:createfaction(playerid, params[])
         return Error(playerid, "Nama faction maksimal 64 karakter.");
 
     gFactionCreatePending = true;
-    new query[160], factionName[MAX_FACTION_NAME];
+    new factionName[MAX_FACTION_NAME];
     format(factionName, sizeof(factionName), "%s", params);
     mysql_tquery(g_SQL,
         "SELECT COALESCE(MAX(`faction_id`), 0) + 1 AS `next_id` FROM `factions`",
