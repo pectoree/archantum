@@ -8,6 +8,7 @@ SET NAMES utf8mb4;
 CREATE TABLE IF NOT EXISTS `factions` (
     `faction_id` TINYINT UNSIGNED NOT NULL,
     `faction_name` VARCHAR(64) NOT NULL,
+    `faction_type` VARCHAR(16) NOT NULL DEFAULT 'NONE',
     `enabled` TINYINT(1) NOT NULL DEFAULT 1,
     `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -15,12 +16,12 @@ CREATE TABLE IF NOT EXISTS `factions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- Preserve the five existing organization IDs used by legacy gameplay.
-INSERT IGNORE INTO `factions` (`faction_id`, `faction_name`, `enabled`) VALUES
-(1, 'SAPD', 1),
-(2, 'SAGS', 1),
-(3, 'SAMD', 1),
-(4, 'SANA', 1),
-(5, 'SACF', 1);
+INSERT IGNORE INTO `factions` (`faction_id`, `faction_name`, `faction_type`, `enabled`) VALUES
+(1, 'SAPD', 'PD', 1),
+(2, 'SAGS', 'GOV', 1),
+(3, 'SAMD', 'MD', 1),
+(4, 'SANA', 'MEDIA', 1),
+(5, 'SACF', 'GANG', 1);
 
 -- Faction IDs 1-255 are supported by the existing TINYINT UNSIGNED
 -- columns in both factions.faction_id and players.faction.
