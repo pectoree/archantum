@@ -44,23 +44,23 @@ Svpoint_Refresh(svid)
 			DestroyDynamic3DTextLabel(svData[svid][svLabel]);
 
 		new str[512], type[128];
-		if(svData[svid][svType] == 1)
+		if(FactionCore_IsType(svData[svid][svType], "SAPD"))
 		{
 			type = "Police Departement";
 		}
-		else if(svData[svid][svType] == 2)
+		else if(FactionCore_IsType(svData[svid][svType], "SAGS"))
 		{
 			type = "Goverment Services";
 		}
-		else if(svData[svid][svType] == 3)
+		else if(FactionCore_IsType(svData[svid][svType], "SAMD"))
 		{
 			type = "Medical Departement";
 		}
-		else if(svData[svid][svType] == 4)
+		else if(FactionCore_IsType(svData[svid][svType], "SANA"))
 		{
 			type = "News Agency";
 		}
-		else if(svData[svid][svType] == 5)
+		else if(FactionCore_IsType(svData[svid][svType], "SACF"))
 		{
 			type = "Cafe Food";
 		}
@@ -307,7 +307,7 @@ IsSAPDCar(carid)
         {
             if(carid == fvData[i][fvVeh])
             {
-                if(fvData[i][fvFaction] == 1)
+                if(FactionCore_IsType(fvData[i][fvFaction], "SAPD"))
                 {
                     return 1;
                 }
@@ -325,7 +325,7 @@ IsSAGSCar(carid)
         {
             if(carid == fvData[i][fvVeh])
             {
-                if(fvData[i][fvFaction] == 2)
+                if(FactionCore_IsType(fvData[i][fvFaction], "SAGS"))
                 {
                     return 1;
                 }
@@ -343,7 +343,7 @@ IsSAMDCar(carid)
         {
             if(carid == fvData[i][fvVeh])
             {
-                if(fvData[i][fvFaction] == 3)
+                if(FactionCore_IsType(fvData[i][fvFaction], "SAMD"))
                 {
                     return 1;
                 }
@@ -361,7 +361,7 @@ IsSANACar(carid)
         {
             if(carid == fvData[i][fvVeh])
             {
-                if(fvData[i][fvFaction] == 4)
+                if(FactionCore_IsType(fvData[i][fvFaction], "SANA"))
                 {
                     return 1;
                 }
