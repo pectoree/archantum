@@ -20,7 +20,7 @@ CMD:acmds(playerid)
  	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint");
 
 	strcat(line3, ""WHITE_E"\n\nHead Admin Commands:"LB2_E"\n\
-	/setname /setvip /setfaction /setleader /createfaction /renamefaction /deletefaction /desablefaction /factionlist /takemoney /takegold /giveweap\n\
+	/setname /setvip /setfaction /setleader /createfaction /renamefaction /disablefaction /enablefaction /deletefaction /factionlist /takemoney /takegold /giveweap\n\
 	/veh /destroysveh");
 
 	strcat(line3, "\n\n"WHITE_E"Executive Admin Commands:"LB2_E"\n\
@@ -40,6 +40,12 @@ CMD:acmds(playerid)
 	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"Archantum:RP"YELLOW_E"Staff Commands", line3, "OK","");
 	return true;
 }
+
+CMD:ahelp(playerid)
+{
+    return cmd_acmds(playerid);
+}
+
 
 CMD:ahelp(playerid)
 {
