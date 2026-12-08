@@ -653,93 +653,84 @@ CMD:gov(playerid, params[])
 CMD:setrank(playerid, params[])
 {
 	new rank, otherid;
-	if(pData[playerid][pFactionLead] == 0 && pData[playerid][pFactionRank] < 5)
-		return Error(playerid, "You must faction leader!");
-		
-	if(sscanf(params, "ud", otherid, rank))
-        return Usage(playerid, "/setrank [playerid/PartOfName] [rank 1-6]");
-		
-	if(otherid == INVALID_PLAYER_ID)
-		return Error(playerid, "Invalid ID.");
-	
-	if(otherid == playerid)
-		return Error(playerid, "Invalid ID.");
-	
-	if(pData[otherid][pFaction] != pData[playerid][pFaction])
-		return Error(playerid, "This player is not in your devision!");
-	
-	if(rank < 1 || rank > 6)
-		return Error(playerid, "rank must 1 - 6 only");
-	
+	if (!FactionCore_CanManageMembers(playerid))
+		return Error(playerid, "Hanya rank 5-6 yang sedang duty yang dapat mengatur rank.");
+	if (sscanf(params, "ud", otherid, rank))
+		return Usage(playerid, "/setrank [playerid/PartOfName] [rank 1-5]");
+	if (!IsPlayerConnected(otherid) || otherid == playerid)
+		return Error(playerid, "Player tidak valid.");
+	if (pData[otherid][pFaction] != pData[playerid][pFaction])
+		return Error(playerid, "Player bukan anggota faction Anda.");
+	if (rank < 1 || rank > 5)
+		return Error(playerid, "Rank melalui /setrank hanya 1-5. Rank 6 khusus leader.");
+	if (pData[otherid][pFactionRank] >= pData[playerid][pFactionRank])
+		return Error(playerid, "Anda hanya dapat mengubah rank anggota di bawah rank Anda.");
+	if (pData[otherid][pFactionLead] == pData[otherid][pFaction])
+		return Error(playerid, "Leader harus diturunkan melalui penggantian leader oleh admin.");
+
 	pData[otherid][pFactionRank] = rank;
-	Servers(playerid, "You has set %s faction rank to level %d", pData[otherid][pName], rank);
-	Servers(otherid, "%s has set your faction rank to level %d", pData[playerid][pName], rank);
+	pData[otherid][pFactionLead] = 0;
+	UpdatePlayerData(otherid);
+	Servers(playerid, "Rank %s diubah menjadi level %d.", pData[otherid][pName], rank);
+	Servers(otherid, "%s mengubah rank faction Anda menjadi level %d.", pData[playerid][pName], rank);
 	return 1;
 }
 
 CMD:uninvite(playerid, params[])
 {
-	if(pData[playerid][pFaction] <= 0)
-		return Error(playerid, "You are not faction!");
-		
-	if(pData[playerid][pFactionRank] < 5)
-		return Error(playerid, "You must faction level 5 - 6!");
-	
-	if(!pData[playerid][pOnDuty])
-        return Error(playerid, "You must on duty!.");
+	if (!FactionCore_CanManageMembers(playerid))
+		return Error(playerid, "Hanya rank 5-6 yang sedang duty yang dapat mengeluarkan anggota.");
 	new otherid;
-    if(sscanf(params, "u", otherid))
-        return Usage(playerid, "/uninvite [playerid/PartOfName]");
-		
-	if(!IsPlayerConnected(otherid))
-		return Error(playerid, "Invalid ID.");
-	
-	if(otherid == playerid)
-		return Error(playerid, "Invalid ID.");
-	
-	if(pData[otherid][pFactionRank] > pData[playerid][pFactionRank])
-		return Error(playerid, "You cant kick him.");
-		
-	pData[otherid][pFactionRank] = 0;
+	if (sscanf(params, "u", otherid))
+		return Usage(playerid, "/uninvite [playerid/PartOfName]");
+	if (!IsPlayerConnected(otherid) || otherid == playerid)
+		return Error(playerid, "Player tidak valid.");
+	if (pData[otherid][pFaction] != pData[playerid][pFaction])
+		return Error(playerid, "Player bukan anggota faction Anda.");
+	if (pData[otherid][pFactionRank] >= pData[playerid][pFactionRank])
+		return Error(playerid, "Anda tidak dapat mengeluarkan anggota dengan rank setara atau lebih tinggi.");
+	if (pData[otherid][pFactionLead] == pData[otherid][pFaction])
+		return Error(playerid, "Leader tidak dapat dikeluarkan dengan /uninvite.");
+
 	pData[otherid][pFaction] = 0;
-	Servers(playerid, "Anda telah mengeluarkan %s dari faction.", pData[otherid][pName]);
-	Servers(otherid, "%s telah mengkick anda dari faction.", pData[playerid][pName]);
+	pData[otherid][pFactionRank] = 0;
+	pData[otherid][pFactionLead] = 0;
+	pData[otherid][pOnDuty] = 0;
+	UpdatePlayerData(otherid);
+	SetFactionColor(otherid);
+	Servers(playerid, "Anda mengeluarkan %s dari faction.", pData[otherid][pName]);
+	Servers(otherid, "%s mengeluarkan Anda dari faction.", pData[playerid][pName]);
 	return 1;
 }
 
 CMD:invite(playerid, params[])
 {
-	if(pData[playerid][pFaction] <= 0)
-		return Error(playerid, "You are not faction!");
-		
-	if(pData[playerid][pFactionRank] < 5)
-		return Error(playerid, "You must faction level 5 - 6!");
-	
-	if(!pData[playerid][pOnDuty])
-        return Error(playerid, "You must on duty!.");
+	if (!FactionCore_CanManageMembers(playerid))
+		return Error(playerid, "Hanya rank 5-6 yang sedang duty yang dapat mengundang anggota.");
+	if (!FactionCore_RequireLoaded(playerid)) return 1;
+
 	new otherid;
-    if(sscanf(params, "u", otherid))
-        return Usage(playerid, "/invite [playerid/PartOfName]");
-		
-	if(!IsPlayerConnected(otherid))
-		return Error(playerid, "Invalid ID.");
-	
-	if(otherid == playerid)
-		return Error(playerid, "Invalid ID.");
-	
-	if(!NearPlayer(playerid, otherid, 5.0))
-        return Error(playerid, "You must be near this player.");
-	
-	if(pData[otherid][pFamily] != -1)
-		return Error(playerid, "Player tersebut sudah bergabung family");
-		
-	if(pData[otherid][pFaction] != 0)
-		return Error(playerid, "Player tersebut sudah bergabung faction!");
-		
+	if (sscanf(params, "u", otherid))
+		return Usage(playerid, "/invite [playerid/PartOfName]");
+	if (!IsPlayerConnected(otherid) || otherid == playerid)
+		return Error(playerid, "Player tidak valid.");
+	if (!NearPlayer(playerid, otherid, 5.0))
+		return Error(playerid, "Anda harus berada dekat dengan player tersebut.");
+	if (pData[otherid][pFamily] != -1)
+		return Error(playerid, "Player sudah bergabung dengan family.");
+	if (pData[otherid][pFaction] != 0)
+		return Error(playerid, "Player sudah bergabung dengan faction.");
+	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
+		return Error(playerid, "Faction Anda sedang tidak aktif.");
+	if (pData[otherid][pFacOffer] != -1 && pData[otherid][pFacInviteExpire] >= gettime())
+		return Error(playerid, "Player masih memiliki undangan faction yang aktif.");
+
 	pData[otherid][pFacInvite] = pData[playerid][pFaction];
 	pData[otherid][pFacOffer] = playerid;
-	Servers(playerid, "Anda telah menginvite %s untuk menjadi faction.", pData[otherid][pName]);
-	Servers(otherid, "%s telah menginvite anda untuk menjadi faction. Type: /accept faction or /deny faction!", pData[playerid][pName]);
+	pData[otherid][pFacOfferRegID] = pData[playerid][pID];
+	pData[otherid][pFacInviteExpire] = gettime() + FACTION_INVITE_SECONDS;
+	Servers(playerid, "Anda mengundang %s ke faction %s.", pData[otherid][pName], gFactionName[pData[playerid][pFaction]]);
+	Info(otherid, "%s mengundang Anda ke faction %s. Ketik /accept faction atau /deny faction. Undangan berlaku 120 detik.", pData[playerid][pName], gFactionName[pData[playerid][pFaction]]);
 	return 1;
 }
 
