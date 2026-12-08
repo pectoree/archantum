@@ -396,7 +396,7 @@ CMD:enablefaction(playerid, params[])
 
 CMD:desablefaction(playerid, params[])
 {
-    return cmd_disablefaction(playerid, params);
+    return callcmd::disablefaction(playerid, params);
 }
 
 CMD:factionlist(playerid, params[])
