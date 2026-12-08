@@ -111,7 +111,7 @@ CheckPlayerInSpike(playerid)
 CMD:spike(playerid, params[])
 {
 	if(pData[playerid][pAdmin] < 1)
-		if(pData[playerid][pFaction] != 1)
+		if(!FactionCore_PlayerIsType(playerid, "SAPD"))
 			return Error(playerid, "You must be a police officer.");
 		
 	if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
@@ -140,7 +140,7 @@ CMD:spike(playerid, params[])
 CMD:destroyspike(playerid, params[])
 {
 	if(pData[playerid][pAdmin] < 1)
-		if(pData[playerid][pFaction] != 1)
+		if(!FactionCore_PlayerIsType(playerid, "SAPD"))
 			return Error(playerid, "You must be a police officer.");
 		
 	DeleteClosestspike(playerid);
@@ -150,7 +150,7 @@ CMD:destroyspike(playerid, params[])
 CMD:destroyallspike(playerid, params[])
 {
 	if(pData[playerid][pAdmin] < 1)
-		if(pData[playerid][pFaction] != 1)
+		if(!FactionCore_PlayerIsType(playerid, "SAPD"))
 			return Error(playerid, "You must be a police officer.");
 		
 	DeleteAllspike();
