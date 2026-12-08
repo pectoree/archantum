@@ -35,6 +35,16 @@ CMD:factionhelp(playerid)
 		strcat(str, ""WHITE_E"NOTE: Lama waktu duty anda akan menjadi gaji anda pada saat paycheck!\n");
 		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"SANEWS", str, "Close", "");
 	}
+	else if (FactionCore_IsEnabled(pData[playerid][pFaction]))
+	{
+		new str[3500], factionName[MAX_FACTION_NAME], title[96];
+		FactionCore_GetName(pData[playerid][pFaction], factionName, sizeof(factionName));
+		format(str, sizeof(str), ""WHITE_E"%s: /or /r /od /d /m /gov /invite /uninvite /setrank /factionhelp\n", factionName);
+		strcat(str, ""WHITE_E"Faction Core: komunikasi, undangan anggota, pengeluaran anggota, dan pengaturan rank.\n");
+		strcat(str, ""WHITE_E"Fitur khusus organisasi lama seperti SAPD/SAMD tidak otomatis diberikan kepada faction baru.\n");
+		format(title, sizeof(title), "Faction: %s", factionName);
+		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, title, str, "Close", "");
+	}
 	else if(pData[playerid][pFamily] != -1)
 	{
 		new str[3500];
