@@ -288,7 +288,7 @@ CMD:createfaction(playerid, params[])
     return 1;
 }
 
-CMD:editfaction(playerid, params[])
+CMD:renamefaction(playerid, params[])
 {
     if (pData[playerid][pAdmin] < 4)
         return PermissionError(playerid);
@@ -296,7 +296,7 @@ CMD:editfaction(playerid, params[])
 
     new factionid, factionName[MAX_FACTION_NAME], query[256];
     if (sscanf(params, "ds[65]", factionid, factionName))
-        return Usage(playerid, "/editfaction [factionid] [nama baru]");
+        return Usage(playerid, "/renamefaction [factionid] [nama baru]");
     if (!FactionCore_IsKnown(factionid))
         return Error(playerid, "Faction ID tidak ditemukan.");
     if (isnull(factionName) || strlen(factionName) > 64)
