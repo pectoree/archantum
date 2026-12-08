@@ -443,8 +443,8 @@ CMD:gov(playerid, params[])
 CMD:setrank(playerid, params[])
 {
 	new rank, otherid;
-	if (!FactionCore_CanManageMembers(playerid))
-		return Error(playerid, "Hanya rank 5-6 yang sedang duty yang dapat mengatur rank.");
+	if (!FactionCore_CanManageRanks(playerid))
+		return Error(playerid, "Hanya rank 5-6 faction aktif yang dapat mengatur rank.");
 	if (sscanf(params, "ud", otherid, rank))
 		return Usage(playerid, "/setrank [playerid/PartOfName] [rank 1-5]");
 	if (!IsPlayerConnected(otherid) || otherid == playerid)
