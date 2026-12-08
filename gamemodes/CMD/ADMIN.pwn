@@ -3254,7 +3254,7 @@ CMD:giveweap(playerid, params[])
 
 CMD:setfaction(playerid, params[])
 {
-	new factionid, rank, otherid, factionName[MAX_FACTION_NAME], logData[64], query[192];
+	new factionid, rank, otherid, factionName[MAX_FACTION_NAME], logData[64];
 	if (pData[playerid][pAdmin] < 4)
 		return PermissionError(playerid);
 	if (!FactionCore_RequireLoaded(playerid)) return 1;
@@ -3325,7 +3325,7 @@ CMD:setleader(playerid, params[])
 			return Error(playerid, "Player tersebut masih bergabung dengan family.");
 
 		mysql_format(g_SQL, query, sizeof(query),
-			"UPDATE `players` SET `factionlead` = 0 WHERE `factionlead` = %d AND `reg_id` != %d",
+			"UPDATE `players` SET `factionlead` = 0, `factionrank` = 5 WHERE `factionlead` = %d AND `reg_id` != %d",
 			factionid, pData[otherid][pID]);
 		mysql_tquery(g_SQL, query);
 		foreach (new i : Player)
@@ -3333,6 +3333,7 @@ CMD:setleader(playerid, params[])
 			if (i != otherid && pData[i][pFactionLead] == factionid)
 			{
 				pData[i][pFactionLead] = 0;
+				if (pData[i][pFactionRank] == 6) pData[i][pFactionRank] = 5;
 				UpdatePlayerData(i);
 			}
 		}
