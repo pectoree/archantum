@@ -92,10 +92,7 @@ function FactionCore_OnLoaded()
     }
 
     if (!rows)
-    {
-        print("[Faction Core] WARNING: table factions returned no rows; faction commands remain locked.");
-        return 1;
-    }
+        print("[Faction Core] WARNING: table factions is empty; admins can create the first faction.");
 
     gFactionCoreLoaded = true;
     printf("[Faction Core] Loaded %d faction identities.", rows);
@@ -323,6 +320,8 @@ CMD:deletefaction(playerid, params[])
         return Usage(playerid, "/deletefaction [factionid] (menonaktifkan, bukan menghapus permanen)");
     if (!FactionCore_IsKnown(factionid))
         return Error(playerid, "Faction ID tidak ditemukan.");
+    if (factionid <= 5)
+        return Error(playerid, "Faction legacy ID 1-5 tidak dapat dinonaktifkan karena masih dipakai fitur organisasi lama.");
 
     mysql_format(g_SQL, query, sizeof(query),
         "UPDATE `factions` SET `enabled` = 0 WHERE `faction_id` = %d AND `enabled` = 1",
