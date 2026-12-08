@@ -11,6 +11,7 @@ new bool:gFactionCoreLoaded;
 new bool:gFactionExists[MAX_FACTION_ID + 1];
 new bool:gFactionEnabled[MAX_FACTION_ID + 1];
 new gFactionName[MAX_FACTION_ID + 1][MAX_FACTION_NAME];
+new gFactionType[MAX_FACTION_ID + 1][17];
 new bool:gFactionCreatePending;
 
 stock FactionCore_IsKnown(factionid)
@@ -61,7 +62,7 @@ stock FactionCore_Load()
 {
     gFactionCoreLoaded = false;
     mysql_tquery(g_SQL,
-        "SELECT `faction_id`, `faction_name`, `enabled` FROM `factions` ORDER BY `faction_id` ASC",
+        "SELECT `faction_id`, `faction_name`, `faction_type`, `enabled` FROM `factions` ORDER BY `faction_id` ASC",
         "FactionCore_OnLoaded");
     return 1;
 }
@@ -74,6 +75,7 @@ function FactionCore_OnLoaded()
         gFactionExists[factionid] = false;
         gFactionEnabled[factionid] = false;
         gFactionName[factionid][0] = EOS;
+        gFactionType[factionid][0] = EOS;
     }
 
     for (new row = 0; row < rows; row++)
@@ -82,6 +84,7 @@ function FactionCore_OnLoaded()
         cache_get_value_name_int(row, "faction_id", factionid);
         cache_get_value_name_int(row, "enabled", enabled);
         cache_get_value_name(row, "faction_name", factionName, sizeof(factionName));
+        cache_get_value_name(row, "faction_type", gFactionType[factionid], 17);
 
         if (factionid < 1 || factionid > MAX_FACTION_ID)
             continue;
@@ -193,7 +196,7 @@ stock FactionCore_DenyInvite(playerid)
     return 1;
 }
 
-function FactionCore_CreateCheck(playerid, const factionName[])
+function FactionCore_CreateCheck(playerid, const factionType[], const factionName[])
 {
     if (!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn])
     {
@@ -218,13 +221,13 @@ function FactionCore_CreateCheck(playerid, const factionName[])
 
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO `factions` (`faction_id`, `faction_name`, `enabled`) VALUES (%d, '%e', 1)",
-        factionid, factionName);
-    mysql_tquery(g_SQL, query, "FactionCore_CreateDone", "iis", playerid, factionid, factionName);
+        "INSERT INTO `factions` (`faction_id`, `faction_name`, `faction_type`, `enabled`) VALUES (%d, '%e', '%e', 1)",
+        factionid, factionName, factionType);
+    mysql_tquery(g_SQL, query, "FactionCore_CreateDone", "iiss", playerid, factionid, factionType, factionName);
     return 1;
 }
 
-function FactionCore_CreateDone(playerid, factionid, const factionName[])
+function FactionCore_CreateDone(playerid, factionid, const factionType[], const factionName[])
 {
     gFactionCreatePending = false;
     if (!IsPlayerConnected(playerid)) return 1;
@@ -234,7 +237,7 @@ function FactionCore_CreateDone(playerid, factionid, const factionName[])
         return 1;
     }
     FactionCore_Load();
-    Servers(playerid, "Faction %s berhasil dibuat dengan ID %d.", factionName, factionid);
+    Servers(playerid, "Faction %s (type %s) berhasil dibuat dengan ID %d.", factionName, factionType, factionid);
     return 1;
 }
 
@@ -274,17 +277,26 @@ CMD:createfaction(playerid, params[])
     if (!FactionCore_RequireLoaded(playerid)) return 1;
     if (gFactionCreatePending)
         return Error(playerid, "Sedang ada proses pembuatan faction lain.");
-    if (isnull(params))
-        return Usage(playerid, "/createfaction [nama faction]");
-    if (strlen(params) > 64)
-        return Error(playerid, "Nama faction maksimal 64 karakter.");
+
+    new factionType[17], factionName[MAX_FACTION_NAME];
+    if (sscanf(params, "s[16]S()[65]", factionType, factionName))
+        return Usage(playerid, "/createfaction [type] [nama faction]");
+    if (isnull(factionName) || strlen(factionName) > 64)
+        return Error(playerid, "Nama faction harus berisi 1-64 karakter.");
+
+    for (new i = 0; factionType[i]; i++)
+    {
+        factionType[i] = toupper(factionType[i]);
+        if ((factionType[i] < 'A' || factionType[i] > 'Z') &&
+            (factionType[i] < '0' || factionType[i] > '9') &&
+            factionType[i] != '_')
+            return Error(playerid, "Type hanya boleh huruf, angka, atau underscore.");
+    }
 
     gFactionCreatePending = true;
-    new factionName[MAX_FACTION_NAME];
-    format(factionName, sizeof(factionName), "%s", params);
     mysql_tquery(g_SQL,
         "SELECT COALESCE(MAX(`faction_id`), 0) + 1 AS `next_id` FROM `factions`",
-        "FactionCore_CreateCheck", "is", playerid, factionName);
+        "FactionCore_CreateCheck", "iss", playerid, factionType, factionName);
     return 1;
 }
 
@@ -309,7 +321,38 @@ CMD:renamefaction(playerid, params[])
     return 1;
 }
 
+function FactionCore_DeleteDone(playerid, factionid)
+{
+    if (!IsPlayerConnected(playerid)) return 1;
+    if (cache_affected_rows() < 1)
+        return Error(playerid, "Faction tidak ditemukan atau masih memiliki anggota.");
+    FactionCore_Load();
+    Servers(playerid, "Faction ID %d berhasil dihapus permanen.", factionid);
+    return 1;
+}
+
 CMD:deletefaction(playerid, params[])
+{
+    if (pData[playerid][pAdmin] < 4)
+        return PermissionError(playerid);
+    if (!FactionCore_RequireLoaded(playerid)) return 1;
+
+    new factionid, query[256];
+    if (sscanf(params, "d", factionid))
+        return Usage(playerid, "/deletefaction [factionid]");
+    if (!FactionCore_IsKnown(factionid))
+        return Error(playerid, "Faction ID tidak ditemukan.");
+    if (factionid <= 5)
+        return Error(playerid, "Faction legacy ID 1-5 tidak dapat dihapus karena masih terikat fitur organisasi lama.");
+
+    mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM `factions` WHERE `faction_id` = %d AND NOT EXISTS (SELECT 1 FROM `players` WHERE `faction` = %d)",
+        factionid, factionid);
+    mysql_tquery(g_SQL, query, "FactionCore_DeleteDone", "ii", playerid, factionid);
+    return 1;
+}
+
+CMD:desablefaction(playerid, params[])
 {
     if (pData[playerid][pAdmin] < 4)
         return PermissionError(playerid);
@@ -317,7 +360,7 @@ CMD:deletefaction(playerid, params[])
 
     new factionid, query[160];
     if (sscanf(params, "d", factionid))
-        return Usage(playerid, "/deletefaction [factionid] (menonaktifkan, bukan menghapus permanen)");
+        return Usage(playerid, "/desablefaction [factionid]");
     if (!FactionCore_IsKnown(factionid))
         return Error(playerid, "Faction ID tidak ditemukan.");
     if (factionid <= 5)
@@ -330,34 +373,14 @@ CMD:deletefaction(playerid, params[])
     return 1;
 }
 
-CMD:enablefaction(playerid, params[])
-{
-    if (pData[playerid][pAdmin] < 4)
-        return PermissionError(playerid);
-    if (!FactionCore_RequireLoaded(playerid)) return 1;
-
-    new factionid, query[160];
-    if (sscanf(params, "d", factionid))
-        return Usage(playerid, "/enablefaction [factionid]");
-    if (!FactionCore_IsKnown(factionid))
-        return Error(playerid, "Faction ID tidak ditemukan.");
-
-    mysql_format(g_SQL, query, sizeof(query),
-        "UPDATE `factions` SET `enabled` = 1 WHERE `faction_id` = %d AND `enabled` = 0",
-        factionid);
-    mysql_tquery(g_SQL, query, "FactionCore_ToggleDone", "iii", playerid, factionid, 1);
-    return 1;
-}
-
-
 CMD:factionlist(playerid, params[])
 {
     if (pData[playerid][pAdmin] < 4)
         return PermissionError(playerid);
     if (!FactionCore_RequireLoaded(playerid)) return 1;
 
-    new list[4096], line[128], status[16], count;
-    format(list, sizeof(list), "ID\tFaction\tStatus\n");
+    new list[4096], line[160], status[16], count;
+    format(list, sizeof(list), "ID\tType\tFaction\tStatus\n");
     for (new factionid = 1; factionid <= MAX_FACTION_ID; factionid++)
     {
         if (!FactionCore_IsKnown(factionid)) continue;
@@ -365,8 +388,8 @@ CMD:factionlist(playerid, params[])
             format(status, sizeof(status), "Enabled");
         else
             format(status, sizeof(status), "Disabled");
-        format(line, sizeof(line), "%d\t%s\t%s\n", factionid,
-            gFactionName[factionid], status);
+        format(line, sizeof(line), "%d\t%s\t%s\t%s\n", factionid,
+            gFactionType[factionid], gFactionName[factionid], status);
         strcat(list, line, sizeof(list));
         count++;
     }
