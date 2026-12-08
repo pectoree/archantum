@@ -26,6 +26,15 @@
 #define ENABLE_3D_TRYG_YSI_SUPPORT
 #include <3DTryg.inc>
 #include <streamer.inc>
+
+// Forward declarations required by EVF2 hooks before their include.
+forward EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ);
+forward EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT:objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz);
+forward EVF_OnPlayerUpdate(playerid);
+forward EVF_OnPlayerStateChange(playerid, newstate, oldstate);
+forward EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
+forward EVF_OnVehicleSpawn(vehicleid);
+
 #include <EVF2.inc>
 #include <YSI/y_timers>
 #include <sscanf2.inc>
@@ -35,11 +44,19 @@
 #include <timerfix.inc>
 #include <dini.inc>
 #include <compat.inc>
+
+// Forward declarations required by PreviewModelDialog hooks.
+forward PDialog_OnGameModeInit();
+forward PDialog_OnGameModeExit();
+forward PDialog_OnPlayerConnect(playerid);
+forward PDialog_OnPlayerDisconnect(playerid, reason);
+forward PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid);
 #include <PreviewModelDialog>
 
 //#include <nex-ac>
 
 #include <discord-connector.inc>
+forward OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success);
 #include <discord-cmd.inc>
 
 #include <ui_showbar>
@@ -50,6 +67,9 @@
 #include "DEFINE.pwn"
 
 forward FactionCore_GetName(factionid, output[], size);
+forward InfoTD_MSG(playerid, ms_time, text[]);
+forward SaveLunarSystem(playerid);
+forward ResetVariableTazer(playerid);
 
 //====== QUIZ
 new quiz,
@@ -1279,7 +1299,6 @@ function BotStatus()
 	DCC_SetBotActivity(statuz);
 }
 
-forward SaveLunarSystem(playerid);
 public SaveLunarSystem(playerid)
 {
 	format(File, sizeof(File), "[AkunPlayer]/Stats/%s.ini", pData[playerid][pName]);
