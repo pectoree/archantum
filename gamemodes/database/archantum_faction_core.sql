@@ -21,19 +21,22 @@ ALTER TABLE `factions`
 
 -- Assign sensible metadata to the five legacy organization IDs when still generic.
 UPDATE `factions` SET `faction_type` = CASE `faction_id`
-    WHEN 1 THEN 'PD'
-    WHEN 3 THEN 'MD'
+    WHEN 1 THEN 'SAPD'
+    WHEN 2 THEN 'SAGS'
+    WHEN 3 THEN 'SAMD'
+    WHEN 4 THEN 'SANA'
+    WHEN 5 THEN 'SACF'
     ELSE `faction_type`
 END
 WHERE `faction_id` BETWEEN 1 AND 5 AND `faction_type` = 'NONE';
 
 -- Preserve the five existing organization IDs used by legacy gameplay.
 INSERT IGNORE INTO `factions` (`faction_id`, `faction_name`, `faction_type`, `enabled`) VALUES
-(1, 'SAPD', 'PD', 1),
-(2, 'SAGS', 'NONE', 1),
-(3, 'SAMD', 'MD', 1),
-(4, 'SANA', 'NONE', 1),
-(5, 'SACF', 'NONE', 1);
+(1, 'SAPD', 'SAPD', 1),
+(2, 'SAGS', 'SAGS', 1),
+(3, 'SAMD', 'SAMD', 1),
+(4, 'SANA', 'SANA', 1),
+(5, 'SACF', 'SACF', 1);
 
 -- Faction IDs 1-255 are supported by the existing TINYINT UNSIGNED
 -- columns in both factions.faction_id and players.faction.
