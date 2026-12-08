@@ -1118,31 +1118,10 @@ CMD:accept(playerid, params[])
             Names(playerid, "faction, family, workshop, drag, frisk, inspect, job, reqloc, rob, handshake, dicebet, weapon");
             return 1;
         }
-		if(strcmp(params,"faction",true) == 0) 
+		if(strcmp(params, "faction", true) == 0)
 		{
-            if(IsPlayerConnected(pData[playerid][pFacOffer])) 
-			{
-                if(pData[playerid][pFacInvite] > 0) 
-				{
-                    pData[playerid][pFaction] = pData[playerid][pFacInvite];
-					pData[playerid][pFactionRank] = 1;
-					Info(playerid, "Anda telah menerima invite faction dari %s", pData[pData[playerid][pFacOffer]][pName]);
-					Info(pData[playerid][pFacOffer], "%s telah menerima invite faction yang anda tawari", pData[playerid][pName]);
-					pData[playerid][pFacInvite] = 0;
-					pData[playerid][pFacOffer] = -1;
-				}
-				else
-				{
-					Error(playerid, "Invalid faction id!");
-					return 1;
-				}
-            }
-            else 
-			{
-                Error(playerid, "Tidak ada player yang menawari anda!");
-                return 1;
-            }
-        }
+			FactionCore_AcceptInvite(playerid);
+		}
 		if(strcmp(params,"family",true) == 0) 
 		{
             if(IsPlayerConnected(pData[playerid][pFamOffer])) 
@@ -1459,29 +1438,10 @@ CMD:deny(playerid, params[])
             Names(playerid, "faction, drag, frisk, inspect, job1, job2, reqloc, rob");
             return 1;
         }
-		if(strcmp(params,"faction",true) == 0) 
+		if(strcmp(params, "faction", true) == 0)
 		{
-            if(pData[playerid][pFacOffer] > -1) 
-			{
-                if(pData[playerid][pFacInvite] > 0) 
-				{
-					Info(playerid, "Anda telah menolak faction dari %s", ReturnName(pData[playerid][pFacOffer]));
-					Info(pData[playerid][pFacOffer], "%s telah menolak invite faction yang anda tawari", ReturnName(playerid));
-					pData[playerid][pFacInvite] = 0;
-					pData[playerid][pFacOffer] = -1;
-				}
-				else
-				{
-					Error(playerid, "Invalid faction id!");
-					return 1;
-				}
-            }
-            else 
-			{
-                Error(playerid, "Tidak ada player yang menawari anda!");
-                return 1;
-            }
-        }
+			FactionCore_DenyInvite(playerid);
+		}
 		else if(strcmp(params,"drag",true) == 0)
 		{
 			new dragby = GetPVarInt(playerid, "DragBy");
