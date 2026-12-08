@@ -106,14 +106,20 @@ CMD:createsvpoint(playerid, params[])
         return PermissionError(playerid);
 
 	new svid = Iter_Free(SVPoint), type;
-	if(sscanf(params, "d", type))
-	{
-		Usage(playerid, "/createvpoint [type]");
-		Usage(playerid, "[TYPE]: 1.SAPD, 2.SAGS, 3.SAMD, 4.SANEW 5.SACF");
-		return 1;
-	}
-	if(type <= 0 || type >= 6)
-		return Error(playerid, "Type only 1-5");
+    if(sscanf(params, "d", type))
+    {
+        Usage(playerid, "/createvpoint [factionid]");
+        Usage(playerid, "Gunakan ID faction terdaftar; tipe kendaraan mengikuti faction_type.");
+        return 1;
+    }
+    if(!FactionCore_IsEnabled(type))
+        return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
+    if (!FactionCore_IsType(type, "SAPD") &&
+        !FactionCore_IsType(type, "SAGS") &&
+        !FactionCore_IsType(type, "SAMD") &&
+        !FactionCore_IsType(type, "SANA") &&
+        !FactionCore_IsType(type, "SACF"))
+        return Error(playerid, "Faction type ini tidak memiliki template kendaraan organisasi.");
 
 	if(svid >= MAX_SVPOINT)
 		return Error(playerid, "Jumlah svpoint dikota sudah terlalu penuh!");
