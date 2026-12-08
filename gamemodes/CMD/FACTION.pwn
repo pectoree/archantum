@@ -461,8 +461,8 @@ CMD:setrank(playerid, params[])
 		return Error(playerid, "Player tidak valid.");
 	if (pData[otherid][pFaction] != pData[playerid][pFaction])
 		return Error(playerid, "Player bukan anggota faction Anda.");
-	if (rank < 1 || rank > 5)
-		return Error(playerid, "Rank melalui /setrank hanya 1-5. Rank 6 khusus leader.");
+	if (rank < 1 || rank > 5 || rank >= pData[playerid][pFactionRank])
+		return Error(playerid, "Rank baru harus 1-5 dan lebih rendah dari rank Anda. Rank 6 khusus leader.");
 	if (pData[otherid][pFactionRank] >= pData[playerid][pFactionRank])
 		return Error(playerid, "Anda hanya dapat mengubah rank anggota di bawah rank Anda.");
 	if (pData[otherid][pFactionLead] == pData[otherid][pFaction])
