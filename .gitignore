@@ -1,0 +1,9 @@
+backup_*
+*.zip
+*.dll
+*.exe
+*.so
+*.db
+scriptfiles/
+logs/
+plugins/
