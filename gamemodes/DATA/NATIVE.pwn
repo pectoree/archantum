@@ -1184,7 +1184,7 @@ DisplayStats(playerid, p2)
 	}
 	else if (pData[p2][pFaction] > 0)
 	{
-		new factionName[MAX_FACTION_NAME];
+		new factionName[65];
 		FactionCore_GetName(pData[p2][pFaction], factionName, sizeof(factionName));
 		format(fac, sizeof(fac), "{FFFFFF}%s", factionName);
 	}
