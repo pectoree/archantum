@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS `factions` (
 ALTER TABLE `factions`
     ADD COLUMN IF NOT EXISTS `faction_type` VARCHAR(16) NOT NULL DEFAULT 'NONE';
 
--- Assign sensible metadata to the five legacy organization IDs when still generic.
+-- Keep legacy organization IDs mapped to their canonical feature types.
 UPDATE `factions` SET `faction_type` = CASE `faction_id`
     WHEN 1 THEN 'SAPD'
     WHEN 2 THEN 'SAGS'
