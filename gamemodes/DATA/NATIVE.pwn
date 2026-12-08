@@ -1182,6 +1182,12 @@ DisplayStats(playerid, p2)
 	{
 		fac = ""GREEN_E"San Andreas Cafe Food"WHITE_E"";
 	}
+	else if (pData[p2][pFaction] > 0)
+	{
+		new factionName[MAX_FACTION_NAME];
+		FactionCore_GetName(pData[p2][pFaction], factionName, sizeof(factionName));
+		format(fac, sizeof(fac), "{FFFFFF}%s", factionName);
+	}
 	else
 	{
 		fac = ""BLUEW_E"Civilian"WHITE_E"";
