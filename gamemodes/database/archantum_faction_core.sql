@@ -15,6 +15,21 @@ CREATE TABLE IF NOT EXISTS `factions` (
     PRIMARY KEY (`faction_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- Add the type column to an already-existing factions table (MariaDB).
+ALTER TABLE `factions`
+    ADD COLUMN IF NOT EXISTS `faction_type` VARCHAR(16) NOT NULL DEFAULT 'NONE';
+
+-- Assign sensible metadata to the five legacy organization IDs when still generic.
+UPDATE `factions` SET `faction_type` = CASE `faction_id`
+    WHEN 1 THEN 'PD'
+    WHEN 2 THEN 'GOV'
+    WHEN 3 THEN 'MD'
+    WHEN 4 THEN 'MEDIA'
+    WHEN 5 THEN 'GANG'
+    ELSE `faction_type`
+END
+WHERE `faction_id` BETWEEN 1 AND 5 AND `faction_type` = 'NONE';
+
 -- Preserve the five existing organization IDs used by legacy gameplay.
 INSERT IGNORE INTO `factions` (`faction_id`, `faction_name`, `faction_type`, `enabled`) VALUES
 (1, 'SAPD', 'PD', 1),
