@@ -41,7 +41,7 @@ stock FactionCore_IsType(factionid, const factionType[])
 
 stock FactionCore_PlayerIsType(playerid, const factionType[])
 {
-    return FactionCore_IsType(pData[playerid][pFaction], factionType);
+    return (FactionCore_IsEnabled(pData[playerid][pFaction]) && FactionCore_IsType(pData[playerid][pFaction], factionType));
 }
 
 stock FactionCore_ClearInvite(playerid)
