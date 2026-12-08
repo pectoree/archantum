@@ -41,10 +41,6 @@ CMD:acmds(playerid)
 	return true;
 }
 
-CMD:ahelp(playerid)
-{
-    return cmd_acmds(playerid);
-}
 
 
 CMD:ahelp(playerid)
