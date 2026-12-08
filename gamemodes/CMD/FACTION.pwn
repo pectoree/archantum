@@ -439,8 +439,8 @@ CMD:gov(playerid, params[])
 	new factionName[MAX_FACTION_NAME], message[1024];
 	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
 		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
-	if (pData[playerid][pFactionRank] < 5)
-		return Error(playerid, "Hanya faction rank 5-6 yang dapat menggunakan /gov.");
+	if (!FactionCore_CanManageRanks(playerid))
+		return Error(playerid, "Hanya rank 5 atau leader faction aktif yang dapat menggunakan /gov.");
 	if (isnull(params))
 		return Usage(playerid, "/gov [announcement]");
 	FactionCore_GetName(pData[playerid][pFaction], factionName, sizeof(factionName));
