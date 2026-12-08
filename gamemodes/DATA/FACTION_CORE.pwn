@@ -283,6 +283,20 @@ function FactionCore_ToggleDone(playerid, factionid, enabled)
     return 1;
 }
 
+stock FactionCore_ShowTypes(playerid)
+{
+    SendClientMessage(playerid, 0xB58CFFFF, "========== FACTION TYPE TERSEDIA ==========");
+    SendClientMessage(playerid, -1, "SAPD (alias PD) - San Andreas Police Department");
+    SendClientMessage(playerid, -1, "SAGS - San Andreas Government Services");
+    SendClientMessage(playerid, -1, "SAMD (alias MD) - San Andreas Medical Department");
+    SendClientMessage(playerid, -1, "SANA - San Andreas News Agency");
+    SendClientMessage(playerid, -1, "SACF - San Andreas Cafe Food");
+    SendClientMessage(playerid, -1, "NONE - Faction umum tanpa fitur organisasi khusus");
+    SendClientMessage(playerid, 0xB58CFFFF, "==========================================");
+    SendClientMessage(playerid, -1, "Gunakan: /createfaction [type] [nama faction]");
+    return 1;
+}
+
 CMD:createfaction(playerid, params[])
 {
     if (pData[playerid][pAdmin] < 4)
@@ -293,24 +307,18 @@ CMD:createfaction(playerid, params[])
 
     new factionType[17], factionName[MAX_FACTION_NAME];
     if (sscanf(params, "s[16]S()[65]", factionType, factionName))
-    {
-        SendClientMessage(playerid, -1, "Type tersedia: SAPD (alias PD), SAGS, SAMD (alias MD), SANA, SACF, NONE.");
-        return Usage(playerid, "/createfaction [type] [nama faction]");
-    }
+        return FactionCore_ShowTypes(playerid);
+
     if (isnull(factionName) || strlen(factionName) > 64)
         return Error(playerid, "Nama faction harus berisi 1-64 karakter.");
 
     for (new i = 0; factionType[i]; i++)
-    {
         factionType[i] = toupper(factionType[i]);
-        if ((factionType[i] < 'A' || factionType[i] > 'Z') &&
-            (factionType[i] < '0' || factionType[i] > '9') &&
-            factionType[i] != '_')
-            return Error(playerid, "Type tidak valid. Gunakan salah satu type yang tersedia.");
-    }
 
-    if (!strcmp(factionType, "PD", true)) format(factionType, sizeof(factionType), "SAPD");
-    else if (!strcmp(factionType, "MD", true)) format(factionType, sizeof(factionType), "SAMD");
+    if (!strcmp(factionType, "PD", true))
+        format(factionType, sizeof(factionType), "SAPD");
+    else if (!strcmp(factionType, "MD", true))
+        format(factionType, sizeof(factionType), "SAMD");
 
     if (strcmp(factionType, "SAPD", true) &&
         strcmp(factionType, "SAGS", true) &&
@@ -319,8 +327,8 @@ CMD:createfaction(playerid, params[])
         strcmp(factionType, "SACF", true) &&
         strcmp(factionType, "NONE", true))
     {
-        SendClientMessage(playerid, -1, "Type tersedia: SAPD (alias PD), SAGS, SAMD (alias MD), SANA, SACF, NONE.");
-        return 1;
+        Error(playerid, "Type faction tidak dikenal.");
+        return FactionCore_ShowTypes(playerid);
     }
 
     gFactionCreatePending = true;
