@@ -49,6 +49,8 @@
 //-----[ Modular ]-----
 #include "DEFINE.pwn"
 
+forward FactionCore_GetName(factionid, output[], size);
+
 //====== QUIZ
 new quiz,
 	answers[256],
