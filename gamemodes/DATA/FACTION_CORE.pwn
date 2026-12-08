@@ -181,7 +181,8 @@ stock FactionCore_DenyInvite(playerid)
         IsPlayerConnected(inviterid) &&
         pData[playerid][pFacOfferRegID] != 0 &&
         pData[inviterid][pID] == pData[playerid][pFacOfferRegID] &&
-        pData[playerid][pFacInvite] > 0)
+        pData[playerid][pFacInvite] > 0 &&
+        pData[playerid][pFacInviteExpire] > gettime())
     {
         Info(inviterid, "%s menolak undangan faction Anda.", pData[playerid][pName]);
         Info(playerid, "Anda menolak undangan faction.");
