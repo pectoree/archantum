@@ -78,7 +78,7 @@ ReturnFactionCallID(playerid, slot)
 
 CMD:emergencylist(playerid, params[])
 {
-	if(pData[playerid][pFaction] == 1 || pData[playerid][pFaction] == 3)
+	if(FactionCore_PlayerIsType(playerid, "SAPD") || FactionCore_PlayerIsType(playerid, "SAMD"))
 	{
 		if(GetFactionCall(playerid) <= 0)
 			return Error(playerid, "Tidak ada yang melakukan panggilan emergency");
