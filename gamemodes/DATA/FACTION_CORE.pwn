@@ -116,7 +116,9 @@ stock FactionCore_CanManageRanks(playerid)
 {
     new factionid = pData[playerid][pFaction];
     if (!FactionCore_IsEnabled(factionid)) return 0;
-    return (pData[playerid][pFactionRank] >= 5);
+    if (pData[playerid][pFactionRank] < 5) return 0;
+    if (pData[playerid][pFactionRank] == 6 && pData[playerid][pFactionLead] != factionid) return 0;
+    return 1;
 }
 
 stock FactionCore_CanManageMembers(playerid)
@@ -145,7 +147,7 @@ stock FactionCore_AcceptInvite(playerid)
         pData[playerid][pFacOfferRegID] == 0 ||
         pData[inviterid][pID] != pData[playerid][pFacOfferRegID] ||
         factionid <= 0 ||
-        pData[playerid][pFacInviteExpire] < gettime() ||
+        pData[playerid][pFacInviteExpire] <= gettime() ||
         pData[playerid][pFaction] != 0 ||
         pData[playerid][pFamily] != -1 ||
         pData[inviterid][pFaction] != factionid ||
@@ -194,19 +196,23 @@ stock FactionCore_DenyInvite(playerid)
 
 function FactionCore_CreateCheck(playerid, const factionName[])
 {
-    gFactionCreatePending = false;
     if (!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn])
+    {
+        gFactionCreatePending = false;
         return 1;
+    }
 
     new factionid;
     if (!cache_num_rows())
     {
+        gFactionCreatePending = false;
         Error(playerid, "Gagal menentukan ID faction baru.");
         return 1;
     }
     cache_get_value_name_int(0, "next_id", factionid);
     if (factionid < 1 || factionid > MAX_FACTION_ID)
     {
+        gFactionCreatePending = false;
         Error(playerid, "Batas ID faction tercapai (1-255).");
         return 1;
     }
@@ -221,6 +227,7 @@ function FactionCore_CreateCheck(playerid, const factionName[])
 
 function FactionCore_CreateDone(playerid, factionid, const factionName[])
 {
+    gFactionCreatePending = false;
     if (!IsPlayerConnected(playerid)) return 1;
     if (cache_affected_rows() < 1)
     {
@@ -348,13 +355,17 @@ CMD:factionlist(playerid, params[])
         return PermissionError(playerid);
     if (!FactionCore_RequireLoaded(playerid)) return 1;
 
-    new list[4096], line[128], count;
+    new list[4096], line[128], status[16], count;
     format(list, sizeof(list), "ID\tFaction\tStatus\n");
     for (new factionid = 1; factionid <= MAX_FACTION_ID; factionid++)
     {
         if (!FactionCore_IsKnown(factionid)) continue;
+        if (gFactionEnabled[factionid])
+            format(status, sizeof(status), "Enabled");
+        else
+            format(status, sizeof(status), "Disabled");
         format(line, sizeof(line), "%d\t%s\t%s\n", factionid,
-            gFactionName[factionid], gFactionEnabled[factionid] ? ("{33CC33}Enabled") : ("{FF5555}Disabled"));
+            gFactionName[factionid], status);
         strcat(list, line, sizeof(list));
         count++;
     }
