@@ -80,7 +80,7 @@ function FactionCore_OnLoaded()
 
     for (new row = 0; row < rows; row++)
     {
-        new factionid, enabled, factionName[MAX_FACTION_NAME];
+        new factionid, enabled, factionName[MAX_FACTION_NAME], factionType[17];
         cache_get_value_name_int(row, "faction_id", factionid);
         cache_get_value_name_int(row, "enabled", enabled);
         cache_get_value_name(row, "faction_name", factionName, sizeof(factionName));
@@ -88,10 +88,12 @@ function FactionCore_OnLoaded()
         if (factionid < 1 || factionid > MAX_FACTION_ID)
             continue;
 
-        cache_get_value_name(row, "faction_type", gFactionType[factionid], 17);
+        
+        cache_get_value_name(row, "faction_type", factionType, sizeof(factionType));
         gFactionExists[factionid] = true;
         gFactionEnabled[factionid] = (enabled != 0);
         format(gFactionName[factionid], MAX_FACTION_NAME, "%s", factionName);
+        format(gFactionType[factionid], 17, "%s", factionType);
     }
 
     if (!rows)
