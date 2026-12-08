@@ -113,7 +113,7 @@ stock FactionCore_CanManageRanks(playerid)
 {
     new factionid = pData[playerid][pFaction];
     if (!FactionCore_IsEnabled(factionid)) return 0;
-    if (pData[playerid][pFactionRank] < 5) return 0;
+    if (pData[playerid][pFactionRank] < 5 || pData[playerid][pFactionRank] > 6) return 0;
     if (pData[playerid][pFactionRank] == 6 && pData[playerid][pFactionLead] != factionid) return 0;
     return 1;
 }
