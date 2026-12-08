@@ -20,7 +20,7 @@ CMD:acmds(playerid)
  	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint");
 
 	strcat(line3, ""WHITE_E"\n\nHead Admin Commands:"LB2_E"\n\
-	/setname /setvip /setfaction /setleader /takemoney /takegold /giveweap\n\
+	/setname /setvip /setfaction /setleader /createfaction /editfaction /deletefaction /enablefaction /factionlist /takemoney /takegold /giveweap\n\
 	/veh /destroysveh");
 
 	strcat(line3, "\n\n"WHITE_E"Executive Admin Commands:"LB2_E"\n\
