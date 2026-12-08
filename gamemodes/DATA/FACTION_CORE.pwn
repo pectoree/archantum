@@ -33,6 +33,17 @@ stock FactionCore_GetName(factionid, output[], size)
     return 1;
 }
 
+stock FactionCore_IsType(factionid, const factionType[])
+{
+    if (!FactionCore_IsKnown(factionid)) return 0;
+    return (!strcmp(gFactionType[factionid], factionType, true));
+}
+
+stock FactionCore_PlayerIsType(playerid, const factionType[])
+{
+    return FactionCore_IsType(pData[playerid][pFaction], factionType);
+}
+
 stock FactionCore_ClearInvite(playerid)
 {
     pData[playerid][pFacInvite] = -1;
@@ -282,7 +293,10 @@ CMD:createfaction(playerid, params[])
 
     new factionType[17], factionName[MAX_FACTION_NAME];
     if (sscanf(params, "s[16]S()[65]", factionType, factionName))
+    {
+        SendClientMessage(playerid, -1, "Type tersedia: SAPD (alias PD), SAGS, SAMD (alias MD), SANA, SACF, NONE.");
         return Usage(playerid, "/createfaction [type] [nama faction]");
+    }
     if (isnull(factionName) || strlen(factionName) > 64)
         return Error(playerid, "Nama faction harus berisi 1-64 karakter.");
 
@@ -292,7 +306,21 @@ CMD:createfaction(playerid, params[])
         if ((factionType[i] < 'A' || factionType[i] > 'Z') &&
             (factionType[i] < '0' || factionType[i] > '9') &&
             factionType[i] != '_')
-            return Error(playerid, "Type hanya boleh huruf, angka, atau underscore.");
+            return Error(playerid, "Type tidak valid. Gunakan salah satu type yang tersedia.");
+    }
+
+    if (!strcmp(factionType, "PD", true)) format(factionType, sizeof(factionType), "SAPD");
+    else if (!strcmp(factionType, "MD", true)) format(factionType, sizeof(factionType), "SAMD");
+
+    if (strcmp(factionType, "SAPD", true) &&
+        strcmp(factionType, "SAGS", true) &&
+        strcmp(factionType, "SAMD", true) &&
+        strcmp(factionType, "SANA", true) &&
+        strcmp(factionType, "SACF", true) &&
+        strcmp(factionType, "NONE", true))
+    {
+        SendClientMessage(playerid, -1, "Type tersedia: SAPD (alias PD), SAGS, SAMD (alias MD), SANA, SACF, NONE.");
+        return 1;
     }
 
     gFactionCreatePending = true;
