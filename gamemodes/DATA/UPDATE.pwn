@@ -156,7 +156,7 @@ stock Updated_CreateTextDraws(playerid)
     if (gUpdatedTDReady[playerid])
         return 1;
 
-    gUpdatedTD[playerid][UPDATED_TD_BACKGROUND] = PlayerTextDrawCreate(playerid, 160.0, 105.0, "_");
+    gUpdatedTD[playerid][UPDATED_TD_BACKGROUND] = CreatePlayerTextDraw(playerid, 160.0, 105.0, "_");
     PlayerTextDrawFont(playerid, gUpdatedTD[playerid][UPDATED_TD_BACKGROUND], 1);
     PlayerTextDrawLetterSize(playerid, gUpdatedTD[playerid][UPDATED_TD_BACKGROUND], 0.0, 19.0);
     PlayerTextDrawTextSize(playerid, gUpdatedTD[playerid][UPDATED_TD_BACKGROUND], 480.0, 0.0);
@@ -164,51 +164,51 @@ stock Updated_CreateTextDraws(playerid)
     PlayerTextDrawBoxColor(playerid, gUpdatedTD[playerid][UPDATED_TD_BACKGROUND], 0x101522EE);
     PlayerTextDrawSetOutline(playerid, gUpdatedTD[playerid][UPDATED_TD_BACKGROUND], 0);
 
-    gUpdatedTD[playerid][UPDATED_TD_HEADER] = PlayerTextDrawCreate(playerid, 180.0, 112.0, "ARCHANTUM ~w~| ~p~SERVER UPDATE");
+    gUpdatedTD[playerid][UPDATED_TD_HEADER] = CreatePlayerTextDraw(playerid, 180.0, 112.0, "ARCHANTUM ~w~| ~p~SERVER UPDATE");
     PlayerTextDrawFont(playerid, gUpdatedTD[playerid][UPDATED_TD_HEADER], 2);
     PlayerTextDrawLetterSize(playerid, gUpdatedTD[playerid][UPDATED_TD_HEADER], 0.25, 1.25);
     PlayerTextDrawColor(playerid, gUpdatedTD[playerid][UPDATED_TD_HEADER], 0xB58CFFFF);
     PlayerTextDrawSetOutline(playerid, gUpdatedTD[playerid][UPDATED_TD_HEADER], 1);
 
-    gUpdatedTD[playerid][UPDATED_TD_SUBHEADER] = PlayerTextDrawCreate(playerid, 180.0, 134.0, "CATATAN PEMBARUAN SERVER");
+    gUpdatedTD[playerid][UPDATED_TD_SUBHEADER] = CreatePlayerTextDraw(playerid, 180.0, 134.0, "CATATAN PEMBARUAN SERVER");
     PlayerTextDrawFont(playerid, gUpdatedTD[playerid][UPDATED_TD_SUBHEADER], 1);
     PlayerTextDrawLetterSize(playerid, gUpdatedTD[playerid][UPDATED_TD_SUBHEADER], 0.18, 0.9);
     PlayerTextDrawColor(playerid, gUpdatedTD[playerid][UPDATED_TD_SUBHEADER], 0xC8D0E0FF);
 
-    gUpdatedTD[playerid][UPDATED_TD_DATE] = PlayerTextDrawCreate(playerid, 180.0, 165.0, "Tanggal: --");
+    gUpdatedTD[playerid][UPDATED_TD_DATE] = CreatePlayerTextDraw(playerid, 180.0, 165.0, "Tanggal: --");
     PlayerTextDrawFont(playerid, gUpdatedTD[playerid][UPDATED_TD_DATE], 1);
     PlayerTextDrawLetterSize(playerid, gUpdatedTD[playerid][UPDATED_TD_DATE], 0.19, 1.0);
     PlayerTextDrawColor(playerid, gUpdatedTD[playerid][UPDATED_TD_DATE], 0x9BA8C4FF);
 
-    gUpdatedTD[playerid][UPDATED_TD_TITLE] = PlayerTextDrawCreate(playerid, 180.0, 187.0, "Belum ada pembaruan");
+    gUpdatedTD[playerid][UPDATED_TD_TITLE] = CreatePlayerTextDraw(playerid, 180.0, 187.0, "Belum ada pembaruan");
     PlayerTextDrawFont(playerid, gUpdatedTD[playerid][UPDATED_TD_TITLE], 2);
     PlayerTextDrawLetterSize(playerid, gUpdatedTD[playerid][UPDATED_TD_TITLE], 0.24, 1.2);
     PlayerTextDrawColor(playerid, gUpdatedTD[playerid][UPDATED_TD_TITLE], 0xFFFFFFFF);
 
-    gUpdatedTD[playerid][UPDATED_TD_BODY] = PlayerTextDrawCreate(playerid, 180.0, 215.0, "Daftar pembaruan akan muncul di sini.");
+    gUpdatedTD[playerid][UPDATED_TD_BODY] = CreatePlayerTextDraw(playerid, 180.0, 215.0, "Daftar pembaruan akan muncul di sini.");
     PlayerTextDrawFont(playerid, gUpdatedTD[playerid][UPDATED_TD_BODY], 1);
     PlayerTextDrawLetterSize(playerid, gUpdatedTD[playerid][UPDATED_TD_BODY], 0.20, 1.1);
     PlayerTextDrawColor(playerid, gUpdatedTD[playerid][UPDATED_TD_BODY], 0xD7DCE8FF);
     PlayerTextDrawTextSize(playerid, gUpdatedTD[playerid][UPDATED_TD_BODY], 455.0, 0.0);
 
-    gUpdatedTD[playerid][UPDATED_TD_PREVIOUS] = PlayerTextDrawCreate(playerid, 180.0, 340.0, "<  LEBIH LAMA");
+    gUpdatedTD[playerid][UPDATED_TD_PREVIOUS] = CreatePlayerTextDraw(playerid, 180.0, 340.0, "<  LEBIH LAMA");
     PlayerTextDrawFont(playerid, gUpdatedTD[playerid][UPDATED_TD_PREVIOUS], 2);
     PlayerTextDrawLetterSize(playerid, gUpdatedTD[playerid][UPDATED_TD_PREVIOUS], 0.18, 1.0);
     PlayerTextDrawColor(playerid, gUpdatedTD[playerid][UPDATED_TD_PREVIOUS], 0xB58CFFFF);
     PlayerTextDrawSetSelectable(playerid, gUpdatedTD[playerid][UPDATED_TD_PREVIOUS], 1);
 
-    gUpdatedTD[playerid][UPDATED_TD_NEXT] = PlayerTextDrawCreate(playerid, 360.0, 340.0, "LEBIH BARU  >");
+    gUpdatedTD[playerid][UPDATED_TD_NEXT] = CreatePlayerTextDraw(playerid, 360.0, 340.0, "LEBIH BARU  >");
     PlayerTextDrawFont(playerid, gUpdatedTD[playerid][UPDATED_TD_NEXT], 2);
     PlayerTextDrawLetterSize(playerid, gUpdatedTD[playerid][UPDATED_TD_NEXT], 0.18, 1.0);
     PlayerTextDrawColor(playerid, gUpdatedTD[playerid][UPDATED_TD_NEXT], 0xB58CFFFF);
     PlayerTextDrawSetSelectable(playerid, gUpdatedTD[playerid][UPDATED_TD_NEXT], 1);
 
-    gUpdatedTD[playerid][UPDATED_TD_PAGE] = PlayerTextDrawCreate(playerid, 260.0, 340.0, "0 / 0");
+    gUpdatedTD[playerid][UPDATED_TD_PAGE] = CreatePlayerTextDraw(playerid, 260.0, 340.0, "0 / 0");
     PlayerTextDrawFont(playerid, gUpdatedTD[playerid][UPDATED_TD_PAGE], 1);
     PlayerTextDrawLetterSize(playerid, gUpdatedTD[playerid][UPDATED_TD_PAGE], 0.17, 0.9);
     PlayerTextDrawColor(playerid, gUpdatedTD[playerid][UPDATED_TD_PAGE], 0xFFFFFFFF);
 
-    gUpdatedTD[playerid][UPDATED_TD_CLOSE] = PlayerTextDrawCreate(playerid, 450.0, 112.0, "X");
+    gUpdatedTD[playerid][UPDATED_TD_CLOSE] = CreatePlayerTextDraw(playerid, 450.0, 112.0, "X");
     PlayerTextDrawFont(playerid, gUpdatedTD[playerid][UPDATED_TD_CLOSE], 2);
     PlayerTextDrawLetterSize(playerid, gUpdatedTD[playerid][UPDATED_TD_CLOSE], 0.22, 1.0);
     PlayerTextDrawColor(playerid, gUpdatedTD[playerid][UPDATED_TD_CLOSE], 0xFF7777FF);
