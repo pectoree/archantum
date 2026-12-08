@@ -112,12 +112,17 @@ stock FactionCore_RequireLoaded(playerid)
     return 1;
 }
 
-stock FactionCore_CanManageMembers(playerid)
+stock FactionCore_CanManageRanks(playerid)
 {
     new factionid = pData[playerid][pFaction];
     if (!FactionCore_IsEnabled(factionid)) return 0;
-    if (!pData[playerid][pOnDuty]) return 0;
     return (pData[playerid][pFactionRank] >= 5);
+}
+
+stock FactionCore_CanManageMembers(playerid)
+{
+    if (!FactionCore_CanManageRanks(playerid)) return 0;
+    return (pData[playerid][pOnDuty] != 0);
 }
 
 stock FactionCore_IsFactionLeader(playerid)
@@ -284,7 +289,7 @@ CMD:editfaction(playerid, params[])
     if (!FactionCore_RequireLoaded(playerid)) return 1;
 
     new factionid, factionName[MAX_FACTION_NAME], query[256];
-    if (sscanf(params, "dS()[65]", factionid, factionName))
+    if (sscanf(params, "ds[65]", factionid, factionName))
         return Usage(playerid, "/editfaction [factionid] [nama baru]");
     if (!FactionCore_IsKnown(factionid))
         return Error(playerid, "Faction ID tidak ditemukan.");
@@ -333,5 +338,29 @@ CMD:enablefaction(playerid, params[])
         "UPDATE `factions` SET `enabled` = 1 WHERE `faction_id` = %d AND `enabled` = 0",
         factionid);
     mysql_tquery(g_SQL, query, "FactionCore_ToggleDone", "iii", playerid, factionid, 1);
+    return 1;
+}
+
+
+CMD:factionlist(playerid, params[])
+{
+    if (pData[playerid][pAdmin] < 4)
+        return PermissionError(playerid);
+    if (!FactionCore_RequireLoaded(playerid)) return 1;
+
+    new list[4096], line[128], count;
+    format(list, sizeof(list), "ID\tFaction\tStatus\n");
+    for (new factionid = 1; factionid <= MAX_FACTION_ID; factionid++)
+    {
+        if (!FactionCore_IsKnown(factionid)) continue;
+        format(line, sizeof(line), "%d\t%s\t%s\n", factionid,
+            gFactionName[factionid], gFactionEnabled[factionid] ? ("{33CC33}Enabled") : ("{FF5555}Disabled"));
+        strcat(list, line, sizeof(list));
+        count++;
+    }
+    if (!count)
+        return Error(playerid, "Belum ada faction yang terdaftar.");
+    ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS,
+        "Faction Core - Registered Factions", list, "Close", "");
     return 1;
 }
