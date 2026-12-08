@@ -1969,7 +1969,7 @@ public OnPlayerPressButton(playerid, buttonid)
 {
 	if(buttonid == SAGSLobbyBtn[0] || buttonid == SAGSLobbyBtn[1])
 	{
-	    if(pData[playerid][pFaction] == 2)
+	    if(FactionCore_PlayerIsType(playerid, "SAGS"))
 	    {
 	        MoveDynamicObject(SAGSLobbyDoor, 1387.9232, -25.3887, 999.9782, 3);
 			SetTimer("SAGSLobbyDoorClose", 5000, 0);
@@ -1982,7 +1982,7 @@ public OnPlayerPressButton(playerid, buttonid)
 	}
 	if(buttonid == SAPDLobbyBtn[0] || buttonid == SAPDLobbyBtn[1])
 	{
-		if(pData[playerid][pFaction] == 1)
+		if(FactionCore_PlayerIsType(playerid, "SAPD"))
 		{
 			MoveDynamicObject(SAPDLobbyDoor[0], 253.14204, 106.60210, 1002.21368, 3);
 			MoveDynamicObject(SAPDLobbyDoor[1], 253.24377, 111.94370, 1002.21460, 3);
@@ -1996,7 +1996,7 @@ public OnPlayerPressButton(playerid, buttonid)
 	}
 	if(buttonid == SAPDLobbyBtn[2] || buttonid == SAPDLobbyBtn[3])
 	{
-		if(pData[playerid][pFaction] == 1)
+		if(FactionCore_PlayerIsType(playerid, "SAPD"))
 		{
 			MoveDynamicObject(SAPDLobbyDoor[2], 239.52385, 114.75534, 1002.21411, 3);
 			MoveDynamicObject(SAPDLobbyDoor[3], 239.71977, 120.21591, 1002.21332, 3);
@@ -2030,7 +2030,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
 	{
 		if(IsSAPDCar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 1)
+        	if(!FactionCore_PlayerIsType(playerid, "SAPD"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
@@ -2041,7 +2041,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
         }
 		if(IsSAGSCar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 2)
+        	if(!FactionCore_PlayerIsType(playerid, "SAGS"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
@@ -2052,7 +2052,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
         }
 		if(IsSAMDCar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 3)
+        	if(!FactionCore_PlayerIsType(playerid, "SAMD"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
@@ -2063,7 +2063,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
         }
 		if(IsSANACar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 4)
+        	if(!FactionCore_PlayerIsType(playerid, "SANA"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
@@ -2251,7 +2251,7 @@ public OnKeypadResponse(playerid, keypadid, bool:response, bool:success, code[])
 {
 	if(doorid == SAGSLobbyDoor)
 	{
-		if(pData[playerid][pFaction] != 2)
+		if(!FactionCore_PlayerIsType(playerid, "SAGS"))
 		{
 			Error(playerid, "You dont have access!");
 			return 1; // Cancels the door from being opened
