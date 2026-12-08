@@ -804,6 +804,8 @@ enum E_PLAYERS
 	pTrackBisnis,
 	pFacInvite,
 	pFacOffer,
+	pFacOfferRegID,
+	pFacInviteExpire,
 	pFamInvite,
 	pFamOffer,
 	pCuffed,
@@ -1168,6 +1170,7 @@ main()
 #include "DATA/DYNAMIC_LOCKER.pwn"
 #include "BUATAN/WORKSHOP.pwn"
 #include "DATA/NATIVE.pwn"
+#include "DATA/FACTION_CORE.pwn"
 #include "JOB/JOB_SWEEPER.pwn"
 #include "JOB/JOB_BUS.pwn"
 #include "JOB/JOB_FORKLIFT.pwn"
@@ -1467,6 +1470,7 @@ public OnGameModeInit()
 		return 1;
 	}
 	print("MySQL connection is successful.");
+	FactionCore_Load();
 
 	mysql_tquery(g_SQL, "SELECT * FROM `server`", "LoadServer");
 	mysql_tquery(g_SQL, "SELECT * FROM `doors`", "LoadDoors");
@@ -2705,6 +2709,8 @@ public OnPlayerConnect(playerid)
 
 public OnPlayerDisconnect(playerid, reason)
 {
+	FactionCore_ClearOffersByPlayer(playerid);
+	FactionCore_ClearInvite(playerid);
 	pemainic--;
 
     pData[playerid][pMeatProgres] = 0;
