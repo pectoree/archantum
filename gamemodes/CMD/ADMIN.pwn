@@ -3325,15 +3325,15 @@ CMD:setleader(playerid, params[])
 			return Error(playerid, "Player tersebut masih bergabung dengan family.");
 
 		mysql_format(g_SQL, query, sizeof(query),
-			"UPDATE `players` SET `factionlead` = 0, `factionrank` = 5 WHERE `factionlead` = %d AND `reg_id` != %d",
-			factionid, pData[otherid][pID]);
+			"UPDATE `players` SET `factionlead` = 0, `factionrank` = IF(`faction` = %d, 5, `factionrank`) WHERE `factionlead` = %d AND `reg_id` != %d",
+			factionid, factionid, pData[otherid][pID]);
 		mysql_tquery(g_SQL, query);
 		foreach (new i : Player)
 		{
 			if (i != otherid && pData[i][pFactionLead] == factionid)
 			{
 				pData[i][pFactionLead] = 0;
-				if (pData[i][pFactionRank] == 6) pData[i][pFactionRank] = 5;
+				if (pData[i][pFaction] == factionid && pData[i][pFactionRank] == 6) pData[i][pFactionRank] = 5;
 				UpdatePlayerData(i);
 			}
 		}
