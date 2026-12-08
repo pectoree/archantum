@@ -28,7 +28,7 @@ UPDATE `factions` SET `faction_type` = CASE `faction_id`
     WHEN 5 THEN 'SACF'
     ELSE `faction_type`
 END
-WHERE `faction_id` BETWEEN 1 AND 5 AND `faction_type` = 'NONE';
+WHERE `faction_id` BETWEEN 1 AND 5;
 
 -- Preserve the five existing organization IDs used by legacy gameplay.
 INSERT IGNORE INTO `factions` (`faction_id`, `faction_name`, `faction_type`, `enabled`) VALUES
