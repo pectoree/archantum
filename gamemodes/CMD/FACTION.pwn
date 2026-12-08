@@ -355,298 +355,88 @@ CMD:createplate(playerid, params[])
 
 CMD:or(playerid, params[])
 {
-    new text[128];
-    
-    if(pData[playerid][pFaction] == 0)
-        return Error(playerid, "You must in faction member to use this command");
-            
-    if(sscanf(params,"s[128]",text))
-        return Usage(playerid, "/or(OOC radio) [text]");
-
-    if(strval(text) > 128)
-        return Error(playerid,"Text too long.");
-
-    if(pData[playerid][pFaction] == 1) {
-        SendFactionMessage(1, COLOR_RADIO, "* (( %s: %s ))", pData[playerid][pName], text);
-		//format(mstr, sizeof(mstr), "[<RADIO>]\n* %s *", text);
-		//SetPlayerChatBubble(playerid, mstr, COLOR_RADIO, 10.0, 3000);
-    }
-    else if(pData[playerid][pFaction] == 2) {
-        SendFactionMessage(2, COLOR_RADIO, "* (( %s: %s ))", pData[playerid][pName], text);
-		//format(mstr, sizeof(mstr), "[<RADIO>]\n* %s *", text);
-		//SetPlayerChatBubble(playerid, mstr, COLOR_RADIO, 10.0, 3000);
-    }
-    else if(pData[playerid][pFaction] == 3) {
-        SendFactionMessage(3, COLOR_RADIO, "* (( %s: %s ))", pData[playerid][pName], text);
-		//format(mstr, sizeof(mstr), "[<RADIO>]\n* %s *", text);
-		//SetPlayerChatBubble(playerid, mstr, COLOR_RADIO, 10.0, 3000);
-    }
-    else if(pData[playerid][pFaction] == 4) {
-        SendFactionMessage(4, COLOR_RADIO, "* (( %s: %s ))", pData[playerid][pName], text);
-		//format(mstr, sizeof(mstr), "[<RADIO>]\n* %s *", text);
-		//SetPlayerChatBubble(playerid, mstr, COLOR_RADIO, 10.0, 3000);
-    }
-    else if(pData[playerid][pFaction] == 5) {
-        SendFactionMessage(4, COLOR_RADIO, "* (( %s: %s ))", pData[playerid][pName], text);
-		//format(mstr, sizeof(mstr), "[<RADIO>]\n* %s *", text);
-		//SetPlayerChatBubble(playerid, mstr, COLOR_RADIO, 10.0, 3000);
-    }
-    else
-            return Error(playerid, "You are'nt in any faction");
-    return 1;
-}
-
-CMD:r(playerid, params[])
-{
-    new text[128], mstr[512];
-    
-    if(pData[playerid][pFaction] == 0)
-        return Error(playerid, "You must in faction member to use this command");
-    
-    if(pData[playerid][pInjured] != 0)
-	 	return Error(playerid, "Kamu tidak bisa melakukan ini ketika sedang injured");
-
-	if(GetSignalNearest(playerid) == 0)
-		return Error(playerid, "Perangkat anda tidak mendapatkan sinyal di wilayah ini.");
-	
-    if(sscanf(params,"s[128]",text))
-        return Usage(playerid, "/r(adio) [text]");
-
-    if(strval(text) > 128)
-        return Error(playerid,"Text too long.");
-
-    if(pData[playerid][pFaction] == 1) 
-    {
-    	if(GetSignalNearest(playerid) > 0)
-    	{
-	        SendFactionMessage(1, COLOR_RADIO, "** [SAPD Radio] %s(%d) %s: %s", GetFactionRank(playerid), pData[playerid][pFactionRank], pData[playerid][pName], text);
-			format(mstr, sizeof(mstr), "[<RADIO>]\n* %s *", text);
-			SetPlayerChatBubble(playerid, mstr, COLOR_RADIO, 10.0, 3000);
-		}
-    }
-    else if(pData[playerid][pFaction] == 2) 
-    {
-    	if(GetSignalNearest(playerid) > 0)
-    	{
-	        SendFactionMessage(2, COLOR_RADIO, "** [SAGS Radio] %s(%d) %s: %s", GetFactionRank(playerid),  pData[playerid][pFactionRank], pData[playerid][pName], text);
-			format(mstr, sizeof(mstr), "[<RADIO>]\n* %s *", text);
-			SetPlayerChatBubble(playerid, mstr, COLOR_RADIO, 10.0, 3000);
-		}
-    }
-    else if(pData[playerid][pFaction] == 3) 
-    {
-    	if(GetSignalNearest(playerid) > 0)
-    	{
-	        SendFactionMessage(3, COLOR_RADIO, "** [SAMD Radio] %s(%d) %s: %s", GetFactionRank(playerid),  pData[playerid][pFactionRank], pData[playerid][pName], text);
-			format(mstr, sizeof(mstr), "[<RADIO>]\n* %s *", text);
-			SetPlayerChatBubble(playerid, mstr, COLOR_RADIO, 10.0, 3000);
-		}
-    }
-    else if(pData[playerid][pFaction] == 4) 
-    {
-    	if(GetSignalNearest(playerid) > 0)
-    	{
-	        SendFactionMessage(4, COLOR_RADIO, "** [SANA Radio] %s(%d) %s: %s", GetFactionRank(playerid),  pData[playerid][pFactionRank], pData[playerid][pName], text);
-			format(mstr, sizeof(mstr), "[<RADIO>]\n* %s *", text);
-			SetPlayerChatBubble(playerid, mstr, COLOR_RADIO, 10.0, 3000);
-		}
-    }
-    else if(pData[playerid][pFaction] == 5) 
-    {
-    	if(GetSignalNearest(playerid) > 0)
-    	{
-	        SendFactionMessage(4, COLOR_RADIO, "** [SACF Radio] %s(%d) %s: %s", GetFactionRank(playerid),  pData[playerid][pFactionRank], pData[playerid][pName], text);
-			format(mstr, sizeof(mstr), "[<RADIO>]\n* %s *", text);
-			SetPlayerChatBubble(playerid, mstr, COLOR_RADIO, 10.0, 3000);
-		}
-    }
-    else
-            return Error(playerid, "You are'nt in any faction");
-    return 1;
-}
-
-CMD:od(playerid, params[])
-{
-    new text[128];
-    
-    if(pData[playerid][pFaction] == 0)
-        return Error(playerid, "You must in faction member to use this command");
-            
-    if(sscanf(params,"s[128]",text))
-        return Usage(playerid, "/od(OOC departement) [text]");
-
-    if(strval(text) > 128)
-        return Error(playerid,"Text too long.");
-	
-	for(new fid = 1; fid < 5; fid++)
-	{
-		if(pData[playerid][pFaction] == 1) {
-			SendFactionMessage(fid, 0xFFD7004A, "** (( %s: %s ))", pData[playerid][pName], text);
-			//format(mstr, sizeof(mstr), "[<DEPARTEMENT>]\n* %s *", text);
-			//SetPlayerChatBubble(playerid, mstr, 0xFFD7004A, 10.0, 3000);
-		}
-		else if(pData[playerid][pFaction] == 2) {
-			SendFactionMessage(fid, 0xFFD7004A, "** (( %s: %s ))", pData[playerid][pName], text);
-			//format(mstr, sizeof(mstr), "[<DEPARTEMENT>]\n* %s *", text);
-			//SetPlayerChatBubble(playerid, mstr, 0xFFD7004A, 10.0, 3000);
-		}
-		else if(pData[playerid][pFaction] == 3) {
-			SendFactionMessage(fid, 0xFFD7004A, "** (( %s: %s ))", pData[playerid][pName], text);
-			//format(mstr, sizeof(mstr), "[<DEPARTEMENT>]\n* %s *", text);
-			//SetPlayerChatBubble(playerid, mstr, 0xFFD7004A, 10.0, 3000);
-		}
-		else if(pData[playerid][pFaction] == 4) {
-			SendFactionMessage(fid, 0xFFD7004A, "** (( %s: %s ))", pData[playerid][pName], text);
-			//format(mstr, sizeof(mstr), "[<DEPARTEMENT>]\n* %s *", text);
-			//SetPlayerChatBubble(playerid, mstr, 0xFFD7004A, 10.0, 3000);
-		}
-		else if(pData[playerid][pFaction] == 5) {
-			SendFactionMessage(fid, 0xFFD7004A, "** (( %s: %s ))", pData[playerid][pName], text);
-			//format(mstr, sizeof(mstr), "[<DEPARTEMENT>]\n* %s *", text);
-			//SetPlayerChatBubble(playerid, mstr, 0xFFD7004A, 10.0, 3000);
-		}
-		else
-				return Error(playerid, "You are'nt in any faction");
-	}
-    return 1;
-}
-
-CMD:d(playerid, params[])
-{
-    new text[128], mstr[512];
-    
-    if(pData[playerid][pFaction] == 0)
-        return Error(playerid, "You must in faction member to use this command");
-    
-    if(pData[playerid][pInjured] != 0)
-	 	return Error(playerid, "Kamu tidak bisa melakukan ini ketika sedang injured");
-
-    if(sscanf(params,"s[128]",text))
-        return Usage(playerid, "/d(epartement) [text]");
-
-    if(strval(text) > 128)
-        return Error(playerid,"Text too long.");
-	
-	for(new fid = 1; fid < 5; fid++)
-	{
-		if(pData[playerid][pFaction] == 1) 
-		{
-			SendFactionMessage(fid, 0xFFD7004A, "** [SAPD Departement] %s(%d) %s: %s", GetFactionRank(playerid), pData[playerid][pFactionRank], pData[playerid][pName], text);
-			format(mstr, sizeof(mstr), "[<DEPARTEMENT>]\n* %s *", text);
-			SetPlayerChatBubble(playerid, mstr, 0xFFD7004A, 10.0, 3000);
-		}
-		else if(pData[playerid][pFaction] == 2) 
-		{
-			SendFactionMessage(fid, 0xFFD7004A, "** [SAGS Departement] %s(%d) %s: %s", GetFactionRank(playerid),  pData[playerid][pFactionRank], pData[playerid][pName], text);
-			format(mstr, sizeof(mstr), "[<DEPARTEMENT>]\n* %s *", text);
-			SetPlayerChatBubble(playerid, mstr, 0xFFD7004A, 10.0, 3000);
-		}
-		else if(pData[playerid][pFaction] == 3) 
-		{
-			SendFactionMessage(fid, 0xFFD7004A, "** [SAMD Departement] %s(%d) %s: %s", GetFactionRank(playerid),  pData[playerid][pFactionRank], pData[playerid][pName], text);
-			format(mstr, sizeof(mstr), "[<DEPARTEMENT>]\n* %s *", text);
-			SetPlayerChatBubble(playerid, mstr, 0xFFD7004A, 10.0, 3000);
-		}
-		else if(pData[playerid][pFaction] == 4) 
-		{
-			SendFactionMessage(fid, 0xFFD7004A, "** [SANA Departement] %s(%d) %s: %s", GetFactionRank(playerid),  pData[playerid][pFactionRank], pData[playerid][pName], text);
-			format(mstr, sizeof(mstr), "[<DEPARTEMENT>]\n* %s *", text);
-			SetPlayerChatBubble(playerid, mstr, 0xFFD7004A, 10.0, 3000);
-		}
-		else if(pData[playerid][pFaction] == 5) 
-		{
-			SendFactionMessage(fid, 0xFFD7004A, "** [SACF Departement] %s(%d) %s: %s", GetFactionRank(playerid),  pData[playerid][pFactionRank], pData[playerid][pName], text);
-			format(mstr, sizeof(mstr), "[<DEPARTEMENT>]\n* %s *", text);
-			SetPlayerChatBubble(playerid, mstr, 0xFFD7004A, 10.0, 3000);
-		}
-		else
-				return Error(playerid, "You are'nt in any faction");
-	}
-    return 1;
-}
-
-CMD:m(playerid, params[])
-{
-	new facname[16];
-	if(pData[playerid][pFaction] <= 0)
-		return Error(playerid, "You are not faction!");
-		
-	if(isnull(params)) return Usage(playerid, "/m(egaphone) [text]");
-	
-	if(pData[playerid][pFaction] == 1)
-	{
-		facname = "SAPD";
-	}
-	else if(pData[playerid][pFaction] == 2)
-	{
-		facname = "SAGS";
-	}
-	else if(pData[playerid][pFaction] == 3)
-	{
-		facname = "SAMD";
-	}
-	else if(pData[playerid][pFaction] == 4)
-	{
-		facname = "SANA";
-	}
-	else
-	{
-		facname ="Unknown";
-	}
-	
-	if(strlen(params) > 64) {
-        SendNearbyMessage(playerid, 60.0, COLOR_YELLOW, "[%s Megaphone] %s says: %.64s", facname, ReturnName(playerid), params);
-        SendNearbyMessage(playerid, 60.0, COLOR_YELLOW, "...%s", params[64]);
-    }
-    else {
-        SendNearbyMessage(playerid, 60.0, COLOR_YELLOW, "[%s Megaphone] %s says: %s", facname, ReturnName(playerid), params);
-    }
+	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
+		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (isnull(params))
+		return Usage(playerid, "/or [text]");
+	new factionid = pData[playerid][pFaction];
+	SendFactionMessage(factionid, COLOR_RADIO, "* (( %s: %s ))", pData[playerid][pName], params);
 	return 1;
 }
-
+CMD:r(playerid, params[])
+{
+	new text[128], factionName[MAX_FACTION_NAME], bubble[160];
+	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
+		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (pData[playerid][pInjured] != 0)
+		return Error(playerid, "Kamu tidak bisa melakukan ini ketika sedang injured");
+	if (GetSignalNearest(playerid) == 0)
+		return Error(playerid, "Perangkat anda tidak mendapatkan sinyal di wilayah ini.");
+	if (sscanf(params, "s[128]", text))
+		return Usage(playerid, "/r(adio) [text]");
+	FactionCore_GetName(pData[playerid][pFaction], factionName, sizeof(factionName));
+	SendFactionMessage(pData[playerid][pFaction], COLOR_RADIO, "** [%s Radio] %s(%d) %s: %s", factionName, GetFactionRank(playerid), pData[playerid][pFactionRank], pData[playerid][pName], text);
+	format(bubble, sizeof(bubble), "[<RADIO>] %s", text);
+	SetPlayerChatBubble(playerid, bubble, COLOR_RADIO, 10.0, 3000);
+	return 1;
+}
+CMD:od(playerid, params[])
+{
+	new text[128];
+	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
+		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (sscanf(params, "s[128]", text))
+		return Usage(playerid, "/od [text]");
+	for (new factionid = 1; factionid <= MAX_FACTION_ID; factionid++)
+	{
+		if (FactionCore_IsEnabled(factionid))
+			SendFactionMessage(factionid, 0xFFD7004A, "** (( %s: %s ))", pData[playerid][pName], text);
+	}
+	return 1;
+}
+CMD:d(playerid, params[])
+{
+	new text[128], factionName[MAX_FACTION_NAME], bubble[160];
+	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
+		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (pData[playerid][pInjured] != 0)
+		return Error(playerid, "Kamu tidak bisa melakukan ini ketika sedang injured");
+	if (sscanf(params, "s[128]", text))
+		return Usage(playerid, "/d [text]");
+	FactionCore_GetName(pData[playerid][pFaction], factionName, sizeof(factionName));
+	for (new factionid = 1; factionid <= MAX_FACTION_ID; factionid++)
+	{
+		if (FactionCore_IsEnabled(factionid))
+			SendFactionMessage(factionid, 0xFFD7004A, "** [%s Departement] %s(%d) %s: %s", factionName, GetFactionRank(playerid), pData[playerid][pFactionRank], pData[playerid][pName], text);
+	}
+	format(bubble, sizeof(bubble), "[<DEPARTEMENT>] %s", text);
+	SetPlayerChatBubble(playerid, bubble, 0xFFD7004A, 10.0, 3000);
+	return 1;
+}
+CMD:m(playerid, params[])
+{
+	new factionName[MAX_FACTION_NAME];
+	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
+		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (isnull(params))
+		return Usage(playerid, "/m [text]");
+	FactionCore_GetName(pData[playerid][pFaction], factionName, sizeof(factionName));
+	SendNearbyMessage(playerid, 60.0, COLOR_YELLOW, "[%s Megaphone] %s says: %s", factionName, ReturnName(playerid), params);
+	return 1;
+}
 CMD:gov(playerid, params[])
 {
-	if(pData[playerid][pFaction] <= 0)
-		return Error(playerid, "You are not faction!");
-	
-	if(pData[playerid][pFactionRank] < 5)
-		return Error(playerid, "Only faction level 5-6");
-		
-	if(pData[playerid][pFaction] == 1)
-	{
-		new lstr[1024];
-		format(lstr, sizeof(lstr), "** SAPD: %s(%d) %s: %s **", GetFactionRank(playerid), pData[playerid][pFactionRank], pData[playerid][pName], params);
-		SendClientMessageToAll(COLOR_WHITE, "|___________ Government News Announcement ___________|");
-		SendClientMessageToAll(COLOR_BLUE, lstr);
-	}
-	else if(pData[playerid][pFaction] == 2)
-	{
-		new lstr[1024];
-		format(lstr, sizeof(lstr), "** SAGS: %s(%d) %s: %s **", GetFactionRank(playerid), pData[playerid][pFactionRank], pData[playerid][pName], params);
-		SendClientMessageToAll(COLOR_WHITE, "|___________ Government News Announcement ___________|");
-		SendClientMessageToAll(COLOR_LBLUE, lstr);
-	}
-	else if(pData[playerid][pFaction] == 3)
-	{
-		new lstr[1024];
-		format(lstr, sizeof(lstr), "** SAMD: %s(%d) %s: %s **", GetFactionRank(playerid), pData[playerid][pFactionRank], pData[playerid][pName], params);
-		SendClientMessageToAll(COLOR_WHITE, "|___________ Government News Announcement ___________|");
-		SendClientMessageToAll(COLOR_PINK2, lstr);
-	}
-	else if(pData[playerid][pFaction] == 4)
-	{
-		new lstr[1024];
-		format(lstr, sizeof(lstr), "** SANA: %s(%d) %s: %s **", GetFactionRank(playerid), pData[playerid][pFactionRank], pData[playerid][pName], params);
-		SendClientMessageToAll(COLOR_WHITE, "|___________ Government News Announcement ___________|");
-		SendClientMessageToAll(COLOR_ORANGE2, lstr);
-	}
-	else if(pData[playerid][pFaction] == 5)
-	{
-		new lstr[1024];
-		format(lstr, sizeof(lstr), "** SACF: %s(%d) %s: %s **", GetFactionRank(playerid), pData[playerid][pFactionRank], pData[playerid][pName], params);
-		SendClientMessageToAll(COLOR_WHITE, "|___________ Government News Announcement ___________|");
-		SendClientMessageToAll(COLOR_ORANGE2, lstr);
-	}
+	new factionName[MAX_FACTION_NAME], message[1024];
+	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
+		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (pData[playerid][pFactionRank] < 5)
+		return Error(playerid, "Hanya faction rank 5-6 yang dapat menggunakan /gov.");
+	if (isnull(params))
+		return Usage(playerid, "/gov [announcement]");
+	FactionCore_GetName(pData[playerid][pFaction], factionName, sizeof(factionName));
+	format(message, sizeof(message), "** %s: %s(%d) %s: %s **", factionName, GetFactionRank(playerid), pData[playerid][pFactionRank], pData[playerid][pName], params);
+	SendClientMessageToAll(COLOR_WHITE, "|___________ Government News Announcement ___________|");
+	SendClientMessageToAll(COLOR_YELLOW, message);
 	return 1;
 }
 
