@@ -1,0 +1,27 @@
+-- Archantum Faction Core only.
+-- Safe additive setup for the existing s9_vedusa database.
+-- This file does not migrate lockers, vehicles, payroll, finance, or faction points.
+-- Back up the database before running. No live database changes are performed by this file.
+
+SET NAMES utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `factions` (
+    `faction_id` TINYINT UNSIGNED NOT NULL,
+    `faction_name` VARCHAR(64) NOT NULL,
+    `enabled` TINYINT(1) NOT NULL DEFAULT 1,
+    `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`faction_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Preserve the five existing organization IDs used by legacy gameplay.
+INSERT IGNORE INTO `factions` (`faction_id`, `faction_name`, `enabled`) VALUES
+(1, 'SAPD', 1),
+(2, 'SAGS', 1),
+(3, 'SAMD', 1),
+(4, 'SANA', 1),
+(5, 'SACF', 1);
+
+-- Faction IDs 1-255 are supported by the existing TINYINT UNSIGNED
+-- columns in both factions.faction_id and players.faction.
+-- ID 0 remains reserved for players with no faction.
