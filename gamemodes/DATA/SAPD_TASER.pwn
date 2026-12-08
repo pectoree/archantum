@@ -129,7 +129,7 @@ CMD:tazer(playerid, params[])
     if(GetPlayerState(playerid) != PLAYER_STATE_ONFOOT || !pData[playerid][pSpawned])
         return Error(playerid, "You can't use this command right now.");
 
-    if(pData[playerid][pFaction] != 1)
+    if(!FactionCore_PlayerIsType(playerid, "SAPD"))
         return Error(playerid, "You must be a police officer.");
 
     if(!pData[playerid][pOnDuty])
