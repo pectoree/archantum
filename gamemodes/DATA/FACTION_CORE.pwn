@@ -84,11 +84,11 @@ function FactionCore_OnLoaded()
         cache_get_value_name_int(row, "faction_id", factionid);
         cache_get_value_name_int(row, "enabled", enabled);
         cache_get_value_name(row, "faction_name", factionName, sizeof(factionName));
-        cache_get_value_name(row, "faction_type", gFactionType[factionid], 17);
 
         if (factionid < 1 || factionid > MAX_FACTION_ID)
             continue;
 
+        cache_get_value_name(row, "faction_type", gFactionType[factionid], 17);
         gFactionExists[factionid] = true;
         gFactionEnabled[factionid] = (enabled != 0);
         format(gFactionName[factionid], MAX_FACTION_NAME, "%s", factionName);
@@ -352,7 +352,7 @@ CMD:deletefaction(playerid, params[])
     return 1;
 }
 
-CMD:desablefaction(playerid, params[])
+CMD:disablefaction(playerid, params[])
 {
     if (pData[playerid][pAdmin] < 4)
         return PermissionError(playerid);
@@ -360,7 +360,7 @@ CMD:desablefaction(playerid, params[])
 
     new factionid, query[160];
     if (sscanf(params, "d", factionid))
-        return Usage(playerid, "/desablefaction [factionid]");
+        return Usage(playerid, "/disablefaction [factionid]");
     if (!FactionCore_IsKnown(factionid))
         return Error(playerid, "Faction ID tidak ditemukan.");
     if (factionid <= 5)
@@ -371,6 +371,30 @@ CMD:desablefaction(playerid, params[])
         factionid);
     mysql_tquery(g_SQL, query, "FactionCore_ToggleDone", "iii", playerid, factionid, 0);
     return 1;
+}
+
+CMD:enablefaction(playerid, params[])
+{
+    if (pData[playerid][pAdmin] < 4)
+        return PermissionError(playerid);
+    if (!FactionCore_RequireLoaded(playerid)) return 1;
+
+    new factionid, query[160];
+    if (sscanf(params, "d", factionid))
+        return Usage(playerid, "/enablefaction [factionid]");
+    if (!FactionCore_IsKnown(factionid))
+        return Error(playerid, "Faction ID tidak ditemukan.");
+
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE `factions` SET `enabled` = 1 WHERE `faction_id` = %d AND `enabled` = 0",
+        factionid);
+    mysql_tquery(g_SQL, query, "FactionCore_ToggleDone", "iii", playerid, factionid, 1);
+    return 1;
+}
+
+CMD:desablefaction(playerid, params[])
+{
+    return cmd_disablefaction(playerid, params);
 }
 
 CMD:factionlist(playerid, params[])
