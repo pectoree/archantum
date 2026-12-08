@@ -280,7 +280,6 @@ Svpoint_Listmenu(playerid, svid)
     			);
 	    	ShowPlayerDialog(playerid, SVPOINT_SACF, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SACF)", str, "Select", "Cancel");
 	    }
-    }
 	return 1;
 }
 
