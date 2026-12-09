@@ -45,20 +45,11 @@ forward EVF_OnVehicleSpawn(vehicleid);
 #include <dini.inc>
 #include <compat.inc>
 
-// PreviewModelDialog hook callbacks must be declared before the include invokes them.
-forward PDialog_OnGameModeInit();
-forward PDialog_OnGameModeExit();
-forward PDialog_OnPlayerConnect(playerid);
-forward PDialog_OnPlayerDisconnect(playerid, reason);
-forward PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid);
-
-#include <PreviewModelDialog>
+// PreviewModelDialog disabled: no DIALOG_STYLE_PREVIEW_MODEL or Prev_ShowPlayerDialog usage.
 
 //#include <nex-ac>
 
-#include <discord-connector.inc>
-forward OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success);
-#include <discord-cmd.inc>
+#include <discord-connector.inc> // Keep Discord bot presence; command processor is unused.
 
 #include <ui_showbar>
 #include <ui_info_tombol>
@@ -1456,24 +1447,7 @@ public LoadLunarSystem(playerid)
     return 1;
 }
 
-public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success)
-{
-  	if(success)
-  	{
-  		new username[DCC_USERNAME_SIZE], channelid[DCC_ID_SIZE];
-  		DCC_GetUserName(user, username, sizeof(username));
-  		DCC_GetChannelId(channel, channelid, sizeof(channelid));
-		printf("[DCMD]: %s success using command '%s' in channel '%s'", username, cmdtext, channelid);
-    }
-    else
-    {
-    	new username[DCC_USERNAME_SIZE], channelid[DCC_ID_SIZE];
-  		DCC_GetUserName(user, username, sizeof(username));
-  		DCC_GetChannelId(channel, channelid, sizeof(channelid));
-		printf("[DCMD WARNING]: %s using failed command '%s' in channel '%s'", username, cmdtext, channelid);
-    }
-    return 1;
-}
+// OnDiscordCommandPerformed removed with the unused discord-cmd command processor.
 
 public OnGameModeInit()
 {
