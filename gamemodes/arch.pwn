@@ -27,7 +27,13 @@
 #include <3DTryg.inc>
 #include <streamer.inc>
 
-// Forward declarations required by EVF2 hooks before their include.
+// EVF2 hook callbacks must be declared before the include invokes them.
+forward EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ);
+forward EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT:objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz);
+forward EVF_OnPlayerUpdate(playerid);
+forward EVF_OnPlayerStateChange(playerid, newstate, oldstate);
+forward EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
+forward EVF_OnVehicleSpawn(vehicleid);
 
 #include <EVF2.inc>
 #include <YSI/y_timers>
@@ -39,7 +45,13 @@
 #include <dini.inc>
 #include <compat.inc>
 
-// Forward declarations required by PreviewModelDialog hooks.
+// PreviewModelDialog hook callbacks must be declared before the include invokes them.
+forward PDialog_OnGameModeInit();
+forward PDialog_OnGameModeExit();
+forward PDialog_OnPlayerConnect(playerid);
+forward PDialog_OnPlayerDisconnect(playerid, reason);
+forward PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid);
+
 #include <PreviewModelDialog>
 
 //#include <nex-ac>
