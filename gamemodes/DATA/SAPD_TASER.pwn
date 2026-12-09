@@ -41,7 +41,7 @@ UnloadTazerSAPD()
 	}
 }
 
-ResetVariableTazer(playerid)
+public ResetVariableTazer(playerid)
 {
 	TaserData[playerid][TaserEnabled] = false;
 	TaserData[playerid][TaserCharged] = true;
