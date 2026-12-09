@@ -1,0 +1,24 @@
+===== PUBLIC FUNCTION DEFINITIONS =====
+127060:public SaveLunarSystem(playerid)
+127216:public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success)
+127235:public PDialog_OnGameModeInit()
+127689:public PDialog_OnGameModeExit()
+128379:public PDialog_OnPlayerConnect(playerid)
+128490:public PDialog_OnPlayerDisconnect(playerid, reason)
+129161:public PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid)
+129455:public EVF_OnPlayerEditDynamicObject(playerid, _: objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
+130812:public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
+131279:public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
+131518:public EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ)
+131681:public EVF_OnPlayerUpdate(playerid)
+131803:public EVF_OnVehicleSpawn(vehicleid)
+
+===== InfoTD_MSG EXPANSION =====
+45817:forward InfoTD_MSG(playerid, ms_time, text[]);
+125631:forward  InfoTD_MSG(playerid, ms_time, text[]); public  InfoTD_MSG(playerid, ms_time, text[])
+
+===== ResetVariableTazer DEFINITION =====
+59378:	ResetVariableTazer(playerid);
+103589:ResetVariableTazer(playerid)
+
+===== PUBLIC MACRO DEFINITIONS IN SOURCE =====
