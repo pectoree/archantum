@@ -26,6 +26,15 @@
 #define ENABLE_3D_TRYG_YSI_SUPPORT
 #include <3DTryg.inc>
 #include <streamer.inc>
+
+// EVF2 hook callbacks must be declared before the include invokes them.
+forward EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ);
+forward EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT:objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz);
+forward EVF_OnPlayerUpdate(playerid);
+forward EVF_OnPlayerStateChange(playerid, newstate, oldstate);
+forward EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
+forward EVF_OnVehicleSpawn(vehicleid);
+
 #include <EVF2.inc>
 #include <YSI/y_timers>
 #include <sscanf2.inc>
@@ -35,11 +44,20 @@
 #include <timerfix.inc>
 #include <dini.inc>
 #include <compat.inc>
+
+// PreviewModelDialog hook callbacks must be declared before the include invokes them.
+forward PDialog_OnGameModeInit();
+forward PDialog_OnGameModeExit();
+forward PDialog_OnPlayerConnect(playerid);
+forward PDialog_OnPlayerDisconnect(playerid, reason);
+forward PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid);
+
 #include <PreviewModelDialog>
 
 //#include <nex-ac>
 
 #include <discord-connector.inc>
+forward OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success);
 #include <discord-cmd.inc>
 
 #include <ui_showbar>
@@ -48,6 +66,11 @@
 
 //-----[ Modular ]-----
 #include "DEFINE.pwn"
+
+forward FactionCore_GetName(factionid, output[], size);
+forward InfoTD_MSG(playerid, ms_time, text[]);
+forward SaveLunarSystem(playerid);
+forward ResetVariableTazer(playerid);
 
 //====== QUIZ
 new quiz,
@@ -804,6 +827,8 @@ enum E_PLAYERS
 	pTrackBisnis,
 	pFacInvite,
 	pFacOffer,
+	pFacOfferRegID,
+	pFacInviteExpire,
 	pFamInvite,
 	pFamOffer,
 	pCuffed,
@@ -1168,6 +1193,8 @@ main()
 #include "DATA/DYNAMIC_LOCKER.pwn"
 #include "BUATAN/WORKSHOP.pwn"
 #include "DATA/NATIVE.pwn"
+#include "DATA/FACTION_CORE.pwn"
+#include "DATA/UPDATE.pwn"
 #include "JOB/JOB_SWEEPER.pwn"
 #include "JOB/JOB_BUS.pwn"
 #include "JOB/JOB_FORKLIFT.pwn"
@@ -1273,7 +1300,6 @@ function BotStatus()
 	DCC_SetBotActivity(statuz);
 }
 
-forward SaveLunarSystem(playerid);
 public SaveLunarSystem(playerid)
 {
 	format(File, sizeof(File), "[AkunPlayer]/Stats/%s.ini", pData[playerid][pName]);
@@ -1467,6 +1493,7 @@ public OnGameModeInit()
 		return 1;
 	}
 	print("MySQL connection is successful.");
+	FactionCore_Load();
 
 	mysql_tquery(g_SQL, "SELECT * FROM `server`", "LoadServer");
 	mysql_tquery(g_SQL, "SELECT * FROM `doors`", "LoadDoors");
@@ -1962,7 +1989,7 @@ public OnPlayerPressButton(playerid, buttonid)
 {
 	if(buttonid == SAGSLobbyBtn[0] || buttonid == SAGSLobbyBtn[1])
 	{
-	    if(pData[playerid][pFaction] == 2)
+	    if(FactionCore_PlayerIsType(playerid, "SAGS"))
 	    {
 	        MoveDynamicObject(SAGSLobbyDoor, 1387.9232, -25.3887, 999.9782, 3);
 			SetTimer("SAGSLobbyDoorClose", 5000, 0);
@@ -1975,7 +2002,7 @@ public OnPlayerPressButton(playerid, buttonid)
 	}
 	if(buttonid == SAPDLobbyBtn[0] || buttonid == SAPDLobbyBtn[1])
 	{
-		if(pData[playerid][pFaction] == 1)
+		if(FactionCore_PlayerIsType(playerid, "SAPD"))
 		{
 			MoveDynamicObject(SAPDLobbyDoor[0], 253.14204, 106.60210, 1002.21368, 3);
 			MoveDynamicObject(SAPDLobbyDoor[1], 253.24377, 111.94370, 1002.21460, 3);
@@ -1989,7 +2016,7 @@ public OnPlayerPressButton(playerid, buttonid)
 	}
 	if(buttonid == SAPDLobbyBtn[2] || buttonid == SAPDLobbyBtn[3])
 	{
-		if(pData[playerid][pFaction] == 1)
+		if(FactionCore_PlayerIsType(playerid, "SAPD"))
 		{
 			MoveDynamicObject(SAPDLobbyDoor[2], 239.52385, 114.75534, 1002.21411, 3);
 			MoveDynamicObject(SAPDLobbyDoor[3], 239.71977, 120.21591, 1002.21332, 3);
@@ -2023,7 +2050,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
 	{
 		if(IsSAPDCar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 1)
+        	if(!FactionCore_PlayerIsType(playerid, "SAPD"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
@@ -2034,7 +2061,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
         }
 		if(IsSAGSCar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 2)
+        	if(!FactionCore_PlayerIsType(playerid, "SAGS"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
@@ -2045,7 +2072,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
         }
 		if(IsSAMDCar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 3)
+        	if(!FactionCore_PlayerIsType(playerid, "SAMD"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
@@ -2056,7 +2083,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
         }
 		if(IsSANACar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 4)
+        	if(!FactionCore_PlayerIsType(playerid, "SANA"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
@@ -2244,7 +2271,7 @@ public OnKeypadResponse(playerid, keypadid, bool:response, bool:success, code[])
 {
 	if(doorid == SAGSLobbyDoor)
 	{
-		if(pData[playerid][pFaction] != 2)
+		if(!FactionCore_PlayerIsType(playerid, "SAGS"))
 		{
 			Error(playerid, "You dont have access!");
 			return 1; // Cancels the door from being opened
@@ -2705,6 +2732,9 @@ public OnPlayerConnect(playerid)
 
 public OnPlayerDisconnect(playerid, reason)
 {
+	FactionCore_ClearOffersByPlayer(playerid);
+	FactionCore_ClearInvite(playerid);
+	Updated_Destroy(playerid);
 	pemainic--;
 
     pData[playerid][pMeatProgres] = 0;

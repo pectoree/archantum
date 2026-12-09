@@ -1,0 +1,260 @@
+===== InfoTD_MSG =====
+	return 1;
+}
+
+forward  SafeLogin(playerid); public  SafeLogin(playerid)
+{
+
+	SetPlayerVirtualWorld(playerid, 0);
+
+
+	if(!IsValidUcpName(pData[playerid][pName]))
+    {
+        SendClientMessageEx(playerid, 0xC8C8C8FF, """{FF0000}""<404>: ""{FFFFFF}""" "Nama tidak sesuai dengan format UCP.");
+        SendClientMessageEx(playerid, 0xC8C8C8FF, """{FF0000}""<404>: ""{FFFFFF}""" "Penggunaan nama harus mengikuti format UCP.");
+        SendClientMessageEx(playerid, 0xC8C8C8FF, """{FF0000}""<404>: ""{FFFFFF}""" "Sebagai contoh: Rulay, Kaizo dll.");
+        KickEx(playerid);
+    }
+}
+
+
+
+
+forward  InfoTD_MSG(playerid, ms_time, text[]); public  InfoTD_MSG(playerid, ms_time, text[])
+{
+	if(GetPVarInt(playerid, "InfoTDshown") != -1)
+	{
+	    PlayerTextDrawHide(playerid, InfoTD[playerid]);
+	    KillTimer(GetPVarInt(playerid, "InfoTDshown"));
+	}
+
+    PlayerTextDrawSetString(playerid, InfoTD[playerid], text);
+    PlayerTextDrawShow(playerid, InfoTD[playerid]);
+	SetPVarInt(playerid, "InfoTDshown", SetTimerEx("InfoTD_Hide", ms_time, false, "i", playerid));
+}
+
+forward  InfoTD_Hide(playerid); public  InfoTD_Hide(playerid)
+{
+	SetPVarInt(playerid, "InfoTDshown", -1);
+	PlayerTextDrawHide(playerid, InfoTD[playerid]);
+}
+
+
+
+forward  a_ChangeAdminName(otherplayer, playerid, nname[]); public  a_ChangeAdminName(otherplayer, playerid, nname[])
+{
+	if(cache_num_rows() > 0)
+	{
+
+		SendClientMessageEx(playerid, 0xC8C8C8FF, """{FF0000}""<404>: ""{FFFFFF}""" "Akun ""{7A7A7A}""'%s' ""{BABABA}""Telah ada! Harap gunakan yang lain", nname);
+	}
+	else
+	{
+===== SaveLunarSystem =====
+	else if(pData[playerid][pActivityTime] < 100)
+	{
+		pData[playerid][pActivityTime] += 20;
+		SetPlayerProgressBarValue(playerid, pData[playerid][activitybar], pData[playerid][pActivityTime]);
+	}
+	return 1;
+}
+
+
+#file "/storage/emulated/0/project/archantum/gamemodes/arch.pwn"
+#line 1293
+
+
+forward  BotStatus(); public  BotStatus()
+{
+    new statuz[256];
+    format(statuz, sizeof(statuz), "%d/%d Players [ #GPRP ] GLORYPEACE ROLEPLAY", (_:F@i:(Iter_Single@Player )), GetMaxPlayers());
+	DCC_SetBotActivity(statuz);
+}
+
+public SaveLunarSystem(playerid)
+{
+	format(File, sizeof(File), "[AkunPlayer]/Stats/%s.ini", pData[playerid][pName]);
+	if( dini_Exists( File ) )
+	{
+
+        dini_IntSet(File, "Kepala", pData[playerid][pHead]);
+        dini_IntSet(File, "Perut", pData[playerid][pPerut]);
+        dini_IntSet(File, "TanganKanan", pData[playerid][pRHand]);
+        dini_IntSet(File, "TanganKiri", pData[playerid][pLHand]);
+        dini_IntSet(File, "KakiKanan", pData[playerid][pRFoot]);
+        dini_IntSet(File, "KakiKiri", pData[playerid][pLFoot]);
+
+        dini_IntSet(File, "AskTime", pData[playerid][pAskTime]);
+
+        dini_IntSet(File, "Suspected", pData[playerid][pSuspect]);
+        dini_IntSet(File, "GetLoc Timer", pData[playerid][pSuspectTimer]);
+
+        dini_IntSet(File, "Phone Status", pData[playerid][pUsePhone]);
+
+        dini_IntSet(File, "Patch Bomb", pData[playerid][pBomb]);
+
+        dini_IntSet(File, "Repairkit", pData[playerid][pRepairkit]);
+
+        dini_IntSet(File, "Rob Delay", pData[playerid][pRobTime]);
+
+        dini_IntSet(File, "Boost", pData[playerid][pBooster]);
+        dini_IntSet(File, "Boost Time", pData[playerid][pBoostTime]);
+        dini_IntSet(File, "Accent ID", pData[playerid][pAccent]);
+        dini_IntSet(File, "Clip Pistol", pData[playerid][pAmmoPistol]);
+        dini_IntSet(File, "Clip SG", pData[playerid][pAmmoSG]);
+        dini_IntSet(File, "Clip SMG", pData[playerid][pAmmoSMG]);
+        dini_IntSet(File, "TDrug", pData[playerid][pTdrug]);
+        dini_IntSet(File, "Use Drugs", pData[playerid][pUseDrug]);
+        dini_IntSet(File, "StarterPack", pData[playerid][pStarterPack]);
+        dini_IntSet(File, "Boombox", pData[playerid][pBoombox]);
+        dini_IntSet(File, "CharacterStory", pData[playerid][pCharStory]);
+        dini_IntSet(File, "Weapon Skill", pData[playerid][pWeaponSkill]);
+	}
+}
+
+forward LoadLunarSystem(playerid);
+public LoadLunarSystem(playerid)
+{
+	format( File, sizeof( File ), "[AkunPlayer]/Stats/%s.ini", pData[playerid][pName]);
+    if(dini_Exists(File))
+===== OnDiscordCommandPerformed =====
+        pData[playerid][pDutyHour] = dini_Int(File, "Waktu Duty");
+        pData[playerid][pRobTime] = dini_Int(File, "Rob Delay");
+        pData[playerid][pBooster] = dini_Int(File, "Boost");
+        pData[playerid][pBoostTime] = dini_Int(File, "Boost Time");
+        pData[playerid][pAccent] = dini_Int(File, "Accent ID");
+        pData[playerid][pAmmoPistol] = dini_Int(File, "Clip Pistol");
+        pData[playerid][pAmmoSG] = dini_Int(File, "Clip SG");
+        pData[playerid][pAmmoSMG] = dini_Int(File, "Clip SMG");
+        pData[playerid][pTdrug] = dini_Int(File, "TDrug");
+        pData[playerid][pUseDrug] = dini_Int(File, "Use Drugs");
+        pData[playerid][pStarterPack] = dini_Int(File, "StarterPack");
+        pData[playerid][pBoombox] = dini_Int(File, "Boombox");
+        pData[playerid][pCharStory] = dini_Int(File, "CharacterStory");
+        pData[playerid][pWeaponSkill] = dini_Int(File, "Weapon Skill");
+    }
+    pData[playerid][pMemberRob] = -1;
+    pData[playerid][pRobMember] = 0;
+    pData[playerid][pRobLeader] = -1;
+    return 1;
+}
+
+public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success)
+{
+  	if(success)
+  	{
+  		new username[(32 + 1)], channelid[(20 + 1)];
+  		DCC_GetUserName(user, username, sizeof(username));
+  		DCC_GetChannelId(channel, channelid, sizeof(channelid));
+		printf("[DCMD]: %s success using command '%s' in channel '%s'", username, cmdtext, channelid);
+    }
+    else
+    {
+    	new username[(32 + 1)], channelid[(20 + 1)];
+  		DCC_GetUserName(user, username, sizeof(username));
+  		DCC_GetChannelId(channel, channelid, sizeof(channelid));
+		printf("[DCMD WARNING]: %s using failed command '%s' in channel '%s'", username, cmdtext, channelid);
+    }
+    return 1;
+}
+
+public PDialog_OnGameModeInit()
+===== PDialog_OnGameModeInit =====
+    else
+    {
+    	new username[(32 + 1)], channelid[(20 + 1)];
+  		DCC_GetUserName(user, username, sizeof(username));
+  		DCC_GetChannelId(channel, channelid, sizeof(channelid));
+		printf("[DCMD WARNING]: %s using failed command '%s' in channel '%s'", username, cmdtext, channelid);
+    }
+    return 1;
+}
+
+public PDialog_OnGameModeInit()
+{
+    SetTimer("onlineTimer", 1000, true);
+	SetTimer("BotStatus", 1000, true);
+
+
+	new MySQLOpt: option_id = mysql_init_options();
+
+	mysql_set_option(option_id, AUTO_RECONNECT, true);
+
+	g_SQL = mysql_connect("43.157.223.246", "u9_oAi0VWYk2I", "dB.q6zW6io.aP2Alg^z+Sqnm", "s9_vedusa", option_id);
+	if (g_SQL == MySQL:0 || mysql_errno(g_SQL) != 0)
+	{
+		print("MySQL connection failed. Server is shutting down.");
+		SendRconCommand("exit");
+		return 1;
+	}
+	print("MySQL connection is successful.");
+	FactionCore_Load();
+
+	mysql_tquery(g_SQL, "SELECT * FROM `server`", "LoadServer");
+	mysql_tquery(g_SQL, "SELECT * FROM `doors`", "LoadDoors");
+	mysql_tquery(g_SQL, "SELECT * FROM `familys`", "LoadFamilys");
+	mysql_tquery(g_SQL, "SELECT * FROM `houses`", "LoadHouses");
+	mysql_tquery(g_SQL, "SELECT * FROM `bisnis`", "LoadBisnis");
+	mysql_tquery(g_SQL, "SELECT * FROM `lockers`", "LoadLockers");
+	mysql_tquery(g_SQL, "SELECT * FROM `gstations`", "LoadGStations");
+	mysql_tquery(g_SQL, "SELECT * FROM `atms`", "LoadATM");
+	mysql_tquery(g_SQL, "SELECT * FROM `gates`", "LoadGates");
+	mysql_tquery(g_SQL, "SELECT * FROM `vouchers`", "LoadVouchers");
+	mysql_tquery(g_SQL, "SELECT * FROM `trees`", "LoadTrees");
+	mysql_tquery(g_SQL, "SELECT * FROM `plants`", "LoadPlants");
+	mysql_tquery(g_SQL, "SELECT * FROM `workshop`", "LoadWorkshop");
+	mysql_tquery(g_SQL, "SELECT * FROM `dealer`", "LoadDealer");
+	mysql_tquery(g_SQL, "SELECT * FROM `mappingingame`", "LoadMAPO");
+	mysql_tquery(g_SQL, "SELECT * FROM `matext`", "LoadMatext");
+===== EVF_OnPlayerWeaponShot =====
+        VehicleHealthSecurity[GetPlayerVehicleID(playerid)] = true;
+
+		if(pData[playerid][playerSpectated] != 0)
+  		{
+			for(new  ii =(_:F@n:F@A:(_:F@f:F@e:sizeof (Iterator@Player ))-1);_:( ii =Iterator@Player [_: ii ])!=((_:F@f:F@e:sizeof (Iterator@Player ))-1);)
+			{
+    			if(pData[ii][pSpec] == playerid)
+			    {
+        			PlayerSpectateVehicle(ii, vehicleid);
+				    SendClientMessageEx(ii, 0xFFFFFFFF, """{BABABA}""<Server>: ""{FFFFFF}""" "%s(%i) is now driving a %s(%d).", pData[playerid][pName], playerid, EVF_VehicleName[((GetVehicleModel(vehicleid))-400)], vehicleid);
+				}
+			}
+		}
+		SetPVarInt(playerid, "LastVehicleID", vehicleid);
+	}
+	return 1;
+}
+
+public EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ)
+{
+	switch(weaponid){ case 0..18, 39..54: return 1;} 
+	if(1 <= weaponid <= 46 && pData[playerid][pGuns][g_aWeaponSlots[weaponid]] == weaponid)
+	{
+		pData[playerid][pAmmo][g_aWeaponSlots[weaponid]]--;
+		if(hittype == 1 && pData[hitid][pGetDamageID] == (0xFFFF))
+		{
+			pData[hitid][pGetDamageID] = playerid;
+		}
+		if(pData[playerid][pGuns][g_aWeaponSlots[weaponid]] != 0 && !pData[playerid][pAmmo][g_aWeaponSlots[weaponid]])
+		{
+			pData[playerid][pGuns][g_aWeaponSlots[weaponid]] = 0;
+		}
+	}
+	return 1;
+}
+
+stock GivePlayerHealth(playerid,Float:Health)
+{
+	new Float:health; GetPlayerHealth(playerid,health);
+	SetPlayerHealthEx(playerid,health+Health);
+}
+
+public OnVehicleDamageStatusUpdate(vehicleid, playerid)
+{
+	new Float: vehicleHealth, Float:health, playerVehicleId;
+    playerVehicleId = GetPlayerVehicleID(playerid);
+    GetPlayerHealth(playerid, health);
+    GetVehicleHealth(playerVehicleId, vehicleHealth);
+    new panels, doors, lights, tires;
+    GetVehicleDamageStatus(vehicleid, panels, doors, lights, tires);
+    UpdateVehicleDamageStatus(vehicleid, panels, doors, lights, tires);

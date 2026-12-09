@@ -797,6 +797,7 @@ SetFactionColor(playerid)
 GetFactionRank(playerid)
 {
 	new rank[24];
+	rank = "None";
 	if(pData[playerid][pFaction] == 1)
 	{
 		if(pData[playerid][pFactionRank] == 1)
@@ -952,6 +953,12 @@ GetFactionRank(playerid)
 			rank = "None";
 		}
 	}
+	if (pData[playerid][pFaction] > 5 && pData[playerid][pFaction] <= 255)
+	{
+		if (pData[playerid][pFactionRank] >= 1 && pData[playerid][pFactionRank] <= 6)
+			format(rank, sizeof(rank), "Rank %d", pData[playerid][pFactionRank]);
+	}
+
 	return rank;
 }
 
@@ -1174,6 +1181,12 @@ DisplayStats(playerid, p2)
 	else if(pData[p2][pFaction] == 5)
 	{
 		fac = ""GREEN_E"San Andreas Cafe Food"WHITE_E"";
+	}
+	else if (pData[p2][pFaction] > 0)
+	{
+		new factionName[65];
+		FactionCore_GetName(pData[p2][pFaction], factionName, sizeof(factionName));
+		format(fac, sizeof(fac), "{FFFFFF}%s", factionName);
 	}
 	else
 	{

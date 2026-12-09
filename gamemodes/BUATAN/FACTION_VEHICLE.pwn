@@ -44,23 +44,23 @@ Svpoint_Refresh(svid)
 			DestroyDynamic3DTextLabel(svData[svid][svLabel]);
 
 		new str[512], type[128];
-		if(svData[svid][svType] == 1)
+		if(FactionCore_IsType(svData[svid][svType], "SAPD"))
 		{
 			type = "Police Departement";
 		}
-		else if(svData[svid][svType] == 2)
+		else if(FactionCore_IsType(svData[svid][svType], "SAGS"))
 		{
 			type = "Goverment Services";
 		}
-		else if(svData[svid][svType] == 3)
+		else if(FactionCore_IsType(svData[svid][svType], "SAMD"))
 		{
 			type = "Medical Departement";
 		}
-		else if(svData[svid][svType] == 4)
+		else if(FactionCore_IsType(svData[svid][svType], "SANA"))
 		{
 			type = "News Agency";
 		}
-		else if(svData[svid][svType] == 5)
+		else if(FactionCore_IsType(svData[svid][svType], "SACF"))
 		{
 			type = "Cafe Food";
 		}
@@ -72,7 +72,6 @@ Svpoint_Refresh(svid)
 		svData[svid][svPickup] = CreateDynamicPickup(1239, 23, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ], svData[svid][svVw], svData[svid][svInt], _, 30.0);
 		format(str, sizeof(str), "[FACTION VEHICLE ID: %d]\n"WHITE_E"Faction: "GREEN_LIGHT"%s\n"WHITE_E"Location: "GREEN_LIGHT"%s\n"WHITE_E"/fspawnveh - to spawn faction vehicle\n"WHITE_E"/fdespawnveh - to despawn faction vehicle", svid, type, GetLocation(svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]));
 		svData[svid][svLabel] = CreateDynamic3DTextLabel(str, COLOR_YELLOW, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ], 5.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, svData[svid][svVw], svData[svid][svInt]);
-	}
 	return 1;
 }
 
@@ -107,14 +106,20 @@ CMD:createsvpoint(playerid, params[])
         return PermissionError(playerid);
 
 	new svid = Iter_Free(SVPoint), type;
-	if(sscanf(params, "d", type))
-	{
-		Usage(playerid, "/createvpoint [type]");
-		Usage(playerid, "[TYPE]: 1.SAPD, 2.SAGS, 3.SAMD, 4.SANEW 5.SACF");
-		return 1;
-	}
-	if(type <= 0 || type >= 6)
-		return Error(playerid, "Type only 1-5");
+    if(sscanf(params, "d", type))
+    {
+        Usage(playerid, "/createvpoint [factionid]");
+        Usage(playerid, "Gunakan ID faction terdaftar; tipe kendaraan mengikuti faction_type.");
+        return 1;
+    }
+    if(!FactionCore_IsEnabled(type))
+        return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
+    if (!FactionCore_IsType(type, "SAPD") &&
+        !FactionCore_IsType(type, "SAGS") &&
+        !FactionCore_IsType(type, "SAMD") &&
+        !FactionCore_IsType(type, "SANA") &&
+        !FactionCore_IsType(type, "SACF"))
+        return Error(playerid, "Faction type ini tidak memiliki template kendaraan organisasi.");
 
 	if(svid >= MAX_SVPOINT)
 		return Error(playerid, "Jumlah svpoint dikota sudah terlalu penuh!");
@@ -211,9 +216,7 @@ Svpoint_Listmenu(playerid, svid)
     static
     	str[512];
 
-   	switch(svData[svid][svType])
-    {
-    	case 1: //SAPD
+   	if (FactionCore_IsType(svData[svid][svType], "SAPD"))
     	{
     		format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n",
     			GetVehicleModelName(596),
@@ -230,7 +233,7 @@ Svpoint_Listmenu(playerid, svid)
     			);
     		ShowPlayerDialog(playerid, SVPOINT_SAPD, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SAPD)", str, "Select", "Cancel");
     	}
-    	case 2: //SAGS
+    	else if (FactionCore_IsType(svData[svid][svType], "SAGS"))
     	{
     		format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s\n",
     			GetVehicleModelName(405),
@@ -242,7 +245,7 @@ Svpoint_Listmenu(playerid, svid)
     			);
     		ShowPlayerDialog(playerid, SVPOINT_SAGS, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SAGS)", str, "Select", "Cancel");
 	    }
-	    case 3: //SAMD
+	    else if (FactionCore_IsType(svData[svid][svType], "SAMD"))
 	    {
 	    	format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n",
 	    		GetVehicleModelName(407),
@@ -256,7 +259,7 @@ Svpoint_Listmenu(playerid, svid)
     			);
 	    	ShowPlayerDialog(playerid, SVPOINT_SAMD, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SAMD)", str, "Select", "Cancel");
 	    }
-	    case 4: //SANEW
+	    else if (FactionCore_IsType(svData[svid][svType], "SANA"))
 	    {
 	    	format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s",
     			GetVehicleModelName(582),
@@ -268,7 +271,7 @@ Svpoint_Listmenu(playerid, svid)
     			);
 	    	ShowPlayerDialog(playerid, SVPOINT_SANEWS, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SANA)", str, "Select", "Cancel");
 	    }
-	    case 5: //SACF
+	    else if (FactionCore_IsType(svData[svid][svType], "SACF"))
 	    {
 	    	format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s",
     			GetVehicleModelName(588),
@@ -277,7 +280,6 @@ Svpoint_Listmenu(playerid, svid)
     			);
 	    	ShowPlayerDialog(playerid, SVPOINT_SACF, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SACF)", str, "Select", "Cancel");
 	    }
-    }
 	return 1;
 }
 
@@ -307,7 +309,7 @@ IsSAPDCar(carid)
         {
             if(carid == fvData[i][fvVeh])
             {
-                if(fvData[i][fvFaction] == 1)
+                if(FactionCore_IsType(fvData[i][fvFaction], "SAPD"))
                 {
                     return 1;
                 }
@@ -325,7 +327,7 @@ IsSAGSCar(carid)
         {
             if(carid == fvData[i][fvVeh])
             {
-                if(fvData[i][fvFaction] == 2)
+                if(FactionCore_IsType(fvData[i][fvFaction], "SAGS"))
                 {
                     return 1;
                 }
@@ -343,7 +345,7 @@ IsSAMDCar(carid)
         {
             if(carid == fvData[i][fvVeh])
             {
-                if(fvData[i][fvFaction] == 3)
+                if(FactionCore_IsType(fvData[i][fvFaction], "SAMD"))
                 {
                     return 1;
                 }
@@ -361,7 +363,7 @@ IsSANACar(carid)
         {
             if(carid == fvData[i][fvVeh])
             {
-                if(fvData[i][fvFaction] == 4)
+                if(FactionCore_IsType(fvData[i][fvFaction], "SANA"))
                 {
                     return 1;
                 }

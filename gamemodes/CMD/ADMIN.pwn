@@ -20,7 +20,7 @@ CMD:acmds(playerid)
  	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint");
 
 	strcat(line3, ""WHITE_E"\n\nHead Admin Commands:"LB2_E"\n\
-	/setname /setvip /setfaction /setleader /takemoney /takegold /giveweap\n\
+	/setname /setvip /setfaction /setleader /createfaction /renamefaction /desablefaction /disablefaction /enablefaction /deletefaction /factionlist /takemoney /takegold /giveweap\n\
 	/veh /destroysveh");
 
 	strcat(line3, "\n\n"WHITE_E"Executive Admin Commands:"LB2_E"\n\
@@ -39,6 +39,13 @@ CMD:acmds(playerid)
 	"PINK_E"NOTE: All admin commands log is saved in database! | Abuse Commands? Kick And Demote Premanent!.");
 	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"Archantum:RP"YELLOW_E"Staff Commands", line3, "OK","");
 	return true;
+}
+
+
+
+CMD:ahelp(playerid)
+{
+	return callcmd::acmds(playerid);
 }
 
 CMD:wl(playerid, params[])
@@ -3254,83 +3261,103 @@ CMD:giveweap(playerid, params[])
 
 CMD:setfaction(playerid, params[])
 {
-	new fid, rank, otherid, tmp[64];
-    if(pData[playerid][pAdmin] < 4)
-        return PermissionError(playerid);
-
-    if(sscanf(params, "udd", otherid, fid, rank))
-        return Usage(playerid, "/setfaction [playerid/PartOfName] [1.SAPD, 2.SAGS, 3.SAMD, 4.SANEW 5.SACF] [rank 1-6]");
-
-    if(!IsPlayerConnected(otherid))
-        return Error(playerid, "Player belum masuk!");
-	
-	if(pData[otherid][pFamily] != -1)
-		return Error(playerid, "Player tersebut sudah bergabung family");
-
-    if(fid < 0 || fid > 5)
-        return Error(playerid, "You have specified an invalid faction ID 0 - 4.");
-		
-	if(rank < 1 || rank > 6)
-        return Error(playerid, "You have specified an invalid rank 1 - 6.");
-
-	if(fid == 0)
+	new factionid, rank, otherid, factionName[MAX_FACTION_NAME], logData[64];
+	if (pData[playerid][pAdmin] < 4)
+		return PermissionError(playerid);
+	if (!FactionCore_RequireLoaded(playerid)) return 1;
+	if (sscanf(params, "udd", otherid, factionid, rank))
+		return Usage(playerid, "/setfaction [playerid] [factionid, 0=none] [rank 1-5]");
+	if (!IsPlayerConnected(otherid))
+		return Error(playerid, "Player belum masuk!");
+	if (factionid < 0 || factionid > MAX_FACTION_ID)
+		return Error(playerid, "Faction ID harus 0-255.");
+	if (factionid == 0)
 	{
+		if (rank != 0)
+			return Error(playerid, "Rank harus 0 saat menghapus faction.");
 		pData[otherid][pFaction] = 0;
 		pData[otherid][pFactionRank] = 0;
-		Servers(playerid, "You have removed %s's from faction.", pData[otherid][pName]);
-		Servers(otherid, "%s has removed your faction.", pData[playerid][pName]);
+		pData[otherid][pFactionLead] = 0;
+		pData[otherid][pOnDuty] = 0;
+		format(factionName, sizeof(factionName), "None");
 	}
 	else
 	{
-		pData[otherid][pFaction] = fid;
+		if (!FactionCore_IsEnabled(factionid))
+			return Error(playerid, "Faction tidak ditemukan atau sedang nonaktif.");
+		if (pData[otherid][pFamily] != -1)
+			return Error(playerid, "Player tersebut masih bergabung dengan family.");
+		if (rank < 1 || rank > 5)
+			return Error(playerid, "Rank anggota harus 1-5. Rank 6 khusus leader.");
+		pData[otherid][pFaction] = factionid;
 		pData[otherid][pFactionRank] = rank;
-		Servers(playerid, "You have set %s's faction ID %d with rank %d.", pData[otherid][pName], fid, rank);
-		Servers(otherid, "%s has set your faction ID to %d with rank %d.", pData[playerid][pName], fid, rank);
+		pData[otherid][pFactionLead] = 0;
+		pData[otherid][pOnDuty] = 0;
+		FactionCore_GetName(factionid, factionName, sizeof(factionName));
 	}
-	
-	format(tmp, sizeof(tmp), "%d(%d rank)", fid, rank);
-	StaffCommandLog("SETFACTION", playerid, otherid, tmp);
-    return 1;
+	UpdatePlayerData(otherid);
+	SetFactionColor(otherid);
+	format(logData, sizeof(logData), "%d(%d rank)", factionid, rank);
+	StaffCommandLog("SETFACTION", playerid, otherid, logData);
+	Servers(playerid, "Faction %s (ID %d), rank %d ditetapkan untuk %s.", factionName, factionid, rank, pData[otherid][pName]);
+	Servers(otherid, "Faction Anda ditetapkan menjadi %s (ID %d), rank %d.", factionName, factionid, rank);
+	return 1;
 }
 
 CMD:setleader(playerid, params[])
 {
-	new fid, otherid, tmp[64];
-    if(pData[playerid][pAdmin] < 4)
-        return PermissionError(playerid);
+	new factionid, otherid, logData[32], query[192];
+	if (pData[playerid][pAdmin] < 4)
+		return PermissionError(playerid);
+	if (!FactionCore_RequireLoaded(playerid)) return 1;
+	if (sscanf(params, "ud", otherid, factionid))
+		return Usage(playerid, "/setleader [playerid] [factionid, 0=remove faction]");
+	if (!IsPlayerConnected(otherid))
+		return Error(playerid, "Player belum masuk!");
+	if (factionid < 0 || factionid > MAX_FACTION_ID)
+		return Error(playerid, "Faction ID harus 0-255.");
 
-    if(sscanf(params, "ud", otherid, fid))
-        return Usage(playerid, "/setleader [playerid/PartOfName] [0.None, 1.SAPD, 2.SAGS, 3.SAMD, 4.SANEW 5.SACF]");
-
-    if(!IsPlayerConnected(otherid))
-        return Error(playerid, "Player belum masuk!");
-	
-	if(pData[otherid][pFamily] != -1)
-		return Error(playerid, "Player tersebut sudah bergabung family");
-
-    if(fid < 0 || fid > 5)
-        return Error(playerid, "You have specified an invalid faction ID 0 - 4.");
-
-	if(fid == 0)
+	if (factionid == 0)
 	{
 		pData[otherid][pFaction] = 0;
-		pData[otherid][pFactionLead] = 0;
 		pData[otherid][pFactionRank] = 0;
-		Servers(playerid, "You have removed %s's from faction leader.", pData[otherid][pName]);
-		Servers(otherid, "%s has removed your faction leader.", pData[playerid][pName]);
+		pData[otherid][pFactionLead] = 0;
+		pData[otherid][pOnDuty] = 0;
 	}
 	else
 	{
-		pData[otherid][pFaction] = fid;
-		pData[otherid][pFactionLead] = fid;
+		if (!FactionCore_IsEnabled(factionid))
+			return Error(playerid, "Faction tidak ditemukan atau sedang nonaktif.");
+		if (pData[otherid][pFamily] != -1)
+			return Error(playerid, "Player tersebut masih bergabung dengan family.");
+
+		mysql_format(g_SQL, query, sizeof(query),
+			"UPDATE `players` SET `factionlead` = 0, `factionrank` = IF(`faction` = %d, 5, `factionrank`) WHERE `factionlead` = %d AND `reg_id` != %d",
+			factionid, factionid, pData[otherid][pID]);
+		mysql_tquery(g_SQL, query);
+		foreach (new i : Player)
+		{
+			if (i != otherid && pData[i][pFactionLead] == factionid)
+			{
+				pData[i][pFactionLead] = 0;
+				if (pData[i][pFaction] == factionid && pData[i][pFactionRank] == 6) pData[i][pFactionRank] = 5;
+				UpdatePlayerData(i);
+			}
+		}
+		pData[otherid][pFaction] = factionid;
+		pData[otherid][pFactionLead] = factionid;
 		pData[otherid][pFactionRank] = 6;
-		Servers(playerid, "You have set %s's faction ID %d with leader.", pData[otherid][pName], fid);
-		Servers(otherid, "%s has set your faction ID to %d with leader.", pData[playerid][pName], fid);
+		pData[otherid][pOnDuty] = 0;
 	}
-	
-	format(tmp, sizeof(tmp), "%d", fid);
-	StaffCommandLog("SETLEADER", playerid, otherid, tmp);
-    return 1;
+	UpdatePlayerData(otherid);
+	SetFactionColor(otherid);
+	format(logData, sizeof(logData), "%d", factionid);
+	StaffCommandLog("SETLEADER", playerid, otherid, logData);
+	if (factionid == 0)
+		Servers(playerid, "Faction dan status leader %s telah dihapus.", pData[otherid][pName]);
+	else
+		Servers(playerid, "%s ditetapkan sebagai leader faction ID %d.", pData[otherid][pName], factionid);
+	return 1;
 }
 
 CMD:takemoney(playerid, params[])

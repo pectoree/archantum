@@ -559,7 +559,7 @@ function LoadStats(playerid, PlayersName[])
 		cache_get_value_index_int(0, 23, int);
 		cache_get_value_index_int(0, 24, world);
 		
-		new header[248], scoremath = ((level)*5), fac[24], Cache:checkfamily, gstr[2468], query[128];
+		new header[248], scoremath = ((level)*5), fac[65], Cache:checkfamily, gstr[2468], query[128];
 	
 		if(faction == 1)
 		{
@@ -576,6 +576,10 @@ function LoadStats(playerid, PlayersName[])
 		else if(faction == 4)
 		{
 			fac = "San Andreas News";
+		}
+		else if (faction > 0)
+		{
+			FactionCore_GetName(faction, fac, sizeof(fac));
 		}
 		else
 		{

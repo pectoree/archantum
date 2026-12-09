@@ -3479,7 +3479,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		new hid = pData[playerid][pInHouse];
 		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) 
-			if(pData[playerid][pFaction] != 1)
+			if(!FactionCore_PlayerIsType(playerid, "SAPD"))
 				return Error(playerid, "You don't own this house.");
 		if(response)
 		{
@@ -3522,7 +3522,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		new houseid = pData[playerid][pInHouse];
 		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) 
-			if(pData[playerid][pFaction] != 1)
+			if(!FactionCore_PlayerIsType(playerid, "SAPD"))
 				return Error(playerid, "You don't own this house.");
 				
 		if(response)
@@ -18802,7 +18802,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new modelid = pData[playerid][pSvModelid];
         if(response)
         {
-            if(svData[svid][svType] == 1) //SAPD
+            if(FactionCore_IsType(svData[svid][svType], "SAPD")) //SAPD
             {
                 if(modelid == 497)
                 {
@@ -18830,7 +18830,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
                 fvData[fvid][fvLabel] = Create3DTextLabel("Police Departement", COLOR_GREY, 0.0, 0.0, 0.0, 15.0, 0, 1);
             }
-            else if(svData[svid][svType] == 2) //SAGS
+            else if(FactionCore_IsType(svData[svid][svType], "SAGS")) //SAGS
             {
                 if(modelid == 487)
                 {
@@ -18858,7 +18858,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
                 fvData[fvid][fvLabel] = Create3DTextLabel("Goverment Service", COLOR_GREY, 0.0, 0.0, 0.0, 15.0, 0, 1);
             }
-            else if(svData[svid][svType] == 3) //SAMD
+            else if(FactionCore_IsType(svData[svid][svType], "SAMD")) //SAMD
             {
                 if(modelid == 563 || modelid == 487)
                 {
@@ -18886,7 +18886,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
                 fvData[fvid][fvLabel] = Create3DTextLabel("Medical Departement", COLOR_GREY, 0.0, 0.0, 0.0, 15.0, 0, 1);
             }
-            else if(svData[svid][svType] == 4) //SANEWS
+            else if(FactionCore_IsType(svData[svid][svType], "SANA")) //SANEWS
             {
                 if(modelid == 488)
                 {
@@ -18914,7 +18914,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 }
                 fvData[fvid][fvLabel] = Create3DTextLabel("News Agency", COLOR_GREY, 0.0, 0.0, 0.0, 15.0, 0, 1);
             }
-            else if(svData[svid][svType] == 5) //SACF
+            else if(FactionCore_IsType(svData[svid][svType], "SACF")) //SACF
             {
                 if(modelid == 588)
                 {
@@ -18964,12 +18964,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
 		new fcid = ReturnFactionCallID(playerid, listitem+1);
 
-		if(pData[playerid][pFaction] == 1)
+		if(FactionCore_PlayerIsType(playerid, "SAPD"))
 		{
 			SendFactionMessage(pData[playerid][pFaction], COLOR_BLUE, "[EMERGENCY CALL] "WHITE_E"%s telah menangani emergency call #%d (From: "YELLOW_E"%s"WHITE_E")", pData[playerid][pName], fcid, ReturnName(fcData[fcid][fcOwner]));
 			Info(fcData[fcid][fcOwner], "%s telah meneriman panggilan emergency call 911 anda!", pData[playerid][pName]);
 		}
-		else if(pData[playerid][pFaction] == 3)
+		else if(FactionCore_PlayerIsType(playerid, "SAMD"))
 		{
 			SendFactionMessage(pData[playerid][pFaction], COLOR_PINK, "[EMERGENCY CALL] "WHITE_E"%s telah menangani emergency call #%d (From: "YELLOW_E"%s"WHITE_E")", pData[playerid][pName], fcid, ReturnName(fcData[fcid][fcOwner]));
 			Info(fcData[fcid][fcOwner], "%s telah meneriman panggilan emergency call 922 anda!", pData[playerid][pName]);
@@ -20017,7 +20017,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     					if(pvData[carid][cLocked] != 0) return Error(playerid, "Bagasi terkunci");
     					if(IsAVehicleStorage(x))
     					{
-    						if(Vehicle_IsOwner(playerid, carid) || pData[playerid][pFaction] == 1)
+    						if(Vehicle_IsOwner(playerid, carid) || FactionCore_PlayerIsType(playerid, "SAPD"))
     						{
     							new vehid = GetNearestVehicleToPlayer(playerid, 3.5, false);
     							foreach(new i : PVehicles)
@@ -20177,7 +20177,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     					if(pvData[carid][cLocked] != 0) return Error(playerid, "Bagasi terkunci");
     					if(IsAVehicleStorage(x))
     					{
-    						if(Vehicle_IsOwner(playerid, carid) || pData[playerid][pFaction] == 1)
+    						if(Vehicle_IsOwner(playerid, carid) || FactionCore_PlayerIsType(playerid, "SAPD"))
     						{
     							new vehid = GetNearestVehicleToPlayer(playerid, 3.5, false);
     							foreach(new i : PVehicles)
@@ -20343,7 +20343,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			{
 				case 0:
 				{
-					if(pData[playerid][pFaction] != 5)
+					if(!FactionCore_PlayerIsType(playerid, "SACF"))
 						return ShowNotifError(playerid, "You must be part of a SACF faction.", 10000);
 
 					if(Inventory_Count(playerid, "Susu Olah") > 500) 
@@ -20835,7 +20835,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			{
 				case 0:
 				{
-					if(pData[playerid][pFaction] != 5)
+					if(!FactionCore_PlayerIsType(playerid, "SACF"))
 						return ShowNotifError(playerid, "You must be part of a SACF faction.", 10000);
 
 					if(Inventory_Count(playerid, "Roti") < 20) return ShowNotifError(playerid, "Kamu Tidak ada Roti. MIN : 20 Roti", 10000);
@@ -20854,7 +20854,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 1:
 				{
-					if(pData[playerid][pFaction] != 5)
+					if(!FactionCore_PlayerIsType(playerid, "SACF"))
 						return ShowNotifError(playerid, "Anda Tidak Bisa Mengakses ini.", 10000);
 
 					if(Inventory_Count(playerid, "Gandum") < 10) return ShowNotifError(playerid, "Kamu Tidak ada Gandum. MIN : 10 Gandum", 10000);
@@ -20872,7 +20872,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				case 2:
 				{
 
-					if(pData[playerid][pFaction] != 5)
+					if(!FactionCore_PlayerIsType(playerid, "SACF"))
 						return ShowNotifError(playerid, "Anda Tidak Bisa Mengakses ini.", 10000);
 
 					if(Inventory_Count(playerid, "Daging") < 15) return ShowNotifError(playerid, "Kamu Tidak ada Daging. MIN : 15 Daging", 10000);
@@ -20889,7 +20889,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 3:
 				{
-					if(pData[playerid][pFaction] != 5)
+					if(!FactionCore_PlayerIsType(playerid, "SACF"))
 						return ShowNotifError(playerid, "Anda Tidak Bisa Mengakses ini.", 10000);
 
 					if(Inventory_Count(playerid, "Susu Olah") < 10) return ShowNotifError(playerid, "Kamu Tidak ada Susu Olahan. MIN : 10 Susu Olahan", 10000);

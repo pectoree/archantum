@@ -24,7 +24,7 @@ RefreshMapSacf(playerid)
 {
 	DeleteSacfMap(playerid);
 
-	if(pData[playerid][pFaction] == 5)
+	if(FactionCore_PlayerIsType(playerid, "SACF"))
 	{
 		if(!pData[playerid][pOndutysacf])
 		{
@@ -40,7 +40,7 @@ RefreshMapSacf(playerid)
 
 hook OnPlayerEnterDynamicCP(playerid, STREAMER_TAG_CP:checkpointid)
 {
-	if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && pData[playerid][pFaction] == 5 && pData[playerid][pOndutysacf] == true)
+	if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && FactionCore_PlayerIsType(playerid, "SACF") && pData[playerid][pOndutysacf] == true)
 	{
 		if(IsPlayerInDynamicCP(playerid, Sacfarea[playerid][Masaksacf]))
 		{
@@ -64,7 +64,7 @@ hook OnPlayerLeaveDynamicCP(playerid, STREAMER_TAG_CP:checkpointid)
 
 hook OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
-    if(newkeys & KEY_YES && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && pData[playerid][pFaction] == 5 && pData[playerid][pOndutysacf] == true)
+    if(newkeys & KEY_YES && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && FactionCore_PlayerIsType(playerid, "SACF") && pData[playerid][pOndutysacf] == true)
     {
     	if(IsPlayerInRangeOfPoint(playerid, 1.5, 332.35, -1829.42, 4.49))
     	{

@@ -1,5 +1,7 @@
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
+    if (Updated_HandleClick(playerid, playertextid)) return 1;
+
     SendClientMessage(playerid, -1, "[DEBUG] PlayerTextDraw click diterima");
 
     //TD MASUK
