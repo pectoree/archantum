@@ -267,6 +267,40 @@ function FactionCore_EditDone(playerid, factionid, const factionName[])
     return 1;
 }
 
+function FactionCore_EditNameCheck(playerid, factionid, const factionName[])
+{
+    if (!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn]) return 1;
+    if (pData[playerid][pAdmin] < 4) return 1;
+
+    if (cache_num_rows() > 0)
+        return Error(playerid, "Nama faction tersebut sudah digunakan.");
+
+    new query[512];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE `factions` SET `faction_name` = '%e' WHERE `faction_id` = %d",
+        factionName, factionid);
+    mysql_tquery(g_SQL, query, "FactionCore_EditDone", "iis", playerid, factionid, factionName);
+    return 1;
+}
+
+stock FactionCore_EditName(playerid, factionid, const factionName[])
+{
+    if (!FactionCore_RequireLoaded(playerid)) return 1;
+    if (!FactionCore_IsKnown(factionid))
+        return Error(playerid, "Faction ID tidak ditemukan.");
+    if (isnull(factionName) || strlen(factionName) > 64)
+        return Error(playerid, "Nama faction harus berisi 1-64 karakter.");
+    if (!strcmp(gFactionName[factionid], factionName, false))
+        return Error(playerid, "Nama faction sudah sesuai.");
+
+    new query[512];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT `faction_id` FROM `factions` WHERE `faction_name` = '%e' AND `faction_id` <> %d LIMIT 1",
+        factionName, factionid);
+    mysql_tquery(g_SQL, query, "FactionCore_EditNameCheck", "iis", playerid, factionid, factionName);
+    return 1;
+}
+
 function FactionCore_ToggleDone(playerid, factionid, enabled)
 {
     if (!IsPlayerConnected(playerid)) return 1;
@@ -338,25 +372,34 @@ CMD:createfaction(playerid, params[])
     return 1;
 }
 
-CMD:renamefaction(playerid, params[])
+CMD:editfaction(playerid, params[])
 {
     if (pData[playerid][pAdmin] < 4)
         return PermissionError(playerid);
     if (!FactionCore_RequireLoaded(playerid)) return 1;
 
-    new factionid, factionName[MAX_FACTION_NAME], query[256];
-    if (sscanf(params, "ds[65]", factionid, factionName))
-        return Usage(playerid, "/renamefaction [factionid] [nama baru]");
+    new factionid, editType[17], next[65];
+    if (sscanf(params, "ds[16]S()[65]", factionid, editType, next))
+        return Usage(playerid, "/editfaction [idf] [type] [next]");
     if (!FactionCore_IsKnown(factionid))
         return Error(playerid, "Faction ID tidak ditemukan.");
-    if (isnull(factionName) || strlen(factionName) > 64)
-        return Error(playerid, "Nama faction harus berisi 1-64 karakter.");
 
-    mysql_format(g_SQL, query, sizeof(query),
-        "UPDATE `factions` SET `faction_name` = '%e' WHERE `faction_id` = %d",
-        factionName, factionid);
-    mysql_tquery(g_SQL, query, "FactionCore_EditDone", "iis", playerid, factionid, factionName);
-    return 1;
+    if (!strcmp(editType, "name", true))
+        return FactionCore_EditName(playerid, factionid, next);
+
+    return Error(playerid, "Type belum tersedia. Untuk tahap ini gunakan: name.");
+}
+
+CMD:renamefaction(playerid, params[])
+{
+    if (pData[playerid][pAdmin] < 4)
+        return PermissionError(playerid);
+
+    new factionid, factionName[MAX_FACTION_NAME];
+    if (sscanf(params, "ds[65]", factionid, factionName))
+        return Usage(playerid, "/renamefaction [factionid] [nama baru]");
+
+    return FactionCore_EditName(playerid, factionid, factionName);
 }
 
 function FactionCore_DeleteDone(playerid, factionid)
