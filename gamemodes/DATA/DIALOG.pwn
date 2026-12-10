@@ -5163,6 +5163,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				strcat(str, "/changepass\tUntuk mengganti password pada akunmu\n");
 				strcat(str, "/stats\tUntuk melihat statistik akunmu\n");
 				strcat(str, "/savestats\tUntuk menyimpan statistik akunmu");
+				strcat(str, "/updated\tUntuk melihat catatan pembaruan server dari GitHub");
 				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS, "Account Commands", str, "Close", "");
 			}
 			case 1:
