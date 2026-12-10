@@ -322,7 +322,11 @@ public Updated_OnHTTPResponse(index, response_code, data[])
     if (response_code != 200)
     {
         if (gUpdatedRequester != INVALID_PLAYER_ID && IsPlayerConnected(gUpdatedRequester))
-            Error(gUpdatedRequester, sprintf("GitHub HTTP gagal. Kode respons: %d. Periksa server log.", response_code));
+        {
+            new errorMessage[96];
+            format(errorMessage, sizeof(errorMessage), "GitHub HTTP gagal. Kode respons: %d. Periksa server log.", response_code);
+            Error(gUpdatedRequester, errorMessage);
+        }
         gUpdatedRequester = INVALID_PLAYER_ID;
         return 1;
     }
