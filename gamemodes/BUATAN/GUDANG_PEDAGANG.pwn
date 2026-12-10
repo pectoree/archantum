@@ -67,7 +67,7 @@ Pedagang_Refresh(playerid, pid)
         pdgDATA[pid][pdgAmbilarea] = CreateDynamicCircle(pdgDATA[pid][pdgPosX], pdgDATA[pid][pdgPosY], 1.0, 0, pdgDATA[pid][pdgInt], -1);*/
 
 
-        if(pData[playerid][pFaction] == 5)
+        if(FactionCore_PlayerIsType(playerid, "SACF"))
         {
             if(!pData[playerid][pOndutysacf])
             {
@@ -134,7 +134,7 @@ Pedagang_Save(pid)
 
 hook OnPlayerEnterDynArea(playerid, STREAMER_TAG_AREA:areaid)
 {
-    if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && pData[playerid][pFaction] == 5 && pData[playerid][pOndutysacf] == true)
+    if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && FactionCore_PlayerIsType(playerid, "SACF") && pData[playerid][pOndutysacf] == true)
     {
         foreach(new pid : Pedagang)
         {
@@ -164,7 +164,7 @@ hook OnPlayerLeaveDynArea(playerid, STREAMER_TAG_AREA:areaid)
 
 hook OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
-    if(newkeys & KEY_YES && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && pData[playerid][pFaction] == 5 && pData[playerid][pOndutysacf] == true)
+    if(newkeys & KEY_YES && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && FactionCore_PlayerIsType(playerid, "SACF") && pData[playerid][pOndutysacf] == true)
     {
         foreach(new pid : Pedagang)
         {

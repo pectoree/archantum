@@ -1,6 +1,6 @@
 CMD:pmdc(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!FactionCore_PlayerIsType(playerid, "SAPD"))
 		return ShowNotifError(playerid, "Kamu bukan anggota SAPD!", 10000);
 
 	new vehid = GetPlayerVehicleID(playerid), str[254];
@@ -24,7 +24,7 @@ CMD:pmdc(playerid, params[])
 }
 CMD:emdc(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 3)
+	if(!FactionCore_PlayerIsType(playerid, "SAMD"))
 		return ShowNotifError(playerid, "Kamu bukan anggota SAMD!", 10000);
 
 	new vehid = GetPlayerVehicleID(playerid), str[254];

@@ -375,6 +375,47 @@ IsSANACar(carid)
     return 0;
 }
 
+stock FactionVeh_RefreshType(factionid)
+{
+    foreach (new svid : SVPoint)
+    {
+        if (svData[svid][svType] == factionid)
+            Svpoint_Refresh(svid);
+    }
+    return 1;
+}
+
+stock FactionVeh_RefreshAll()
+{
+    foreach (new svid : SVPoint)
+        Svpoint_Refresh(svid);
+    return 1;
+}
+
+stock FactionVehicle_HasTemplate(factionid)
+{
+    return (FactionCore_IsType(factionid, "SAPD") ||
+        FactionCore_IsType(factionid, "SAGS") ||
+        FactionCore_IsType(factionid, "SAMD") ||
+        FactionCore_IsType(factionid, "SANA") ||
+        FactionCore_IsType(factionid, "SACF"));
+}
+
+stock FactionVehicle_IsModelAllowed(factionid, modelid)
+{
+    if (FactionCore_IsType(factionid, "SAPD"))
+        return (modelid == 596 || modelid == 407 || modelid == 544 || modelid == 599 || modelid == 601 || modelid == 528 || modelid == 560 || modelid == 523 || modelid == 525 || modelid == 497 || modelid == 411);
+    if (FactionCore_IsType(factionid, "SAGS"))
+        return (modelid == 405 || modelid == 409 || modelid == 411 || modelid == 521 || modelid == 437 || modelid == 487);
+    if (FactionCore_IsType(factionid, "SAMD"))
+        return (modelid == 407 || modelid == 544 || modelid == 416 || modelid == 442 || modelid == 426 || modelid == 586 || modelid == 563 || modelid == 487);
+    if (FactionCore_IsType(factionid, "SANA"))
+        return (modelid == 582 || modelid == 418 || modelid == 413 || modelid == 405 || modelid == 461 || modelid == 488);
+    if (FactionCore_IsType(factionid, "SACF"))
+        return (modelid == 588 || modelid == 448 || modelid == 423);
+    return 0;
+}
+
 CMD:fspawnveh(playerid, params[])
 {
     foreach(new svid : SVPoint)
@@ -383,8 +424,10 @@ CMD:fspawnveh(playerid, params[])
         {
             if(IsPlayerInRangeOfPoint(playerid, 3.5, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]))
             {
-                if(pData[playerid][pFaction] != svData[svid][svType])
-                    return Error(playerid, "Kamu bukan anggota fraksi ini!");
+                if (!FactionCore_CanShareType(pData[playerid][pFaction], svData[svid][svType]))
+                    return Error(playerid, "Faction Anda tidak memiliki akses ke garage dengan type ini.");
+                if (!FactionVehicle_HasTemplate(svData[svid][svType]))
+                    return Error(playerid, "Faction type ini belum memiliki template kendaraan.");
 
                 pData[playerid][pGetSVPOINTID] = svid;
                 Svpoint_Listmenu(playerid, svid);
@@ -413,7 +456,7 @@ CMD:fdespawnveh(playerid, params[])
             {
                 if(vehicleid == fvData[fvid][fvVeh])
                 {
-                    if(fvData[fvid][fvFaction] != svData[svid][svType])
+                    if (!FactionCore_CanShareType(fvData[fvid][fvFaction], svData[svid][svType]))
                         return Error(playerid, "Kendaraan tersebut bukan berasal dari spawn point ini!");
 
                     Info(playerid, "Kamu telah memasukan kendaraan %s kedalam garasi", GetVehicleName(fvData[fvid][fvVeh]));

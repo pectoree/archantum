@@ -38,6 +38,26 @@ stock FactionCore_IsType(factionid, const factionType[])
     return (!strcmp(gFactionType[factionid], factionType, true));
 }
 
+stock FactionCore_GetType(factionid, output[], size)
+{
+    if (FactionCore_IsKnown(factionid))
+        format(output, size, "%s", gFactionType[factionid]);
+    else
+        output[0] = EOS;
+    return 1;
+}
+
+stock FactionCore_CanShareType(factionid, ownerFactionid)
+{
+    if (!FactionCore_IsEnabled(factionid) || !FactionCore_IsEnabled(ownerFactionid))
+        return 0;
+    if (factionid == ownerFactionid)
+        return 1;
+    if (FactionCore_IsType(factionid, "NONE") || FactionCore_IsType(ownerFactionid, "NONE"))
+        return 0;
+    return (!strcmp(gFactionType[factionid], gFactionType[ownerFactionid], true));
+}
+
 stock FactionCore_PlayerIsType(playerid, const factionType[])
 {
     return (FactionCore_IsEnabled(pData[playerid][pFaction]) && FactionCore_IsType(pData[playerid][pFaction], factionType));
@@ -113,6 +133,9 @@ function FactionCore_OnLoaded()
         print("[Faction Core] WARNING: table factions is empty; admins can create the first faction.");
 
     gFactionCoreLoaded = true;
+    foreach (new lid : Lockers)
+        Locker_Refresh(lid);
+    FactionVeh_RefreshAll();
     printf("[Faction Core] Loaded %d faction identities.", rows);
     return 1;
 }
@@ -253,6 +276,61 @@ function FactionCore_CreateDone(playerid, factionid, const factionType[], const 
     }
     FactionCore_Load();
     Servers(playerid, "Faction %s (type %s) berhasil dibuat dengan ID %d.", factionName, factionType, factionid);
+    return 1;
+}
+
+function FactionCore_EditTypeDone(playerid, factionid, const factionType[])
+{
+    if (cache_affected_rows() < 1)
+    {
+        if (IsPlayerConnected(playerid))
+            Error(playerid, "Type faction gagal disimpan atau tidak berubah. Periksa database.");
+        return 1;
+    }
+    format(gFactionType[factionid], 17, "%s", factionType);
+    for (new lid = 0; lid < MAX_LOCKERS; lid++)
+    {
+        if (Iter_Contains(Lockers, lid) && lData[lid][lType] == factionid)
+            Locker_Refresh(lid);
+    }
+    FactionVeh_RefreshType(factionid);
+    if (IsPlayerConnected(playerid))
+        Servers(playerid, "Faction ID %d sekarang menggunakan type %s. Akses command dan point mengikuti type baru.", factionid, factionType);
+    return 1;
+}
+
+stock FactionCore_EditType(playerid, factionid, const requestedType[])
+{
+    if (!FactionCore_RequireLoaded(playerid)) return 1;
+    if (!FactionCore_IsKnown(factionid))
+        return Error(playerid, "Faction ID tidak ditemukan.");
+
+    new factionType[17];
+    format(factionType, sizeof(factionType), "%s", requestedType);
+    for (new i = 0; factionType[i]; i++)
+        factionType[i] = toupper(factionType[i]);
+
+    if (!strcmp(factionType, "PD", true))
+        format(factionType, sizeof(factionType), "SAPD");
+    else if (!strcmp(factionType, "MD", true))
+        format(factionType, sizeof(factionType), "SAMD");
+
+    if (strcmp(factionType, "SAPD", true) &&
+        strcmp(factionType, "SAGS", true) &&
+        strcmp(factionType, "SAMD", true) &&
+        strcmp(factionType, "SANA", true) &&
+        strcmp(factionType, "SACF", true) &&
+        strcmp(factionType, "NONE", true))
+        return Error(playerid, "Type tidak dikenal. Gunakan SAPD, SAGS, SAMD, SANA, SACF, atau NONE.");
+
+    if (!strcmp(gFactionType[factionid], factionType, true))
+        return Error(playerid, "Faction sudah menggunakan type tersebut.");
+
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE factions SET faction_type = '%e' WHERE faction_id = %d",
+        factionType, factionid);
+    mysql_tquery(g_SQL, query, "FactionCore_EditTypeDone", "iis", playerid, factionid, factionType);
     return 1;
 }
 
@@ -455,8 +533,10 @@ CMD:editfaction(playerid, params[])
         return FactionCore_EditName(playerid, factionid, next);
     if (!strcmp(editType, "color", true))
         return FactionCore_EditColor(playerid, factionid, next);
+    if (!strcmp(editType, "type", true))
+        return FactionCore_EditType(playerid, factionid, next);
 
-    return Error(playerid, "Type belum tersedia. Untuk tahap ini gunakan: name, color.");
+    return Error(playerid, "Type belum tersedia. Untuk tahap ini gunakan: name, color, type.");
 }
 
 function FactionCore_DeleteDone(playerid, factionid)

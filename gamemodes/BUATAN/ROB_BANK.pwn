@@ -63,7 +63,7 @@ CMD:robbank(playerid, params[])
 	new count;
 	foreach(new i : Player)
 	{
-		if(pData[i][pFaction] == 1 && pData[i][pOnDuty])
+		if(FactionCore_PlayerIsType(i, "SAPD") && pData[i][pOnDuty])
 		{
 			count++;
 		}

@@ -18781,7 +18781,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             }
             case 2:
             {
-                new modelid = 488;
+                new modelid = 448;
                 pData[playerid][pSvModelid] = modelid;
                 format(tstr, sizeof(tstr), ""WHITE_E"Anda yakin ingin mengeluarkan kendaraan "GREEN_LIGHT"%s"WHITE_E"?", GetVehicleModelName(modelid));
                 ShowPlayerDialog(playerid, SVPOINT_SPAWNVEH, DIALOG_STYLE_MSGBOX, "Vehicle Spawn (SACF)", tstr, "Yes", "No");
@@ -18800,6 +18800,20 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         new fvid = Iter_Free(FactionVeh);
         new svid = pData[playerid][pGetSVPOINTID];
         new modelid = pData[playerid][pSvModelid];
+        if (!response)
+        {
+            pData[playerid][pGetSVPOINTID] = -1;
+            pData[playerid][pSvModelid] = -1;
+            return 1;
+        }
+        if (svid < 0 || svid >= MAX_SVPOINT || !Iter_Contains(SVPoint, svid) ||
+            !FactionCore_CanShareType(pData[playerid][pFaction], svData[svid][svType]) ||
+            !FactionVehicle_IsModelAllowed(svData[svid][svType], modelid) || fvid == -1)
+        {
+            pData[playerid][pGetSVPOINTID] = -1;
+            pData[playerid][pSvModelid] = -1;
+            return Error(playerid, "Akses garage atau pilihan kendaraan sudah tidak valid. Silakan buka kembali garage.");
+        }
         if(response)
         {
             if(FactionCore_IsType(svData[svid][svType], "SAPD")) //SAPD
@@ -18814,7 +18828,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     fvData[fvid][fvColor1] = 0;
                     fvData[fvid][fvColor2] = 1;
 
-                    fvData[fvid][fvFaction] = 1;
+                    fvData[fvid][fvFaction] = svData[svid][svType];
                 }
                 else
                 {
@@ -18826,7 +18840,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     fvData[fvid][fvColor1] = 0;
                     fvData[fvid][fvColor2] = 1;
 
-                    fvData[fvid][fvFaction] = 1;
+                    fvData[fvid][fvFaction] = svData[svid][svType];
                 }
                 fvData[fvid][fvLabel] = Create3DTextLabel("Police Departement", COLOR_GREY, 0.0, 0.0, 0.0, 15.0, 0, 1);
             }
@@ -18842,7 +18856,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     fvData[fvid][fvColor1] = 0;
                     fvData[fvid][fvColor2] = 0;
 
-                    fvData[fvid][fvFaction] = 2;
+                    fvData[fvid][fvFaction] = svData[svid][svType];
                 }
                 else
                 {
@@ -18854,7 +18868,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     fvData[fvid][fvColor1] = 0;
                     fvData[fvid][fvColor2] = 0;
 
-                    fvData[fvid][fvFaction] = 2;
+                    fvData[fvid][fvFaction] = svData[svid][svType];
                 }
                 fvData[fvid][fvLabel] = Create3DTextLabel("Goverment Service", COLOR_GREY, 0.0, 0.0, 0.0, 15.0, 0, 1);
             }
@@ -18870,7 +18884,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     fvData[fvid][fvColor1] = 3;
                     fvData[fvid][fvColor2] = 1;
 
-                    fvData[fvid][fvFaction] = 3;
+                    fvData[fvid][fvFaction] = svData[svid][svType];
                 }
                 else
                 {
@@ -18882,7 +18896,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     fvData[fvid][fvColor1] = 3;
                     fvData[fvid][fvColor2] = 1;
 
-                    fvData[fvid][fvFaction] = 3;
+                    fvData[fvid][fvFaction] = svData[svid][svType];
                 }
                 fvData[fvid][fvLabel] = Create3DTextLabel("Medical Departement", COLOR_GREY, 0.0, 0.0, 0.0, 15.0, 0, 1);
             }
@@ -18898,7 +18912,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     fvData[fvid][fvColor1] = -1;
                     fvData[fvid][fvColor2] = -1;
 
-                    fvData[fvid][fvFaction] = 4;
+                    fvData[fvid][fvFaction] = svData[svid][svType];
                 }
                 else
                 {
@@ -18910,7 +18924,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     fvData[fvid][fvColor1] = -1;
                     fvData[fvid][fvColor2] = -1;
 
-                    fvData[fvid][fvFaction] = 4;
+                    fvData[fvid][fvFaction] = svData[svid][svType];
                 }
                 fvData[fvid][fvLabel] = Create3DTextLabel("News Agency", COLOR_GREY, 0.0, 0.0, 0.0, 15.0, 0, 1);
             }
@@ -18926,7 +18940,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     fvData[fvid][fvColor1] = -1;
                     fvData[fvid][fvColor2] = -1;
 
-                    fvData[fvid][fvFaction] = 5;
+                    fvData[fvid][fvFaction] = svData[svid][svType];
                 }
                 else
                 {
@@ -18938,7 +18952,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     fvData[fvid][fvColor1] = -1;
                     fvData[fvid][fvColor2] = -1;
 
-                    fvData[fvid][fvFaction] = 5;
+                    fvData[fvid][fvFaction] = svData[svid][svType];
                 }
                 fvData[fvid][fvLabel] = Create3DTextLabel("Cafe Food", COLOR_GREY, 0.0, 0.0, 0.0, 15.0, 0, 1);
             }

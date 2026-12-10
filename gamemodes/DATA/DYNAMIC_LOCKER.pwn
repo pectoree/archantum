@@ -29,37 +29,22 @@ Locker_Refresh(lid)
         static
         string[255];
 		
-		new type[128];
-		if(lData[lid][lType] == 1)
-		{
-			type= "San Andrease Police Departement";
-		}
-		else if(lData[lid][lType] == 2)
-		{
-			type= "San Andreas Goverment Service";
-		}
-		else if(lData[lid][lType] == 3)
-		{
-			type= "San Andreas Medical Departement";
-		}
-		else if(lData[lid][lType] == 4)
-		{
-			type= "San Andreas News Agency";
-		}
-		else if(lData[lid][lType] == 5)
-		{
-			type= "San Andreas Cafe Food";
-		}
-		else if(lData[lid][lType] == 6)
-		{
-			type= "VIP";
-		}
-		else
-		{
-			type= "Unknown";
-		}
+        new type[128], factionType[17];
+        if (lData[lid][lType] == -1)
+            type = "VIP";
+        else if (FactionCore_IsKnown(lData[lid][lType]))
+        {
+            FactionCore_GetType(lData[lid][lType], factionType, sizeof(factionType));
+            if (!strcmp(factionType, "SAPD", true)) type = "San Andreas Police Department";
+            else if (!strcmp(factionType, "SAGS", true)) type = "San Andreas Government Services";
+            else if (!strcmp(factionType, "SAMD", true)) type = "San Andreas Medical Department";
+            else if (!strcmp(factionType, "SANA", true)) type = "San Andreas News Agency";
+            else if (!strcmp(factionType, "SACF", true)) type = "San Andreas Cafe Food";
+            else type = "General Faction";
+        }
+        else type = "Unknown";
 
-		format(string, sizeof(string), "[ID: %d]\n"WHITE_E"Type: "YELLOW_E"%s\n"WHITE_E"Type '"RED_E"/locker"WHITE_E"' to open", lid, type);
+        format(string, sizeof(string), "[ID: %d]\n"WHITE_E"Type: "YELLOW_E"%s\n"WHITE_E"Type '"RED_E"/locker"WHITE_E"' to open", lid, type);
 		lData[lid][lPickup] = CreateDynamicPickup(1239, 23, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]+0.2, 0, lData[lid][lInt], _, 4);
 		lData[lid][lLabel] = CreateDynamic3DTextLabel(string, COLOR_BLUE, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]+0.5, 2.5);
 	}
@@ -111,10 +96,11 @@ CMD:createlocker(playerid, params[])
 	
 	new lid = Iter_Free(Lockers), query[128];
 	if(lid == -1) return Error(playerid, "You cant create more locker!");
-	new type;
-	if(sscanf(params, "d", type)) return Usage(playerid, "/createlocker [type, 1.SAPD 2.SAGS 3.SAMD 4.SANA 5.SACF 6.VIP Locker]");
-	
-	if(type < 1 || type > 5) return Error(playerid, "Invalid type.");
+    new type;
+    if (sscanf(params, "d", type))
+        return Usage(playerid, "/createlocker [factionid] - gunakan ID faction yang aktif");
+    if (!FactionCore_IsEnabled(type))
+        return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
 	
 	GetPlayerPos(playerid, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]);
 	lData[lid][lInt] = GetPlayerInterior(playerid);
@@ -181,13 +167,15 @@ CMD:editlocker(playerid, params[])
     else if(!strcmp(type, "type", true))
     {
         new tipe;
-
-        if(sscanf(string, "d", tipe))
-            return Usage(playerid, "/editlocker [id] [type] [type, 1.SAPD 2.SAGS 3.SAMD 4.SANA 5.SACF 6.VIP Locker]");
-
-        if(tipe < 1 || tipe > 6)
-            return Error(playerid, "You must specify at least 1 - 6.");
-
+        if (!strcmp(string, "VIP", true))
+            tipe = -1;
+        else
+        {
+            if (sscanf(string, "d", tipe))
+                return Usage(playerid, "/editlocker [id] type [factionid/VIP]");
+            if (!FactionCore_IsEnabled(tipe))
+                return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
+        }
         lData[lid][lType] = tipe;
         Locker_Save(lid);
 		Locker_Refresh(lid);

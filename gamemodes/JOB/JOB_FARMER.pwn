@@ -339,7 +339,7 @@ CMD:plant(playerid, params[])
 	}
 	else if(!strcmp(params, "destroy", true))
 	{
-		if(pData[playerid][pFaction] == 1 || pData[playerid][pFaction] == 2)
+		if(FactionCore_PlayerIsType(playerid, "SAPD") || FactionCore_PlayerIsType(playerid, "SAMD"))
 		{
 			if(IsPlayerInRangeOfPoint(playerid, 100.0, -263.49, -1508.27, 5.66) || IsPlayerInRangeOfPoint(playerid, 100.0, -424.36, -1330.72, 27.46)
 			|| IsPlayerInRangeOfPoint(playerid, 100.0, -243.84, -1366.69, 9.95) || IsPlayerInRangeOfPoint(playerid, 100.0, -563.65, -1344.91, 22.39))

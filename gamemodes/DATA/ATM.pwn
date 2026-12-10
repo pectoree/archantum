@@ -302,7 +302,7 @@ CMD:robatm(playerid, params[])
 	new count;
 	foreach(new i : Player)
 	{
-		if(pData[i][pFaction] == 1 && pData[i][pOnDuty])
+		if(FactionCore_PlayerIsType(i, "SAPD") && pData[i][pOnDuty])
 		{
 			count++;
 		}
@@ -328,10 +328,10 @@ CMD:robatm(playerid, params[])
 		{
 			foreach(new i : Player)
 			{
-				if(pData[i][pFaction] == 1)
+				if(FactionCore_PlayerIsType(i, "SAPD"))
 				{
 					DisablePlayerRaceCheckpoint(i);
-					SendFactionMessage(1, COLOR_RADIO, "[ATM INFO] there is an atm robbery in the area %s!", GetLocation(AtmData[id][atmX], AtmData[id][atmY], AtmData[id][atmZ]));
+					Info(i, "[ATM INFO] there is an atm robbery in the area %s!", GetLocation(AtmData[id][atmX], AtmData[id][atmY], AtmData[id][atmZ]));
 					SetPlayerRaceCheckpoint(i, 1, AtmData[id][atmX], AtmData[id][atmY], AtmData[id][atmZ], 0.0, 0.0, 0.0, 3.5);
 					Info(i, "Lokasi perampokan ATM telah ditandai!");
 				}

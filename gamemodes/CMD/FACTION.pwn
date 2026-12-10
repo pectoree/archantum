@@ -544,27 +544,27 @@ CMD:locker(playerid, params[])
 	{
 		if(IsPlayerInRangeOfPoint(playerid, 2.5, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]))
 		{
-			if(pData[playerid][pVip] > 0 && lData[lid][lType] == 6)
+			if(pData[playerid][pVip] > 0 && lData[lid][lType] == -1)
 			{
 				ShowPlayerDialog(playerid, DIALOG_LOCKERVIP, DIALOG_STYLE_LIST, "VIP Locker", "Health\nWeapons\nClothing\nVip Toys", "Okay", "Cancel");
 			}
-			else if(FactionCore_PlayerIsType(playerid, "SAPD") && pData[playerid][pFaction] == lData[lid][lType])
+			else if(FactionCore_PlayerIsType(playerid, "SAPD") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
 				ShowPlayerDialog(playerid, DIALOG_LOCKERSAPD, DIALOG_STYLE_LIST, "SAPD Lockers", "Toggle Duty\nHealth\nArmour\nWeapons/Items\nClothing\nClothing War", "Proceed", "Cancel");
 			}
-			else if(FactionCore_PlayerIsType(playerid, "SAGS") && pData[playerid][pFaction] == lData[lid][lType])
+			else if(FactionCore_PlayerIsType(playerid, "SAGS") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
 				ShowPlayerDialog(playerid, DIALOG_LOCKERSAGS, DIALOG_STYLE_LIST, "SAGS Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing", "Proceed", "Cancel");
 			}
-			else if(FactionCore_PlayerIsType(playerid, "SAMD") && pData[playerid][pFaction] == lData[lid][lType])
+			else if(FactionCore_PlayerIsType(playerid, "SAMD") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
 				ShowPlayerDialog(playerid, DIALOG_LOCKERSAMD, DIALOG_STYLE_LIST, "SAMD Lockers", "Toggle Duty\nHealth\nArmour\nWeapons/Items\nClothing", "Proceed", "Cancel");
 			}
-			else if(FactionCore_PlayerIsType(playerid, "SANA") && pData[playerid][pFaction] == lData[lid][lType])
+			else if(FactionCore_PlayerIsType(playerid, "SANA") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
 				ShowPlayerDialog(playerid, DIALOG_LOCKERSANEW, DIALOG_STYLE_LIST, "SANA Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing", "Proceed", "Cancel");
 			}
-			else if(FactionCore_PlayerIsType(playerid, "SACF") && pData[playerid][pFaction] == lData[lid][lType])
+			else if(FactionCore_PlayerIsType(playerid, "SACF") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
 				ShowPlayerDialog(playerid, DIALOG_LOCKERSACF, DIALOG_STYLE_LIST, "SACF Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing", "Proceed", "Cancel");
 			}
