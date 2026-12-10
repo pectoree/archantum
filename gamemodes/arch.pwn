@@ -58,8 +58,22 @@ forward EVF_OnVehicleSpawn(vehicleid);
 //-----[ Modular ]-----
 #include "DEFINE.pwn"
 
+ConvertToMinutes(time)
+{
+    // http://forum.sa-mp.com/showpost.php?p=3223897&postcount=11
+    new string[15];//-2000000000:00 could happen, so make the string 15 chars to avoid any errors
+    format(string, sizeof(string), "%02d:%02d", time / 60, time % 60);
+    return string;
+}
+
+
 forward FactionCore_GetName(factionid, output[], size);
+forward IsSAPDCar(carid);
+forward IsSAMDCar(carid);
+forward pc_cmd_gudangpedagang(playerid, params[]);
+forward pc_cmd_phone(playerid, params[]);
 forward InfoTD_MSG(playerid, ms_time, text[]);
+forward InfoTD_Hide(playerid);
 forward SaveLunarSystem(playerid);
 forward ResetVariableTazer(playerid);
 
@@ -1170,6 +1184,28 @@ main()
 #include "DISCORD/DFUNCTIONS.pwn"
 #include "BUATAN/AREA.pwn"
 #include "DATA/TEXTDRAW.pwn"
+
+// Info textdraw timer for hiding the textdraw
+public InfoTD_MSG(playerid, ms_time, text[])
+{
+	if(GetPVarInt(playerid, "InfoTDshown") != -1)
+	{
+	    PlayerTextDrawHide(playerid, InfoTD[playerid]);
+	    KillTimer(GetPVarInt(playerid, "InfoTDshown"));
+	}
+
+    PlayerTextDrawSetString(playerid, InfoTD[playerid], text);
+    PlayerTextDrawShow(playerid, InfoTD[playerid]);
+	SetPVarInt(playerid, "InfoTDshown", SetTimerEx("InfoTD_Hide", ms_time, false, "i", playerid));
+}
+
+public InfoTD_Hide(playerid)
+{
+	SetPVarInt(playerid, "InfoTDshown", -1);
+	PlayerTextDrawHide(playerid, InfoTD[playerid]);
+}
+
+
 #include "DATA/ANIMS.pwn"
 #include "DATA/WEAPON_ATTH.pwn"
 #include "DATA/TOYS.pwn"
@@ -1183,6 +1219,48 @@ main()
 #include "DATA/GAS_STATION.pwn"
 #include "DATA/DYNAMIC_LOCKER.pwn"
 #include "BUATAN/WORKSHOP.pwn"
+public SaveLunarSystem(playerid)
+{
+	format(File, sizeof(File), "[AkunPlayer]/Stats/%s.ini", pData[playerid][pName]);
+	if( dini_Exists( File ) )
+	{
+		// WBR
+        dini_IntSet(File, "Kepala", pData[playerid][pHead]);
+        dini_IntSet(File, "Perut", pData[playerid][pPerut]);
+        dini_IntSet(File, "TanganKanan", pData[playerid][pRHand]);
+        dini_IntSet(File, "TanganKiri", pData[playerid][pLHand]);
+        dini_IntSet(File, "KakiKanan", pData[playerid][pRFoot]);
+        dini_IntSet(File, "KakiKiri", pData[playerid][pLFoot]);
+        // ASK
+        dini_IntSet(File, "AskTime", pData[playerid][pAskTime]);
+        // SUSPECT
+        dini_IntSet(File, "Suspected", pData[playerid][pSuspect]);
+        dini_IntSet(File, "GetLoc Timer", pData[playerid][pSuspectTimer]);
+        // PHONE
+        dini_IntSet(File, "Phone Status", pData[playerid][pUsePhone]);
+        // KURIR
+        dini_IntSet(File, "Patch Bomb", pData[playerid][pBomb]);
+        // REPAIRKIT
+        dini_IntSet(File, "Repairkit", pData[playerid][pRepairkit]);
+        // DELAY ROB
+        dini_IntSet(File, "Rob Delay", pData[playerid][pRobTime]);
+        // Booster System
+        dini_IntSet(File, "Boost", pData[playerid][pBooster]);
+        dini_IntSet(File, "Boost Time", pData[playerid][pBoostTime]);
+        dini_IntSet(File, "Accent ID", pData[playerid][pAccent]);
+        dini_IntSet(File, "Clip Pistol", pData[playerid][pAmmoPistol]);
+        dini_IntSet(File, "Clip SG", pData[playerid][pAmmoSG]);
+        dini_IntSet(File, "Clip SMG", pData[playerid][pAmmoSMG]);
+        dini_IntSet(File, "TDrug", pData[playerid][pTdrug]);
+        dini_IntSet(File, "Use Drugs", pData[playerid][pUseDrug]);
+        dini_IntSet(File, "StarterPack", pData[playerid][pStarterPack]);
+        dini_IntSet(File, "Boombox", pData[playerid][pBoombox]);
+        dini_IntSet(File, "CharacterStory", pData[playerid][pCharStory]);
+        dini_IntSet(File, "Weapon Skill", pData[playerid][pWeaponSkill]);
+	}
+}
+
+
 #include "DATA/NATIVE.pwn"
 #include "DATA/FACTION_CORE.pwn"
 #include "DATA/UPDATE.pwn"
@@ -1291,46 +1369,6 @@ function BotStatus()
 	DCC_SetBotActivity(statuz);
 }
 
-public SaveLunarSystem(playerid)
-{
-	format(File, sizeof(File), "[AkunPlayer]/Stats/%s.ini", pData[playerid][pName]);
-	if( dini_Exists( File ) )
-	{
-		// WBR
-        dini_IntSet(File, "Kepala", pData[playerid][pHead]);
-        dini_IntSet(File, "Perut", pData[playerid][pPerut]);
-        dini_IntSet(File, "TanganKanan", pData[playerid][pRHand]);
-        dini_IntSet(File, "TanganKiri", pData[playerid][pLHand]);
-        dini_IntSet(File, "KakiKanan", pData[playerid][pRFoot]);
-        dini_IntSet(File, "KakiKiri", pData[playerid][pLFoot]);
-        // ASK
-        dini_IntSet(File, "AskTime", pData[playerid][pAskTime]);
-        // SUSPECT
-        dini_IntSet(File, "Suspected", pData[playerid][pSuspect]);
-        dini_IntSet(File, "GetLoc Timer", pData[playerid][pSuspectTimer]);
-        // PHONE
-        dini_IntSet(File, "Phone Status", pData[playerid][pUsePhone]);
-        // KURIR
-        dini_IntSet(File, "Patch Bomb", pData[playerid][pBomb]);
-        // REPAIRKIT
-        dini_IntSet(File, "Repairkit", pData[playerid][pRepairkit]);
-        // DELAY ROB
-        dini_IntSet(File, "Rob Delay", pData[playerid][pRobTime]);
-        // Booster System
-        dini_IntSet(File, "Boost", pData[playerid][pBooster]);
-        dini_IntSet(File, "Boost Time", pData[playerid][pBoostTime]);
-        dini_IntSet(File, "Accent ID", pData[playerid][pAccent]);
-        dini_IntSet(File, "Clip Pistol", pData[playerid][pAmmoPistol]);
-        dini_IntSet(File, "Clip SG", pData[playerid][pAmmoSG]);
-        dini_IntSet(File, "Clip SMG", pData[playerid][pAmmoSMG]);
-        dini_IntSet(File, "TDrug", pData[playerid][pTdrug]);
-        dini_IntSet(File, "Use Drugs", pData[playerid][pUseDrug]);
-        dini_IntSet(File, "StarterPack", pData[playerid][pStarterPack]);
-        dini_IntSet(File, "Boombox", pData[playerid][pBoombox]);
-        dini_IntSet(File, "CharacterStory", pData[playerid][pCharStory]);
-        dini_IntSet(File, "Weapon Skill", pData[playerid][pWeaponSkill]);
-	}
-}
 
 forward LoadLunarSystem(playerid);
 public LoadLunarSystem(playerid)

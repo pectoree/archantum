@@ -276,10 +276,10 @@ CMD:roadblock(playerid, params[])
             output[500]; 
          
         for (new i = 0; i != sizeof(gRoadblockModels); i++) { 
-            strcat(output, sprintf("%i(0,0,195,1,1,1)\n", gRoadblockModels[i]));
+            strcat(output, sprintf("%i\n", gRoadblockModels[i]));
         } 
          
-        ShowPlayerDialog(playerid, DIALOG_BARRICADE, DIALOG_STYLE_PREVIEW_MODEL, "Roadblock Objects", output, "Select", "Cancel"); 
+        ShowPlayerDialog(playerid, DIALOG_BARRICADE, DIALOG_STYLE_LIST, "Roadblock Objects", output, "Select", "Cancel");
     }
     else if(!strcmp(option, "edit", true))
     {

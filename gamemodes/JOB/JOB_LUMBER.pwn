@@ -216,14 +216,6 @@ Tree_BeingEdited(tid)
 	return 0;
 }
 
-ConvertToMinutes(time)
-{
-    // http://forum.sa-mp.com/showpost.php?p=3223897&postcount=11
-    new string[15];//-2000000000:00 could happen, so make the string 15 chars to avoid any errors
-    format(string, sizeof(string), "%02d:%02d", time / 60, time % 60);
-    return string;
-}
-
 //-------[ commands ]----------
 
 CMD:createtree(playerid, params[])
