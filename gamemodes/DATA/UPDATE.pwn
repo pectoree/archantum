@@ -365,6 +365,6 @@ CMD:updated(playerid, params[])
     gUpdatedRequesting = true;
     gUpdatedRequester = playerid;
     Info(playerid, "Mengambil catatan pembaruan dari GitHub...");
-    HTTP(0, HTTP_GET, "https://raw.githubusercontent.com/pectoree/archantum/codex/faction-core-dynamic/gamemodes/database/updates.txt", "", "Updated_OnHTTPResponse");
+    HTTP(0, HTTP_GET, "https://raw.githubusercontent.com/pectoree/archantum/codex/source-audit-upload/gamemodes/database/updates.txt", "", "Updated_OnHTTPResponse");
     return 1;
 }
