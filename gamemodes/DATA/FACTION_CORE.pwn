@@ -459,18 +459,6 @@ CMD:editfaction(playerid, params[])
     return Error(playerid, "Type belum tersedia. Untuk tahap ini gunakan: name, color.");
 }
 
-CMD:renamefaction(playerid, params[])
-{
-    if (pData[playerid][pAdmin] < 4)
-        return PermissionError(playerid);
-
-    new factionid, factionName[MAX_FACTION_NAME];
-    if (sscanf(params, "ds[65]", factionid, factionName))
-        return Usage(playerid, "/renamefaction [factionid] [nama baru]");
-
-    return FactionCore_EditName(playerid, factionid, factionName);
-}
-
 function FactionCore_DeleteDone(playerid, factionid)
 {
     if (!IsPlayerConnected(playerid)) return 1;
