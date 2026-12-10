@@ -322,11 +322,7 @@ public Updated_OnHTTPResponse(index, response_code, data[])
     if (response_code != 200)
     {
         if (gUpdatedRequester != INVALID_PLAYER_ID && IsPlayerConnected(gUpdatedRequester))
-        {
-            new errorMessage[96];
-            format(errorMessage, sizeof(errorMessage), "GitHub HTTP gagal. Kode respons: %d. Periksa server log.", response_code);
-            Error(gUpdatedRequester, errorMessage);
-        }
+            Error(gUpdatedRequester, "Gagal mengambil update dari GitHub. Periksa server log untuk kode HTTP.");
         gUpdatedRequester = INVALID_PLAYER_ID;
         return 1;
     }
