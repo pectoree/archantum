@@ -1263,7 +1263,6 @@ public SaveLunarSystem(playerid)
 
 #include "DATA/NATIVE.pwn"
 #include "DATA/FACTION_CORE.pwn"
-#include "DATA/UPDATE.pwn"
 #include "JOB/JOB_SWEEPER.pwn"
 #include "JOB/JOB_BUS.pwn"
 #include "JOB/JOB_FORKLIFT.pwn"
@@ -2746,7 +2745,6 @@ public OnPlayerDisconnect(playerid, reason)
 {
 	FactionCore_ClearOffersByPlayer(playerid);
 	FactionCore_ClearInvite(playerid);
-	Updated_Destroy(playerid);
 	pemainic--;
 
     pData[playerid][pMeatProgres] = 0;
