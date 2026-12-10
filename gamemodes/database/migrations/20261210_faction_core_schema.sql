@@ -29,7 +29,7 @@ ALTER TABLE `factions`
     ADD COLUMN `faction_type` VARCHAR(16) NOT NULL DEFAULT 'NONE'
         AFTER `faction_name`,
     ADD COLUMN `faction_color` INT UNSIGNED NOT NULL DEFAULT 4294967295
-        AFTER `faction_type';
+        AFTER `faction_type`;
 
 -- Preserve all existing faction records and assign their known legacy types.
 -- IDs not listed here remain NONE; no faction row is inserted or deleted.
