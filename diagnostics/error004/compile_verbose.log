@@ -21,6 +21,7 @@
 /storage/emulated/0/project/archantum/include/EVF2.inc(2507) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
 /storage/emulated/0/project/archantum/include/EVF2.inc(2863) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
 /storage/emulated/0/project/archantum/include/EVF2.inc(3061) : error 004: function "EVF_OnPlayerWeaponShot" is not implemented
+/storage/emulated/0/project/archantum/include/EVF2.inc(3081) : error 017: undefined symbol "EVF_OnPlayerConnect"
 /storage/emulated/0/project/archantum/include/EVF2.inc(3219) : error 004: function "EVF_OnPlayerEditDynamicObject" is not implemented
 /storage/emulated/0/project/archantum/include/EVF2.inc(3238) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
 /storage/emulated/0/project/archantum/include/EVF2.inc(3273) : error 004: function "EVF_OnPlayerUpdate" is not implemented
@@ -30,23 +31,10 @@
 /storage/emulated/0/project/archantum/include/EVF2.inc(3353) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
 /storage/emulated/0/project/archantum/include/EVF2.inc(3409) : error 004: function "EVF_OnPlayerKeyStateChange" is not implemented
 /storage/emulated/0/project/archantum/include/EVF2.inc(3479) : error 004: function "EVF_OnVehicleSpawn" is not implemented
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(601) : warning 219: local variable "y" shadows a variable at a preceding level
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(812) : error 004: function "PDialog_OnGameModeInit" is not implemented
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(831) : error 004: function "PDialog_OnGameModeExit" is not implemented
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(889) : error 004: function "PDialog_OnPlayerConnect" is not implemented
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(910) : error 004: function "PDialog_OnPlayerDisconnect" is not implemented
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(930) : error 004: function "PDialog_OnPlayerClickTextDraw" is not implemented
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(939) : warning 219: local variable "listitem" shadows a variable at a preceding level
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(965) : warning 219: local variable "listitem" shadows a variable at a preceding level
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(974) : warning 219: local variable "listitem" shadows a variable at a preceding level
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(994) : warning 219: local variable "listitem" shadows a variable at a preceding level
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(1014) : warning 219: local variable "listitem" shadows a variable at a preceding level
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(1033) : warning 219: local variable "listitem" shadows a variable at a preceding level
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(1057) : warning 219: local variable "listitem" shadows a variable at a preceding level
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(1092) : warning 219: local variable "listitem" shadows a variable at a preceding level
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(1112) : error 004: function "PDialog_OnPlayerClickTextDraw" is not implemented
-/storage/emulated/0/project/archantum/include/PreviewModelDialog.inc(1154) : warning 219: local variable "listitem" shadows a variable at a preceding level
-/storage/emulated/0/project/archantum/include/discord-cmd.inc(160) : error 004: function "OnDiscordCommandPerformed" is not implemented
+/storage/emulated/0/project/archantum/include/geoiplite.inc(125) : error 017: undefined symbol "GEOLITE_OnGameModeInit"
+/storage/emulated/0/project/archantum/include/geoiplite.inc(151) : error 017: undefined symbol "GEOLITE_OnGameModeExit"; did you mean "GEOLITE_OnGameModeInit"?
+/storage/emulated/0/project/archantum/include/timerfix.inc(222) : error 017: undefined symbol "TIMERFIX_OnPlayerDisconnect"
+/storage/emulated/0/project/archantum/gamemodes/DISCORD/DFUNCTIONS.pwn(226) : warning 219: local variable "code" shadows a variable at a preceding level
 /storage/emulated/0/project/archantum/gamemodes/DATA/ANIMS.pwn(899) : warning 219: local variable "x" shadows a variable at a preceding level
 /storage/emulated/0/project/archantum/gamemodes/DATA/ANIMS.pwn(900) : warning 219: local variable "y" shadows a variable at a preceding level
 /storage/emulated/0/project/archantum/gamemodes/DATA/ANIMS.pwn(901) : warning 219: local variable "z" shadows a variable at a preceding level
@@ -143,6 +131,8 @@
 /storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(294) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
 /storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(301) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
 /storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(311) : warning 235: public function lacks forward declaration (symbol "Updated_OnHTTPResponse")
+/storage/emulated/0/project/archantum/gamemodes/DATA/VOUCHER.pwn(66) : warning 219: local variable "code" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/VOUCHER.pwn(104) : warning 219: local variable "code" shadows a variable at a preceding level
 /storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(27) : warning 219: local variable "id" shadows a variable at a preceding level
 /storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(48) : warning 219: local variable "id" shadows a variable at a preceding level
 /storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(127) : warning 219: local variable "id" shadows a variable at a preceding level
@@ -164,6 +154,25 @@
 /storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(746) : error 004: function "InfoTD_MSG" is not implemented
 /storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(768) : error 004: function "InfoTD_MSG" is not implemented
 /storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(777) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(834) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1445) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1472) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1521) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1521) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1521) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1789) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1803) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1803) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1803) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1865) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1895) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1938) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1962) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1999) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1999) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1999) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(2006) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(2011) : error 004: function "InfoTD_MSG" is not implemented
 
 Compilation aborted.
 

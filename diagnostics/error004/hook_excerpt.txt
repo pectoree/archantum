@@ -1,0 +1,151 @@
+36446:		return EVF_OnPlayerWeaponShot(playerid,weaponid,hittype,hitid,fX,fY,fZ);
+36451:	forward EVF_OnPlayerWeaponShot(playerid,weaponid,hittype,hitid,Float:fX,Float:fY,Float:fZ);
+36458:		return EVF_OnPlayerConnect(playerid);
+36463:	forward EVF_OnPlayerConnect(playerid);
+36563:			EVF_OnPlayerEditDynamicObject(playerid,objectid,response,x,y,z,rx,ry,rz);
+36569:		forward EVF_OnPlayerEditDynamicObject(playerid,_:objectid,response,Float:x,Float:y,Float:z,Float:rx,Float:ry,Float:rz);
+36610:		EVF_OnPlayerUpdate(playerid);
+36616:	forward EVF_OnPlayerUpdate(playerid);
+36651:		EVF_OnPlayerStateChange(playerid,newstate,oldstate);
+36656:	forward EVF_OnPlayerStateChange(playerid,newstate,oldstate);
+36734:		EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
+36740:	forward EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
+42932:public EVF_OnPlayerConnect(playerid) {
+42937:		return PDialog_OnPlayerConnect(playerid);
+42941:	forward PDialog_OnPlayerConnect(playerid);
+42950:		return PDialog_OnPlayerDisconnect(playerid, reason);
+42954:	forward PDialog_OnPlayerDisconnect(playerid, reason);
+42962:	       	return PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid);
+43142:       	return PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid);
+43146:    forward PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid);
+43520:forward OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success);
+43607:	forward OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel,
+43670:			return OnDiscordCommandPerformed(
+45806:forward InfoTD_MSG(playerid, ms_time, text[]);
+45807:forward SaveLunarSystem(playerid);
+45808:forward ResetVariableTazer(playerid);
+55235:				InfoTD_MSG(playerid, 4000, "You have ~r~locked~w~ your house!");
+55243:				InfoTD_MSG(playerid, 4000,"You have ~g~unlocked~w~ your house!");
+56521:				InfoTD_MSG(playerid, 4000, "Bisnis anda berhasil ~r~Dikunci!");
+56529:				InfoTD_MSG(playerid, 4000,"Bisnis anda berhasil ~g~Dibuka");
+57613:				InfoTD_MSG(playerid, 4000, "You have ~r~closed~w~ your workshop!");
+57622:				InfoTD_MSG(playerid, 4000,"You have ~g~opened~w~ your workshop!");
+57832:				InfoTD_MSG(playerid, 8000, "Succes Created!");
+59243:	SaveLunarSystem(playerid);
+59367:	ResetVariableTazer(playerid);
+67232:				InfoTD_MSG(playerid, 4000, "Engine ~g~START");
+67241:				InfoTD_MSG(playerid, 4000, "Engine ~r~OFF");
+67263:			InfoTD_MSG(playerid, 4000, "Engine ~g~START");
+67272:			InfoTD_MSG(playerid, 4000, "Engine ~r~OFF");
+68457:				InfoTD_MSG(playerid, 4000, "Start Engine...");
+68501:        		InfoTD_MSG(playerid, 4000, "Vehicle Hood ~g~Dibuka");
+68506:        		InfoTD_MSG(playerid, 4000, "Vehicle Hood ~r~Ditutup");
+68557:					InfoTD_MSG(playerid, 4000, "Kamu telah ~g~Memparkirkan~w~ Kendaraan ini!");
+68661:							InfoTD_MSG(playerid, 4000, "Neon ~g~ON");
+68673:						InfoTD_MSG(playerid, 4000, "Neon ~r~OFF");
+74189:				InfoTD_MSG(playerid, 5000, "Placed Bomb Succes!");
+74254:				InfoTD_MSG(playerid, 5000, "Get Money $100.000");
+76068:						InfoTD_MSG(playerid, 4000, "Tekan Klakson Untuk memasukan kendaraan");
+78334:	    	InfoTD_MSG(playerid, 8000, "Searching done!");
+81658:		InfoTD_MSG(playerid, 8000, "Weapon Created!");
+81673:		InfoTD_MSG(playerid, 8000, "Bomb Created!");
+81688:		InfoTD_MSG(playerid, 8000, "Clip Pistol Created!");
+81703:		InfoTD_MSG(playerid, 8000, "Clip Rifle Created!");
+83716:				InfoTD_MSG(playerid, 8000, "Succes Created!");
+83759:				InfoTD_MSG(playerid, 8000, "Checking done!");
+83793:				InfoTD_MSG(playerid, 8000, "Fix body done!");
+83825:				InfoTD_MSG(playerid, 8000, "Fix engine done!");
+83866:				InfoTD_MSG(playerid, 8000, "Spraying done!");
+83906:				InfoTD_MSG(playerid, 8000, "Painting done!");
+83945:				InfoTD_MSG(playerid, 8000, "Modif done!");
+84002:				InfoTD_MSG(playerid, 8000, "Neon done!");
+84702:			InfoTD_MSG(playerid, 8000, "Cutting tree done!");
+84851:				InfoTD_MSG(playerid, 3000, "Mine Succes!");
+86119:						InfoTD_MSG(playerid, 10000, "Fishing...");
+86438:			InfoTD_MSG(playerid, 8000, "Harvesting done!");
+87255:			InfoTD_MSG(playerid, 3000, "Meth +1");
+87924:				InfoTD_MSG(playerid, 8000, "Load Succes!");
+88076:				InfoTD_MSG(playerid, 8000, "Fill Succes!");
+88099:				InfoTD_MSG(playerid, 8000, "Fill Succes!");
+88184:				InfoTD_MSG(playerid, 8000, "Repair Succes!");
+88206:				InfoTD_MSG(playerid, 8000, "Repair Succes!");
+92415:		SaveLunarSystem(i);
+92468:		SaveLunarSystem(i);
+93851:    InfoTD_MSG(otherid, 3500, mstr);
+93887:    InfoTD_MSG(otherid, 3500, string);
+97934:        InfoTD_MSG(otherid, 3500, string);
+97969:		InfoTD_MSG(otherid, 3500, mstr);
+98090:		InfoTD_MSG(otherid, 3500, string);
+99537:	InfoTD_MSG(playerid, 3000, "~g~~h~Masukkan password yang sebelum nya anda pakai!");
+99658:	InfoTD_MSG(playerid, 10000, "Sleeping... Harap Tunggu");
+100900:			InfoTD_MSG(playerid, 3000, "Restore +25 Health");
+100910:			InfoTD_MSG(playerid, 3000, "Restore +15 Hunger");
+100921:			InfoTD_MSG(playerid, 3000, "Restore +15 Energy");
+103578:public ResetVariableTazer(playerid)
+103626:	    InfoTD_MSG(playerid, 1000, string);
+103633:	    InfoTD_MSG(playerid, 1000,"~w~Taser Effect Clear");
+108491:					InfoTD_MSG(playerid, 4000, "~b~~h~You are now editing your toy.");
+108659:			InfoTD_MSG(playerid, 5000, "~g~~h~Object Attached!~n~~w~Adjust the position than click on the save icon!");
+109799:			InfoTD_MSG(playerid, 3500, "~g~~h~Money Sent!");
+109800:			InfoTD_MSG(otherid, 3500, "~g~~h~Money received!");
+119444:			InfoTD_MSG(playerid, 3000, "Ikuti Checkpoint!");
+119478:			InfoTD_MSG(playerid, 3000, "Ikuti Checkpoint!");
+119501:			InfoTD_MSG(playerid, 3000, "Ikuti Checkpoint!");
+119524:			InfoTD_MSG(playerid, 3000, "Ikuti Checkpoint!");
+120340:			    				InfoTD_MSG(playerid, 4000, "Kendaraan ini berhasil ~r~Dikunci!");
+120350:			    				InfoTD_MSG(playerid, 4000, "Kendaraan ini berhasil ~g~Dibuka!");
+121045:					InfoTD_MSG(playerid, 4000, "~b~~h~You are now editing vehicle toy.");
+124087:    						InfoTD_MSG(playerid, 4000, "Vehicle Hood ~g~Dibuka");
+124092:    						InfoTD_MSG(playerid, 4000, "Vehicle Hood ~r~Ditutup");
+124145:    									InfoTD_MSG(playerid, 4000, "Neon ~g~ON");
+124157:    								InfoTD_MSG(playerid, 4000, "Neon ~r~OFF");
+124927:						InfoTD_MSG(userid, 3500, string);
+125230:			InfoTD_MSG(playerid, 5000, "~r~~h~You are banned from this server!");
+125620:forward  InfoTD_MSG(playerid, ms_time, text[]); public  InfoTD_MSG(playerid, ms_time, text[])
+126024:	InfoTD_MSG(playerid, 3000, "Sleeping Done!");
+126040:			InfoTD_MSG(playerid, 8000, "Refulling done!");
+126694:					InfoTD_MSG(ii, 1000, mstr);
+126699:					InfoTD_MSG(ii, 1000, mstr);
+126940:		SaveLunarSystem(playerid);
+127026:		InfoTD_MSG(playerid, 3000, "Restore +15 Health");
+127049:public SaveLunarSystem(playerid)
+127205:public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success)
+127704:			PDialog_OnPlayerDisconnect(i, 1);
+128368:public PDialog_OnPlayerConnect(playerid)
+128479:public PDialog_OnPlayerDisconnect(playerid, reason)
+128535:		SaveLunarSystem(playerid);
+128987:			InfoTD_MSG(playerid, 5000, "~g~~h~Object Attached!~n~~w~Adjust the position than click on the save icon!");
+129150:public PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid)
+129444:public EVF_OnPlayerEditDynamicObject(playerid, _: objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
+130680:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130685:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130690:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130695:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130700:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130705:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130710:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130715:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130720:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130725:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130730:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130735:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130740:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130745:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130750:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130755:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130760:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130765:				InfoTD_MSG(playerid, 3000, "Rumput terpotong");
+130801:public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
+130860:					InfoTD_MSG(playerid, 3000, "Loading Object...");
+130879:					InfoTD_MSG(playerid, 3000, "Loading Object...");
+130927:				InfoTD_MSG(playerid, 3000, "Loading Object...");
+130963:				InfoTD_MSG(playerid, 3000, "Loading Object...");
+130996:				InfoTD_MSG(playerid, 3000, "Loading Object...");
+131268:public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
+131507:public EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ)
+131670:public EVF_OnPlayerUpdate(playerid)
+132407:		InfoTD_MSG(playerid, 1000, mstr);
+132447:		InfoTD_MSG(playerid, 1000, mstr);
+132522:			InfoTD_MSG(playerid, 1000, mstr);
+132544:			InfoTD_MSG(playerid, 1000, mstr);
+132567:			InfoTD_MSG(playerid, 1000, mstr);

@@ -1,0 +1,183 @@
+/storage/emulated/0/project/archantum/include/a_zones.inc(464) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/a_zones.inc(464) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/a_zones.inc(464) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/opcode.inc(759) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/mSelection.inc(207) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/mSelection.inc(222) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/mSelection.inc(426) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/mSelection.inc(556) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/3DTryg.inc(1932) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/3DTryg.inc(1932) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/3DTryg.inc(1932) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(1825) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(2121) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(2121) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(2121) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(2128) : warning 219: local variable "index" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(2194) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(2213) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(2213) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(2213) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(2507) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(2863) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(3061) : error 004: function "EVF_OnPlayerWeaponShot" is not implemented
+/storage/emulated/0/project/archantum/include/EVF2.inc(3081) : error 004: function "EVF_OnPlayerConnect" is not implemented
+/storage/emulated/0/project/archantum/include/EVF2.inc(3219) : error 004: function "EVF_OnPlayerEditDynamicObject" is not implemented
+/storage/emulated/0/project/archantum/include/EVF2.inc(3238) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(3273) : error 004: function "EVF_OnPlayerUpdate" is not implemented
+/storage/emulated/0/project/archantum/include/EVF2.inc(3291) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(3309) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(3320) : error 004: function "EVF_OnPlayerStateChange" is not implemented
+/storage/emulated/0/project/archantum/include/EVF2.inc(3353) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/include/EVF2.inc(3409) : error 004: function "EVF_OnPlayerKeyStateChange" is not implemented
+/storage/emulated/0/project/archantum/include/EVF2.inc(3479) : error 004: function "EVF_OnVehicleSpawn" is not implemented
+/storage/emulated/0/project/archantum/include/geoiplite.inc(125) : error 004: function "GEOLITE_OnGameModeInit" is not implemented
+/storage/emulated/0/project/archantum/include/geoiplite.inc(151) : error 004: function "GEOLITE_OnGameModeExit" is not implemented
+/storage/emulated/0/project/archantum/include/timerfix.inc(222) : error 004: function "TIMERFIX_OnPlayerDisconnect" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DISCORD/DFUNCTIONS.pwn(226) : warning 219: local variable "code" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ANIMS.pwn(899) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ANIMS.pwn(900) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ANIMS.pwn(901) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/WEAPON_ATTH.pwn(143) : warning 219: local variable "index" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/WEAPON_ATTH.pwn(190) : warning 219: local variable "index" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/WEAPON_ATTH.pwn(227) : warning 219: local variable "index" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/WEAPON_ATTH.pwn(278) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/WEAPON_ATTH.pwn(279) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/WEAPON_ATTH.pwn(280) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/FAMILY.pwn(582) : warning 219: local variable "text" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/HOUSE.pwn(841) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/HOUSE.pwn(849) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/BISNIS.pwn(974) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/BISNIS.pwn(974) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/BISNIS.pwn(974) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/BISNIS.pwn(1082) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/BISNIS.pwn(1090) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/GAS_STATION.pwn(257) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/GAS_STATION.pwn(274) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/BUATAN/WORKSHOP.pwn(399) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/BUATAN/WORKSHOP.pwn(408) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/BUATAN/WORKSHOP.pwn(515) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/BUATAN/WORKSHOP.pwn(618) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/NATIVE.pwn(201) : error 004: function "SaveLunarSystem" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/NATIVE.pwn(325) : error 004: function "ResetVariableTazer" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/NATIVE.pwn(2478) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/NATIVE.pwn(2479) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/NATIVE.pwn(2480) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(117) : warning 219: local variable "index" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(159) : warning 213: tag mismatch: expected tag none ("_"), but found "PlayerText"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(160) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(161) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(162) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(163) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(164) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(165) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(167) : warning 213: tag mismatch: expected tag none ("_"), but found "PlayerText"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(168) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(169) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(170) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(171) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(173) : warning 213: tag mismatch: expected tag none ("_"), but found "PlayerText"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(174) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(175) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(176) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(178) : warning 213: tag mismatch: expected tag none ("_"), but found "PlayerText"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(179) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(180) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(181) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(183) : warning 213: tag mismatch: expected tag none ("_"), but found "PlayerText"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(184) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(185) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(186) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(188) : warning 213: tag mismatch: expected tag none ("_"), but found "PlayerText"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(189) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(190) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(191) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(192) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(194) : warning 213: tag mismatch: expected tag none ("_"), but found "PlayerText"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(195) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(196) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(197) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(198) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(200) : warning 213: tag mismatch: expected tag none ("_"), but found "PlayerText"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(201) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(202) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(203) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(204) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(206) : warning 213: tag mismatch: expected tag none ("_"), but found "PlayerText"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(207) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(208) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(209) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(211) : warning 213: tag mismatch: expected tag none ("_"), but found "PlayerText"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(212) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(213) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(214) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(215) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(223) : warning 219: local variable "text" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(226) : warning 219: local variable "index" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(228) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(229) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(230) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(235) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(236) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(237) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(240) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(250) : warning 213: tag mismatch: expected tag none ("_"), but found "E_UPDATED_TD"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(251) : warning 213: tag mismatch: expected tag "E_UPDATED_TD", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(263) : warning 213: tag mismatch: expected tag none ("_"), but found "E_UPDATED_TD"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(264) : warning 213: tag mismatch: expected tag "E_UPDATED_TD", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(276) : warning 213: tag mismatch: expected tag none ("_"), but found "E_UPDATED_TD"
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(277) : warning 213: tag mismatch: expected tag "E_UPDATED_TD", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(289) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(294) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(301) : warning 213: tag mismatch: expected tag "PlayerText", but found none ("_")
+/storage/emulated/0/project/archantum/gamemodes/DATA/UPDATE.pwn(311) : warning 235: public function lacks forward declaration (symbol "Updated_OnHTTPResponse")
+/storage/emulated/0/project/archantum/gamemodes/DATA/VOUCHER.pwn(66) : warning 219: local variable "code" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/VOUCHER.pwn(104) : warning 219: local variable "code" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(27) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(48) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(127) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(129) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(129) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(129) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(168) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(229) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(251) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(270) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/ATM.pwn(316) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/GATE.pwn(52) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/GATE.pwn(97) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/GATE.pwn(146) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/GATE.pwn(475) : warning 219: local variable "id" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(469) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(616) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(737) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(746) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(768) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(777) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(834) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1445) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1472) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1521) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1521) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1521) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1789) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1803) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1803) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1803) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1865) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1895) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1938) : warning 219: local variable "vehicleid" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1962) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1999) : warning 219: local variable "x" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1999) : warning 219: local variable "y" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(1999) : warning 219: local variable "z" shadows a variable at a preceding level
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(2006) : error 004: function "InfoTD_MSG" is not implemented
+/storage/emulated/0/project/archantum/gamemodes/DATA/PRIVATE_VEHICLE.pwn(2011) : error 004: function "InfoTD_MSG" is not implemented
+
+Compilation aborted.
+
+Pawn compiler 3.10.10	 	 	Copyright (c) 1997-2006, ITB CompuPhase
+Recompiled for termux by : NathanSAMP
+
+
+26 Errors.

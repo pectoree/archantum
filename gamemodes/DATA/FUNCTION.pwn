@@ -484,7 +484,7 @@ function SafeLogin(playerid)
 //---------[ Textdraw ]----------
 
 // Info textdraw timer for hiding the textdraw
-function InfoTD_MSG(playerid, ms_time, text[])
+public InfoTD_MSG(playerid, ms_time, text[])
 {
 	if(GetPVarInt(playerid, "InfoTDshown") != -1)
 	{
@@ -497,7 +497,7 @@ function InfoTD_MSG(playerid, ms_time, text[])
 	SetPVarInt(playerid, "InfoTDshown", SetTimerEx("InfoTD_Hide", ms_time, false, "i", playerid));
 }
 
-function InfoTD_Hide(playerid)
+public InfoTD_Hide(playerid)
 {
 	SetPVarInt(playerid, "InfoTDshown", -1);
 	PlayerTextDrawHide(playerid, InfoTD[playerid]);

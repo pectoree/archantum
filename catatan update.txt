@@ -1,0 +1,22 @@
+tebu 
+padi
+cabe
+daun teh
+biji kopi
+kakao
+
+OLAHAN:
+1. GULA = TEBU 4
+2. BERAS = PADI 4
+3. SAMBAL = CABE 4
+4. TEH = DAUN TEH 4
+5. KOPI = BIJI KOPI 4
+6. COKLAT = KAKAO 4 
+
+TIMER :
+tebu : 5 menit
+padi : 3 menit
+cabe : 1 menit
+daun teh : 2 menit
+biji kopi : 6 menit
+kakao : 7 menit
