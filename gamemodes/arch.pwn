@@ -1261,6 +1261,7 @@ public SaveLunarSystem(playerid)
 }
 
 
+#define MAX_FACTION_ID 255
 #include "DATA/NATIVE.pwn"
 #include "DATA/FACTION_CORE.pwn"
 #include "JOB/JOB_SWEEPER.pwn"

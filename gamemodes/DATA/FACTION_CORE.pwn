@@ -3,7 +3,6 @@
 // This module intentionally does not migrate or control legacy lockers,
 // payroll, vehicles, radio, or organization-specific features.
 
-#define MAX_FACTION_ID 255
 #define MAX_FACTION_NAME 65
 #define FACTION_INVITE_SECONDS 120
 
@@ -73,7 +72,7 @@ stock FactionCore_Load()
 {
     gFactionCoreLoaded = false;
     mysql_tquery(g_SQL,
-        "SELECT `faction_id`, `faction_name`, `faction_type`, `enabled` FROM `factions` ORDER BY `faction_id` ASC",
+        "SELECT `faction_id`, `faction_name`, `faction_type`, `faction_color`, `enabled` FROM `factions` ORDER BY `faction_id` ASC",
         "FactionCore_OnLoaded");
     return 1;
 }
@@ -87,13 +86,15 @@ function FactionCore_OnLoaded()
         gFactionEnabled[factionid] = false;
         gFactionName[factionid][0] = EOS;
         gFactionType[factionid][0] = EOS;
+        gFactionColor[factionid] = 0xFFFFFF;
     }
 
     for (new row = 0; row < rows; row++)
     {
-        new factionid, enabled, factionName[MAX_FACTION_NAME], factionType[17];
+        new factionid, enabled, factionColor, factionName[MAX_FACTION_NAME], factionType[17];
         cache_get_value_name_int(row, "faction_id", factionid);
         cache_get_value_name_int(row, "enabled", enabled);
+        cache_get_value_name_int(row, "faction_color", factionColor);
         cache_get_value_name(row, "faction_name", factionName, sizeof(factionName));
 
         if (factionid < 1 || factionid > MAX_FACTION_ID)
@@ -105,6 +106,7 @@ function FactionCore_OnLoaded()
         gFactionEnabled[factionid] = (enabled != 0);
         format(gFactionName[factionid], MAX_FACTION_NAME, "%s", factionName);
         format(gFactionType[factionid], 17, "%s", factionType);
+        gFactionColor[factionid] = factionColor & 0xFFFFFF;
     }
 
     if (!rows)
@@ -267,6 +269,71 @@ function FactionCore_EditDone(playerid, factionid, const factionName[])
     return 1;
 }
 
+stock FactionCore_HexDigit(value)
+{
+    if (value >= '0' && value <= '9') return value - '0';
+    if (value >= 'a' && value <= 'f') return value - 'a' + 10;
+    if (value >= 'A' && value <= 'F') return value - 'A' + 10;
+    return -1;
+}
+
+stock FactionCore_ParseColor(const colorText[], &color)
+{
+    if (strlen(colorText) != 8 || colorText[0] != '{' || colorText[7] != '}')
+        return 0;
+
+    color = 0;
+    for (new i = 1; i <= 6; i++)
+    {
+        new digit = FactionCore_HexDigit(colorText[i]);
+        if (digit == -1) return 0;
+        color = (color << 4) | digit;
+    }
+    return 1;
+}
+
+function FactionCore_EditColorDone(playerid, factionid, color)
+{
+    if (cache_affected_rows() < 1)
+    {
+        if (IsPlayerConnected(playerid))
+            Error(playerid, "Warna faction gagal disimpan atau tidak berubah. Periksa database.");
+        return 1;
+    }
+
+    gFactionColor[factionid] = color;
+    foreach (new targetid : Player)
+    {
+        if (pData[targetid][pFaction] == factionid)
+            SetFactionColor(targetid);
+    }
+
+    if (IsPlayerConnected(playerid))
+        Servers(playerid, "Warna faction ID %d berhasil diubah menjadi {%06x}.", factionid, color);
+    return 1;
+}
+
+stock FactionCore_EditColor(playerid, factionid, const colorText[])
+{
+    if (!FactionCore_RequireLoaded(playerid)) return 1;
+    if (!FactionCore_IsKnown(factionid))
+        return Error(playerid, "Faction ID tidak ditemukan.");
+
+    new color;
+    if (!FactionCore_ParseColor(colorText, color))
+        return Error(playerid, "Format warna salah. Gunakan format {RRGGBB}, contoh {ffffff}.");
+
+    if (gFactionColor[factionid] == color)
+        return Error(playerid, "Warna faction sudah sesuai.");
+
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE `factions` SET `faction_color` = %d WHERE `faction_id` = %d",
+        color, factionid);
+    mysql_tquery(g_SQL, query, "FactionCore_EditColorDone", "iii", playerid, factionid, color);
+    return 1;
+}
+
 function FactionCore_EditNameCheck(playerid, factionid, const factionName[])
 {
     if (!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn]) return 1;
@@ -386,8 +453,10 @@ CMD:editfaction(playerid, params[])
 
     if (!strcmp(editType, "name", true))
         return FactionCore_EditName(playerid, factionid, next);
+    if (!strcmp(editType, "color", true))
+        return FactionCore_EditColor(playerid, factionid, next);
 
-    return Error(playerid, "Type belum tersedia. Untuk tahap ini gunakan: name.");
+    return Error(playerid, "Type belum tersedia. Untuk tahap ini gunakan: name, color.");
 }
 
 CMD:renamefaction(playerid, params[])

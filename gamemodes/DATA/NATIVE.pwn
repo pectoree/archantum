@@ -763,35 +763,16 @@ GetVipRank(playerid)
 }
 
 //----------[ Faction Native ]----------
+new gFactionColor[MAX_FACTION_ID + 1];
+
 SetFactionColor(playerid)
 {
     new factionid = pData[playerid][pFaction];
-
-    if(factionid == 1)
-	{
-		SetPlayerColor(playerid, COLOR_BLUE);
-	}
-	else if(factionid == 2)
-	{
-		SetPlayerColor(playerid, COLOR_LBLUE);
-	}
-	else if(factionid == 3)
-	{
-		SetPlayerColor(playerid, COLOR_PINK2);
-	}
-	else if(factionid == 4)
-	{
-		SetPlayerColor(playerid, COLOR_ORANGE2);
-	}
-	else if(factionid == 5)
-	{
-		SetPlayerColor(playerid, COLOR_GREEN);
-	}
-	else
-	{
-		SetPlayerColor(playerid, COLOR_WHITE);
-	}
-	return 1;
+    if (factionid > 0 && factionid <= MAX_FACTION_ID)
+        SetPlayerColor(playerid, (gFactionColor[factionid] << 8) | 0xFF);
+    else
+        SetPlayerColor(playerid, COLOR_WHITE);
+    return 1;
 }
 
 GetFactionRank(playerid)
