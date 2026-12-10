@@ -313,10 +313,16 @@ public Updated_OnHTTPResponse(index, response_code, data[])
     gUpdatedRequesting = false;
     gUpdatedLastFetch = gettime();
 
+    new responseBytes = strlen(data);
+    new responsePreview[161];
+    strmid(responsePreview, data, 0, 160, sizeof(responsePreview));
+    printf("[UPDATED][HTTP] index=%d response_code=%d bytes=%d", index, response_code, responseBytes);
+    printf("[UPDATED][HTTP] body_preview=%s", responsePreview);
+
     if (response_code != 200)
     {
         if (gUpdatedRequester != INVALID_PLAYER_ID && IsPlayerConnected(gUpdatedRequester))
-            Error(gUpdatedRequester, "Gagal mengambil update dari GitHub. Coba lagi nanti.");
+            Error(gUpdatedRequester, sprintf("GitHub HTTP gagal. Kode respons: %d. Periksa server log.", response_code));
         gUpdatedRequester = INVALID_PLAYER_ID;
         return 1;
     }
@@ -347,6 +353,7 @@ public Updated_OnHTTPResponse(index, response_code, data[])
 
     Updated_SortOldestFirst();
     gUpdatedCacheReady = true;
+    printf("[UPDATED][PARSE] entries=%d cache_ready=%d", gUpdatedCount, _:gUpdatedCacheReady);
 
     if (gUpdatedRequester != INVALID_PLAYER_ID && IsPlayerConnected(gUpdatedRequester))
         Updated_Show(gUpdatedRequester);
