@@ -215,7 +215,7 @@ stock FactionCore_EnsureFinanceRows()
     return 1;
 }
 
-stock FactionCore_EnsureRankPayrollRows()
+stock FactionCore_SeedPayrollRows()
 {
     mysql_tquery(g_SQL,
         "INSERT INTO faction_rank_payroll_config (faction_id, rank_id, salary_amount, interval_seconds, enabled) SELECT r.faction_id, r.rank_id, 0, 3600, 0 FROM faction_ranks r LEFT JOIN faction_rank_payroll_config p ON p.faction_id = r.faction_id AND p.rank_id = r.rank_id WHERE p.faction_id IS NULL");
@@ -238,7 +238,7 @@ function FactionRank_DefaultsCreated(factionid)
     if (cache_affected_rows() < 1)
         printf("[Faction Rank] Default rank creation returned no inserted rows for faction %d.", factionid);
     FactionCore_EnsureFinanceRows();
-    FactionCore_EnsureRankPayrollRows();
+    FactionCore_SeedPayrollRows();
     FactionRank_Load();
     return 1;
 }
@@ -315,7 +315,7 @@ function FactionRank_OnPermissionsLoaded()
     }
     gFactionRanksLoaded = true;
     FactionCore_EnsureFinanceRows();
-    FactionCore_EnsureRankPayrollRows();
+    FactionCore_SeedPayrollRows();
     printf("[Faction Rank] Loaded rank configuration.");
     for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
     {
