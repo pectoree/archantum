@@ -54,7 +54,8 @@ jobs:
 
           chmod +x "$PAWNCC"
           echo "PAWNCC=$PAWNCC" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=$(dirname "$PAWN_LIB"):${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$(dirname "$PAWN_LIB"):${LD_LIBRARY_PATH:-}"
+          echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           "$PAWNCC" 2>&1 | head -n 8
 
       - name: Compile Archantum gamemode
