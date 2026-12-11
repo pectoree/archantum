@@ -99,7 +99,7 @@ CMD:createlocker(playerid, params[])
     new type;
     if (sscanf(params, "d", type))
         return Usage(playerid, "/createlocker [factionid] - gunakan ID faction yang aktif");
-    if (!FactionCore_IsEnabled(type))
+    if (!CallLocalFunction("FactionCore_IsEnabled", "i", type))
         return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
 	
 	GetPlayerPos(playerid, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]);
@@ -173,7 +173,7 @@ CMD:editlocker(playerid, params[])
         {
             if (sscanf(string, "d", tipe))
                 return Usage(playerid, "/editlocker [id] type [factionid/VIP]");
-            if (!FactionCore_IsEnabled(tipe))
+            if (!CallLocalFunction("FactionCore_IsEnabled", "i", tipe))
                 return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
         }
         lData[lid][lType] = tipe;
