@@ -72,6 +72,12 @@ jobs:
           "$PAWNCC" /tmp/archantum-build/samp-smoke.pwn -iinclude -ipawno/include -o/tmp/archantum-build/samp-smoke.amx
           test -s /tmp/archantum-build/samp-smoke.amx
 
+      - name: Install crash debugger
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gdb
+
       - name: Compile Archantum gamemode
         shell: bash
         run: |
@@ -79,7 +85,24 @@ jobs:
           mkdir -p /tmp/archantum-build
           "$PAWNCC" gamemodes/DATA/NATIVE.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/native-preprocessed.lst
           ls -lh /tmp/archantum-build/native-preprocessed.lst
-          "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx
+          if ! "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx; then
+            echo "::error::Pawn compiler crashed; collecting native backtrace and parser symbol details."
+            gdb --batch --quiet \
+              -ex "set pagination off" \
+              -ex "set environment LD_LIBRARY_PATH=$LD_LIBRARY_PATH" \
+              -ex run \
+              -ex "frame 0" \
+              -ex "info locals" \
+              -ex "p sym->name" \
+              -ex "p sym->dim.arglist[0]" \
+              -ex "p sym->dim.arglist[1]" \
+              -ex "p sym->dim.arglist[2]" \
+              -ex "p sym->dim.arglist[3]" \
+              -ex "p sym->dim.arglist[4]" \
+              -ex "thread apply all bt" \
+              --args "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch-debug.amx || true
+            exit 1
+          fi
 
       - name: Verify AMX output
         shell: bash
