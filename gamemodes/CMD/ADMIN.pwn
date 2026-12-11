@@ -1080,3 +1080,24 @@ CMD:overdosespec(playerid, params[])
         PlayerSpectateVehicle(playerid, INVALID_VEHICLE_ID);
 
         SetSpawnInfo(playerid, 0, pData[playerid][pSkin], pData[playerid][pPosX], pData[playerid][pPos
+
+// Faction Point administration
+CMD:editfaction(playerid, params[])
+{
+    if (pData[playerid][pAdmin] < 4)
+        return PermissionError(playerid);
+
+    new factionid, action[24], next[128];
+    if (sscanf(params, "ds[24]S()[128]", factionid, action, next))
+    {
+        Usage(playerid, "/editfaction [factionid] point");
+        return 1;
+    }
+    if (!FactionCore_IsKnown(factionid))
+        return Error(playerid, "Faction ID tidak ditemukan.");
+
+    if (!strcmp(action, "point", true))
+        return FactionPoint_ShowList(playerid, factionid);
+
+    return Error(playerid, "Subcommand editfaction belum tersedia pada modul ini. Gunakan: point.");
+}
