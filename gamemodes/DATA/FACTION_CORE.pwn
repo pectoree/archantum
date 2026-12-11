@@ -208,14 +208,38 @@ stock FactionRank_RequireLoaded(playerid)
     return 1;
 }
 
+stock FactionCore_EnsureFinanceRows()
+{
+    mysql_tquery(g_SQL,
+        "INSERT INTO faction_finances (faction_id, balance) SELECT f.faction_id, 0 FROM factions f LEFT JOIN faction_finances b ON b.faction_id = f.faction_id WHERE b.faction_id IS NULL");
+    return 1;
+}
+
+stock FactionCore_EnsureRankPayrollRows()
+{
+    mysql_tquery(g_SQL,
+        "INSERT INTO faction_rank_payroll_config (faction_id, rank_id, salary_amount, interval_seconds, enabled) SELECT r.faction_id, r.rank_id, 0, 3600, 0 FROM faction_ranks r LEFT JOIN faction_rank_payroll_config p ON p.faction_id = r.faction_id AND p.rank_id = r.rank_id WHERE p.faction_id IS NULL");
+    return 1;
+}
+
 stock FactionRank_CreateDefaults(factionid)
 {
     new query[1024];
     format(query, sizeof(query),
         "INSERT INTO faction_ranks (faction_id, rank_id, rank_name, rank_order) VALUES (%d,1,'Member',1),(%d,2,'Senior Member',2),(%d,3,'Supervisor',3),(%d,4,'Manager',4),(%d,5,'Director',5),(%d,6,'Leader',6)",
         factionid, factionid, factionid, factionid, factionid, factionid);
-    mysql_tquery(g_SQL, query);
+    mysql_tquery(g_SQL, query, "FactionRank_DefaultsCreated", "i", factionid);
     // Permissions without explicit DB overrides use the dynamic 50/30/20 tier defaults.
+    return 1;
+}
+
+function FactionRank_DefaultsCreated(factionid)
+{
+    if (cache_affected_rows() < 1)
+        printf("[Faction Rank] Default rank creation returned no inserted rows for faction %d.", factionid);
+    FactionCore_EnsureFinanceRows();
+    FactionCore_EnsureRankPayrollRows();
+    FactionRank_Load();
     return 1;
 }
 
@@ -290,6 +314,8 @@ function FactionRank_OnPermissionsLoaded()
         }
     }
     gFactionRanksLoaded = true;
+    FactionCore_EnsureFinanceRows();
+    FactionCore_EnsureRankPayrollRows();
     printf("[Faction Rank] Loaded rank configuration.");
     for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
     {
@@ -311,7 +337,11 @@ function FactionRank_EditDone(playerid, factionid, const action[])
     }
     FactionRank_Load();
     if (IsPlayerConnected(playerid))
-        Servers(playerid, "Konfigurasi rank faction ID %d: %s berhasil disimpan.", factionid, action);
+    {
+        new factionName[MAX_FACTION_NAME];
+        FactionCore_GetName(factionid, factionName, sizeof(factionName));
+        Servers(playerid, "Konfigurasi rank faction %s: %s berhasil disimpan.", factionName, action);
+    }
     return 1;
 }
 
@@ -320,7 +350,9 @@ stock FactionRank_ShowMenu(playerid, factionid)
     if (!FactionRank_RequireLoaded(playerid)) return 1;
     if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction ID tidak ditemukan.");
     SetPVarInt(playerid, "FactionRankMenuFaction", factionid);
-    new list[2048], line[96], count = gFactionRankCount[factionid];
+    new list[2048], line[96], count = gFactionRankCount[factionid], factionName[MAX_FACTION_NAME], title[96];
+    FactionCore_GetName(factionid, factionName, sizeof(factionName));
+    format(title, sizeof(title), "%s - Rank Management", factionName);
     format(list, sizeof(list), "Rank Name\tID\tTier\n");
     for (new i = 0; i < count; i++)
     {
@@ -336,7 +368,7 @@ stock FactionRank_ShowMenu(playerid, factionid)
     }
     strcat(list, "Buat Rank Baru\t-\t-", sizeof(list));
     ShowPlayerDialog(playerid, DIALOG_FACTION_RANK_MAIN, DIALOG_STYLE_TABLIST_HEADERS,
-        "Faction Rank Management", list, "Pilih", "Tutup");
+        title, list, "Pilih", "Tutup");
     return 1;
 }
 
@@ -345,8 +377,9 @@ stock FactionRank_ShowDetail(playerid, factionid, rankid)
     new index = FactionRank_FindIndex(factionid, rankid);
     if (index == -1) return FactionRank_ShowMenu(playerid, factionid);
     SetPVarInt(playerid, "FactionRankMenuRank", rankid);
-    new title[64];
-    format(title, sizeof(title), "Edit Rank: %s (ID %d)", gFactionRankName[factionid][index], rankid);
+    new title[128], factionName[MAX_FACTION_NAME];
+    FactionCore_GetName(factionid, factionName, sizeof(factionName));
+    format(title, sizeof(title), "%s - %s (ID %d)", factionName, gFactionRankName[factionid][index], rankid);
     ShowPlayerDialog(playerid, DIALOG_FACTION_RANK_DETAIL, DIALOG_STYLE_LIST,
         title, "Ubah Nama\nAtur Urutan\nAtur Permission\nHapus Rank", "Pilih", "Kembali");
     return 1;
@@ -367,8 +400,11 @@ stock FactionRank_ShowPermissions(playerid, factionid, rankid)
         strcat(list, line, sizeof(list));
     }
     strcat(list, "RESET SEMUA KE DEFAULT\t-\t-", sizeof(list));
+    new factionName[MAX_FACTION_NAME], title[128];
+    FactionCore_GetName(factionid, factionName, sizeof(factionName));
+    format(title, sizeof(title), "%s - %s Permissions", factionName, gFactionRankName[factionid][index]);
     ShowPlayerDialog(playerid, DIALOG_FACTION_RANK_PERMISSIONS, DIALOG_STYLE_TABLIST_HEADERS,
-        "Rank Permissions - pilih untuk toggle", list, "Ubah", "Kembali");
+        title, list, "Ubah", "Kembali");
     return 1;
 }
 
