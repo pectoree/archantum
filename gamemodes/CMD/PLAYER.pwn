@@ -2881,7 +2881,7 @@ CMD:t(playerid, params[])
     return 1;
 }
 
-CMD:phone(playerid, params[])
+stock Phone_ShowMenu(playerid)
 {
 	/*if(pData[playerid][pPhone] == 0) 
 		return Error(playerid, "Anda tidak memiliki Ponsel!");*/
@@ -2925,6 +2925,13 @@ CMD:phone(playerid, params[])
 		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter\nGps\nAds of New Agency", "Select", "Exit");
 	}
 	return 1;
+}
+
+
+CMD:phone(playerid, params[])
+{
+    #pragma unused params
+    return Phone_ShowMenu(playerid);
 }
 
 forward DownloadTwitter(playerid);
