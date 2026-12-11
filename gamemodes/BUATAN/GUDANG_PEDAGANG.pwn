@@ -170,7 +170,7 @@ hook OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
         {
             if(IsPlayerInRangeOfPoint(playerid, 1.0, pdgDATA[pid][pdgPosX], pdgDATA[pid][pdgPosY], pdgDATA[pid][pdgPosZ]))
             {
-                return callcmd::gudangpedagang(playerid, "");
+                return Error(playerid, "Menu Gudang Pedagang belum tersedia.");
             }
         }
     }
@@ -220,7 +220,9 @@ CMD:gotogudang(playerid, params[])
     SetPlayerPosition(playerid, pdgDATA[pid][pdgPosX], pdgDATA[pid][pdgPosY], pdgDATA[pid][pdgPosZ], 2.0);
     SetPlayerInterior(playerid, pdgDATA[pid][pdgInt]);
     SetPlayerVirtualWorld(playerid, 0);
-    Servers(playerid, "You has teleport to locker id %d", pid);
+    new message[96];
+    format(message, sizeof(message), "You has teleport to locker id %d", pid);
+    Servers(playerid, message);
     return 1;
 }
 
