@@ -972,7 +972,7 @@ CMD:myhouse(playerid)
 CMD:hm(playerid, params[])
 {
 	if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse]))
-		if(!FactionCore_PlayerIsType(playerid, "SAPD"))
+		if(!CallLocalFunction("FactionCore_PlayerIsType", "is", playerid, "SAPD"))
 			return Error(playerid, "Kamu bukan pemilik rumah.");
 
 	if(hData[pData[playerid][pInHouse]][hLocked] >= 2)
