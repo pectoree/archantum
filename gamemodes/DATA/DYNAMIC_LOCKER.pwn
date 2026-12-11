@@ -101,6 +101,9 @@ CMD:createlocker(playerid, params[])
         return Usage(playerid, "/createlocker [factionid] - gunakan ID faction yang aktif");
     if (!CallLocalFunction("FactionCore_IsEnabled", "i", type))
         return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
+    foreach (new existing : Lockers)
+        if (lData[existing][lType] == type)
+            return Error(playerid, "Faction ini sudah memiliki Locker biasa. Maksimal satu per faction.");
 	
 	GetPlayerPos(playerid, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]);
 	lData[lid][lInt] = GetPlayerInterior(playerid);
@@ -175,6 +178,9 @@ CMD:editlocker(playerid, params[])
                 return Usage(playerid, "/editlocker [id] type [factionid/VIP]");
             if (!CallLocalFunction("FactionCore_IsEnabled", "i", tipe))
                 return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
+            foreach (new existing : Lockers)
+                if (existing != lid && lData[existing][lType] == tipe)
+                    return Error(playerid, "Faction tersebut sudah memiliki Locker biasa.");
         }
         lData[lid][lType] = tipe;
         Locker_Save(lid);
