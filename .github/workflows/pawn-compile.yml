@@ -111,7 +111,7 @@ jobs:
           if probe_prefix 103; then
             echo "===== PREPROCESSOR PASSED ====="
             rm -f gamemodes/.arch-prefix.pwn
-            if ! "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx; then
+            if ! "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X134217728 -XD134217728 -o/tmp/archantum-build/arch.amx; then
               echo "::error::Full gamemode compile failed; isolating static memory growth."
               probe_memory() {
                 local keep="$1"
@@ -128,7 +128,7 @@ jobs:
                 ' gamemodes/arch.pwn > gamemodes/.arch-memory-prefix.pwn
 
                 set +e
-                timeout 30s "$PAWNCC" gamemodes/.arch-memory-prefix.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o"/tmp/archantum-build/memory-$keep.amx" >"/tmp/archantum-build/memory-$keep.log" 2>&1
+                timeout 30s "$PAWNCC" gamemodes/.arch-memory-prefix.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X134217728 -XD134217728 -o"/tmp/archantum-build/memory-$keep.amx" >"/tmp/archantum-build/memory-$keep.log" 2>&1
                 local rc=$?
                 set -e
                 if grep -q "fatal error 106" "/tmp/archantum-build/memory-$keep.log" || [ "$rc" -eq 134 ] || [ "$rc" -eq 139 ] || [ "$rc" -eq 124 ]; then
@@ -159,7 +159,7 @@ jobs:
                 head -n "$lines" gamemodes/DATA/FUNCTION.pwn > gamemodes/DATA/.FUNCTION-prefix.pwn
                 sed 's|#include "DATA/FUNCTION.pwn"|#include "DATA/.FUNCTION-prefix.pwn"|' gamemodes/arch.pwn > gamemodes/.arch-function-prefix.pwn
                 set +e
-                timeout 30s "$PAWNCC" gamemodes/.arch-function-prefix.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o"/tmp/archantum-build/function-$lines.amx" >"/tmp/archantum-build/function-$lines.log" 2>&1
+                timeout 30s "$PAWNCC" gamemodes/.arch-function-prefix.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X134217728 -XD134217728 -o"/tmp/archantum-build/function-$lines.amx" >"/tmp/archantum-build/function-$lines.log" 2>&1
                 rc=$?
                 set -e
                 if grep -q "fatal error 106" "/tmp/archantum-build/function-$lines.log" || [ "$rc" -eq 134 ]; then
