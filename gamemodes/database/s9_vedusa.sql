@@ -737,6 +737,34 @@ CREATE TABLE `faction_component_stock` (
 -- Struktur dari tabel `faction_vehpoint`
 --
 
+CREATE TABLE `faction_component_boxes` (
+  `box_id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` tinyint(3) UNSIGNED NOT NULL,
+  `buyer_id` int(10) UNSIGNED NOT NULL,
+  `amount` int(10) UNSIGNED NOT NULL,
+  `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=CARRIED, 1=LOADED, 2=DELIVERING, 3=DELIVERED',
+  `vehicle_id` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `delivery_id` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`box_id`),
+  KEY `idx_faction_box_buyer_status` (`buyer_id`, `faction_id`, `status`),
+  KEY `idx_faction_box_vehicle_status` (`vehicle_id`, `status`),
+  KEY `idx_faction_box_delivery` (`delivery_id`, `status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `faction_component_deliveries` (
+  `delivery_id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` tinyint(3) UNSIGNED NOT NULL,
+  `vehicle_id` bigint(20) UNSIGNED NOT NULL,
+  `amount` int(10) UNSIGNED NOT NULL,
+  `applied` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`delivery_id`),
+  KEY `idx_faction_delivery_pending` (`applied`, `faction_id`),
+  KEY `idx_faction_delivery_vehicle` (`vehicle_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 CREATE TABLE `faction_vehpoint` (
   `id` int(11) NOT NULL,
   `owner` int(11) NOT NULL DEFAULT 0,
