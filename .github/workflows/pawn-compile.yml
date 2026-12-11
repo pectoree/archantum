@@ -63,6 +63,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/archantum-build
+          "$PAWNCC" gamemodes/DATA/NATIVE.pwn \
+            -iinclude \
+            -ipawno/include \
+            -l \
+            -o/tmp/archantum-build/native-preprocessed.lst
+          ls -lh /tmp/archantum-build/native-preprocessed.lst
           "$PAWNCC" gamemodes/arch.pwn \
             -iinclude \
             -ipawno/include \
