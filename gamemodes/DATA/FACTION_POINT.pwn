@@ -263,6 +263,12 @@ stock FactionPoint_Create(playerid, const pointName[])
     new pointType[33], query[768];
     if (gFactionPointCreatePending[playerid]) return Error(playerid, "Pembuatan Point sebelumnya masih diproses.");
     GetPVarString(playerid, "FactionPointType", pointType, sizeof(pointType));
+    if (!strcmp(pointType, "LOCKER", true))
+    {
+        foreach (new existingLocker : Lockers)
+            if (lData[existingLocker][lType] == factionid)
+                return Error(playerid, "Faction ini sudah memiliki Locker biasa pada sistem legacy.");
+    }
     gFactionPointCreatePending[playerid] = true;
     gFactionPointPendingFaction[playerid] = factionid;
     gFactionPointPendingX[playerid] = GetPVarFloat(playerid, "FactionPointX");
