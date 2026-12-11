@@ -742,7 +742,7 @@ CREATE TABLE `faction_component_boxes` (
   `faction_id` tinyint(3) UNSIGNED NOT NULL,
   `buyer_id` int(10) UNSIGNED NOT NULL,
   `amount` int(10) UNSIGNED NOT NULL,
-  `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=CARRIED, 1=LOADED, 2=DELIVERING, 3=DELIVERED',
+  `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=CARRIED, 1=LOADED, 2=DELIVERING, 3=DELIVERED, 4=PENDING_PAYMENT',
   `vehicle_id` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
   `delivery_id` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
