@@ -1,5 +1,5 @@
 //-------------[ Player Commands ]-------------//
-CMD:claimsp(playerid, params[])
+cmd:claimsp(playerid, params[])
 {
 	if(pData[playerid][pStarterPack] != 0) return ShowNotifError(playerid, "Kamu sudah mengambil starterpack", 5000);
 	{
