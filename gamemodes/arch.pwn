@@ -2787,6 +2787,7 @@ public OnPlayerConnect(playerid)
 
 public OnPlayerDisconnect(playerid, reason)
 {
+    FactionVehicle_ClearEditor(playerid);
 	pemainic--;
 
     pData[playerid][pMeatProgres] = 0;
