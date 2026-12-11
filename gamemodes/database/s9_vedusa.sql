@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Waktu pembuatan: 10 Des 2026 pada 12.32
+-- Waktu pembuatan: 11 Des 2026 pada 00.53
 -- Versi server: 10.11.14-MariaDB-0ubuntu0.24.04.1
 -- Versi PHP: 8.3.6
 
@@ -423,6 +423,8 @@ INSERT INTO `doors` (`ID`, `name`, `password`, `icon`, `locked`, `admin`, `vip`,
 CREATE TABLE `factions` (
   `faction_id` tinyint(3) UNSIGNED NOT NULL,
   `faction_name` varchar(64) NOT NULL,
+  `faction_type` varchar(16) NOT NULL DEFAULT 'NONE',
+  `faction_color` int(10) UNSIGNED NOT NULL DEFAULT 4294967295,
   `enabled` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
@@ -432,13 +434,13 @@ CREATE TABLE `factions` (
 -- Dumping data untuk tabel `factions`
 --
 
-INSERT INTO `factions` (`faction_id`, `faction_name`, `enabled`, `created_at`, `updated_at`) VALUES
-(1, 'Arch Police Center', 1, '2026-12-07 15:18:10', '2026-12-08 14:18:01'),
-(2, 'Arch Medical Center', 1, '2026-12-07 15:18:10', '2026-12-08 14:18:09'),
-(3, 'Arch News Center', 1, '2026-12-07 15:18:10', '2026-12-08 14:18:25'),
-(4, 'Arch Government Center', 1, '2026-12-07 15:18:10', '2026-12-08 14:18:37'),
-(5, 'SACF', 1, '2026-12-07 15:18:10', '2026-12-07 15:18:10'),
-(6, 'Ror', 1, '2026-12-08 14:09:32', '2026-12-08 14:09:32');
+INSERT INTO `factions` (`faction_id`, `faction_name`, `faction_type`, `faction_color`, `enabled`, `created_at`, `updated_at`) VALUES
+(1, 'Arch Police Center', 'SAPD', 4294967295, 1, '2026-12-07 15:18:10', '2026-12-10 12:49:14'),
+(2, 'Arch Medical Center', 'SAMD', 4294967295, 1, '2026-12-07 15:18:10', '2026-12-10 12:49:14'),
+(3, 'Arch News Center', 'SANA', 4294967295, 1, '2026-12-07 15:18:10', '2026-12-10 12:49:14'),
+(4, 'Arch Government Center', 'SAGS', 4294967295, 1, '2026-12-07 15:18:10', '2026-12-10 12:49:14'),
+(5, 'SACF', 'SACF', 4294967295, 1, '2026-12-07 15:18:10', '2026-12-10 12:49:14'),
+(6, 'for', 'SAPD', 4294967295, 1, '2026-12-10 13:16:27', '2026-12-10 13:16:27');
 
 -- --------------------------------------------------------
 
@@ -1405,7 +1407,14 @@ INSERT INTO `loglogin` (`no`, `username`, `reg_id`, `password`, `time`) VALUES
 (263, 'pectoree', 1, 'akunkecil', '2026-12-08 21:59:11'),
 (264, 'pectoree', 1, 'akunkecil', '2026-12-08 22:08:30'),
 (265, 'pectoree', 1, 'akunkecil', '2026-12-08 22:15:12'),
-(266, 'pectoree', 1, 'akunkecil', '2026-12-10 20:17:38');
+(266, 'pectoree', 1, 'akunkecil', '2026-12-10 20:17:38'),
+(267, 'pectoree', 1, 'akunkecil', '2026-12-10 20:50:07'),
+(268, 'pectoree', 1, 'akunkecil', '2026-12-10 20:58:07'),
+(269, 'pectoree', 1, 'akunkecil', '2026-12-10 21:12:40'),
+(270, 'pectoree', 1, 'akunkecil', '2026-12-10 22:23:23'),
+(271, 'pectoree', 1, 'akunkecil', '2026-12-10 22:37:19'),
+(272, 'pectoree', 1, 'akunkecil', '2026-12-10 22:49:10'),
+(273, 'pectoree', 1, 'akunkecil', '2026-12-10 22:51:40');
 
 -- --------------------------------------------------------
 
@@ -1511,7 +1520,10 @@ INSERT INTO `logstaff` (`command`, `admin`, `adminid`, `player`, `playerid`, `st
 ('SETFACTION', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '0(1 rank)', 1796716950),
 ('SETFACTION', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '1(6 rank)', 1796738412),
 ('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '1', 1796739198),
-('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '6', 1796739399);
+('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '6', 1796739399),
+('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '1', 1796908478),
+('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '6', 1796908593),
+('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '1', 1796914202);
 
 -- --------------------------------------------------------
 
@@ -1935,7 +1947,7 @@ CREATE TABLE `players` (
 --
 
 INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`, `stress`, `stress_critical`) VALUES
-(1, 'Thomass_Buscetta', 'pectoree', 'pectoree', 'None', '103.83.0.78', '', '', 'None', 6, 0, 10, 3, 3, 0, 0, '2026-12-05 11:35:43', '2026-12-10 20:19:39', 999995, 500, 940920, 2168, 12, 1, 1, 0, 0, 0, 3, 14, 51, 11691, 137, 300, 1, '22/04/1999', 17, -1, -1, 1491.74, -1760.22, 17.8312, 50.6824, 0, 0, 100, 97, 84, 80, 0, 0, 0, 0, 0, 6, 6, 6, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1, 1797748255, 1, 1797748798, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70.2748, 0);
+(1, 'Thomass_Buscetta', 'pectoree', 'pectoree', 'None', '103.83.0.78', '', '', 'None', 6, 0, 10, 3, 3, 0, 0, '2026-12-05 11:35:43', '2026-12-10 22:52:40', 999995, 500, 940920, 2168, 12, 1, 1, 0, 0, 0, 3, 26, 37, 12397, 137, 300, 1, '22/04/1999', -1, -1, -1, 261.255, 111.363, 1004.92, 141.831, 10, 0, 100, 97, 82, 78, 0, 0, 0, 1, 0, 1, 6, 1, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1, 1797748255, 1, 1797748798, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 63.8057, 0);
 
 -- --------------------------------------------------------
 
@@ -2000,6 +2012,22 @@ CREATE TABLE `salary` (
   `money` int(11) NOT NULL DEFAULT 0,
   `date` varchar(36) DEFAULT ''
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+--
+-- Dumping data untuk tabel `salary`
+--
+
+INSERT INTO `salary` (`id`, `owner`, `info`, `money`, `date`) VALUES
+(1, 1, 'Duty(SAPD)', 270, '2026-12-10 23:52:40'),
+(2, 1, 'Duty(SAPD)', 270, '2026-12-11 00:52:40'),
+(3, 1, 'Duty(SAPD)', 270, '2026-12-11 01:52:40'),
+(4, 1, 'Duty(SAPD)', 270, '2026-12-11 02:52:40'),
+(5, 1, 'Duty(SAPD)', 270, '2026-12-11 03:52:40'),
+(6, 1, 'Duty(SAPD)', 270, '2026-12-11 04:52:40'),
+(7, 1, 'Duty(SAPD)', 270, '2026-12-11 05:52:40'),
+(8, 1, 'Duty(SAPD)', 270, '2026-12-11 06:52:40'),
+(9, 1, 'Duty(SAPD)', 270, '2026-12-11 07:52:40'),
+(10, 1, 'Duty(SAPD)', 270, '2026-12-11 08:52:40');
 
 -- --------------------------------------------------------
 
@@ -2087,8 +2115,8 @@ INSERT INTO `sigenal` (`id`, `status`, `posx`, `posy`, `posz`, `posrx`, `posry`,
 (7, 0, -1950.12, -1106.66, 46.3498, 0, 0, 0, 0, 0),
 (9, 0, 246.791, 136.262, 1007.35, 0, 0, 0, 10, 0),
 (8, 0, 894.316, 236.728, 1288.98, 0, 0, 0, 0, 0),
-(11, 1, -1527.17, 2636.38, 54.8359, 0, 0, 0, 0, 0),
-(10, 0, 1830.07, -1360.32, 13.9219, 0, 0, 0, 0, 0),
+(11, 0, -1527.17, 2636.38, 54.8359, 0, 0, 0, 0, 0),
+(10, 1, 1830.07, -1360.32, 13.9219, 0, 0, 0, 0, 0),
 (13, 0, 253.44, 1847.79, 16.6481, 0, 0, 0, 0, 0),
 (12, 0, 2346.93, -277.793, 1304.4, 0, 0, 0, 0, 0),
 (14, 0, 1417.26, -33.5967, 5000.07, 0, 0, 0, 1, 0),
@@ -2576,8 +2604,8 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (46, 37, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 96, -529.694, -2217.25, 41.5867, 36.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059870),
 (48, 39, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.796, -1347.27, 12.9561, 111.824, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684060439),
 (49, 38, 515, 'Roadtrain', 1, 4, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 19000, 1915.82, 41, 1180.52, -1338.55, 15.2829, 122.774, 0, 0, 3145762, 131074, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(50, 1, 481, 'BMX', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 80, 2000, 100, 1361.34, -1437.95, 18.2398, 167.904, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 1792.08, 55, 1121.44, -1410.13, 14.3664, 324.256, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(50, 1, 481, 'BMX', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 80, 2000, 100, 1361.34, -1437.95, 18.9398, 167.904, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 1792.08, 55, 1121.44, -1410.13, 15.0664, 324.256, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (52, 41, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1882.56, 74, -775.782, -29.2794, 47.7677, 245.323, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071035),
 (53, 42, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1965.42, 86, 1272.36, -1315.27, 13.1862, 77.9766, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071162),
 (54, 40, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1954.77, 56, 1465.91, -1743.07, 13.1359, 265.606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071215),
@@ -3096,7 +3124,7 @@ ALTER TABLE `inventory`
 -- AUTO_INCREMENT untuk tabel `loglogin`
 --
 ALTER TABLE `loglogin`
-  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=267;
+  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=274;
 
 --
 -- AUTO_INCREMENT untuk tabel `phonebook`
@@ -3114,7 +3142,7 @@ ALTER TABLE `players`
 -- AUTO_INCREMENT untuk tabel `salary`
 --
 ALTER TABLE `salary`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT untuk tabel `toys`
