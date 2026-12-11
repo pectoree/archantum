@@ -262,14 +262,13 @@ function FactionManagement_BankTransferDone(playerid, regid, factionid, amount, 
     new query[512];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT balance FROM faction_finances WHERE faction_id = %d LIMIT 1", factionid);
-    mysql_tquery(g_SQL, query, "FactionManagement_BankBalanceForLog", "iiii", playerid, regid, factionid, amount);
-    SetPVarInt(playerid, "FM_BankLastDirection", deposit);
+    mysql_tquery(g_SQL, query, "FactionManagement_BankBalanceForLog", "iiiii", playerid, regid, factionid, amount, deposit);
     return 1;
 }
 
-function FactionManagement_BankBalanceForLog(playerid, regid, factionid, amount)
+function FactionManagement_BankBalanceForLog(playerid, regid, factionid, amount, deposit)
 {
-    new balance, beforeBalance, query[512], deposit = GetPVarInt(playerid, "FM_BankLastDirection");
+    new balance, beforeBalance, query[512];
     if (cache_num_rows()) cache_get_value_name_int(0, "balance", balance);
     beforeBalance = deposit ? (balance - amount) : (balance + amount);
     if (beforeBalance < 0) beforeBalance = 0;
