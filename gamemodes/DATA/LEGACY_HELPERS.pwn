@@ -201,3 +201,16 @@ stock GetEngineStatus(vehicleid)
     GetVehicleParamsEx(vehicleid, engine, lights, alarm, doors, bonnet, boot, objective);
     return (engine == VEHICLE_PARAMS_ON);
 }
+
+stock IsATruck(vehicleid)
+{
+    if (!IsValidVehicle(vehicleid))
+        return 0;
+
+    switch (GetVehicleModel(vehicleid))
+    {
+        case 403, 406, 408, 414, 443, 455, 456, 498, 499, 514, 515, 524, 525, 578, 609:
+            return 1;
+    }
+    return 0;
+}
