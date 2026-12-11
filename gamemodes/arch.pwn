@@ -2799,6 +2799,7 @@ public OnPlayerDisconnect(playerid, reason)
 	
 	if(pData[playerid][IsLoggedIn] == true)
 	{
+		FactionPayroll_SaveDisconnect(playerid);
 		if(IsAtEvent[playerid] == 0)
 		{
 			UpdatePlayerData(playerid);
