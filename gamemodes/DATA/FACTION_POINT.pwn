@@ -14,6 +14,12 @@
 
 new gFactionPointListID[MAX_PLAYERS][MAX_FACTION_POINT_LIST];
 new gFactionPointListCount[MAX_PLAYERS];
+new bool:gFactionPointCreatePending[MAX_PLAYERS];
+new gFactionPointPendingFaction[MAX_PLAYERS], gFactionPointPendingLegacyID[MAX_PLAYERS], gFactionPointPendingLegacyType[MAX_PLAYERS];
+new Float:gFactionPointPendingX[MAX_PLAYERS], Float:gFactionPointPendingY[MAX_PLAYERS], Float:gFactionPointPendingZ[MAX_PLAYERS], Float:gFactionPointPendingA[MAX_PLAYERS];
+new gFactionPointPendingVW[MAX_PLAYERS], gFactionPointPendingInterior[MAX_PLAYERS];
+new gFactionPointPendingType[MAX_PLAYERS][33], gFactionPointPendingName[MAX_PLAYERS][81];
+
 
 stock FactionPoint_ShowList(playerid, factionid)
 {
@@ -92,14 +98,149 @@ function FactionPoint_CreateDone(playerid, factionid, const pointType[], const p
 {
     if (cache_affected_rows() < 1)
     {
+        gFactionPointCreatePending[playerid] = false;
         if (IsPlayerConnected(playerid)) Error(playerid, "Point gagal dibuat. Periksa log MySQL.");
         return 1;
     }
-    new pointid = cache_insert_id();
+    new pointid = cache_insert_id(), legacyid = -1, query[768];
+    if (!strcmp(pointType, "LOCKER", true))
+    {
+        if (gFactionPointPendingVW[playerid] != 0)
+        {
+            mysql_format(g_SQL, query, sizeof(query), "DELETE FROM faction_points WHERE point_id = %d", pointid);
+            mysql_tquery(g_SQL, query);
+            gFactionPointCreatePending[playerid] = false;
+            if (IsPlayerConnected(playerid)) Error(playerid, "Locker legacy hanya mendukung Virtual World 0. Pilih lokasi dengan VW 0.");
+            return 1;
+        }
+        legacyid = Iter_Free(Lockers);
+        if (legacyid == -1)
+        {
+            mysql_format(g_SQL, query, sizeof(query), "DELETE FROM faction_points WHERE point_id = %d", pointid);
+            mysql_tquery(g_SQL, query);
+            gFactionPointCreatePending[playerid] = false;
+            if (IsPlayerConnected(playerid)) Error(playerid, "Slot Locker legacy penuh (maksimal 10).");
+            return 1;
+        }
+        gFactionPointPendingLegacyType[playerid] = 1;
+    }
+    else if (!strcmp(pointType, "GARAGE", true))
+    {
+        legacyid = Iter_Free(SVPoint);
+        if (legacyid == -1 || legacyid >= MAX_SVPOINT)
+        {
+            mysql_format(g_SQL, query, sizeof(query), "DELETE FROM faction_points WHERE point_id = %d", pointid);
+            mysql_tquery(g_SQL, query);
+            gFactionPointCreatePending[playerid] = false;
+            if (IsPlayerConnected(playerid)) Error(playerid, "Slot Garage legacy penuh.");
+            return 1;
+        }
+        gFactionPointPendingLegacyType[playerid] = 2;
+    }
+    else
+    {
+        gFactionPointCreatePending[playerid] = false;
+        if (IsPlayerConnected(playerid))
+        {
+            Servers(playerid, "Point %s (%s) berhasil dibuat untuk faction %s [ID %d].",
+                pointName, pointType, gFactionName[factionid], pointid);
+            FactionPoint_ShowList(playerid, factionid);
+        }
+        return 1;
+    }
+    gFactionPointPendingLegacyID[playerid] = legacyid;
+    new legacyType = gFactionPointPendingLegacyType[playerid];
+    if (legacyType == 1)
+    {
+        mysql_format(g_SQL, query, sizeof(query),
+            "INSERT INTO lockers (id, type, posx, posy, posz, interior) VALUES (%d, %d, %f, %f, %f, %d)",
+            legacyid, factionid, gFactionPointPendingX[playerid], gFactionPointPendingY[playerid],
+            gFactionPointPendingZ[playerid], gFactionPointPendingInterior[playerid]);
+    }
+    else
+    {
+        mysql_format(g_SQL, query, sizeof(query),
+            "INSERT INTO faction_vehpoint (id, owner, type, posx, posy, posz, posa, world, interior) VALUES (%d, 0, %d, %f, %f, %f, %f, %d, %d)",
+            legacyid, factionid, gFactionPointPendingX[playerid], gFactionPointPendingY[playerid],
+            gFactionPointPendingZ[playerid], gFactionPointPendingA[playerid],
+            gFactionPointPendingVW[playerid], gFactionPointPendingInterior[playerid]);
+    }
+    mysql_tquery(g_SQL, query, "FactionPoint_LegacyCreated", "iiiii", playerid, factionid, pointid, legacyid, legacyType);
+    return 1;
+}
+
+function FactionPoint_LegacyCreated(playerid, factionid, pointid, legacyid, legacyType)
+{
+    new query[256];
+    if (cache_affected_rows() < 1)
+    {
+        mysql_format(g_SQL, query, sizeof(query), "DELETE FROM faction_points WHERE point_id = %d", pointid);
+        mysql_tquery(g_SQL, query);
+        gFactionPointCreatePending[playerid] = false;
+        if (IsPlayerConnected(playerid)) Error(playerid, "Pembuatan record legacy gagal; Point dibatalkan.");
+        return 1;
+    }
+    if (legacyType == 1)
+    {
+        lData[legacyid][lType] = factionid;
+        lData[legacyid][lPosX] = gFactionPointPendingX[playerid];
+        lData[legacyid][lPosY] = gFactionPointPendingY[playerid];
+        lData[legacyid][lPosZ] = gFactionPointPendingZ[playerid];
+        lData[legacyid][lInt] = gFactionPointPendingInterior[playerid];
+        Iter_Add(Lockers, legacyid);
+        Locker_Refresh(legacyid);
+        mysql_format(g_SQL, query, sizeof(query),
+            "UPDATE faction_points SET legacy_table = 'lockers', legacy_id = %d WHERE point_id = %d", legacyid, pointid);
+    }
+    else
+    {
+        svData[legacyid][svType] = factionid;
+        svData[legacyid][svPosX] = gFactionPointPendingX[playerid];
+        svData[legacyid][svPosY] = gFactionPointPendingY[playerid];
+        svData[legacyid][svPosZ] = gFactionPointPendingZ[playerid];
+        svData[legacyid][svPosA] = gFactionPointPendingA[playerid];
+        svData[legacyid][svVw] = gFactionPointPendingVW[playerid];
+        svData[legacyid][svInt] = gFactionPointPendingInterior[playerid];
+        Iter_Add(SVPoint, legacyid);
+        Svpoint_Refresh(legacyid);
+        mysql_format(g_SQL, query, sizeof(query),
+            "UPDATE faction_points SET legacy_table = 'faction_vehpoint', legacy_id = %d WHERE point_id = %d", legacyid, pointid);
+    }
+    mysql_tquery(g_SQL, query, "FactionPoint_LegacyMapped", "iiii", playerid, factionid, pointid, legacyid);
+    return 1;
+}
+
+function FactionPoint_LegacyMapped(playerid, factionid, pointid, legacyid)
+{
+    gFactionPointCreatePending[playerid] = false;
+    if (cache_affected_rows() < 1)
+    {
+        new query[192];
+        if (gFactionPointPendingLegacyType[playerid] == 1)
+        {
+            if (Iter_Contains(Lockers, legacyid)) Iter_Remove(Lockers, legacyid);
+            if (IsValidDynamic3DTextLabel(lData[legacyid][lLabel])) DestroyDynamic3DTextLabel(lData[legacyid][lLabel]);
+            if (IsValidDynamicPickup(lData[legacyid][lPickup])) DestroyDynamicPickup(lData[legacyid][lPickup]);
+            mysql_format(g_SQL, query, sizeof(query), "DELETE FROM lockers WHERE id = %d", legacyid);
+        }
+        else
+        {
+            if (Iter_Contains(SVPoint, legacyid)) Iter_Remove(SVPoint, legacyid);
+            if (IsValidDynamic3DTextLabel(svData[legacyid][svLabel])) DestroyDynamic3DTextLabel(svData[legacyid][svLabel]);
+            if (IsValidDynamicPickup(svData[legacyid][svPickup])) DestroyDynamicPickup(svData[legacyid][svPickup]);
+            mysql_format(g_SQL, query, sizeof(query), "DELETE FROM faction_vehpoint WHERE id = %d", legacyid);
+        }
+        mysql_tquery(g_SQL, query);
+        mysql_format(g_SQL, query, sizeof(query), "DELETE FROM faction_points WHERE point_id = %d", pointid);
+        mysql_tquery(g_SQL, query);
+        if (IsPlayerConnected(playerid)) Error(playerid, "Mapping Point gagal disimpan; record legacy dan Point dibatalkan.");
+        return 1;
+    }
     if (IsPlayerConnected(playerid))
-        Servers(playerid, "Point %s (%s) berhasil dibuat untuk faction %s [ID %d].",
-            pointName, pointType, gFactionName[factionid], pointid);
-    if (IsPlayerConnected(playerid)) FactionPoint_ShowList(playerid, factionid);
+    {
+        Servers(playerid, "Point ID %d berhasil dibuat dan terhubung ke legacy ID %d.", pointid, legacyid);
+        FactionPoint_ShowList(playerid, factionid);
+    }
     return 1;
 }
 
@@ -112,7 +253,18 @@ stock FactionPoint_Create(playerid, const pointName[])
         return Error(playerid, "Nama Point harus 1-80 karakter.");
 
     new pointType[33], query[768];
+    if (gFactionPointCreatePending[playerid]) return Error(playerid, "Pembuatan Point sebelumnya masih diproses.");
     GetPVarString(playerid, "FactionPointType", pointType, sizeof(pointType));
+    gFactionPointCreatePending[playerid] = true;
+    gFactionPointPendingFaction[playerid] = factionid;
+    gFactionPointPendingX[playerid] = GetPVarFloat(playerid, "FactionPointX");
+    gFactionPointPendingY[playerid] = GetPVarFloat(playerid, "FactionPointY");
+    gFactionPointPendingZ[playerid] = GetPVarFloat(playerid, "FactionPointZ");
+    gFactionPointPendingA[playerid] = GetPVarFloat(playerid, "FactionPointA");
+    gFactionPointPendingVW[playerid] = GetPVarInt(playerid, "FactionPointVW");
+    gFactionPointPendingInterior[playerid] = GetPVarInt(playerid, "FactionPointInterior");
+    format(gFactionPointPendingType[playerid], 33, "%s", pointType);
+    format(gFactionPointPendingName[playerid], 81, "%s", pointName);
     mysql_format(g_SQL, query, sizeof(query),
         "INSERT INTO faction_points (faction_id, point_type, point_name, pos_x, pos_y, pos_z, pos_a, virtual_world, interior, min_rank, enabled) VALUES (%d, '%e', '%e', %f, %f, %f, %f, %d, %d, 0, 1)",
         factionid, pointType, pointName,
@@ -133,7 +285,7 @@ stock FactionPoint_ShowDetail(playerid, pointid)
     SetPVarInt(playerid, "FactionPointSelected", pointid);
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT point_id, point_type, point_name, min_rank, enabled, legacy_table FROM faction_points WHERE point_id = %d AND faction_id = %d LIMIT 1",
+        "SELECT point_id, point_type, point_name, min_rank, enabled, legacy_table, legacy_id FROM faction_points WHERE point_id = %d AND faction_id = %d LIMIT 1",
         pointid, factionid);
     mysql_tquery(g_SQL, query, "FactionPoint_DetailLoaded", "iii", playerid, factionid, pointid);
     return 1;
@@ -150,6 +302,10 @@ function FactionPoint_DetailLoaded(playerid, factionid, pointid)
     cache_get_value_name(0, "point_type", pointType, sizeof(pointType));
     cache_get_value_name(0, "point_name", pointName, sizeof(pointName));
     cache_get_value_name(0, "legacy_table", legacyTable, sizeof(legacyTable));
+    new legacyID = -1;
+    cache_get_value_name_int(0, "legacy_id", legacyID);
+    SetPVarString(playerid, "FactionPointLegacyTable", legacyTable);
+    SetPVarInt(playerid, "FactionPointLegacyID", legacyID);
     cache_get_value_name_int(0, "min_rank", rankid);
     cache_get_value_name_int(0, "enabled", enabled);
 
@@ -175,11 +331,48 @@ function FactionPoint_EditDone(playerid, factionid, pointid, const action[])
     return 1;
 }
 
+function FactionPoint_LegacyDeleted(playerid, factionid, pointid, legacyid, legacyType)
+{
+    if (cache_affected_rows() < 1)
+    {
+        if (IsPlayerConnected(playerid)) Error(playerid, "Record legacy tidak ditemukan; penghapusan Point dibatalkan.");
+        return 1;
+    }
+    new query[256];
+    if (legacyType == 1)
+    {
+        if (Iter_Contains(Lockers, legacyid)) Iter_Remove(Lockers, legacyid);
+        if (IsValidDynamic3DTextLabel(lData[legacyid][lLabel])) DestroyDynamic3DTextLabel(lData[legacyid][lLabel]);
+        if (IsValidDynamicPickup(lData[legacyid][lPickup])) DestroyDynamicPickup(lData[legacyid][lPickup]);
+        lData[legacyid][lPosX] = 0.0;
+        lData[legacyid][lPosY] = 0.0;
+        lData[legacyid][lPosZ] = 0.0;
+        lData[legacyid][lLabel] = Text3D:INVALID_3DTEXT_ID;
+        lData[legacyid][lPickup] = -1;
+    }
+    else
+    {
+        if (Iter_Contains(SVPoint, legacyid)) Iter_Remove(SVPoint, legacyid);
+        if (IsValidDynamic3DTextLabel(svData[legacyid][svLabel])) DestroyDynamic3DTextLabel(svData[legacyid][svLabel]);
+        if (IsValidDynamicPickup(svData[legacyid][svPickup])) DestroyDynamicPickup(svData[legacyid][svPickup]);
+        svData[legacyid][svPosX] = 0.0;
+        svData[legacyid][svPosY] = 0.0;
+        svData[legacyid][svPosZ] = 0.0;
+        svData[legacyid][svPosA] = 0.0;
+        svData[legacyid][svLabel] = Text3D:INVALID_3DTEXT_ID;
+        svData[legacyid][svPickup] = -1;
+    }
+    mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM faction_point_items WHERE point_id = %d", pointid);
+    mysql_tquery(g_SQL, query, "FactionPoint_DeleteItemsDone", "iii", playerid, factionid, pointid);
+    return 1;
+}
+
 function FactionPoint_DeleteItemsDone(playerid, factionid, pointid)
 {
     new query[192];
     mysql_format(g_SQL, query, sizeof(query),
-        "DELETE FROM faction_points WHERE point_id = %d AND faction_id = %d AND legacy_table IS NULL",
+        "DELETE FROM faction_points WHERE point_id = %d AND faction_id = %d",
         pointid, factionid);
     mysql_tquery(g_SQL, query, "FactionPoint_DeleteDone", "iii", playerid, factionid, pointid);
     return 1;
@@ -255,10 +448,49 @@ stock FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputt
                 new Float:x, Float:y, Float:z, Float:a, query[512];
                 GetPlayerPos(playerid, x, y, z);
                 GetPlayerFacingAngle(playerid, a);
-                mysql_format(g_SQL, query, sizeof(query),
-                    "UPDATE faction_points SET pos_x = %f, pos_y = %f, pos_z = %f, pos_a = %f, virtual_world = %d, interior = %d WHERE point_id = %d AND faction_id = %d",
-                    x, y, z, a, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid), pointid, factionid);
+                new legacyTable[33], legacyID = GetPVarInt(playerid, "FactionPointLegacyID");
+                GetPVarString(playerid, "FactionPointLegacyTable", legacyTable, sizeof(legacyTable));
+                if (!strcmp(legacyTable, "lockers", true))
+                {
+                    if (GetPlayerVirtualWorld(playerid) != 0)
+                        return Error(playerid, "Locker legacy hanya mendukung Virtual World 0.");
+                    if (legacyID >= 0 && legacyID < MAX_LOCKERS && Iter_Contains(Lockers, legacyID))
+                    {
+                        lData[legacyID][lPosX] = x;
+                        lData[legacyID][lPosY] = y;
+                        lData[legacyID][lPosZ] = z;
+                        lData[legacyID][lInt] = GetPlayerInterior(playerid);
+                        Locker_Refresh(legacyID);
+                    }
+                    mysql_format(g_SQL, query, sizeof(query),
+                        "UPDATE faction_points p INNER JOIN lockers l ON l.id = p.legacy_id SET p.pos_x = %f, p.pos_y = %f, p.pos_z = %f, p.pos_a = %f, p.virtual_world = 0, p.interior = %d, l.posx = %f, l.posy = %f, l.posz = %f, l.interior = %d WHERE p.point_id = %d AND p.faction_id = %d AND p.legacy_table = 'lockers'",
+                        x, y, z, a, GetPlayerInterior(playerid), x, y, z, GetPlayerInterior(playerid), pointid, factionid);
+                }
+                else if (!strcmp(legacyTable, "faction_vehpoint", true))
+                {
+                    if (legacyID >= 0 && legacyID < MAX_SVPOINT && Iter_Contains(SVPoint, legacyID))
+                    {
+                        svData[legacyID][svPosX] = x;
+                        svData[legacyID][svPosY] = y;
+                        svData[legacyID][svPosZ] = z;
+                        svData[legacyID][svPosA] = a;
+                        svData[legacyID][svVw] = GetPlayerVirtualWorld(playerid);
+                        svData[legacyID][svInt] = GetPlayerInterior(playerid);
+                        Svpoint_Refresh(legacyID);
+                    }
+                    mysql_format(g_SQL, query, sizeof(query),
+                        "UPDATE faction_points p INNER JOIN faction_vehpoint g ON g.id = p.legacy_id SET p.pos_x = %f, p.pos_y = %f, p.pos_z = %f, p.pos_a = %f, p.virtual_world = %d, p.interior = %d, g.posx = %f, g.posy = %f, g.posz = %f, g.posa = %f, g.world = %d, g.interior = %d WHERE p.point_id = %d AND p.faction_id = %d AND p.legacy_table = 'faction_vehpoint'",
+                        x, y, z, a, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid),
+                        x, y, z, a, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid), pointid, factionid);
+                }
+                else
+                {
+                    mysql_format(g_SQL, query, sizeof(query),
+                        "UPDATE faction_points SET pos_x = %f, pos_y = %f, pos_z = %f, pos_a = %f, virtual_world = %d, interior = %d WHERE point_id = %d AND faction_id = %d AND legacy_table IS NULL",
+                        x, y, z, a, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid), pointid, factionid);
+                }
                 mysql_tquery(g_SQL, query, "FactionPoint_EditDone", "iiis", playerid, factionid, pointid, "location");
+                return 1;
                 return 1;
             }
             case 2: return ShowPlayerDialog(playerid, DIALOG_FACTION_POINT_RANK, DIALOG_STYLE_INPUT,
@@ -274,7 +506,7 @@ stock FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputt
             }
             case 4:
                 return ShowPlayerDialog(playerid, DIALOG_FACTION_POINT_DELETE, DIALOG_STYLE_MSGBOX,
-                    "Delete Point", "Yakin menghapus Point ini? Data isi Point juga akan dihapus. Legacy Point tidak dapat dihapus dari menu ini.", "Delete", "Cancel");
+                    "Delete Point", "Yakin menghapus Point ini? Data isi Point dan record Locker/Garage yang terhubung juga akan dihapus.", "Delete", "Cancel");
         }
         return 1;
     }
@@ -306,7 +538,20 @@ stock FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputt
     if (dialogid == DIALOG_FACTION_POINT_DELETE)
     {
         if (!response) return FactionPoint_ShowDetail(playerid, pointid);
-        new query[192];
+        new query[256], legacyTable[33], legacyID = GetPVarInt(playerid, "FactionPointLegacyID");
+        GetPVarString(playerid, "FactionPointLegacyTable", legacyTable, sizeof(legacyTable));
+        if (!strcmp(legacyTable, "lockers", true) && legacyID >= 0)
+        {
+            mysql_format(g_SQL, query, sizeof(query), "DELETE FROM lockers WHERE id = %d", legacyID);
+            mysql_tquery(g_SQL, query, "FactionPoint_LegacyDeleted", "iiiii", playerid, factionid, pointid, legacyID, 1);
+            return 1;
+        }
+        if (!strcmp(legacyTable, "faction_vehpoint", true) && legacyID >= 0)
+        {
+            mysql_format(g_SQL, query, sizeof(query), "DELETE FROM faction_vehpoint WHERE id = %d", legacyID);
+            mysql_tquery(g_SQL, query, "FactionPoint_LegacyDeleted", "iiiii", playerid, factionid, pointid, legacyID, 2);
+            return 1;
+        }
         mysql_format(g_SQL, query, sizeof(query),
             "DELETE FROM faction_point_items WHERE point_id = %d AND EXISTS (SELECT 1 FROM faction_points WHERE point_id = %d AND faction_id = %d AND legacy_table IS NULL)",
             pointid, pointid, factionid);
