@@ -56,7 +56,7 @@ jobs:
           echo "PAWNCC=$PAWNCC" >> "$GITHUB_ENV"
           export LD_LIBRARY_PATH="$(dirname "$PAWN_LIB"):${LD_LIBRARY_PATH:-}"
           echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
-          "$PAWNCC" 2>&1 | head -n 8 || true
+          "$PAWNCC" 2>&1 | head -n 80 || true
 
       - name: Compile Archantum gamemode
         shell: bash
@@ -67,6 +67,7 @@ jobs:
             -iinclude \
             -ipawno/include \
             -O0 \
+            -d0 \
             -o/tmp/archantum-build/arch.amx
 
       - name: Verify AMX output
