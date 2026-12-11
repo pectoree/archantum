@@ -1843,6 +1843,7 @@ function restartserver(playerid)
 function DelayUnfreeze(playerid)
 {
     TogglePlayerControllable(playerid, 1);
+    return 1;
 }
 
 stock LoadingObject(playerid)
@@ -1853,6 +1854,6 @@ stock LoadingObject(playerid)
 
 function pakebandage(playerid)
 {
-    #pragma unused playerid
+    if (playerid == INVALID_PLAYER_ID) return 0;
     return 1;
 }
