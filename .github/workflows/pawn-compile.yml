@@ -69,6 +69,14 @@ jobs:
             -l \
             -o/tmp/archantum-build/native-preprocessed.lst
           ls -lh /tmp/archantum-build/native-preprocessed.lst
+          awk 'NR < 1228 || $0 !~ /^[[:space:]]*#include "/ { print; next } { print "//" $0 }' gamemodes/arch.pwn > gamemodes/arch_diag.pwn
+          "$PAWNCC" gamemodes/arch_diag.pwn \
+            -iinclude \
+            -ipawno/include \
+            -l \
+            -o/tmp/archantum-build/arch-diag.lst
+          ls -lh /tmp/archantum-build/arch-diag.lst
+          rm -f gamemodes/arch_diag.pwn
           "$PAWNCC" gamemodes/arch.pwn \
             -iinclude \
             -ipawno/include \
