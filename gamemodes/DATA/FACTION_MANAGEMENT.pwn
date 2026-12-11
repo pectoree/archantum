@@ -338,15 +338,18 @@ function FactionManagement_BankTransferDone(playerid, regid, factionid, deposit)
     if (!IsPlayerConnected(playerid) || pData[playerid][pID] != regid ||
         pData[playerid][pFaction] != factionid) return 1;
 
+    // The procedure confirmed the transfer, so synchronize the wallet even
+    // if the returned display string is malformed.
+    pData[playerid][pMoney] = playerMoney;
+    ResetPlayerMoney(playerid);
+    GivePlayerMoney(playerid, playerMoney);
+
     if (!FactionManagement_FormatBigMoney(factionBalance, formattedBalance, sizeof(formattedBalance)))
     {
         Error(playerid, "Transaksi tercatat, tetapi saldo Bank gagal dibaca. Hubungi administrator.");
         return 1;
     }
 
-    pData[playerid][pMoney] = playerMoney;
-    ResetPlayerMoney(playerid);
-    GivePlayerMoney(playerid, playerMoney);
     Servers(playerid, "Transaksi Bank faction berhasil diproses. Saldo faction: $%s.", formattedBalance);
     return 1;
 }
