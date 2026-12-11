@@ -1796,23 +1796,7 @@ function restartserver(playerid)
 		KickEx(i);
 	}
 
-	new DCC_Channel:mt, DCC_Embed:logss;
-	new y, m, d, timestamp[200];
-	getdate(y, m , d);
-	mt = DCC_FindChannelById("1101630354625921084");
-	format(timestamp, sizeof(timestamp), "%02i%02i%02i", y, m, d);
-	logss = DCC_CreateEmbed("ARCHANTUM ROLEPLAY");
-	DCC_SetEmbedTitle(logss, "ARCHANTUM");
-	DCC_SetEmbedTimestamp(logss, timestamp);
-	DCC_SetEmbedColor(logss, 0xff0000);
-	DCC_SetEmbedImage(logss, "");
-	DCC_SetEmbedThumbnail(logss, "");
-	DCC_SetEmbedFooter(logss, "ARCHANTUM", "");
-	new stroi[5000];
-	format(stroi, sizeof(stroi), "RESTART SERVER");
-	format(stroi, sizeof(stroi), "@everyone");
-	DCC_AddEmbedField(logss, "SERVER STATUS:", stroi, true);
-	DCC_SendChannelEmbedMessage(mt, logss);
+	print("Server restart notification.");
 
 
 	print("====================================");
