@@ -331,11 +331,48 @@ function FactionPoint_EditDone(playerid, factionid, pointid, const action[])
     return 1;
 }
 
+function FactionPoint_LegacyDeleted(playerid, factionid, pointid, legacyid, legacyType)
+{
+    if (cache_affected_rows() < 1)
+    {
+        if (IsPlayerConnected(playerid)) Error(playerid, "Record legacy tidak ditemukan; penghapusan Point dibatalkan.");
+        return 1;
+    }
+    new query[256];
+    if (legacyType == 1)
+    {
+        if (Iter_Contains(Lockers, legacyid)) Iter_Remove(Lockers, legacyid);
+        if (IsValidDynamic3DTextLabel(lData[legacyid][lLabel])) DestroyDynamic3DTextLabel(lData[legacyid][lLabel]);
+        if (IsValidDynamicPickup(lData[legacyid][lPickup])) DestroyDynamicPickup(lData[legacyid][lPickup]);
+        lData[legacyid][lPosX] = 0.0;
+        lData[legacyid][lPosY] = 0.0;
+        lData[legacyid][lPosZ] = 0.0;
+        lData[legacyid][lLabel] = Text3D:INVALID_3DTEXT_ID;
+        lData[legacyid][lPickup] = -1;
+    }
+    else
+    {
+        if (Iter_Contains(SVPoint, legacyid)) Iter_Remove(SVPoint, legacyid);
+        if (IsValidDynamic3DTextLabel(svData[legacyid][svLabel])) DestroyDynamic3DTextLabel(svData[legacyid][svLabel]);
+        if (IsValidDynamicPickup(svData[legacyid][svPickup])) DestroyDynamicPickup(svData[legacyid][svPickup]);
+        svData[legacyid][svPosX] = 0.0;
+        svData[legacyid][svPosY] = 0.0;
+        svData[legacyid][svPosZ] = 0.0;
+        svData[legacyid][svPosA] = 0.0;
+        svData[legacyid][svLabel] = Text3D:INVALID_3DTEXT_ID;
+        svData[legacyid][svPickup] = -1;
+    }
+    mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM faction_point_items WHERE point_id = %d", pointid);
+    mysql_tquery(g_SQL, query, "FactionPoint_DeleteItemsDone", "iii", playerid, factionid, pointid);
+    return 1;
+}
+
 function FactionPoint_DeleteItemsDone(playerid, factionid, pointid)
 {
     new query[192];
     mysql_format(g_SQL, query, sizeof(query),
-        "DELETE FROM faction_points WHERE point_id = %d AND faction_id = %d AND legacy_table IS NULL",
+        "DELETE FROM faction_points WHERE point_id = %d AND faction_id = %d",
         pointid, factionid);
     mysql_tquery(g_SQL, query, "FactionPoint_DeleteDone", "iii", playerid, factionid, pointid);
     return 1;
@@ -451,7 +488,7 @@ stock FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputt
             }
             case 4:
                 return ShowPlayerDialog(playerid, DIALOG_FACTION_POINT_DELETE, DIALOG_STYLE_MSGBOX,
-                    "Delete Point", "Yakin menghapus Point ini? Data isi Point juga akan dihapus. Legacy Point tidak dapat dihapus dari menu ini.", "Delete", "Cancel");
+                    "Delete Point", "Yakin menghapus Point ini? Data isi Point dan record Locker/Garage yang terhubung juga akan dihapus.", "Delete", "Cancel");
         }
         return 1;
     }
@@ -483,7 +520,20 @@ stock FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputt
     if (dialogid == DIALOG_FACTION_POINT_DELETE)
     {
         if (!response) return FactionPoint_ShowDetail(playerid, pointid);
-        new query[192];
+        new query[256], legacyTable[33], legacyID = GetPVarInt(playerid, "FactionPointLegacyID");
+        GetPVarString(playerid, "FactionPointLegacyTable", legacyTable, sizeof(legacyTable));
+        if (!strcmp(legacyTable, "lockers", true) && legacyID >= 0)
+        {
+            mysql_format(g_SQL, query, sizeof(query), "DELETE FROM lockers WHERE id = %d", legacyID);
+            mysql_tquery(g_SQL, query, "FactionPoint_LegacyDeleted", "iiiii", playerid, factionid, pointid, legacyID, 1);
+            return 1;
+        }
+        if (!strcmp(legacyTable, "faction_vehpoint", true) && legacyID >= 0)
+        {
+            mysql_format(g_SQL, query, sizeof(query), "DELETE FROM faction_vehpoint WHERE id = %d", legacyID);
+            mysql_tquery(g_SQL, query, "FactionPoint_LegacyDeleted", "iiiii", playerid, factionid, pointid, legacyID, 2);
+            return 1;
+        }
         mysql_format(g_SQL, query, sizeof(query),
             "DELETE FROM faction_point_items WHERE point_id = %d AND EXISTS (SELECT 1 FROM faction_points WHERE point_id = %d AND faction_id = %d AND legacy_table IS NULL)",
             pointid, pointid, factionid);
