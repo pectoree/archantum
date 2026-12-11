@@ -989,7 +989,7 @@ stock FactionCore_EditName(playerid, factionid, const requestedName[])
     new hasVisibleCharacter = 0;
     for (new i = 0; i < nameLength; i++)
     {
-        if (requestedName[i] != ' ' && requestedName[i] != '\\t')
+        if (requestedName[i] != ' ')
         {
             hasVisibleCharacter = 1;
             break;
