@@ -58,37 +58,26 @@ jobs:
           echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           "$PAWNCC" 2>&1 | head -n 80 || true
 
-      - name: Isolate header and definition interaction with NATIVE
+      - name: Isolate prelude interaction with NATIVE
         shell: bash
         run: |
           set -uo pipefail
           set +e
           mkdir -p /tmp/archantum-build
-          make_probe() {
-            name="$1"
-            mode="$2"
-            awk -v mode="$mode" '
-              NR < 1228 {
-                if (mode == "no_define" && $0 == "#include \"DEFINE.pwn\"") { print "//" $0; next }
-                if (mode == "no_ysi" && $0 == "#include <YSI/y_timers>") { print "//" $0; next }
-                if (mode == "samp_only" && $0 ~ /^[[:space:]]*#include </ && $0 != "#include <a_samp>") { print "//" $0; next }
-                if (mode == "no_plugin_headers" && $0 ~ /^[[:space:]]*#include </) { print "//" $0; next }
-                print; next
-              }
-              /^[[:space:]]*#include "DATA\/NATIVE.pwn"/ { print; next }
-              /^[[:space:]]*#include "/ { print "//" $0; next }
-              { print }
-            ' gamemodes/arch.pwn > "gamemodes/arch_probe_$name.pwn"
-            "$PAWNCC" "gamemodes/arch_probe_$name.pwn" -iinclude -ipawno/include -l -o"/tmp/archantum-build/$name.lst" >/tmp/archantum-build/$name.log 2>&1
+          head -n 95 gamemodes/arch.pwn > gamemodes/arch_header_probe.pwn
+          printf '\n#include "DATA/NATIVE.pwn"\n' >> gamemodes/arch_header_probe.pwn
+          "$PAWNCC" gamemodes/arch_header_probe.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/header-native.lst >/tmp/archantum-build/header-native.log 2>&1
+          status=$?
+          echo "HEADER_ONLY_NATIVE exit=$status"
+          if [ "$status" -ne 0 ]; then tail -n 12 /tmp/archantum-build/header-native.log; fi
+          for cut in 250 500 750 1000 1227; do
+            { head -n "$cut" gamemodes/arch.pwn; printf '\n#include "DATA/NATIVE.pwn"\n'; } > "gamemodes/arch_prelude_$cut.pwn"
+            "$PAWNCC" "gamemodes/arch_prelude_$cut.pwn" -iinclude -ipawno/include -l -o"/tmp/archantum-build/prelude-$cut.lst" >"/tmp/archantum-build/prelude-$cut.log" 2>&1
             status=$?
-            echo "PROBE $name exit=$status"
-            if [ "$status" -ne 0 ]; then tail -n 8 "/tmp/archantum-build/$name.log"; fi
-          }
-          make_probe no_define no_define
-          make_probe no_ysi no_ysi
-          make_probe samp_only samp_only
-          make_probe no_plugin_headers no_plugin_headers
-          rm -f gamemodes/arch_probe_*.pwn
+            echo "PRELUDE_$cut exit=$status"
+            if [ "$status" -ne 0 ]; then tail -n 4 "/tmp/archantum-build/prelude-$cut.log"; fi
+          done
+          rm -f gamemodes/arch_header_probe.pwn gamemodes/arch_prelude_*.pwn
           exit 0
 
       - name: Verify AMX output
