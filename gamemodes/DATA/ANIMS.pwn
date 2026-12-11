@@ -893,7 +893,7 @@ CMD:stopanim(playerid, params[])
         return Error(playerid, "You can't do at this moment.");
 
     if(gettime() - pData[playerid][pLastStuck] < 5)
-        return SendClientMessageEx(playerid, COLOR_GREY, "You can only use this command every 5 seconds.");
+        return SendClientMessage(playerid, COLOR_GREY, "You can only use this command every 5 seconds.");
 
     new
         Float:x,
