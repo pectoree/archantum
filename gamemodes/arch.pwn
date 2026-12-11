@@ -10,6 +10,10 @@
 #define AMX_OLD_CALL
 
 #include <a_samp>
+
+// Explicit declarations: legacy modules call these helpers before NATIVE.pwn is included.
+forward SendClientMessageEx(playerid, color, const text[], {Float, _}:...);
+forward SendClientMessageToAllEx(color, const text[], {Float, _}:...);
 #include <strlib>
 #undef MAX_PLAYERS
 #define MAX_PLAYERS	500
