@@ -709,7 +709,25 @@ CREATE TABLE `faction_vehicles` (
   `interior` int(11) NOT NULL DEFAULT 0,
   `respawn_delay` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `last_driver` varchar(25) NOT NULL DEFAULT '',
+  `engine_cost` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `body_cost` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `engine_fixed` tinyint(1) NOT NULL DEFAULT 0,
+  `body_fixed` tinyint(1) NOT NULL DEFAULT 0,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `faction_component_stock`
+--
+
+CREATE TABLE `faction_component_stock` (
+  `faction_id` tinyint(3) UNSIGNED NOT NULL,
+  `component_stock` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -2988,6 +3006,12 @@ ALTER TABLE `faction_vehicles`
   ADD KEY `idx_faction_vehicles_faction` (`faction_id`),
   ADD KEY `idx_faction_vehicles_enabled` (`enabled`),
   ADD KEY `idx_faction_vehicles_faction_enabled` (`faction_id`,`enabled`);
+
+--
+-- Indeks untuk tabel `faction_component_stock`
+--
+ALTER TABLE `faction_component_stock`
+  ADD PRIMARY KEY (`faction_id`);
 
 --
 -- Indeks untuk tabel `faction_vehpoint`
