@@ -306,12 +306,11 @@ stock FactionVehicle_Load()
     mysql_tquery(g_SQL,
         "INSERT IGNORE INTO faction_component_stock (faction_id, component_stock) SELECT faction_id, 0 FROM factions",
         "FactionVeh_OnStockCreated");
-    FactionSupply_Load();
     return 1;
 }
 function FactionVeh_OnStockCreated()
 {
-    mysql_tquery(g_SQL, "SELECT faction_id, component_stock FROM faction_component_stock", "FactionVehicle_OnStockLoaded");
+    FactionSupply_Load();
     return 1;
 }
 function FactionVehicle_OnStockLoaded()
@@ -845,6 +844,7 @@ function FactionSupply_OnLoaded()
         Iter_Add(FactionBoxIter, freeBoxSlot);
     }
     printf("[Faction Supply] Loaded %d active Component boxes.", Iter_Count(FactionBoxIter));
+    mysql_tquery(g_SQL, "SELECT faction_id, component_stock FROM faction_component_stock", "FactionVehicle_OnStockLoaded");
     return 1;
 }
 CMD:fbuy(playerid, params[])
@@ -1090,6 +1090,7 @@ function FactionSupply_OnDeliveryFinal(fvid, deliveryid)
             if (fbVisual[finalBoxIndex] != INVALID_STREAMER_ID) { DestroyDynamicObject(fbVisual[finalBoxIndex]); fbVisual[finalBoxIndex] = INVALID_STREAMER_ID; }
         }
     }
+    gFactionComponentStock[gFactionDeliveryFaction] += gFactionDeliveryAmount;
     if (gFactionDeliveryPlayer >= 0 && IsPlayerConnected(gFactionDeliveryPlayer))
         Info(gFactionDeliveryPlayer, "%d Component dari Flatbed berhasil masuk ke stok faction.", gFactionDeliveryAmount);
     gFactionCargoPending[fvid] = false;
