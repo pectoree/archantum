@@ -210,6 +210,7 @@ new gFactionVehiclePendingModel, gFactionVehiclePendingColor1, gFactionVehiclePe
 new Float:gFactionVehiclePendingX, Float:gFactionVehiclePendingY, Float:gFactionVehiclePendingZ, Float:gFactionVehiclePendingA;
 new gFactionVehiclePendingWorld, gFactionVehiclePendingInterior;
 new gFactionVehiclePendingName[81];
+forward FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inputtext[]);
 
 IsSAPDCar(carid)
 {
@@ -407,7 +408,12 @@ function FactionVehicle_OnCreated()
     fvData[fvid][fvEnabled] = 1;
     fvData[fvid][fvVeh] = 0;
     Iter_Add(FactionVeh, fvid);
-    if (IsValidVehicle(gFactionVehiclePendingVehicle)) DestroyVehicle(gFactionVehiclePendingVehicle);
+    if (IsValidVehicle(gFactionVehiclePendingVehicle))
+    {
+        if (IsPlayerConnected(playerid) && GetPlayerVehicleID(playerid) == gFactionVehiclePendingVehicle)
+            RemovePlayerFromVehicle(playerid);
+        DestroyVehicle(gFactionVehiclePendingVehicle);
+    }
     if (IsPlayerConnected(playerid))
         Servers(playerid, "Kendaraan %s berhasil didaftarkan untuk faction ID %d. Lokasi parkir tersimpan.", gFactionVehiclePendingName, gFactionVehiclePendingFaction);
     gFactionVehicleCreatePending = false;
