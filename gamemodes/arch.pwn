@@ -1560,6 +1560,7 @@ public Archantum_OnGameModeInit()
 	}
 	print("MySQL connection is successful.");
 	FactionCore_Load();
+	FactionVehicle_Load();
 	FactionPayroll_Init();
 	FactionSkin_Init();
 

@@ -43,31 +43,8 @@ Svpoint_Refresh(svid)
 		if(IsValidDynamic3DTextLabel(svData[svid][svLabel]))
 			DestroyDynamic3DTextLabel(svData[svid][svLabel]);
 
-		new str[512], type[128];
-		if(FactionCore_IsType(svData[svid][svType], "SAPD"))
-		{
-			type = "Police Departement";
-		}
-		else if(FactionCore_IsType(svData[svid][svType], "SAGS"))
-		{
-			type = "Goverment Services";
-		}
-		else if(FactionCore_IsType(svData[svid][svType], "SAMD"))
-		{
-			type = "Medical Departement";
-		}
-		else if(FactionCore_IsType(svData[svid][svType], "SANA"))
-		{
-			type = "News Agency";
-		}
-		else if(FactionCore_IsType(svData[svid][svType], "SACF"))
-		{
-			type = "Cafe Food";
-		}
-		else 
-		{
-			type = "Unknown";
-		}
+        new str[512], type[128];
+        FactionCore_GetName(svData[svid][svType], type, sizeof(type));
 
 		svData[svid][svPickup] = CreateDynamicPickup(1239, 23, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ], svData[svid][svVw], svData[svid][svInt], _, 30.0);
 		format(str, sizeof(str), "[FACTION VEHICLE ID: %d]\n"WHITE_E"Faction: "GREEN_LIGHT"%s\n"WHITE_E"Location: "GREEN_LIGHT"%s\n"WHITE_E"/fspawnveh - to spawn faction vehicle\n"WHITE_E"/fdespawnveh - to despawn faction vehicle", svid, type, GetLocation(svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]));
@@ -116,13 +93,6 @@ CMD:createsvpoint(playerid, params[])
     }
     if(!FactionCore_IsEnabled(type))
         return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
-    if (!FactionCore_IsType(type, "SAPD") &&
-        !FactionCore_IsType(type, "SAGS") &&
-        !FactionCore_IsType(type, "SAMD") &&
-        !FactionCore_IsType(type, "SANA") &&
-        !FactionCore_IsType(type, "SACF"))
-        return Error(playerid, "Faction type ini tidak memiliki template kendaraan organisasi.");
-
 	if(svid >= MAX_SVPOINT)
 		return Error(playerid, "Jumlah svpoint dikota sudah terlalu penuh!");
 
@@ -210,273 +180,278 @@ CMD:gotosvpoint(playerid, params[])
     return 1;
 }
 
-Svpoint_Listmenu(playerid, svid)
-{
-	if(svid <= -1)
-        return 0;
-
-    static
-    	str[512];
-
-   	if (FactionCore_IsType(svData[svid][svType], "SAPD"))
-    	{
-    		format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n",
-    			GetVehicleModelName(596),
-    			GetVehicleModelName(407),
-    			GetVehicleModelName(544),
-    			GetVehicleModelName(599),
-    			GetVehicleModelName(601),
-    			GetVehicleModelName(528),
-    			GetVehicleModelName(560),
-    			GetVehicleModelName(523),
-    			GetVehicleModelName(525),
-    			GetVehicleModelName(497),
-    			GetVehicleModelName(411)
-    			);
-    		ShowPlayerDialog(playerid, SVPOINT_SAPD, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SAPD)", str, "Select", "Cancel");
-    	}
-    	else if (FactionCore_IsType(svData[svid][svType], "SAGS"))
-    	{
-    		format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s\n",
-    			GetVehicleModelName(405),
-    			GetVehicleModelName(409),
-    			GetVehicleModelName(411),
-    			GetVehicleModelName(521),
-    			GetVehicleModelName(437),
-    			GetVehicleModelName(487)
-    			);
-    		ShowPlayerDialog(playerid, SVPOINT_SAGS, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SAGS)", str, "Select", "Cancel");
-	    }
-	    else if (FactionCore_IsType(svData[svid][svType], "SAMD"))
-	    {
-	    	format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n",
-	    		GetVehicleModelName(407),
-    			GetVehicleModelName(544),
-    			GetVehicleModelName(416),
-    			GetVehicleModelName(442),
-    			GetVehicleModelName(426),
-    			GetVehicleModelName(586),
-    			GetVehicleModelName(563),
-    			GetVehicleModelName(487)
-    			);
-	    	ShowPlayerDialog(playerid, SVPOINT_SAMD, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SAMD)", str, "Select", "Cancel");
-	    }
-	    else if (FactionCore_IsType(svData[svid][svType], "SANA"))
-	    {
-	    	format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s",
-    			GetVehicleModelName(582),
-    			GetVehicleModelName(418),
-    			GetVehicleModelName(413),
-    			GetVehicleModelName(405),
-    			GetVehicleModelName(461),
-    			GetVehicleModelName(488)
-    			);
-	    	ShowPlayerDialog(playerid, SVPOINT_SANEWS, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SANA)", str, "Select", "Cancel");
-	    }
-	    else if (FactionCore_IsType(svData[svid][svType], "SACF"))
-	    {
-	    	format(str, sizeof(str), "Model\n%s\n%s\n%s\n%s\n%s\n%s",
-    			GetVehicleModelName(588),
-    			GetVehicleModelName(448),
-    			GetVehicleModelName(423)
-    			);
-	    	ShowPlayerDialog(playerid, SVPOINT_SACF, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Point (SACF)", str, "Select", "Cancel");
-	    }
-	return 1;
-}
 
 #define MAX_FACTIONVEH 500
+#define DIALOG_FACTION_VEHICLE_LIST 31300
 
 enum E_FACTIONVEH
 {
-    fvVeh,
+    fvDBID,
     fvFaction,
+    fvName[81],
+    fvModel,
+    fvColor1,
+    fvColor2,
     Float:fvPosX,
     Float:fvPosY,
     Float:fvPosZ,
     Float:fvPosA,
-    fvColor1,
-    fvColor2,
-    Text3D:fvLabel
+    fvWorld,
+    fvInterior,
+    fvEnabled,
+    fvVeh
 }
-
-new fvData[MAX_FACTIONVEH][E_FACTIONVEH],
-Iterator:FactionVeh<MAX_FACTIONVEH>;
+new fvData[MAX_FACTIONVEH][E_FACTIONVEH], Iterator:FactionVeh<MAX_FACTIONVEH>;
+new gFactionVehicleMenuIndex[MAX_PLAYERS][MAX_FACTIONVEH];
+new gFactionVehicleMenuCount[MAX_PLAYERS];
+new bool:gFactionVehicleCreatePending;
+new gFactionVehiclePendingPlayer, gFactionVehiclePendingVehicle, gFactionVehiclePendingFaction;
+new gFactionVehiclePendingModel, gFactionVehiclePendingColor1, gFactionVehiclePendingColor2;
+new Float:gFactionVehiclePendingX, Float:gFactionVehiclePendingY, Float:gFactionVehiclePendingZ, Float:gFactionVehiclePendingA;
+new gFactionVehiclePendingWorld, gFactionVehiclePendingInterior;
+new gFactionVehiclePendingName[81];
 
 IsSAPDCar(carid)
 {
-    for(new i = 0; i < MAX_FACTIONVEH; i++)
-    {
-        if(Iter_Contains(FactionVeh, i))
-        {
-            if(carid == fvData[i][fvVeh])
-            {
-                if(FactionCore_IsType(fvData[i][fvFaction], "SAPD"))
-                {
-                    return 1;
-                }
-            }
-        }
-    }
+    foreach (new fvid : FactionVeh)
+        if (fvData[fvid][fvVeh] == carid && FactionCore_IsType(fvData[fvid][fvFaction], "SAPD")) return 1;
     return 0;
 }
-
 IsSAGSCar(carid)
 {
-    for(new i = 0; i < MAX_FACTIONVEH; i++)
-    {
-        if(Iter_Contains(FactionVeh, i))
-        {
-            if(carid == fvData[i][fvVeh])
-            {
-                if(FactionCore_IsType(fvData[i][fvFaction], "SAGS"))
-                {
-                    return 1;
-                }
-            }
-        }
-    }
+    foreach (new fvid : FactionVeh)
+        if (fvData[fvid][fvVeh] == carid && FactionCore_IsType(fvData[fvid][fvFaction], "SAGS")) return 1;
     return 0;
 }
-
 IsSAMDCar(carid)
 {
-    for(new i = 0; i < MAX_FACTIONVEH; i++)
-    {
-        if(Iter_Contains(FactionVeh, i))
-        {
-            if(carid == fvData[i][fvVeh])
-            {
-                if(FactionCore_IsType(fvData[i][fvFaction], "SAMD"))
-                {
-                    return 1;
-                }
-            }
-        }
-    }
+    foreach (new fvid : FactionVeh)
+        if (fvData[fvid][fvVeh] == carid && FactionCore_IsType(fvData[fvid][fvFaction], "SAMD")) return 1;
     return 0;
 }
-
 IsSANACar(carid)
 {
-    for(new i = 0; i < MAX_FACTIONVEH; i++)
-    {
-        if(Iter_Contains(FactionVeh, i))
-        {
-            if(carid == fvData[i][fvVeh])
-            {
-                if(FactionCore_IsType(fvData[i][fvFaction], "SANA"))
-                {
-                    return 1;
-                }
-            }
-        }
-    }
+    foreach (new fvid : FactionVeh)
+        if (fvData[fvid][fvVeh] == carid && FactionCore_IsType(fvData[fvid][fvFaction], "SANA")) return 1;
     return 0;
 }
 
 stock FactionVeh_RefreshType(factionid)
 {
     foreach (new svid : SVPoint)
-    {
-        if (svData[svid][svType] == factionid)
-            Svpoint_Refresh(svid);
-    }
+        if (svData[svid][svType] == factionid) Svpoint_Refresh(svid);
     return 1;
 }
-
 stock FactionVeh_RefreshAll()
 {
-    foreach (new svid : SVPoint)
-        Svpoint_Refresh(svid);
+    foreach (new svid : SVPoint) Svpoint_Refresh(svid);
     return 1;
 }
 
-stock FactionVehicle_HasTemplate(factionid)
+stock FactionVehicle_Load()
 {
-    return (FactionCore_IsType(factionid, "SAPD") ||
-        FactionCore_IsType(factionid, "SAGS") ||
-        FactionCore_IsType(factionid, "SAMD") ||
-        FactionCore_IsType(factionid, "SANA") ||
-        FactionCore_IsType(factionid, "SACF"));
+    mysql_tquery(g_SQL,
+        "SELECT vehicle_id, faction_id, vehicle_name, model_id, color1, color2, pos_x, pos_y, pos_z, pos_a, virtual_world, interior, enabled FROM faction_vehicles ORDER BY vehicle_id ASC",
+        "FactionVehicle_OnLoaded");
+    return 1;
+}
+function FactionVehicle_OnLoaded()
+{
+    foreach (new fvid : FactionVeh) Iter_Remove(FactionVeh, fvid);
+    new rows = cache_num_rows();
+    for (new row = 0; row < rows; row++)
+    {
+        new fvid = Iter_Free(FactionVeh);
+        if (fvid >= MAX_FACTIONVEH)
+        {
+            print("[Faction Vehicle] Registry capacity reached; remaining records were not loaded.");
+            break;
+        }
+        cache_get_value_name_int(row, "vehicle_id", fvData[fvid][fvDBID]);
+        cache_get_value_name_int(row, "faction_id", fvData[fvid][fvFaction]);
+        cache_get_value_name(row, "vehicle_name", fvData[fvid][fvName], 81);
+        cache_get_value_name_int(row, "model_id", fvData[fvid][fvModel]);
+        cache_get_value_name_int(row, "color1", fvData[fvid][fvColor1]);
+        cache_get_value_name_int(row, "color2", fvData[fvid][fvColor2]);
+        cache_get_value_name_float(row, "pos_x", fvData[fvid][fvPosX]);
+        cache_get_value_name_float(row, "pos_y", fvData[fvid][fvPosY]);
+        cache_get_value_name_float(row, "pos_z", fvData[fvid][fvPosZ]);
+        cache_get_value_name_float(row, "pos_a", fvData[fvid][fvPosA]);
+        cache_get_value_name_int(row, "virtual_world", fvData[fvid][fvWorld]);
+        cache_get_value_name_int(row, "interior", fvData[fvid][fvInterior]);
+        cache_get_value_name_int(row, "enabled", fvData[fvid][fvEnabled]);
+        fvData[fvid][fvVeh] = 0;
+        Iter_Add(FactionVeh, fvid);
+    }
+    printf("[Faction Vehicle] Loaded %d registered vehicles.", Iter_Count(FactionVeh));
+    return 1;
+}
+stock FactionVehicle_FindByVehicle(vehicleid)
+{
+    foreach (new fvid : FactionVeh)
+        if (vehicleid != 0 && fvData[fvid][fvVeh] == vehicleid) return fvid;
+    return -1;
+}
+stock FactionVehicle_ShowList(playerid, factionid)
+{
+    new list[8192], line[160], count;
+    format(list, sizeof(list), "Vehicle\tModel\tStatus\n");
+    gFactionVehicleMenuCount[playerid] = 0;
+    foreach (new fvid : FactionVeh)
+    {
+        if (fvData[fvid][fvFaction] != factionid || !fvData[fvid][fvEnabled] || fvData[fvid][fvVeh] != 0) continue;
+        new modelName[48];
+        format(modelName, sizeof(modelName), "%s", GetVehicleModelName(fvData[fvid][fvModel]));
+        format(line, sizeof(line), "%s\t%s\tAVAILABLE\n", fvData[fvid][fvName], modelName);
+        if (strlen(list) + strlen(line) >= sizeof(list) - 1) break;
+        strcat(list, line, sizeof(list));
+        gFactionVehicleMenuIndex[playerid][count++] = fvid;
+    }
+    gFactionVehicleMenuCount[playerid] = count;
+    if (!count) return Error(playerid, "Tidak ada kendaraan faction yang tersedia di Garage.");
+    return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_LIST, DIALOG_STYLE_TABLIST_HEADERS, "Faction Garage", list, "Spawn", "Tutup");
+}
+stock FactionVehicle_Spawn(playerid, fvid)
+{
+    if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvFaction] != pData[playerid][pFaction] ||
+        !FactionCore_IsEnabled(fvData[fvid][fvFaction]) || !fvData[fvid][fvEnabled])
+        return Error(playerid, "Data kendaraan tidak valid atau bukan milik faction Anda.");
+    if (fvData[fvid][fvVeh] != 0) return Error(playerid, "Kendaraan sedang digunakan anggota lain.");
+    new vehicleid = CreateVehicle(fvData[fvid][fvModel], fvData[fvid][fvPosX], fvData[fvid][fvPosY],
+        fvData[fvid][fvPosZ], fvData[fvid][fvPosA], fvData[fvid][fvColor1], fvData[fvid][fvColor2], -1);
+    if (vehicleid == INVALID_VEHICLE_ID)
+        return Error(playerid, "Kendaraan gagal di-spawn. Periksa kapasitas kendaraan server.");
+    SetVehicleVirtualWorld(vehicleid, fvData[fvid][fvWorld]);
+    LinkVehicleToInterior(vehicleid, fvData[fvid][fvInterior]);
+    fvData[fvid][fvVeh] = vehicleid;
+    PutPlayerInVehicle(playerid, vehicleid, 0);
+    Info(playerid, "Kendaraan %s berhasil dikeluarkan dari Garage.", fvData[fvid][fvName]);
+    return 1;
+}
+public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inputtext[])
+{
+    if (dialogid != DIALOG_FACTION_VEHICLE_LIST) return 0;
+    if (!response) return 1;
+    if (listitem < 0 || listitem >= gFactionVehicleMenuCount[playerid]) return 1;
+    if (!FactionCore_IsEnabled(pData[playerid][pFaction])) return Error(playerid, "Faction Anda tidak aktif.");
+    return FactionVehicle_Spawn(playerid, gFactionVehicleMenuIndex[playerid][listitem]);
 }
 
-stock FactionVehicle_IsModelAllowed(factionid, modelid)
+CMD:createfactionveh(playerid, params[])
 {
-    if (FactionCore_IsType(factionid, "SAPD"))
-        return (modelid == 596 || modelid == 407 || modelid == 544 || modelid == 599 || modelid == 601 || modelid == 528 || modelid == 560 || modelid == 523 || modelid == 525 || modelid == 497 || modelid == 411);
-    if (FactionCore_IsType(factionid, "SAGS"))
-        return (modelid == 405 || modelid == 409 || modelid == 411 || modelid == 521 || modelid == 437 || modelid == 487);
-    if (FactionCore_IsType(factionid, "SAMD"))
-        return (modelid == 407 || modelid == 544 || modelid == 416 || modelid == 442 || modelid == 426 || modelid == 586 || modelid == 563 || modelid == 487);
-    if (FactionCore_IsType(factionid, "SANA"))
-        return (modelid == 582 || modelid == 418 || modelid == 413 || modelid == 405 || modelid == 461 || modelid == 488);
-    if (FactionCore_IsType(factionid, "SACF"))
-        return (modelid == 588 || modelid == 448 || modelid == 423);
-    return 0;
+    if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
+    new factionid, vehicleName[81];
+    if (sscanf(params, "dS()[80]", factionid, vehicleName))
+        return Usage(playerid, "/createfactionveh [factionid] [nama kendaraan]");
+    if (!FactionCore_IsEnabled(factionid)) return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
+    if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+        return Error(playerid, "Anda harus menjadi pengemudi kendaraan yang akan didaftarkan.");
+    if (isnull(vehicleName)) return Error(playerid, "Nama kendaraan wajib diisi.");
+    if (gFactionVehicleCreatePending) return Error(playerid, "Pendaftaran kendaraan lain sedang diproses. Coba lagi sebentar.");
+    if (Iter_Free(FactionVeh) >= MAX_FACTIONVEH) return Error(playerid, "Registry kendaraan faction sudah mencapai kapasitas 500.");
+    new vehicleid = GetPlayerVehicleID(playerid);
+    if (!IsValidVehicle(vehicleid)) return Error(playerid, "Kendaraan tidak valid.");
+    if (FactionVehicle_FindByVehicle(vehicleid) != -1) return Error(playerid, "Kendaraan ini sudah terdaftar sebagai kendaraan faction.");
+
+    gFactionVehiclePendingPlayer = playerid;
+    gFactionVehiclePendingVehicle = vehicleid;
+    gFactionVehiclePendingFaction = factionid;
+    gFactionVehiclePendingModel = GetVehicleModel(vehicleid);
+    GetVehicleColor(vehicleid, gFactionVehiclePendingColor1, gFactionVehiclePendingColor2);
+    GetVehiclePos(vehicleid, gFactionVehiclePendingX, gFactionVehiclePendingY, gFactionVehiclePendingZ);
+    GetVehicleZAngle(vehicleid, gFactionVehiclePendingA);
+    gFactionVehiclePendingWorld = GetVehicleVirtualWorld(vehicleid);
+    gFactionVehiclePendingInterior = GetPlayerInterior(playerid);
+    format(gFactionVehiclePendingName, sizeof(gFactionVehiclePendingName), "%s", vehicleName);
+    gFactionVehicleCreatePending = true;
+
+    new query[768];
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT INTO faction_vehicles (faction_id, vehicle_name, model_id, color1, color2, pos_x, pos_y, pos_z, pos_a, virtual_world, interior, respawn_delay, enabled) VALUES (%d, '%e', %d, %d, %d, %f, %f, %f, %f, %d, %d, 0, 1)",
+        factionid, vehicleName, gFactionVehiclePendingModel, gFactionVehiclePendingColor1, gFactionVehiclePendingColor2,
+        gFactionVehiclePendingX, gFactionVehiclePendingY, gFactionVehiclePendingZ, gFactionVehiclePendingA,
+        gFactionVehiclePendingWorld, gFactionVehiclePendingInterior);
+    mysql_tquery(g_SQL, query, "FactionVehicle_OnCreated");
+    Info(playerid, "Pendaftaran kendaraan sedang disimpan. Kendaraan belum dihapus sampai database mengonfirmasi.");
+    return 1;
+}
+function FactionVehicle_OnCreated()
+{
+    if (!gFactionVehicleCreatePending) return 1;
+    new playerid = gFactionVehiclePendingPlayer;
+    if (cache_affected_rows() < 1)
+    {
+        if (IsPlayerConnected(playerid)) Error(playerid, "Kendaraan gagal didaftarkan ke database. Kendaraan Anda tetap utuh.");
+        gFactionVehicleCreatePending = false;
+        return 1;
+    }
+    new fvid = Iter_Free(FactionVeh);
+    if (fvid >= MAX_FACTIONVEH)
+    {
+        print("[Faction Vehicle] Insert succeeded but runtime registry is full.");
+        gFactionVehicleCreatePending = false;
+        return 1;
+    }
+    fvData[fvid][fvDBID] = cache_insert_id();
+    fvData[fvid][fvFaction] = gFactionVehiclePendingFaction;
+    format(fvData[fvid][fvName], 81, "%s", gFactionVehiclePendingName);
+    fvData[fvid][fvModel] = gFactionVehiclePendingModel;
+    fvData[fvid][fvColor1] = gFactionVehiclePendingColor1;
+    fvData[fvid][fvColor2] = gFactionVehiclePendingColor2;
+    fvData[fvid][fvPosX] = gFactionVehiclePendingX;
+    fvData[fvid][fvPosY] = gFactionVehiclePendingY;
+    fvData[fvid][fvPosZ] = gFactionVehiclePendingZ;
+    fvData[fvid][fvPosA] = gFactionVehiclePendingA;
+    fvData[fvid][fvWorld] = gFactionVehiclePendingWorld;
+    fvData[fvid][fvInterior] = gFactionVehiclePendingInterior;
+    fvData[fvid][fvEnabled] = 1;
+    fvData[fvid][fvVeh] = 0;
+    Iter_Add(FactionVeh, fvid);
+    if (IsValidVehicle(gFactionVehiclePendingVehicle)) DestroyVehicle(gFactionVehiclePendingVehicle);
+    if (IsPlayerConnected(playerid))
+        Servers(playerid, "Kendaraan %s berhasil didaftarkan untuk faction ID %d. Lokasi parkir tersimpan.", gFactionVehiclePendingName, gFactionVehiclePendingFaction);
+    gFactionVehicleCreatePending = false;
+    return 1;
 }
 
 CMD:fspawnveh(playerid, params[])
 {
-    foreach(new svid : SVPoint)
+    new factionid = pData[playerid][pFaction];
+    if (!FactionCore_IsEnabled(factionid)) return Error(playerid, "Anda bukan anggota faction aktif.");
+    foreach (new svid : SVPoint)
     {
-        if(Iter_Contains(SVPoint, svid))
-        {
-            if(IsPlayerInRangeOfPoint(playerid, 3.5, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]))
-            {
-                if (!FactionCore_CanShareType(pData[playerid][pFaction], svData[svid][svType]))
-                    return Error(playerid, "Faction Anda tidak memiliki akses ke garage dengan type ini.");
-                if (!FactionVehicle_HasTemplate(svData[svid][svType]))
-                    return Error(playerid, "Faction type ini belum memiliki template kendaraan.");
-
-                pData[playerid][pGetSVPOINTID] = svid;
-                Svpoint_Listmenu(playerid, svid);
-            }
-        }
+        if (svData[svid][svType] == factionid &&
+            IsPlayerInRangeOfPoint(playerid, 3.5, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]))
+            return FactionVehicle_ShowList(playerid, factionid);
     }
-    return 1;
+    return Error(playerid, "Anda harus berada di titik Garage milik faction Anda.");
 }
-
 CMD:fdespawnveh(playerid, params[])
 {
-    new vehicleid = GetPlayerVehicleID(playerid);
-    foreach(new svid : SVPoint)
+    if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+        return Error(playerid, "Anda harus menjadi pengemudi kendaraan faction.");
+    new factionid = pData[playerid][pFaction];
+    if (!FactionCore_IsEnabled(factionid)) return Error(playerid, "Anda bukan anggota faction aktif.");
+    new atGarage;
+    foreach (new svid : SVPoint)
     {
-        if(IsPlayerInRangeOfPoint(playerid, 3.5, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]))
+        if (svData[svid][svType] == factionid &&
+            IsPlayerInRangeOfPoint(playerid, 3.5, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]))
         {
-            if(pData[playerid][pFaction] != svData[svid][svType])
-                return Error(playerid, "Kamu bukan anggota fraksi ini!");
-
-            if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-                return Error(playerid, "Kamu harus mengendarai kendaraan fraksi");
-
-            pData[playerid][pGetSVPOINTID] = svid;
-
-            foreach(new fvid : FactionVeh)
-            {
-                if(vehicleid == fvData[fvid][fvVeh])
-                {
-                    if (!FactionCore_CanShareType(fvData[fvid][fvFaction], svData[svid][svType]))
-                        return Error(playerid, "Kendaraan tersebut bukan berasal dari spawn point ini!");
-
-                    Info(playerid, "Kamu telah memasukan kendaraan %s kedalam garasi", GetVehicleName(fvData[fvid][fvVeh]));
-                    
-                    RemovePlayerFromVehicle(playerid);
-
-                    Delete3DTextLabel(fvData[fvid][fvLabel]);
-                    fvData[fvid][fvLabel] = Text3D: -1;
-                    
-                    if(IsValidVehicle(fvData[fvid][fvVeh]))
-                        DestroyVehicle(fvData[fvid][fvVeh]);
-
-                    fvData[fvid][fvVeh] = 0;
-                    fvData[fvid][fvFaction] = 0; 
-
-                    Iter_Remove(FactionVeh, fvid);
-                    return 1;
-                }
-            }
+            atGarage = 1;
+            break;
         }
     }
+    if (!atGarage) return Error(playerid, "Kembalikan kendaraan di Garage milik faction Anda.");
+    new vehicleid = GetPlayerVehicleID(playerid);
+    new fvid = FactionVehicle_FindByVehicle(vehicleid);
+    if (fvid == -1 || fvData[fvid][fvFaction] != factionid)
+        return Error(playerid, "Kendaraan ini bukan kendaraan terdaftar milik faction Anda.");
+    new vehicleName[81];
+    format(vehicleName, sizeof(vehicleName), "%s", fvData[fvid][fvName]);
+    RemovePlayerFromVehicle(playerid);
+    DestroyVehicle(vehicleid);
+    fvData[fvid][fvVeh] = 0;
+    Info(playerid, "Kendaraan %s berhasil dikembalikan ke Garage dan sekarang AVAILABLE.", vehicleName);
     return 1;
 }
