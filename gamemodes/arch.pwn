@@ -35,7 +35,10 @@ forward EVF_OnPlayerUpdate(playerid);
 forward EVF_OnPlayerStateChange(playerid, newstate, oldstate);
 forward EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
 forward EVF_OnVehicleSpawn(vehicleid);
-forward EVF_OnGameModeInit();
+public EVF_OnGameModeInit()
+{
+    return CallLocalFunction("Archantum_OnGameModeInit", "");
+}
 
 public EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ)
 {
@@ -93,13 +96,13 @@ public EVF_OnVehicleSpawn(vehicleid)
 // Forward declarations for functions implemented in later modules.
 forward SendClientMessageEx(playerid, color, const message[], {Float, _}:...);
 forward RandomEx(min, max);
-forward FactionCore_IsKnown(factionid);
-forward FactionCore_IsEnabled(factionid);
-forward FactionCore_GetType(factionid, output[], size);
-forward FactionCore_PlayerIsType(playerid, const factionType[]);
-forward CreateActorBusiness(bid, skinid, Float:x, Float:y, Float:z, Float:a);
-forward DeleteActorBusiness(bid);
-forward FactionRank_GetName(factionid, rankid, output[], size);
+
+
+
+
+
+
+
 forward IsATruck(vehicleid);
 
 ConvertToMinutes(time)
@@ -1542,7 +1545,7 @@ public GEOLITE_OnGameModeInit()
     return CallLocalFunction("EVF_OnGameModeInit", "");
 }
 
-public EVF_OnGameModeInit()
+public Archantum_OnGameModeInit()
 {
     SetTimer("onlineTimer", 1000, true);
 	SetTimer("BotStatus", 1000, true);
