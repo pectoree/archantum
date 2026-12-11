@@ -1178,7 +1178,7 @@ function onlineTimer()
 			Signal_Refresh(sgid);
 
 			// Refresh Topten
-			RefreshTopTen();
+			RefreshTopTenList();
 			
 			//SetTimer("changeWeather", 10000, false);
 		}
