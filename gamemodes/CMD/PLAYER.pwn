@@ -1,11 +1,13 @@
-// Restore Pawn.CMD's command declaration macro after legacy include side effects.
+// Restore Pawn.CMD's command aliases after legacy include side effects.
+#undef CMD
 #undef cmd
+#define CMD cmd
 #define cmd:%0(%1) \
     forward pc_cmd_%0(%1); \
     public pc_cmd_%0(%1)
 
 //-------------[ Player Commands ]-------------//
-cmd:claimsp(playerid, params[])
+CMD:claimsp(playerid, params[])
 {
 	if(pData[playerid][pStarterPack] != 0) return ShowNotifError(playerid, "Kamu sudah mengambil starterpack", 5000);
 	{
