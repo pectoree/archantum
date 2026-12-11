@@ -771,6 +771,11 @@ function FactionCore_OnLoaded()
         print("[Faction Core] WARNING: table factions is empty; admins can create the first faction.");
 
     gFactionCoreLoaded = true;
+    for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if (IsPlayerConnected(playerid) && pData[playerid][IsLoggedIn])
+            SetFactionColor(playerid);
+    }
     FactionRank_Load();
     foreach (new lid : Lockers)
         Locker_Refresh(lid);
