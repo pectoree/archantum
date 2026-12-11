@@ -1225,6 +1225,8 @@ main()
 #include "DATA/COLOR.pwn"
 #include "DATA/ANIMS.pwn"
 #include "DATA/TOYS.pwn"
+#include "DATA/FAMILY.pwn"
+#include "BUATAN/WORKSHOP.pwn"
 #include "DATA/NATIVE.pwn"
 #include "DATA/LEGACY_HELPERS.pwn"
 #include "DISCORD/DFUNCTIONS.pwn"
@@ -1257,12 +1259,10 @@ public InfoTD_Hide(playerid)
 #include "DATA/SERVER.pwn"
 #include "DATA/JOBPRICE.pwn"
 #include "DATA/DOOR.pwn"
-#include "DATA/FAMILY.pwn"
 #include "DATA/HOUSE.pwn"
 #include "DATA/BISNIS.pwn"
 #include "DATA/GAS_STATION.pwn"
 #include "DATA/DYNAMIC_LOCKER.pwn"
-#include "BUATAN/WORKSHOP.pwn"
 public SaveLunarSystem(playerid)
 {
 	format(File, sizeof(File), "[AkunPlayer]/Stats/%s.ini", pData[playerid][pName]);
