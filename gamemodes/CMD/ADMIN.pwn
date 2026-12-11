@@ -1008,13 +1008,6 @@ CMD:spec(playerid, params[])
 
         return Servers(playerid, "You are no longer in spectator mode.");
     }
-    return Usage(playerid, "/overdosespec off");
-}Y], pData[playerid][pPosZ], pData[playerid][pPosA], 0, 0, 0, 0, 0, 0);
-        TogglePlayerSpectating(playerid, false);
-		pData[playerid][pSpec] = -1;
-
-        return Servers(playerid, "You are no longer in spectator mode.");
-    }
 	new otherid;
     if(sscanf(params, "u", otherid))
         return Usage(playerid, "/spectate [playerid/PartOfName] - Type '/spec off' to stop spectating.");
