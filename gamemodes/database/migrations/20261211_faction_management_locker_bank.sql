@@ -142,6 +142,6 @@ proc: BEGIN
     END IF;
 
     COMMIT;
-    SELECT 1 AS success, v_money AS player_money, v_balance AS faction_balance;
+    SELECT 1 AS success, v_money AS player_money, CAST(v_balance AS CHAR) AS faction_balance;
 END//
 DELIMITER ;
