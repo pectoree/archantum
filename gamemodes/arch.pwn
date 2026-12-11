@@ -1226,12 +1226,12 @@ main()
 #include "DATA/ANIMS.pwn"
 #include "DATA/TOYS.pwn"
 #include "DATA/FAMILY.pwn"
+#include "DATA/TEXTDRAW.pwn"
 #include "BUATAN/WORKSHOP.pwn"
 #include "DATA/NATIVE.pwn"
 #include "DATA/LEGACY_HELPERS.pwn"
 #include "DISCORD/DFUNCTIONS.pwn"
 #include "BUATAN/AREA.pwn"
-#include "DATA/TEXTDRAW.pwn"
 
 // Info textdraw timer for hiding the textdraw
 public InfoTD_MSG(playerid, ms_time, text[])
@@ -1305,6 +1305,7 @@ public SaveLunarSystem(playerid)
 }
 
 
+#include "BUATAN/FACTION_VEHICLE.pwn"
 #include "DATA/FACTION_CORE.pwn"
 #include "JOB/JOB_SWEEPER.pwn"
 #include "JOB/JOB_BUS.pwn"
@@ -1348,7 +1349,6 @@ public SaveLunarSystem(playerid)
 #include "BUATAN/BOOMBOX.pwn"
 #include "BUATAN/MDC.pwn"
 #include "BUATAN/NPC_FAMILY.pwn"
-#include "BUATAN/FACTION_VEHICLE.pwn"
 #include "BUATAN/911CALL.pwn"
 #include "BUATAN/FACTION_CALL.pwn"
 #include "BUATAN/PAYPHONE.pwn"
