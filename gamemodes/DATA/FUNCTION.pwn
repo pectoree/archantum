@@ -1774,21 +1774,21 @@ function restartserver(playerid)
 		{
 			RemovePlayerFromVehicle(i);
 		}
-		RemovePlayerVehicle(playerid);
-		Report_Clear(playerid);
-		Ask_Clear(playerid);
-		FactionCall_Clear(playerid);
-		Player_ResetCutting(playerid);
-		Player_RemoveLumber(playerid);
-		Player_ResetHarvest(playerid);
-		Player_ResetBoombox(playerid);
-		Player_ResetPayphone(playerid);
-		Player_ResetDamageLog(playerid);
-		Player_ResetAdsLog(playerid);
-		KillTazerTimer(playerid);
-		SaveLunarSystem(playerid);
-		UpdateWeapons(playerid);
-		UpdatePlayerData(playerid);
+		RemovePlayerVehicle(i);
+		Report_Clear(i);
+		Ask_Clear(i);
+		FactionCall_Clear(i);
+		Player_ResetCutting(i);
+		Player_RemoveLumber(i);
+		Player_ResetHarvest(i);
+		Player_ResetBoombox(i);
+		Player_ResetPayphone(i);
+		Player_ResetDamageLog(i);
+		Player_ResetAdsLog(i);
+		KillTazerTimer(i);
+		SaveLunarSystem(i);
+		UpdateWeapons(i);
+		UpdatePlayerData(i);
 		GameTextForPlayer(i, "~r~R~g~estart", 9000, 0);
 		SetPlayerInterior(i,0);
 		TogglePlayerControllable(i, 0);
