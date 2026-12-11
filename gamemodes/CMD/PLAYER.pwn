@@ -1,9 +1,8 @@
-// Pawn.CMD command macro fallback for translation units following legacy includes.
-#if !defined cmd
-    #define cmd:%0(%1) \
-        forward pc_cmd_%0(%1); \
-        public pc_cmd_%0(%1)
-#endif
+// Restore Pawn.CMD's command declaration macro after legacy include side effects.
+#undef cmd
+#define cmd:%0(%1) \
+    forward pc_cmd_%0(%1); \
+    public pc_cmd_%0(%1)
 
 //-------------[ Player Commands ]-------------//
 cmd:claimsp(playerid, params[])
