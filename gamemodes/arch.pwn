@@ -125,7 +125,6 @@ ConvertToMinutes(time)
 
 forward IsSAPDCar(carid);
 forward IsSAMDCar(carid);
-forward Phone_ShowMenu(playerid);
 forward InfoTD_MSG(playerid, ms_time, text[]);
 forward InfoTD_Hide(playerid);
 forward SaveLunarSystem(playerid);
