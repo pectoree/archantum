@@ -924,7 +924,7 @@ function FactionCore_EditTypeDone(playerid, factionid, const factionType[])
     }
     FactionVeh_RefreshType(factionid);
     if (IsPlayerConnected(playerid))
-        Servers(playerid, "Faction ID %d sekarang menggunakan type %s. Akses command dan point mengikuti type baru.", factionid, factionType);
+        Servers(playerid, "Faction %s sekarang menggunakan type %s. Akses command dan point mengikuti type baru.", gFactionName[factionid], factionType);
     return 1;
 }
 
@@ -972,7 +972,7 @@ function FactionCore_EditDone(playerid, factionid, const factionName[])
         return 1;
     }
     FactionCore_Load();
-    Servers(playerid, "Nama faction ID %d diubah menjadi %s.", factionid, factionName);
+    Servers(playerid, "Nama faction berhasil diubah menjadi %s.", factionName);
     return 1;
 }
 
