@@ -285,7 +285,7 @@ stock FactionPoint_ShowDetail(playerid, pointid)
     SetPVarInt(playerid, "FactionPointSelected", pointid);
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT point_id, point_type, point_name, min_rank, enabled, legacy_table FROM faction_points WHERE point_id = %d AND faction_id = %d LIMIT 1",
+        "SELECT point_id, point_type, point_name, min_rank, enabled, legacy_table, legacy_id FROM faction_points WHERE point_id = %d AND faction_id = %d LIMIT 1",
         pointid, factionid);
     mysql_tquery(g_SQL, query, "FactionPoint_DetailLoaded", "iii", playerid, factionid, pointid);
     return 1;
@@ -302,6 +302,10 @@ function FactionPoint_DetailLoaded(playerid, factionid, pointid)
     cache_get_value_name(0, "point_type", pointType, sizeof(pointType));
     cache_get_value_name(0, "point_name", pointName, sizeof(pointName));
     cache_get_value_name(0, "legacy_table", legacyTable, sizeof(legacyTable));
+    new legacyID = -1;
+    cache_get_value_name_int(0, "legacy_id", legacyID);
+    SetPVarString(playerid, "FactionPointLegacyTable", legacyTable);
+    SetPVarInt(playerid, "FactionPointLegacyID", legacyID);
     cache_get_value_name_int(0, "min_rank", rankid);
     cache_get_value_name_int(0, "enabled", enabled);
 
@@ -407,10 +411,31 @@ stock FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputt
                 new Float:x, Float:y, Float:z, Float:a, query[512];
                 GetPlayerPos(playerid, x, y, z);
                 GetPlayerFacingAngle(playerid, a);
-                mysql_format(g_SQL, query, sizeof(query),
-                    "UPDATE faction_points SET pos_x = %f, pos_y = %f, pos_z = %f, pos_a = %f, virtual_world = %d, interior = %d WHERE point_id = %d AND faction_id = %d",
-                    x, y, z, a, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid), pointid, factionid);
+                new legacyTable[33];
+                GetPVarString(playerid, "FactionPointLegacyTable", legacyTable, sizeof(legacyTable));
+                if (!strcmp(legacyTable, "lockers", true))
+                {
+                    if (GetPlayerVirtualWorld(playerid) != 0)
+                        return Error(playerid, "Locker legacy hanya mendukung Virtual World 0.");
+                    mysql_format(g_SQL, query, sizeof(query),
+                        "UPDATE faction_points p INNER JOIN lockers l ON l.id = p.legacy_id SET p.pos_x = %f, p.pos_y = %f, p.pos_z = %f, p.pos_a = %f, p.virtual_world = 0, p.interior = %d, l.posx = %f, l.posy = %f, l.posz = %f, l.interior = %d WHERE p.point_id = %d AND p.faction_id = %d AND p.legacy_table = 'lockers'",
+                        x, y, z, a, GetPlayerInterior(playerid), x, y, z, GetPlayerInterior(playerid), pointid, factionid);
+                }
+                else if (!strcmp(legacyTable, "faction_vehpoint", true))
+                {
+                    mysql_format(g_SQL, query, sizeof(query),
+                        "UPDATE faction_points p INNER JOIN faction_vehpoint g ON g.id = p.legacy_id SET p.pos_x = %f, p.pos_y = %f, p.pos_z = %f, p.pos_a = %f, p.virtual_world = %d, p.interior = %d, g.posx = %f, g.posy = %f, g.posz = %f, g.posa = %f, g.world = %d, g.interior = %d WHERE p.point_id = %d AND p.faction_id = %d AND p.legacy_table = 'faction_vehpoint'",
+                        x, y, z, a, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid),
+                        x, y, z, a, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid), pointid, factionid);
+                }
+                else
+                {
+                    mysql_format(g_SQL, query, sizeof(query),
+                        "UPDATE faction_points SET pos_x = %f, pos_y = %f, pos_z = %f, pos_a = %f, virtual_world = %d, interior = %d WHERE point_id = %d AND faction_id = %d AND legacy_table IS NULL",
+                        x, y, z, a, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid), pointid, factionid);
+                }
                 mysql_tquery(g_SQL, query, "FactionPoint_EditDone", "iiis", playerid, factionid, pointid, "location");
+                return 1;
                 return 1;
             }
             case 2: return ShowPlayerDialog(playerid, DIALOG_FACTION_POINT_RANK, DIALOG_STYLE_INPUT,
