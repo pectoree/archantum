@@ -86,25 +86,12 @@ jobs:
           "$PAWNCC" gamemodes/DATA/NATIVE.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/native-preprocessed.lst
           ls -lh /tmp/archantum-build/native-preprocessed.lst
 
-          echo "===== MINIMAL VARIADIC HELPER SMOKE ====="
-          {
-            printf '%s\n' '#include <a_samp>'
-            sed -n '/^stock SendClientMessageEx(/,/^}/p' gamemodes/arch.pwn
-            printf '\nmain() { return 1; }\n'
-          } > gamemodes/.helper-smoke-minimal.pwn
-          "$PAWNCC" gamemodes/.helper-smoke-minimal.pwn -iinclude -ipawno/include -O0 -d0 -o/tmp/archantum-build/helper-smoke-minimal.amx
-
-          echo "===== FULL HEADER PREFIX VARIADIC HELPER SMOKE ====="
-          {
-            sed -n '1,107p' gamemodes/arch.pwn
-            sed -n '/^stock SendClientMessageEx(/,/^}/p' gamemodes/arch.pwn
-            printf '\\nmain() { return 1; }\\n'
-          } > gamemodes/.helper-smoke-prefix.pwn
-          "$PAWNCC" gamemodes/.helper-smoke-prefix.pwn -iinclude -ipawno/include -O0 -d0 -o/tmp/archantum-build/helper-smoke-prefix.amx
-          rm -f gamemodes/.helper-smoke-minimal.pwn gamemodes/.helper-smoke-prefix.pwn
-
-          if ! "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx; then
-            echo "::error::Pawn compiler crashed; collecting native backtrace and parser symbol details."
+          if ! "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/arch-preprocessed.lst; then
+            echo "::error::Pawn failed while generating the main preprocessed listing."
+            echo "===== PARTIAL LISTING TAIL ====="
+            tail -n 120 /tmp/archantum-build/arch-preprocessed.lst || true
+            echo "===== PARTIAL LISTING LINES 1020-1080 ====="
+            sed -n '1020,1080p' /tmp/archantum-build/arch-preprocessed.lst || true
             gdb --batch --quiet \
               -ex "set pagination off" \
               -ex "set environment LD_LIBRARY_PATH=$LD_LIBRARY_PATH" \
@@ -112,11 +99,20 @@ jobs:
               -ex "frame 0" \
               -ex "info locals" \
               -ex "p sym->name" \
-              -ex "p sym->dim.arglist[0]" \
-              -ex "p sym->dim.arglist[1]" \
-              -ex "p sym->dim.arglist[2]" \
-              -ex "p sym->dim.arglist[3]" \
-              -ex "p sym->dim.arglist[4]" \
+              -ex "thread apply all bt" \
+              --args "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/arch-preprocessed-debug.lst || true
+            exit 1
+          fi
+
+          if ! "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx; then
+            echo "::error::Pawn compiler crashed during AMX generation."
+            gdb --batch --quiet \
+              -ex "set pagination off" \
+              -ex "set environment LD_LIBRARY_PATH=$LD_LIBRARY_PATH" \
+              -ex run \
+              -ex "frame 0" \
+              -ex "info locals" \
+              -ex "p sym->name" \
               -ex "thread apply all bt" \
               --args "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch-debug.amx || true
             exit 1
