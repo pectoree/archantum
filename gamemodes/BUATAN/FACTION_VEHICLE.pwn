@@ -916,10 +916,11 @@ function FactionSupply_OnBoxCreated(playerid)
         gFactionBuyBuyer[playerid], gFactionBuyCost[playerid], gFactionBuyCost[playerid],
         gFactionBuyAmount[playerid], gFactionBuyFaction[playerid]);
     mysql_tquery(g_SQL, logQuery);
-    if (IsPlayerConnected(playerid))
+    if (IsPlayerConnected(playerid) &&
+        pData[playerid][pID] == fbData[slot][fbBuyer] &&
+        pData[playerid][pFaction] == fbData[slot][fbFaction])
     {
-        if (pData[playerid][pID] == fbData[slot][fbBuyer] && pData[playerid][pFaction] == fbData[slot][fbFaction])
-            FactionSupply_AttachPlayerBox(playerid, slot);
+        FactionSupply_AttachPlayerBox(playerid, slot);
         Info(playerid, "Pembelian %d Component berhasil. Biaya: $%d. Satu box telah dibuat.", fbData[slot][fbAmount], gFactionBuyCost[playerid]);
     }
     gFactionBuyPending[playerid] = false;
