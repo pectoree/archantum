@@ -141,7 +141,7 @@ CMD:editfaction(playerid, params[])
     new factionid, section[24], next[128];
     if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
     if (sscanf(params, "ds[24]S()[128]", factionid, section, next))
-        return Usage(playerid, "/editfaction [factionid] [name/color/point/rank/paycheck/skin]");
+        return Usage(playerid, "/editfaction [factionid] [name/color/type/point/rank/paycheck/skin]");
     if (!FactionCore_IsKnown(factionid))
         return Error(playerid, "Faction ID tidak ditemukan.");
 
@@ -149,6 +149,8 @@ CMD:editfaction(playerid, params[])
         return FactionCore_EditName(playerid, factionid, next);
     if (!strcmp(section, "color", true))
         return FactionCore_EditColor(playerid, factionid, next);
+    if (!strcmp(section, "type", true))
+        return FactionCore_EditType(playerid, factionid, next);
     if (!strcmp(section, "point", true))
         return FactionPoint_ShowList(playerid, factionid);
     if (!strcmp(section, "rank", true))
@@ -158,7 +160,7 @@ CMD:editfaction(playerid, params[])
     if (!strcmp(section, "skin", true))
         return FactionSkin_ShowAdminMenu(playerid, factionid);
 
-    return Usage(playerid, "Subcommand tersedia: name, color, point, rank, paycheck, skin.");
+    return Usage(playerid, "Subcommand tersedia: name, color, type, point, rank, paycheck, skin.");
 }
 
 stock FactionSkin_DialogResponse(playerid, dialogid, response, listitem, inputtext[])
