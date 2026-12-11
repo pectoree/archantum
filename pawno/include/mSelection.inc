@@ -23,7 +23,7 @@ forward OnPlayerModelSelectionEx(playerid, response, extraid, modelid);
 #define mS_TOTAL_ROT_ZOOM		100 // Max amount of items using extra information like zoom or rotations
 
 // settings dynamic per player lists
-#define mS_CUSTOM_MAX_ITEMS		20
+#define mS_CUSTOM_MAX_ITEMS		312 // SA-MP skin model range 0-311
 new gCustomList[MAX_PLAYERS][mS_CUSTOM_MAX_ITEMS];
 
 #define mS_INVALID_LISTID		mS_TOTAL_LISTS
