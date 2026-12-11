@@ -1004,6 +1004,13 @@ CMD:spec(playerid, params[])
 
         SetSpawnInfo(playerid, 0, pData[playerid][pSkin], pData[playerid][pPosX], pData[playerid][pPosY], pData[playerid][pPosZ], pData[playerid][pPosA], 0, 0, 0, 0, 0, 0);
         TogglePlayerSpectating(playerid, false);
+        pData[playerid][pSpec] = -1;
+
+        return Servers(playerid, "You are no longer in spectator mode.");
+    }
+    return Usage(playerid, "/overdosespec off");
+}Y], pData[playerid][pPosZ], pData[playerid][pPosA], 0, 0, 0, 0, 0, 0);
+        TogglePlayerSpectating(playerid, false);
 		pData[playerid][pSpec] = -1;
 
         return Servers(playerid, "You are no longer in spectator mode.");
