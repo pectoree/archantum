@@ -65,9 +65,6 @@ MySQL_SpawnUcpCharacter(playerid)
 
 function SpawnUcpCharacter(playerid)
 {
-	new country[32], city[64];
-	GetPlayerCountry(playerid, country, sizeof(country));
-	GetPlayerCity(playerid, city, sizeof(city));
 
 	if(cache_num_rows() > 0)
 	{
@@ -77,7 +74,7 @@ function SpawnUcpCharacter(playerid)
 		{
 			if(pData[ii][pTogLog] == 0)
 			{
-				SendClientMessageEx(ii, COLOR_LIGHTGREEN, "* %s(%d) "WHITE_E"Telah bergabung kedalam server(%s, %s).", pData[playerid][pName], playerid, city, country);
+				SendClientMessageEx(ii, COLOR_LIGHTGREEN, "* %s(%d) "WHITE_E"Telah bergabung kedalam server.", pData[playerid][pName], playerid);
 			}
 		}
 		new query[524];
@@ -108,7 +105,7 @@ function CheckCharacterCreate(playerid, const charname[])
 	}
 	else
 	{
-		new query[842], PlayerIP[16], country[MAX_COUNTRY_LENGTH], city[MAX_CITY_LENGTH];
+		new query[842], PlayerIP[16];
 		GetPlayerName(playerid, pData[playerid][pUcp], MAX_PLAYER_NAME);
 
 		SetPlayerName(playerid, charname);
@@ -120,7 +117,7 @@ function CheckCharacterCreate(playerid, const charname[])
 		{
 			if(pData[ii][pTogLog] == 0)
 			{
-				SendClientMessageEx(ii, COLOR_LIGHTGREEN, "* %s(%d) "WHITE_E"Telah bergabung kedalam server(%s, %s).", pData[playerid][pName], playerid, city, country);
+				SendClientMessageEx(ii, COLOR_LIGHTGREEN, "* %s(%d) "WHITE_E"Telah bergabung kedalam server.", pData[playerid][pName], playerid);
 			}
 		}
 		mysql_format(g_SQL, query, sizeof query, "INSERT INTO `players` (`username`, `ip`, `reg_date`, `last_login`) VALUES ('%e', '%s', CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP())", pData[playerid][pName], PlayerIP);
