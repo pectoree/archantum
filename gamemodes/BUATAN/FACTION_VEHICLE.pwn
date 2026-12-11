@@ -421,15 +421,15 @@ stock FactionSupply_CreateVehVisual(fvid)
     if (!Iter_Contains(FactionVeh, fvid) || !IsValidVehicle(fvData[fvid][fvVeh])) return 0;
     FactionSupply_ClearVehVisual(fvid);
     new slot;
-    foreach (new boxid : FactionBoxIter)
+    foreach (new visualBoxIndex : FactionBoxIter)
     {
-        if (fbData[boxid][fbStatus] != FACTION_BOX_LOADED ||
-            fbData[boxid][fbVehicleDBID] != fvData[fvid][fvDBID]) continue;
+        if (fbData[visualBoxIndex][fbStatus] != FACTION_BOX_LOADED ||
+            fbData[visualBoxIndex][fbVehicleDBID] != fvData[fvid][fvDBID]) continue;
         new Float:offsetX = ((slot % 2) == 0) ? -0.48 : 0.48;
         new Float:offsetY = -1.20 + (float((slot / 2) % 3) * 0.55);
         fbVisual[visualBoxIndex] = CreateDynamicObject(FACTION_BOX_OBJECT, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-        if (fbVisual[boxid] != INVALID_STREAMER_ID)
-            AttachDynamicObjectToVehicle(fbVisual[boxid], fvData[fvid][fvVeh], offsetX, offsetY, 0.90 + (float(slot / 6) * 0.45), 0.0, 0.0, 0.0);
+        if (fbVisual[visualBoxIndex] != INVALID_STREAMER_ID)
+            AttachDynamicObjectToVehicle(fbVisual[visualBoxIndex], fvData[fvid][fvVeh], offsetX, offsetY, 0.90 + (float(slot / 6) * 0.45), 0.0, 0.0, 0.0);
         slot++;
     }
     return 1;
@@ -820,8 +820,8 @@ function FactionSupply_RecoverFinalized()
 }
 function FactionSupply_OnLoaded()
 {
-    foreach (new loadedBoxIndex : FactionBoxIter) Iter_Remove(FactionBoxIter, loadedBoxIndex);
-    for (new loadedBoxIndex = 0; loadedBoxIndex < MAX_FACTION_BOXES; loadedBoxIndex++) fbVisual[loadedBoxIndex] = INVALID_STREAMER_ID;
+    foreach (new oldBoxEntry : FactionBoxIter) Iter_Remove(FactionBoxIter, oldBoxEntry);
+    for (new resetBoxIndex = 0; resetBoxIndex < MAX_FACTION_BOXES; resetBoxIndex++) fbVisual[resetBoxIndex] = INVALID_STREAMER_ID;
     new rows = cache_num_rows();
     for (new dbRow = 0; dbRow < rows; dbRow++)
     {
