@@ -1188,6 +1188,9 @@ CMD:togask(playerid)
 	{
 		pData[playerid][pTogAsk] = 0;
 		Info(playerid, "Anda telah mengaktifkan Ask logs");
+	}
+	return 1;
+}
 
 #define DIALOG_FACTION_CORE_LIST 31210
 
