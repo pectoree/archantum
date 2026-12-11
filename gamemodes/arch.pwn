@@ -1597,7 +1597,7 @@ public Archantum_OnGameModeInit()
 	CreateJoinWeaponDealer();
 
 	LoadTazerSAPD();
-	RefreshTopTen();
+	RefreshTopTenList();
 	//SetupPlayerTable();
 	
 	new gm[32];
