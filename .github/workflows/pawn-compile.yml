@@ -58,32 +58,16 @@ jobs:
           echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           "$PAWNCC" 2>&1 | head -n 80 || true
 
-      - name: Isolate include causing compiler crash
+      - name: Test NATIVE include ordering and compile
         shell: bash
         run: |
-          set -uo pipefail
+          set -euo pipefail
           mkdir -p /tmp/archantum-build
-          "$PAWNCC" gamemodes/DATA/NATIVE.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/native-preprocessed.lst
-          include_count=$(awk 'NR >= 1228 && /^[[:space:]]*#include "/ { n++ } END { print n+0 }' gamemodes/arch.pwn)
-          echo "Testing $include_count source includes after line 1227"
-          for n in $(seq 0 "$include_count"); do
-            awk -v max="$n" 'NR < 1228 || $0 !~ /^[[:space:]]*#include "/ { print; next } /^[[:space:]]*#include "/ { count++; if (count > max) { print "//" $0; next } } { print }' gamemodes/arch.pwn > gamemodes/arch_probe.pwn
-            "$PAWNCC" gamemodes/arch_probe.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/probe.lst >/tmp/archantum-build/probe.log 2>&1
-            status=$?
-            if [ "$status" -ne 0 ]; then
-              culprit=$(awk -v max="$n" 'NR >= 1228 && /^[[:space:]]*#include "/ { count++; if (count == max) { print; exit } }' gamemodes/arch.pwn)
-              echo "::error::Preprocessor failed at cumulative include #$n: $culprit (exit $status)"
-              cat /tmp/archantum-build/probe.log
-              rm -f gamemodes/arch_probe.pwn
-              exit "$status"
-            fi
-            if [ "$n" -gt 0 ]; then
-              culprit=$(awk -v max="$n" 'NR >= 1228 && /^[[:space:]]*#include "/ { count++; if (count == max) { print; exit } }' gamemodes/arch.pwn)
-              echo "PASS through include #$n: $culprit"
-            fi
-          done
-          rm -f gamemodes/arch_probe.pwn
-          "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx
+          awk 'NR < 1228 { print; next } NR == 1228 { print; print "#include \"DATA/NATIVE.pwn\""; next } $0 == "#include \"DATA/NATIVE.pwn\"" { print "//" $0; next } { print }' gamemodes/arch.pwn > gamemodes/arch_reordered.pwn
+          "$PAWNCC" gamemodes/arch_reordered.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/arch-reordered.lst
+          ls -lh /tmp/archantum-build/arch-reordered.lst
+          "$PAWNCC" gamemodes/arch_reordered.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx
+          rm -f gamemodes/arch_reordered.pwn
 
       - name: Verify AMX output
         shell: bash
