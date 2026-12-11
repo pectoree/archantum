@@ -316,6 +316,7 @@ function AssignPlayerData(playerid)
 	KillTimer(pData[playerid][LoginTimer]);
 	pData[playerid][LoginTimer] = 0;
 	pData[playerid][IsLoggedIn] = true;
+	SetFactionColor(playerid);
 
 	for(new i = 0; i != MAX_INVENTORY; i ++) 
 	{
