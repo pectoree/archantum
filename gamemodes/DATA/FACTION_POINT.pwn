@@ -294,6 +294,8 @@ stock FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputt
         if (!response) return FactionPoint_ShowDetail(playerid, pointid);
         new rankid = strval(inputtext);
         if (rankid < 0 || rankid > 255) return Error(playerid, "Minimum Rank harus berada di antara 0-255.");
+        if (rankid != 0 && FactionRank_FindIndex(factionid, rankid) == -1)
+            return Error(playerid, "Rank ID tersebut tidak terdaftar pada faction ini.");
         new query[192];
         mysql_format(g_SQL, query, sizeof(query),
             "UPDATE faction_points SET min_rank = %d WHERE point_id = %d AND faction_id = %d",
