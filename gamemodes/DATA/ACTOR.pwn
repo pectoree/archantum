@@ -186,7 +186,7 @@ GetBisnisActor(bid)
 	return tmpcount;
 }
 
-DeleteActorBusiness(bid)
+stock DeleteActorBusiness(bid)
 {
 	if(GetBisnisActor(bid) <= 0)
 		return 1;
@@ -221,7 +221,7 @@ DeleteActorBusiness(bid)
 	return 1;
 }
 
-CreateActorBusiness(bid, skinid, Float:x, Float:y, Float:z, Float:a)
+stock CreateActorBusiness(bid, skinid, Float:x, Float:y, Float:z, Float:a)
 {	
 	if(GetBisnisActor(bid) > 0)
 		return 1;
