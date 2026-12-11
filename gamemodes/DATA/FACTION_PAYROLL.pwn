@@ -279,9 +279,18 @@ function FactionPayroll_PayoutDone(playerid, regid, amount, remaining, factionid
     return 1;
 }
 
+stock FactionPayroll_CanManage(playerid, factionid)
+{
+    if (pData[playerid][pAdmin] >= 4) return 1;
+    return (pData[playerid][pFaction] == factionid &&
+        FactionCore_IsEnabled(factionid) &&
+        FactionRank_HasPermission(playerid, "payroll.manage"));
+}
+
 stock FactionPayroll_Show(playerid, factionid)
 {
-    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (!FactionPayroll_CanManage(playerid, factionid))
+        return Error(playerid, "Rank Anda tidak memiliki izin mengatur paycheck faction.");
     if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction ID tidak ditemukan.");
     if (!gFactionRanksLoaded) return Error(playerid, "Data rank faction masih dimuat. Coba lagi sebentar.");
 
@@ -315,6 +324,8 @@ stock FactionPayroll_Show(playerid, factionid)
 
 stock FactionPayroll_Edit(playerid, factionid, next[])
 {
+    if (!FactionPayroll_CanManage(playerid, factionid))
+        return Error(playerid, "Rank Anda tidak memiliki izin mengatur paycheck faction.");
     if (next[0] == '\0')
         return FactionPayroll_Show(playerid, factionid);
 
@@ -352,6 +363,12 @@ function FactionPayroll_ConfigSaved(playerid, factionid, rankid)
 
 stock FactionPayroll_DialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if (dialogid == DIALOG_FACTION_PAYROLL_MAIN || dialogid == DIALOG_FACTION_PAYROLL_EDIT)
+    {
+        new factionid = GetPVarInt(playerid, "FP_Faction");
+        if (!FactionPayroll_CanManage(playerid, factionid))
+            return Error(playerid, "Permission paycheck sudah tidak tersedia.");
+    }
     if (dialogid == DIALOG_FACTION_PAYROLL_MAIN)
     {
         if (!response) return 1;

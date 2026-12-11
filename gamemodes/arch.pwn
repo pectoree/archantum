@@ -1357,6 +1357,7 @@ public SaveLunarSystem(playerid)
 #include "BUATAN/GARKOT.pwn"
 #include "BUATAN/SIGNAL.pwn"
 #include "BUATAN/INVENTORY.pwn"
+#include "DATA/FACTION_MANAGEMENT.pwn"
 #include "BUATAN/PAYTOLL.pwn"
 #include "BUATAN/BOOMBOX.pwn"
 #include "BUATAN/MDC.pwn"
@@ -1574,6 +1575,7 @@ public Archantum_OnGameModeInit()
 	FactionCore_Load();
 	FactionVehicle_Load();
 	FactionPayroll_Init();
+	FactionManagement_Init();
 	FactionSkin_Init();
 
 	mysql_tquery(g_SQL, "SELECT * FROM `server`", "LoadServer");

@@ -1,4 +1,5 @@
 //----------[ Faction Point Manager ]----------
+forward FactionManagement_Init();
 // Canonical administration layer for faction_points.
 // Legacy Locker/Garage rows are kept linked through legacy_table/legacy_id.
 // Gameplay adapters are integrated separately; this module does not delete legacy data.
@@ -72,7 +73,7 @@ stock FactionPoint_ShowTypeMenu(playerid)
 {
     ShowPlayerDialog(playerid, DIALOG_FACTION_POINT_TYPE, DIALOG_STYLE_LIST,
         "Create Faction Point",
-        "Locker\nLocker Management\nGudang Component\nGarage / Vehicle Take\nMDC\nLicence Truck dan Lumber\nGudang Medic\nIklan\nTake Job\nTake Menu Government\nBank / Management\nBroke Unit\nOther",
+        "Locker\nLocker Management\nGudang Component\nGarage / Vehicle Take\nMDC\nLicence Truck dan Lumber\nGudang Medic\nIklan\nTake Job\nTake Menu Government\nBroke Unit\nOther",
         "Next", "Back");
     return 1;
 }
@@ -99,7 +100,13 @@ function FactionPoint_CreateDone(playerid, factionid, const pointType[], const p
     if (cache_affected_rows() < 1)
     {
         gFactionPointCreatePending[playerid] = false;
-        if (IsPlayerConnected(playerid)) Error(playerid, "Point gagal dibuat. Periksa log MySQL.");
+        if (IsPlayerConnected(playerid))
+        {
+            if (!strcmp(pointType, "LOCKER", true) || !strcmp(pointType, "LOCKER_MANAGEMENT", true))
+                Error(playerid, "Faction ini sudah memiliki Point Locker dengan tipe tersebut. Maksimal satu per faction.");
+            else
+                Error(playerid, "Point gagal dibuat. Periksa log MySQL.");
+        }
         return 1;
     }
     new pointid = cache_insert_id(), legacyid = -1, query[768];
@@ -140,6 +147,7 @@ function FactionPoint_CreateDone(playerid, factionid, const pointType[], const p
     else
     {
         gFactionPointCreatePending[playerid] = false;
+        FactionManagement_Init();
         if (IsPlayerConnected(playerid))
         {
             Servers(playerid, "Point %s (%s) berhasil dibuat untuk faction %s [ID %d].",
@@ -255,6 +263,12 @@ stock FactionPoint_Create(playerid, const pointName[])
     new pointType[33], query[768];
     if (gFactionPointCreatePending[playerid]) return Error(playerid, "Pembuatan Point sebelumnya masih diproses.");
     GetPVarString(playerid, "FactionPointType", pointType, sizeof(pointType));
+    if (!strcmp(pointType, "LOCKER", true))
+    {
+        foreach (new existingLocker : Lockers)
+            if (lData[existingLocker][lType] == factionid)
+                return Error(playerid, "Faction ini sudah memiliki Locker biasa pada sistem legacy.");
+    }
     gFactionPointCreatePending[playerid] = true;
     gFactionPointPendingFaction[playerid] = factionid;
     gFactionPointPendingX[playerid] = GetPVarFloat(playerid, "FactionPointX");
@@ -266,14 +280,15 @@ stock FactionPoint_Create(playerid, const pointName[])
     format(gFactionPointPendingType[playerid], 33, "%s", pointType);
     format(gFactionPointPendingName[playerid], 81, "%s", pointName);
     mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO faction_points (faction_id, point_type, point_name, pos_x, pos_y, pos_z, pos_a, virtual_world, interior, min_rank, enabled) VALUES (%d, '%e', '%e', %f, %f, %f, %f, %d, %d, 0, 1)",
+        "INSERT INTO faction_points (faction_id, point_type, point_name, pos_x, pos_y, pos_z, pos_a, virtual_world, interior, min_rank, enabled) SELECT %d, '%e', '%e', %f, %f, %f, %f, %d, %d, 0, 1 WHERE NOT EXISTS (SELECT 1 FROM faction_points WHERE faction_id = %d AND point_type = '%e')",
         factionid, pointType, pointName,
         GetPVarFloat(playerid, "FactionPointX"),
         GetPVarFloat(playerid, "FactionPointY"),
         GetPVarFloat(playerid, "FactionPointZ"),
         GetPVarFloat(playerid, "FactionPointA"),
         GetPVarInt(playerid, "FactionPointVW"),
-        GetPVarInt(playerid, "FactionPointInterior"));
+        GetPVarInt(playerid, "FactionPointInterior"),
+        factionid, pointType);
     mysql_tquery(g_SQL, query, "FactionPoint_CreateDone", "iiss", playerid, factionid, pointType, pointName);
     return 1;
 }
@@ -323,6 +338,7 @@ function FactionPoint_EditDone(playerid, factionid, pointid, const action[])
         if (IsPlayerConnected(playerid)) Error(playerid, "Perubahan Point gagal atau tidak ada perubahan.");
         return 1;
     }
+    FactionManagement_Init();
     if (IsPlayerConnected(playerid))
     {
         Servers(playerid, "Point ID %d berhasil diperbarui (%s).", pointid, action);
@@ -372,6 +388,15 @@ function FactionPoint_DeleteItemsDone(playerid, factionid, pointid)
 {
     new query[192];
     mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM faction_locker_settings WHERE point_id = %d", pointid);
+    mysql_tquery(g_SQL, query, "FactionPoint_DeleteSettingsDone", "iii", playerid, factionid, pointid);
+    return 1;
+}
+
+function FactionPoint_DeleteSettingsDone(playerid, factionid, pointid)
+{
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
         "DELETE FROM faction_points WHERE point_id = %d AND faction_id = %d",
         pointid, factionid);
     mysql_tquery(g_SQL, query, "FactionPoint_DeleteDone", "iii", playerid, factionid, pointid);
@@ -386,6 +411,7 @@ function FactionPoint_DeleteDone(playerid, factionid, pointid)
             Error(playerid, "Point tidak dihapus. Point legacy Locker/Garage harus diputus dari adapter terlebih dahulu.");
         return 1;
     }
+    FactionManagement_Init();
     if (IsPlayerConnected(playerid))
     {
         Servers(playerid, "Point ID %d berhasil dihapus.", pointid);
@@ -424,9 +450,8 @@ stock FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputt
             case 7: format(pointType, sizeof(pointType), "ADS");
             case 8: format(pointType, sizeof(pointType), "JOB");
             case 9: format(pointType, sizeof(pointType), "GOV_MENU");
-            case 10: format(pointType, sizeof(pointType), "BANK_MANAGEMENT");
-            case 11: format(pointType, sizeof(pointType), "BROKE_UNIT");
-            case 12: format(pointType, sizeof(pointType), "OTHER");
+            case 10: format(pointType, sizeof(pointType), "BROKE_UNIT");
+            case 11: format(pointType, sizeof(pointType), "OTHER");
             default: return 1;
         }
         return FactionPoint_BeginCreate(playerid, pointType);
