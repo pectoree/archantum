@@ -738,7 +738,7 @@ CREATE TABLE `faction_component_stock` (
 --
 
 CREATE TABLE `faction_component_boxes` (
-  `box_id` bigint(20) UNSIGNED NOT NULL,
+  `box_id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
   `faction_id` tinyint(3) UNSIGNED NOT NULL,
   `buyer_id` int(10) UNSIGNED NOT NULL,
   `amount` int(10) UNSIGNED NOT NULL,
@@ -754,7 +754,7 @@ CREATE TABLE `faction_component_boxes` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `faction_component_deliveries` (
-  `delivery_id` bigint(20) UNSIGNED NOT NULL,
+  `delivery_id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
   `faction_id` tinyint(3) UNSIGNED NOT NULL,
   `vehicle_id` bigint(20) UNSIGNED NOT NULL,
   `amount` int(10) UNSIGNED NOT NULL,
