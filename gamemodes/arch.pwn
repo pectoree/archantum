@@ -101,7 +101,6 @@ public EVF_OnVehicleSpawn(vehicleid)
 
 
 
-forward IsATruck(vehicleid);
 
 ConvertToMinutes(time)
 {
