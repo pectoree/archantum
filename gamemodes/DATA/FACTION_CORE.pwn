@@ -25,7 +25,7 @@ new bool:gFactionCreatePending;
 
 #define MAX_FACTION_RANKS 32
 #define MAX_FACTION_RANK_NAME 33
-#define MAX_FACTION_PERMISSION_COUNT 19
+#define MAX_FACTION_PERMISSION_COUNT 20
 
 // Public entry points used by CallLocalFunction from legacy modules.
 forward FactionRank_GetName(factionid, rankid, output[], size);
@@ -63,7 +63,8 @@ new const gFactionPermissionKeys[MAX_FACTION_PERMISSION_COUNT][40] =
     "service.radio",
     "service.megaphone",
     "equipment.skin.tier3",
-    "service.license.revoke"
+    "service.license.revoke",
+    "vehicle.brokeunit"
 };
 
 stock FactionRank_FindIndex(factionid, rankid)
@@ -491,7 +492,8 @@ stock FactionRank_Show(playerid, factionid)
     SendClientMessage(playerid, -1, "Keys: member.invite, member.uninvite, member.setrank");
     SendClientMessage(playerid, -1, "equipment.weapon, equipment.weapon.tier2/tier3/tier4, equipment.armor, equipment.skin.tier3");
     SendClientMessage(playerid, -1, "service.seal, service.gov, service.roadblock, service.radio, service.megaphone");
-    SendClientMessage(playerid, -1, "vehicle.impound, vehicle.plate.create, service.weapon_license.issue/revoke, service.license.revoke");
+    SendClientMessage(playerid, -1, "vehicle.impound, vehicle.plate.create, vehicle.brokeunit");
+    SendClientMessage(playerid, -1, "service.weapon_license.issue/revoke, service.license.revoke");
     return 1;
 }
 
