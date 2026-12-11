@@ -1031,4 +1031,70 @@ stock FactionCore_HexDigit(value)
 {
     if (value >= '0' && value <= '9') return value - '0';
     if (value >= 'a' && value <= 'f') return value - 'a' + 10;
-    if (value >= 'A' && value <= 'F') return v
+    if (value >= 'A' && value <= 'F') return value - 'A' + 10;
+    return -1;
+}
+
+stock FactionCore_ParseColor(const requestedColor[], &color)
+{
+    if (strlen(requestedColor) != 8 ||
+        requestedColor[0] != '{' || requestedColor[7] != '}')
+        return 0;
+
+    new parsedColor = 0;
+    for (new i = 1; i <= 6; i++)
+    {
+        new digit = FactionCore_HexDigit(requestedColor[i]);
+        if (digit < 0) return 0;
+        parsedColor = (parsedColor << 4) | digit;
+    }
+
+    color = parsedColor;
+    return 1;
+}
+
+function FactionCore_EditColorDone(playerid, factionid, color)
+{
+    if (cache_affected_rows() < 1)
+    {
+        if (IsPlayerConnected(playerid))
+            Error(playerid, "Warna faction gagal disimpan atau tidak berubah. Periksa database.");
+        return 1;
+    }
+
+    if (factionid < 1 || factionid > MAX_FACTION_ID || !gFactionExists[factionid])
+        return 1;
+
+    gFactionColor[factionid] = color & 0xFFFFFF;
+
+    for (new targetid = 0; targetid < MAX_PLAYERS; targetid++)
+    {
+        if (IsPlayerConnected(targetid) && pData[targetid][pFaction] == factionid)
+            SetFactionColor(targetid);
+    }
+
+    if (IsPlayerConnected(playerid))
+        Servers(playerid, "Warna faction %s berhasil diubah menjadi {%06x}.", gFactionName[factionid], gFactionColor[factionid]);
+    return 1;
+}
+
+stock FactionCore_EditColor(playerid, factionid, const requestedColor[])
+{
+    if (!FactionCore_RequireLoaded(playerid)) return 1;
+    if (!FactionCore_IsKnown(factionid))
+        return Error(playerid, "Faction ID tidak ditemukan.");
+
+    new color;
+    if (!FactionCore_ParseColor(requestedColor, color))
+        return Error(playerid, "Format warna harus tepat {RRGGBB}, contoh {ffffff}.");
+
+    if (gFactionColor[factionid] == color)
+        return Error(playerid, "Faction sudah menggunakan warna tersebut.");
+
+    new query[160];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE factions SET faction_color = %d WHERE faction_id = %d",
+        color, factionid);
+    mysql_tquery(g_SQL, query, "FactionCore_EditColorDone", "iii", playerid, factionid, color);
+    return 1;
+}
