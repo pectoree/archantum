@@ -253,6 +253,7 @@ enum E_FACTION_BOX
 new fbData[MAX_FACTION_BOXES][E_FACTION_BOX];
 new STREAMER_TAG_OBJECT:fbVisual[MAX_FACTION_BOXES];
 new bool:gFactionBuyPending[MAX_PLAYERS];
+new gFactionBoxAttachSlot[MAX_PLAYERS];
 new gFactionBuySlot[MAX_PLAYERS], gFactionBuyFaction[MAX_PLAYERS];
 new gFactionBuyAmount[MAX_PLAYERS], gFactionBuyCost[MAX_PLAYERS], gFactionBuyBuyer[MAX_PLAYERS];
 new gFactionDeliveryPlayer, gFactionDeliveryFaction, gFactionDeliveryAmount;
@@ -789,8 +790,19 @@ stock FactionSupply_FindCarried(playerid)
 stock FactionSupply_AttachPlayerBox(playerid, boxid)
 {
     if (!IsPlayerConnected(playerid) || !Iter_Contains(FactionBoxIter, boxid)) return 0;
-    if (IsPlayerAttachedObjectSlotUsed(playerid, 9)) RemovePlayerAttachedObject(playerid, 9);
-    SetPlayerAttachedObject(playerid, 9, FACTION_BOX_OBJECT, 1,
+    new attachSlot = 8;
+    if (IsPlayerAttachedObjectSlotUsed(playerid, attachSlot))
+    {
+        attachSlot = 7;
+        if (IsPlayerAttachedObjectSlotUsed(playerid, attachSlot))
+        {
+            attachSlot = 6;
+            if (IsPlayerAttachedObjectSlotUsed(playerid, attachSlot))
+                return Error(playerid, "Tidak ada slot object karakter yang tersedia untuk membawa box.");
+        }
+    }
+    gFactionBoxAttachSlot[playerid] = attachSlot;
+    SetPlayerAttachedObject(playerid, attachSlot, FACTION_BOX_OBJECT, 1,
         0.12, 0.34, -0.02, 0.0, 90.0, 0.0, 0.70, 0.70, 0.70);
     SetPlayerSpecialAction(playerid, SPECIAL_ACTION_CARRY);
     ApplyAnimation(playerid, "CARRY", "crry_prtial", 4.1, 1, 1, 1, 1, 1, 1);
@@ -1014,7 +1026,10 @@ function FactionSupply_OnLoadedBox(playerid, boxid, fvid)
     fbData[boxid][fbVehicleDBID] = fvData[fvid][fvDBID];
     if (IsPlayerConnected(playerid))
     {
-        if (IsPlayerAttachedObjectSlotUsed(playerid, 9)) RemovePlayerAttachedObject(playerid, 9);
+        if (gFactionBoxAttachSlot[playerid] >= 0 &&
+            IsPlayerAttachedObjectSlotUsed(playerid, gFactionBoxAttachSlot[playerid]))
+            RemovePlayerAttachedObject(playerid, gFactionBoxAttachSlot[playerid]);
+        gFactionBoxAttachSlot[playerid] = -1;
         SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
         ClearAnimations(playerid);
         FactionSupply_CreateVehVisual(fvid);
