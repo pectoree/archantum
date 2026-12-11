@@ -70,3 +70,78 @@ FROM `faction_points` AS p
 LEFT JOIN `faction_locker_settings` AS s ON s.`point_id` = p.`point_id`
 WHERE p.`point_type` = 'LOCKER_MANAGEMENT'
 ORDER BY p.`faction_id`;
+
+-- Bank transfers must update the player's wallet, faction balance, and ledger
+-- as one transaction. The players table was MyISAM in the legacy schema.
+-- Back up the database before this table-engine conversion.
+ALTER TABLE `players` ENGINE=InnoDB;
+
+DROP PROCEDURE IF EXISTS `FactionBankTransfer`;
+DELIMITER //
+CREATE PROCEDURE `FactionBankTransfer`(
+    IN p_reg_id INT UNSIGNED,
+    IN p_faction_id TINYINT UNSIGNED,
+    IN p_amount BIGINT UNSIGNED,
+    IN p_deposit TINYINT UNSIGNED
+)
+proc: BEGIN
+    DECLARE v_money BIGINT DEFAULT NULL;
+    DECLARE v_balance BIGINT UNSIGNED DEFAULT NULL;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    IF p_amount < 1 OR p_amount > 2000000000 OR p_deposit NOT IN (0, 1) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid faction bank transfer arguments';
+    END IF;
+
+    START TRANSACTION;
+
+    SELECT money INTO v_money
+    FROM players
+    WHERE reg_id = p_reg_id
+    FOR UPDATE;
+
+    SELECT balance INTO v_balance
+    FROM faction_finances
+    WHERE faction_id = p_faction_id
+    FOR UPDATE;
+
+    IF v_money IS NULL OR v_balance IS NULL THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Player or faction finance record not found';
+    END IF;
+
+    IF p_deposit = 1 THEN
+        IF v_money < p_amount THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insufficient player funds';
+        END IF;
+        UPDATE players SET money = money - p_amount WHERE reg_id = p_reg_id;
+        UPDATE faction_finances SET balance = balance + p_amount WHERE faction_id = p_faction_id;
+        INSERT INTO faction_transactions
+            (faction_id, actor_reg_id, transaction_type, amount, balance_before, balance_after, description)
+        VALUES
+            (p_faction_id, p_reg_id, 'DEPOSIT', p_amount, v_balance, v_balance + p_amount,
+             'Deposit melalui Management Locker');
+        SET v_money = v_money - p_amount;
+        SET v_balance = v_balance + p_amount;
+    ELSE
+        IF v_balance < p_amount OR v_money + p_amount > 2147483647 THEN
+            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insufficient faction funds or player wallet limit exceeded';
+        END IF;
+        UPDATE players SET money = money + p_amount WHERE reg_id = p_reg_id;
+        UPDATE faction_finances SET balance = balance - p_amount WHERE faction_id = p_faction_id;
+        INSERT INTO faction_transactions
+            (faction_id, actor_reg_id, transaction_type, amount, balance_before, balance_after, description)
+        VALUES
+            (p_faction_id, p_reg_id, 'WITHDRAW', p_amount, v_balance, v_balance - p_amount,
+             'Withdraw melalui Management Locker');
+        SET v_money = v_money + p_amount;
+        SET v_balance = v_balance - p_amount;
+    END IF;
+
+    COMMIT;
+    SELECT 1 AS success, v_money AS player_money, v_balance AS faction_balance;
+END//
+DELIMITER ;
