@@ -234,6 +234,7 @@ new gFactionVehiclePendingName[81];
 #define FACTION_BOX_LOADED 1
 #define FACTION_BOX_DELIVERING 2
 #define FACTION_BOX_DELIVERED 3
+#define FACTION_BOX_PENDING 4
 #define FACTION_BOX_OBJECT 1271
 #define FACTION_FLATBED_MODEL 455
 new Iterator:FactionBoxIter<MAX_FACTION_BOXES>;
@@ -813,6 +814,11 @@ function FactionSupply_RecoverApplied()
 }
 function FactionSupply_RecoverFinalized()
 {
+    mysql_tquery(g_SQL, "DELETE FROM faction_component_boxes WHERE status = 4", "FactionSupply_OnPendingCleaned");
+    return 1;
+}
+function FactionSupply_OnPendingCleaned()
+{
     mysql_tquery(g_SQL,
         "SELECT box_id, faction_id, buyer_id, amount, status, vehicle_id, delivery_id FROM faction_component_boxes WHERE status IN (0, 1, 2) ORDER BY box_id ASC",
         "FactionSupply_OnLoaded");
@@ -863,26 +869,8 @@ CMD:fbuy(playerid, params[])
     fbData[slot][fbPending] = true;
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "UPDATE faction_finances SET balance = balance - %d WHERE faction_id = %d AND balance >= %d",
-        cost, factionid, cost);
-    mysql_tquery(g_SQL, query, "FactionSupply_OnDebit", "d", playerid);
-    return 1;
-}
-function FactionSupply_OnDebit(playerid)
-{
-    if (!gFactionBuyPending[playerid]) return 1;
-    if (cache_affected_rows() < 1)
-    {
-        new slot = gFactionBuySlot[playerid];
-        fbData[slot][fbPending] = false;
-        gFactionBuyPending[playerid] = false;
-        if (IsPlayerConnected(playerid)) Error(playerid, "Saldo faction tidak mencukupi atau data rekening tidak tersedia.");
-        return 1;
-    }
-    new query[384];
-    mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO faction_component_boxes (faction_id, buyer_id, amount, status, vehicle_id, delivery_id) VALUES (%d, %d, %d, 0, 0, 0)",
-        gFactionBuyFaction[playerid], gFactionBuyBuyer[playerid], gFactionBuyAmount[playerid]);
+        "INSERT INTO faction_component_boxes (faction_id, buyer_id, amount, status, vehicle_id, delivery_id) VALUES (%d, %d, %d, 4, 0, 0)",
+        factionid, gFactionBuyBuyer[playerid], amount);
     mysql_tquery(g_SQL, query, "FactionSupply_OnBoxCreated", "d", playerid);
     return 1;
 }
@@ -892,16 +880,34 @@ function FactionSupply_OnBoxCreated(playerid)
     new slot = gFactionBuySlot[playerid];
     if (cache_affected_rows() < 1)
     {
-        new refund[192];
-        mysql_format(g_SQL, refund, sizeof(refund), "UPDATE faction_finances SET balance = balance + %d WHERE faction_id = %d",
-            gFactionBuyCost[playerid], gFactionBuyFaction[playerid]);
-        mysql_tquery(g_SQL, refund);
         fbData[slot][fbPending] = false;
         gFactionBuyPending[playerid] = false;
-        if (IsPlayerConnected(playerid)) Error(playerid, "Pembuatan box gagal. Saldo faction dikembalikan.");
+        if (IsPlayerConnected(playerid)) Error(playerid, "Pembuatan box gagal. Saldo faction tidak dipotong.");
         return 1;
     }
-    fbData[slot][fbDBID] = cache_insert_id();
+    new boxdbid = cache_insert_id(), query[384];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE faction_finances f JOIN faction_component_boxes b ON b.faction_id = f.faction_id SET f.balance = f.balance - %d, b.status = 0 WHERE f.faction_id = %d AND f.balance >= %d AND b.box_id = %d AND b.status = 4 AND b.buyer_id = %d",
+        gFactionBuyCost[playerid], gFactionBuyFaction[playerid], gFactionBuyCost[playerid],
+        boxdbid, gFactionBuyBuyer[playerid]);
+    mysql_tquery(g_SQL, query, "FactionSupply_OnPaid", "ddd", playerid, slot, boxdbid);
+    return 1;
+}
+function FactionSupply_OnPaid(playerid, slot, boxdbid)
+{
+    if (!gFactionBuyPending[playerid]) return 1;
+    if (cache_affected_rows() < 1)
+    {
+        new cleanup[160];
+        mysql_format(g_SQL, cleanup, sizeof(cleanup),
+            "DELETE FROM faction_component_boxes WHERE box_id = %d AND status = 4", boxdbid);
+        mysql_tquery(g_SQL, cleanup);
+        fbData[slot][fbPending] = false;
+        gFactionBuyPending[playerid] = false;
+        if (IsPlayerConnected(playerid)) Error(playerid, "Saldo faction tidak mencukupi. Pembelian dibatalkan.");
+        return 1;
+    }
+    fbData[slot][fbDBID] = boxdbid;
     fbData[slot][fbFaction] = gFactionBuyFaction[playerid];
     fbData[slot][fbBuyer] = gFactionBuyBuyer[playerid];
     fbData[slot][fbAmount] = gFactionBuyAmount[playerid];
