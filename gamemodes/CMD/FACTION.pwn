@@ -565,7 +565,7 @@ CMD:locker(playerid, params[])
 			}
 			else if(FactionCore_PlayerIsType(playerid, "SAMD") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
-				ShowPlayerDialog(playerid, DIALOG_LOCKERSAMD, DIALOG_STYLE_LIST, "SAMD Lockers", "Toggle Duty\nHealth\nArmour\nWeapons/Items\nClothing", "Proceed", "Cancel");
+				ShowPlayerDialog(playerid, DIALOG_LOCKERSAMD, DIALOG_STYLE_LIST, "SAMD Lockers", "Toggle Duty\nHealth\nArmour\nWeapons/Items\nClothing\nUniform", "Proceed", "Cancel");
 			}
 			else if(FactionCore_PlayerIsType(playerid, "SANA") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
