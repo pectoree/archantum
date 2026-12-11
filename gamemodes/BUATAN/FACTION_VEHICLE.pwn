@@ -291,7 +291,7 @@ IsSANACar(carid)
 stock FactionVeh_RefreshType(factionid)
 {
     foreach (new svid : SVPoint)
-        if (svData[svid][svType] == factionid) Svpoint_Refresh(svid);
+        if (FactionCore_CanShareType(factionid, svData[svid][svType])) Svpoint_Refresh(svid);
     return 1;
 }
 stock FactionVeh_RefreshAll()
@@ -589,7 +589,7 @@ function FactionVehicle_OnCreated()
 stock FactionVehicle_IsAtGarage(playerid, factionid)
 {
     foreach (new svid : SVPoint)
-        if (svData[svid][svType] == factionid && IsPlayerInRangeOfPoint(playerid, 3.5, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]))
+        if (FactionCore_CanShareType(factionid, svData[svid][svType]) && IsPlayerInRangeOfPoint(playerid, 3.5, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]))
             return 1;
     return 0;
 }
@@ -731,7 +731,7 @@ CMD:fspawnveh(playerid, params[])
     if (!FactionCore_IsEnabled(factionid)) return Error(playerid, "Anda bukan anggota faction aktif.");
     foreach (new svid : SVPoint)
     {
-        if (svData[svid][svType] == factionid &&
+        if (FactionCore_CanShareType(factionid, svData[svid][svType]) &&
             IsPlayerInRangeOfPoint(playerid, 3.5, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]))
             return FactionVehicle_ShowList(playerid, factionid);
     }
@@ -746,7 +746,7 @@ CMD:fdespawnveh(playerid, params[])
     new atGarage;
     foreach (new svid : SVPoint)
     {
-        if (svData[svid][svType] == factionid &&
+        if (FactionCore_CanShareType(factionid, svData[svid][svType]) &&
             IsPlayerInRangeOfPoint(playerid, 3.5, svData[svid][svPosX], svData[svid][svPosY], svData[svid][svPosZ]))
         {
             atGarage = 1;
