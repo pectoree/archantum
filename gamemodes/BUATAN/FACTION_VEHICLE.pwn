@@ -771,8 +771,6 @@ CMD:fdespawnveh(playerid, params[])
 
 // Faction Component Supply & Flatbed cargo system (System 3).
 
-new Iterator:FactionBoxIter<MAX_FACTION_BOXES>;
-
 stock FactionSupply_FindFree()
 {
     for (new i = 0; i < MAX_FACTION_BOXES; i++)
@@ -964,16 +962,14 @@ stock FactionSupply_IsVehicleAtGarage(vehicleid, factionid)
     new Float:x, Float:y, Float:z;
     GetVehiclePos(vehicleid, x, y, z);
     foreach (new svid : SVPoint)
-        if (svData[svid][svType] == factionid &&
-            GetVehicleVirtualWorld(vehicleid) == svData[svid][svVw] &&
-            IsPlayerInRangeOfPoint(0, 0.0, 0.0, 0.0, 0.0)) { }
-    foreach (new svid2 : SVPoint)
-        if (svData[svid2][svType] == factionid &&
-            GetVehicleVirtualWorld(vehicleid) == svData[svid2][svVw] &&
-            GetPlayerVirtualWorld(0) == -999 &&
-            floatsqroot((x-svData[svid2][svPosX])*(x-svData[svid2][svPosX]) +
-                (y-svData[svid2][svPosY])*(y-svData[svid2][svPosY]) +
-                (z-svData[svid2][svPosZ])*(z-svData[svid2][svPosZ])) <= 8.0) return 1;
+    {
+        if (svData[svid][svType] != factionid ||
+            GetVehicleVirtualWorld(vehicleid) != svData[svid][svVw]) continue;
+        new Float:dx = x - svData[svid][svPosX];
+        new Float:dy = y - svData[svid][svPosY];
+        new Float:dz = z - svData[svid][svPosZ];
+        if (floatsqroot(dx*dx + dy*dy + dz*dz) <= 8.0) return 1;
+    }
     return 0;
 }
 stock FactionSupply_LoadBox(playerid, boxid, fvid)
