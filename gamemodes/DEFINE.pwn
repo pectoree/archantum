@@ -7,10 +7,8 @@
 // Dynamic faction ID capacity (database IDs 1 through 1000).
 #define MAX_FACTION_ID 255
 
-// Default: workshop ownership is not capped per player unless configured.
-#if !defined LIMIT_PER_PLAYER
-    #define LIMIT_PER_PLAYER 0
-#endif
+// Shared per-player ownership limit used by house, workshop and phonebook systems.
+#define LIMIT_PER_PLAYER 3
 
 // MySQL configuration - Hosting
 #define MYSQL_HOST       "43.157.223.246"
