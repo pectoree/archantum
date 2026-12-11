@@ -35,6 +35,8 @@ forward EVF_OnPlayerUpdate(playerid);
 forward EVF_OnPlayerStateChange(playerid, newstate, oldstate);
 forward EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
 forward EVF_OnVehicleSpawn(vehicleid);
+forward FactionVehicle_OnDeath(vehicleid, killerid);
+forward FactionVehicle_OnPlayerStateChange(playerid, newstate, oldstate);
 public EVF_OnGameModeInit()
 {
     return CallLocalFunction("Archantum_OnGameModeInit", "");
@@ -57,6 +59,7 @@ public EVF_OnPlayerUpdate(playerid)
 
 public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
 {
+    FactionVehicle_OnPlayerStateChange(playerid, newstate, oldstate);
     return 1;
 }
 
@@ -67,6 +70,12 @@ public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 
 public EVF_OnVehicleSpawn(vehicleid)
 {
+    return 1;
+}
+
+public OnVehicleDeath(vehicleid, killerid)
+{
+    FactionVehicle_OnDeath(vehicleid, killerid);
     return 1;
 }
 
