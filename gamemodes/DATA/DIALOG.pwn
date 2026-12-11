@@ -6613,6 +6613,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 2:
 				{
+					if (!FactionRank_HasPermission(playerid, "equipment.armor"))
+						return Error(playerid, "Rank faction tidak memiliki izin mengambil armor.");
 					SetPlayerArmourEx(playerid, 97);
 					SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s telah mengambil armour pelindung dari locker", ReturnName(playerid));
 				}
@@ -6655,6 +6657,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
+			if (listitem > 0 && !FactionRank_HasPermission(playerid, "equipment.weapon"))
+				return Error(playerid, "Rank faction tidak memiliki izin mengambil perlengkapan.");
 			switch (listitem) 
 			{
 				case 0:
@@ -6704,7 +6708,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 6:
 				{
-					if(pData[playerid][pFactionRank] < 2)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier2"))
 						return Error(playerid, "You are not allowed!");
 					
 					if(PlayerHasWeapon(playerid, 23))
@@ -6715,7 +6719,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 7:
 				{
-					if(pData[playerid][pFactionRank] < 2)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier2"))
 						return Error(playerid, "You are not allowed!");
 					
 					if(PlayerHasWeapon(playerid, 24))
@@ -6726,7 +6730,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}	
 				case 8:
 				{
-					if(pData[playerid][pFactionRank] < 3)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier3"))
 						return Error(playerid, "You are not allowed!");
 
 					if(PlayerHasWeapon(playerid, 25))
@@ -6737,7 +6741,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 9:
 				{
-					if(pData[playerid][pFactionRank] < 3)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier3"))
 						return Error(playerid, "You are not allowed!");
 
 					if(PlayerHasWeapon(playerid, 27))
@@ -6748,7 +6752,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 10:
 				{
-					if(pData[playerid][pFactionRank] < 3)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier3"))
 						return Error(playerid, "You are not allowed!");
 
 					if(PlayerHasWeapon(playerid, 29))
@@ -6759,7 +6763,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 11:
 				{
-					if(pData[playerid][pFactionRank] < 4)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier4"))
 						return Error(playerid, "You are not allowed!");
 
 					if(PlayerHasWeapon(playerid, 31))
@@ -6811,6 +6815,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 2:
 				{
+					if (!FactionRank_HasPermission(playerid, "equipment.armor"))
+						return Error(playerid, "Rank faction tidak memiliki izin mengambil armor.");
 					SetPlayerArmourEx(playerid, 97);
 					SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s telah mengambil armour pelindung dari locker", ReturnName(playerid));
 				}
@@ -6839,6 +6845,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
+			if (listitem > 0 && !FactionRank_HasPermission(playerid, "equipment.weapon"))
+				return Error(playerid, "Rank faction tidak memiliki izin mengambil perlengkapan.");
 			switch (listitem) 
 			{
 				case 0:
@@ -6883,7 +6891,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 5:
 				{
-					if(pData[playerid][pFactionRank] < 2)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier2"))
 						return Error(playerid, "You are not allowed!");
 					
 					if(PlayerHasWeapon(playerid, 23))
@@ -6894,7 +6902,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 6:
 				{
-					if(pData[playerid][pFactionRank] < 3)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier3"))
 						return Error(playerid, "You are not allowed!");
 						
 					if(PlayerHasWeapon(playerid, 24))
@@ -6905,7 +6913,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}	
 				case 7:
 				{
-					if(pData[playerid][pFactionRank] < 4)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier4"))
 						return Error(playerid, "You are not allowed!");
 
 					if(PlayerHasWeapon(playerid, 29))
@@ -6957,6 +6965,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 2:
 				{
+					if (!FactionRank_HasPermission(playerid, "equipment.armor"))
+						return Error(playerid, "Rank faction tidak memiliki izin mengambil armor.");
 					SetPlayerArmourEx(playerid, 97);
 					SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s telah mengambil armour pelindung dari locker", ReturnName(playerid));
 				}
@@ -6985,6 +6995,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
+			if (listitem > 0 && !FactionRank_HasPermission(playerid, "equipment.weapon"))
+				return Error(playerid, "Rank faction tidak memiliki izin mengambil perlengkapan.");
 			switch (listitem) 
 			{
 				case 0:
@@ -7002,7 +7014,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 2:
 				{
-					if(pData[playerid][pFactionRank] < 3)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier3"))
 						return Error(playerid, "Only rank 3-6 for take this");
 					
 					if(PlayerHasWeapon(playerid, 46))
@@ -7021,7 +7033,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 4:
 				{
-					if(pData[playerid][pFactionRank] < 3)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier3"))
 						return Error(playerid, "Only rank 3-6 for take this");
 
 					if(PlayerHasWeapon(playerid, 4))
@@ -7073,6 +7085,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 2:
 				{
+					if (!FactionRank_HasPermission(playerid, "equipment.armor"))
+						return Error(playerid, "Rank faction tidak memiliki izin mengambil armor.");
 					SetPlayerArmourEx(playerid, 97);
 					SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s telah mengambil armour pelindung dari locker", ReturnName(playerid));
 				}
@@ -7101,6 +7115,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
+			if (listitem > 0 && !FactionRank_HasPermission(playerid, "equipment.weapon"))
+				return Error(playerid, "Rank faction tidak memiliki izin mengambil perlengkapan.");
 			switch (listitem) 
 			{
 				case 0:
@@ -7113,7 +7129,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 1:
 				{
-					if(pData[playerid][pFactionRank] < 3)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier3"))
 						return Error(playerid, "Only rank 3-6 for take this");
 
 					if(PlayerHasWeapon(playerid, 46))
@@ -7132,7 +7148,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 3:
 				{
-					if(pData[playerid][pFactionRank] < 3)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier3"))
 						return Error(playerid, "Only rank 3-6 for take this");
 
 					if(PlayerHasWeapon(playerid, 4))
@@ -7195,6 +7211,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 2:
 				{
+					if (!FactionRank_HasPermission(playerid, "equipment.armor"))
+						return Error(playerid, "Rank faction tidak memiliki izin mengambil armor.");
 					SetPlayerArmourEx(playerid, 97);
 					SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s telah mengambil armour pelindung dari locker", ReturnName(playerid));
 				}
@@ -7223,11 +7241,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
+			if (listitem > 0 && !FactionRank_HasPermission(playerid, "equipment.weapon"))
+				return Error(playerid, "Rank faction tidak memiliki izin mengambil perlengkapan.");
 			switch (listitem) 
 			{
 				case 0:
 				{
-					if(pData[playerid][pFactionRank] < 3)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier3"))
 						return Error(playerid, "Only rank 3-6 for take this");
 
 					if(PlayerHasWeapon(playerid, 46))
@@ -7246,7 +7266,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 2:
 				{
-					if(pData[playerid][pFactionRank] < 3)
+					if (!FactionRank_HasPermission(playerid, "equipment.weapon.tier3"))
 						return Error(playerid, "Only rank 3-6 for take this");
 
 					if(PlayerHasWeapon(playerid, 4))
