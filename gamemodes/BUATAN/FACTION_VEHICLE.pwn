@@ -205,6 +205,7 @@ enum E_FACTIONVEH
     fvInterior,
     fvEnabled,
     fvVeh,
+    Text3D:fvLabel,
     fvStatus,
     fvLastDriver[25],
     fvEngineCost,
