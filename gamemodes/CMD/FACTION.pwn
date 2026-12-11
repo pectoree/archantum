@@ -545,12 +545,17 @@ CMD:invite(playerid, params[])
 
 CMD:locker(playerid, params[])
 {
+	if (FactionManagement_TryOpen(playerid)) return 1;
 	if(pData[playerid][pFaction] < 1)
 		if(pData[playerid][pVip] < 1)
 			return Error(playerid, "You cant use this commands!");
 		
 	foreach(new lid : Lockers)
 	{
+        new bool:duplicateLocker;
+        foreach(new otherlid : Lockers)
+            if (otherlid < lid && lData[otherlid][lType] == lData[lid][lType]) duplicateLocker = true;
+        if (duplicateLocker) continue;
 		if(IsPlayerInRangeOfPoint(playerid, 2.5, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]))
 		{
 			if(pData[playerid][pVip] > 0 && lData[lid][lType] == -1)
