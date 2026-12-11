@@ -1268,6 +1268,7 @@ public SaveLunarSystem(playerid)
 #include "DATA/VOUCHER.pwn"
 #include "DATA/SALARY.pwn"
 #include "DATA/FACTION_PAYROLL.pwn"
+#include "DATA/FACTION_SKIN.pwn"
 #include "DATA/ATM.pwn"
 #include "DATA/GATE.pwn"
 #include "BUATAN/DEALER.pwn"
@@ -1506,6 +1507,7 @@ public OnGameModeInit()
 	print("MySQL connection is successful.");
 	FactionCore_Load();
 	FactionPayroll_Init();
+	FactionSkin_Init();
 
 	mysql_tquery(g_SQL, "SELECT * FROM `server`", "LoadServer");
 	mysql_tquery(g_SQL, "SELECT * FROM `doors`", "LoadDoors");
