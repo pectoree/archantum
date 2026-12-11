@@ -153,7 +153,7 @@ function FactionPoint_CreateDone(playerid, factionid, const pointType[], const p
             new message[192];
             format(message, sizeof(message), "Point %s (%s) berhasil dibuat untuk faction %s [ID %d].",
                 pointName, pointType, gFactionName[factionid], pointid);
-            Servers(playerid, message);
+            SendClientMessageEx(playerid, COLOR_WHITE, ""GREY_E"<Server>: "WHITE_E"%s", message);
             FactionPoint_ShowList(playerid, factionid);
         }
         return 1;
