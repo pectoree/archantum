@@ -60,23 +60,11 @@ SET i.`price` = 0
 WHERE p.`point_type` = 'LOCKER_MANAGEMENT'
   AND i.`price` <> 0;
 
--- Convert only when required. Avoid rebuilding an already-InnoDB players table
--- when the migration is safely re-run.
-SET @archantum_players_engine = (
-    SELECT `ENGINE`
-    FROM information_schema.`TABLES`
-    WHERE `TABLE_SCHEMA` = DATABASE()
-      AND `TABLE_NAME` = 'players'
-    LIMIT 1
-);
-SET @archantum_players_ddl = IF(
-    @archantum_players_engine = 'InnoDB',
-    'SELECT ''players already uses InnoDB'' AS migration_status',
-    'ALTER TABLE `players` ENGINE=InnoDB'
-);
-PREPARE archantum_players_stmt FROM @archantum_players_ddl;
-EXECUTE archantum_players_stmt;
-DEALLOCATE PREPARE archantum_players_stmt;
+-- Faction bank transfers update both players.money and faction_finances.balance
+-- in one transaction. Ensure both tables use InnoDB.
+-- This explicit conversion avoids metadata-table permission requirements.
+-- The DDL may rebuild players if it already uses InnoDB.
+ALTER TABLE `players` ENGINE=InnoDB;
 
 DROP PROCEDURE IF EXISTS `FactionBankTransfer`;
 DELIMITER //
@@ -188,18 +176,8 @@ LEFT JOIN `faction_locker_settings` AS s ON s.`point_id` = p.`point_id`
 WHERE p.`point_type` = 'LOCKER_MANAGEMENT'
 ORDER BY p.`faction_id`;
 
-SELECT `ENGINE` AS `players_engine`
-FROM information_schema.`TABLES`
-WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'players';
-
-SELECT COUNT(*) AS `active_locker_unique_index`
-FROM information_schema.`STATISTICS`
-WHERE `TABLE_SCHEMA` = DATABASE()
-  AND `TABLE_NAME` = 'faction_points'
-  AND `INDEX_NAME` = 'uq_faction_active_locker_point';
-
-SELECT COUNT(*) AS `bank_transfer_procedure`
-FROM information_schema.`ROUTINES`
-WHERE `ROUTINE_SCHEMA` = DATABASE()
-  AND `ROUTINE_TYPE` = 'PROCEDURE'
-  AND `ROUTINE_NAME` = 'FactionBankTransfer';
+-- Verify the resulting objects without querying metadata tables directly.
+SHOW TABLE STATUS LIKE 'players';
+SHOW INDEX FROM `faction_points`
+    WHERE `Key_name` = 'uq_faction_active_locker_point';
+SHOW CREATE PROCEDURE `FactionBankTransfer`;
