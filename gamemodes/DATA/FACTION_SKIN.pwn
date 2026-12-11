@@ -67,8 +67,9 @@ stock FactionSkin_ShowAdminMenu(playerid, factionid)
     if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
     if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction ID tidak ditemukan.");
     SetPVarInt(playerid, "FactionSkinAdminFaction", factionid);
-    new title[64];
-    format(title, sizeof(title), "Faction Skin Catalog - ID %d", factionid);
+    new title[96], factionName[MAX_FACTION_NAME];
+    FactionCore_GetName(factionid, factionName, sizeof(factionName));
+    format(title, sizeof(title), "%s - Skin Catalog", factionName);
     ShowPlayerDialog(playerid, DIALOG_FACTION_SKIN_MAIN, DIALOG_STYLE_LIST, title,
         "Daftar Skin\nTambah Skin\nHapus Skin\nAtur Urutan\nPreview Visual (3D)", "Pilih", "Tutup");
     return 1;
@@ -97,8 +98,9 @@ stock FactionSkin_ShowList(playerid, factionid)
             strcat(list, line, sizeof(list));
         }
     }
-    new title[64];
-    format(title, sizeof(title), "Uniform Faction %d (%d)", factionid, count);
+    new title[96], factionName[MAX_FACTION_NAME];
+    FactionCore_GetName(factionid, factionName, sizeof(factionName));
+    format(title, sizeof(title), "%s Uniforms (%d)", factionName, count);
     ShowPlayerDialog(playerid, DIALOG_FACTION_SKIN_LIST, DIALOG_STYLE_MSGBOX,
         title, list, "Halaman Berikut", "Kembali");
     return 1;
@@ -112,7 +114,10 @@ stock FactionSkin_ShowAdminPreview(playerid, factionid)
     for (new i = 0; i < 312; i++) models[i] = i;
     SetPVarInt(playerid, "FactionSkinPreviewFaction", factionid);
     SetPVarInt(playerid, "FactionSkinAdminPreview", 1);
-    ShowModelSelectionMenuEx(playerid, models, sizeof(models), "Skin Catalog Preview", factionid);
+    new factionName[MAX_FACTION_NAME], title[96];
+    FactionCore_GetName(factionid, factionName, sizeof(factionName));
+    format(title, sizeof(title), "%s - Skin Preview", factionName);
+    ShowModelSelectionMenuEx(playerid, models, sizeof(models), title, factionid);
     return 1;
 }
 
@@ -279,7 +284,9 @@ function FactionSkin_AddDone(playerid, factionid, skinid)
     FactionSkin_Reload();
     if (IsPlayerConnected(playerid))
     {
-        Servers(playerid, "Uniform skin %d berhasil ditambahkan ke faction %d.", skinid, factionid);
+        new factionName[MAX_FACTION_NAME];
+        FactionCore_GetName(factionid, factionName, sizeof(factionName));
+        Servers(playerid, "Uniform skin %d berhasil ditambahkan ke faction %s.", skinid, factionName);
         FactionSkin_ShowAdminMenu(playerid, factionid);
     }
     return 1;
@@ -295,7 +302,9 @@ function FactionSkin_RemoveDone(playerid, factionid, skinid)
     FactionSkin_Reload();
     if (IsPlayerConnected(playerid))
     {
-        Servers(playerid, "Uniform skin %d berhasil dihapus dari faction %d.", skinid, factionid);
+        new factionName[MAX_FACTION_NAME];
+        FactionCore_GetName(factionid, factionName, sizeof(factionName));
+        Servers(playerid, "Uniform skin %d berhasil dihapus dari faction %s.", skinid, factionName);
         FactionSkin_ShowAdminMenu(playerid, factionid);
     }
     return 1;
@@ -306,7 +315,9 @@ function FactionSkin_OrderDone(playerid, factionid)
     FactionSkin_Reload();
     if (IsPlayerConnected(playerid))
     {
-        Servers(playerid, "Urutan uniform faction %d berhasil diperbarui.", factionid);
+        new factionName[MAX_FACTION_NAME];
+        FactionCore_GetName(factionid, factionName, sizeof(factionName));
+        Servers(playerid, "Urutan uniform faction %s berhasil diperbarui.", factionName);
         FactionSkin_ShowAdminMenu(playerid, factionid);
     }
     return 1;
