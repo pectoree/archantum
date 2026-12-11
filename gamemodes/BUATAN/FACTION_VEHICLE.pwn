@@ -528,7 +528,10 @@ stock FactionVehicle_ShowBrokeList(playerid, factionid)
     foreach (new fvid : FactionVeh)
     {
         if (fvData[fvid][fvFaction] != factionid || fvData[fvid][fvStatus] != FACTION_VEHICLE_BROKEN) continue;
-        format(line, sizeof(line), "%s\t%s\tBROKEN\n", fvData[fvid][fvName], strlen(fvData[fvid][fvLastDriver]) ? fvData[fvid][fvLastDriver] : ("Unknown"));
+        new driverName[25];
+        if (strlen(fvData[fvid][fvLastDriver])) format(driverName, sizeof(driverName), "%s", fvData[fvid][fvLastDriver]);
+        else format(driverName, sizeof(driverName), "Unknown");
+        format(line, sizeof(line), "%s\t%s\tBROKEN\n", fvData[fvid][fvName], driverName);
         if (strlen(list) + strlen(line) >= sizeof(list) - 1) break;
         strcat(list, line, sizeof(list));
         gFactionBrokeMenuIndex[playerid][count++] = fvid;
