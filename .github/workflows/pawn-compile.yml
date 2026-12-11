@@ -111,7 +111,62 @@ jobs:
           if probe_prefix 103; then
             echo "===== PREPROCESSOR PASSED ====="
             rm -f gamemodes/.arch-prefix.pwn
-            "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx
+            if ! "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx; then
+              echo "::error::Full gamemode compile failed; isolating static memory growth."
+              probe_memory() {
+                local keep="$1"
+                awk -v keep="$keep" '
+                  /^#include "DATA\/COLOR\.pwn"/ { in_modules=1 }
+                  in_modules && /^#include "/ {
+                    count++
+                    if (count > keep) {
+                      print "// skipped by memory bisection: " $0
+                      next
+                    }
+                  }
+                  { print }
+                ' gamemodes/arch.pwn > gamemodes/.arch-memory-prefix.pwn
+
+                set +e
+                timeout 30s "$PAWNCC" gamemodes/.arch-memory-prefix.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o"/tmp/archantum-build/memory-$keep.amx" >"/tmp/archantum-build/memory-$keep.log" 2>&1
+                local rc=$?
+                set -e
+                if grep -q "fatal error 106" "/tmp/archantum-build/memory-$keep.log" || [ "$rc" -eq 134 ] || [ "$rc" -eq 139 ] || [ "$rc" -eq 124 ]; then
+                  echo "MEMORY PREFIX $keep: exceeded/aborted (exit=$rc)"
+                  return 1
+                fi
+                echo "MEMORY PREFIX $keep: below limit (exit=$rc)"
+                return 0
+              }
+
+              low=0
+              high=103
+              if ! probe_memory "$high"; then
+                if ! probe_memory "$low"; then
+                  echo "::error::Memory limit is already exceeded before modular includes."
+                  exit 1
+                fi
+                while [ $((high - low)) -gt 1 ]; do
+                  mid=$(((low + high) / 2))
+                  if probe_memory "$mid"; then
+                    low="$mid"
+                  else
+                    high="$mid"
+                  fi
+                done
+                echo "===== FIRST MEMORY-EXPANDING MODULE ====="
+                awk -v target="$high" '
+                  /^#include "DATA\/COLOR\.pwn"/ { in_modules=1 }
+                  in_modules && /^#include "/ {
+                    count++
+                    if (count == target) print count ": " $0
+                  }
+                ' gamemodes/arch.pwn
+                echo "Safe prefix: $low; over-limit prefix: $high"
+              fi
+              rm -f gamemodes/.arch-memory-prefix.pwn
+              exit 1
+            fi
           else
             echo "::error::Preprocessor still crashes; bisecting included modules."
             low=0
