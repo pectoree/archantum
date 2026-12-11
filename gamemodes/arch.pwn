@@ -37,6 +37,36 @@ forward EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
 forward EVF_OnVehicleSpawn(vehicleid);
 forward EVF_OnGameModeInit();
 
+public EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ)
+{
+    return 1;
+}
+
+public EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT:objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
+{
+    return 1;
+}
+
+public EVF_OnPlayerUpdate(playerid)
+{
+    return 1;
+}
+
+public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
+{
+    return 1;
+}
+
+public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
+{
+    return 1;
+}
+
+public EVF_OnVehicleSpawn(vehicleid)
+{
+    return 1;
+}
+
 #include <EVF2.inc>
 #include <YSI/y_timers>
 #include <sscanf2.inc>
@@ -63,10 +93,12 @@ forward EVF_OnGameModeInit();
 // Forward declarations for functions implemented in later modules.
 forward SendClientMessageEx(playerid, color, const message[], {Float, _}:...);
 forward RandomEx(min, max);
-forward FactionCore_IsKnown(factionid);
-forward FactionCore_PlayerIsType(playerid, const factionType[]);
-forward CreateActorBusiness(bid, skinid, Float:x, Float:y, Float:z, Float:a);
-forward DeleteActorBusiness(bid);
+stock FactionCore_IsKnown(factionid);
+stock FactionCore_IsEnabled(factionid);
+stock FactionCore_GetType(factionid, output[], size);
+stock FactionCore_PlayerIsType(playerid, const factionType[]);
+stock CreateActorBusiness(bid, skinid, Float:x, Float:y, Float:z, Float:a);
+stock DeleteActorBusiness(bid);
 
 ConvertToMinutes(time)
 {
@@ -1500,35 +1532,7 @@ public LoadLunarSystem(playerid)
 
 // Optional EVF2 extension callbacks: keep EVF's built-in behavior and use
 // neutral return values when the gamemode has no custom handler for them.
-public EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ)
-{
-    return 1;
-}
 
-public EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT:objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
-{
-    return 1;
-}
-
-public EVF_OnPlayerUpdate(playerid)
-{
-    return 1;
-}
-
-public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
-{
-    return 1;
-}
-
-public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
-{
-    return 1;
-}
-
-public EVF_OnVehicleSpawn(vehicleid)
-{
-    return 1;
-}
 
 // GeoLite's callback layer is chained to the EVF2 gamemode callback.
 public GEOLITE_OnGameModeInit()
