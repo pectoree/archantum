@@ -1,6 +1,8 @@
 -- Archantum Faction Management Locker + Bank
--- Additive migration. Review and back up before running manually.
--- This file has NOT been executed against a live database.
+-- MariaDB 10.11+ migration. Re-runnable after an interrupted attempt.
+-- IMPORTANT: DDL causes implicit commits; this migration is resumable, not atomic.
+-- Back up the database and run during a maintenance window.
+-- This file has NOT been executed against the live database.
 
 USE `s9_vedusa`;
 
@@ -11,14 +13,13 @@ CREATE TABLE IF NOT EXISTS `faction_locker_settings` (
     PRIMARY KEY (`point_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- The old Bank / Management Point is now the same physical Point as
--- Management Locker. No point rows or item rows are deleted.
+-- Convert the legacy Bank / Management Point to the single Management Locker.
+-- Repeating this UPDATE is safe.
 UPDATE `faction_points`
 SET `point_type` = 'LOCKER_MANAGEMENT'
 WHERE `point_type` = 'BANK_MANAGEMENT';
 
--- Keep the oldest canonical Locker Point enabled when legacy data contains
--- duplicates. Extra rows are retained but disabled for administrator review.
+-- Preserve all rows; disable duplicate active rows, keeping the oldest Point ID.
 UPDATE `faction_points` AS p
 INNER JOIN (
     SELECT `faction_id`, `point_type`, MIN(`point_id`) AS `keep_point_id`
@@ -30,12 +31,13 @@ INNER JOIN (
     ON duplicates.`faction_id` = p.`faction_id`
    AND duplicates.`point_type` = p.`point_type`
 SET p.`enabled` = 0
-WHERE p.`point_id` <> duplicates.`keep_point_id`;
+WHERE p.`point_id` <> duplicates.`keep_point_id`
+  AND p.`enabled` = 1;
 
--- Enforce at most one enabled Locker of each type per faction at the database
--- level, including when two administrators create a Point concurrently.
+-- MariaDB supports IF NOT EXISTS on ALTER TABLE subclauses. This allows the
+-- migration to resume if a previous attempt stopped after either DDL change.
 ALTER TABLE `faction_points`
-    ADD COLUMN `active_locker_key` VARCHAR(64)
+    ADD COLUMN IF NOT EXISTS `active_locker_key` VARCHAR(64)
         GENERATED ALWAYS AS (
             CASE
                 WHEN `enabled` = 1 AND `point_type` IN ('LOCKER', 'LOCKER_MANAGEMENT')
@@ -43,38 +45,38 @@ ALTER TABLE `faction_points`
                 ELSE NULL
             END
         ) STORED,
-    ADD UNIQUE KEY `uq_faction_active_locker_point` (`active_locker_key`);
+    ADD UNIQUE INDEX IF NOT EXISTS `uq_faction_active_locker_point` (`active_locker_key`);
 
 INSERT IGNORE INTO `faction_locker_settings` (`point_id`, `take_enabled`)
 SELECT `point_id`, 1
 FROM `faction_points`
 WHERE `point_type` = 'LOCKER_MANAGEMENT';
 
--- Management Locker items are free. Keep the legacy price column for schema
--- compatibility, but normalize all rows attached to this Point type to zero.
+-- The legacy price field remains for schema compatibility; Management Locker
+-- stock is free, so its stored price is normalized to zero on every run.
 UPDATE `faction_point_items` AS i
 INNER JOIN `faction_points` AS p ON p.`point_id` = i.`point_id`
 SET i.`price` = 0
-WHERE p.`point_type` = 'LOCKER_MANAGEMENT';
-
--- Verification
-SELECT `faction_id`, `point_type`, COUNT(*) AS `point_rows`,
-       SUM(`enabled` = 1) AS `enabled_points`
-FROM `faction_points`
-WHERE `point_type` IN ('LOCKER', 'LOCKER_MANAGEMENT')
-GROUP BY `faction_id`, `point_type`
-ORDER BY `faction_id`, `point_type`;
-
-SELECT p.`faction_id`, p.`point_id`, s.`take_enabled`
-FROM `faction_points` AS p
-LEFT JOIN `faction_locker_settings` AS s ON s.`point_id` = p.`point_id`
 WHERE p.`point_type` = 'LOCKER_MANAGEMENT'
-ORDER BY p.`faction_id`;
+  AND i.`price` <> 0;
 
--- Bank transfers must update the player's wallet, faction balance, and ledger
--- as one transaction. The players table was MyISAM in the legacy schema.
--- Back up the database before this table-engine conversion.
-ALTER TABLE `players` ENGINE=InnoDB;
+-- Convert only when required. Avoid rebuilding an already-InnoDB players table
+-- when the migration is safely re-run.
+SET @archantum_players_engine = (
+    SELECT `ENGINE`
+    FROM information_schema.`TABLES`
+    WHERE `TABLE_SCHEMA` = DATABASE()
+      AND `TABLE_NAME` = 'players'
+    LIMIT 1
+);
+SET @archantum_players_ddl = IF(
+    @archantum_players_engine = 'InnoDB',
+    'SELECT ''players already uses InnoDB'' AS migration_status',
+    'ALTER TABLE `players` ENGINE=InnoDB'
+);
+PREPARE archantum_players_stmt FROM @archantum_players_ddl;
+EXECUTE archantum_players_stmt;
+DEALLOCATE PREPARE archantum_players_stmt;
 
 DROP PROCEDURE IF EXISTS `FactionBankTransfer`;
 DELIMITER //
@@ -95,20 +97,23 @@ proc: BEGIN
         RESIGNAL;
     END;
 
-    IF p_amount < 1 OR p_amount > 2000000000 OR p_deposit NOT IN (0, 1) THEN
+    IF p_reg_id IS NULL OR p_reg_id < 1
+       OR p_faction_id IS NULL OR p_faction_id < 1
+       OR p_amount IS NULL OR p_amount < 1 OR p_amount > 2000000000
+       OR p_deposit IS NULL OR p_deposit NOT IN (0, 1) THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid faction bank transfer arguments';
     END IF;
 
     START TRANSACTION;
 
-    SELECT money INTO v_money
-    FROM players
-    WHERE reg_id = p_reg_id
+    SELECT `money` INTO v_money
+    FROM `players`
+    WHERE `reg_id` = p_reg_id
     FOR UPDATE;
 
-    SELECT balance INTO v_balance
-    FROM faction_finances
-    WHERE faction_id = p_faction_id
+    SELECT `balance` INTO v_balance
+    FROM `faction_finances`
+    WHERE `faction_id` = p_faction_id
     FOR UPDATE;
 
     IF v_not_found = 1 OR v_money IS NULL OR v_balance IS NULL THEN
@@ -119,31 +124,82 @@ proc: BEGIN
         IF v_money < p_amount THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insufficient player funds';
         END IF;
-        UPDATE players SET money = money - p_amount WHERE reg_id = p_reg_id;
-        UPDATE faction_finances SET balance = balance + p_amount WHERE faction_id = p_faction_id;
-        INSERT INTO faction_transactions
-            (faction_id, actor_reg_id, transaction_type, amount, balance_before, balance_after, description)
+
+        UPDATE `players`
+        SET `money` = `money` - p_amount
+        WHERE `reg_id` = p_reg_id;
+
+        UPDATE `faction_finances`
+        SET `balance` = `balance` + p_amount
+        WHERE `faction_id` = p_faction_id;
+
+        INSERT INTO `faction_transactions`
+            (`faction_id`, `actor_reg_id`, `transaction_type`, `amount`,
+             `balance_before`, `balance_after`, `description`)
         VALUES
-            (p_faction_id, p_reg_id, 'DEPOSIT', p_amount, v_balance, v_balance + p_amount,
-             'Deposit melalui Management Locker');
+            (p_faction_id, p_reg_id, 'DEPOSIT', p_amount, v_balance,
+             v_balance + p_amount, 'Deposit melalui Management Locker');
+
         SET v_money = v_money - p_amount;
         SET v_balance = v_balance + p_amount;
     ELSE
-        IF v_balance < p_amount OR v_money + p_amount > 2147483647 THEN
+        IF v_balance < p_amount
+           OR v_money > (2147483647 - CAST(p_amount AS SIGNED)) THEN
             SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insufficient faction funds or player wallet limit exceeded';
         END IF;
-        UPDATE players SET money = money + p_amount WHERE reg_id = p_reg_id;
-        UPDATE faction_finances SET balance = balance - p_amount WHERE faction_id = p_faction_id;
-        INSERT INTO faction_transactions
-            (faction_id, actor_reg_id, transaction_type, amount, balance_before, balance_after, description)
+
+        UPDATE `players`
+        SET `money` = `money` + p_amount
+        WHERE `reg_id` = p_reg_id;
+
+        UPDATE `faction_finances`
+        SET `balance` = `balance` - p_amount
+        WHERE `faction_id` = p_faction_id;
+
+        INSERT INTO `faction_transactions`
+            (`faction_id`, `actor_reg_id`, `transaction_type`, `amount`,
+             `balance_before`, `balance_after`, `description`)
         VALUES
-            (p_faction_id, p_reg_id, 'WITHDRAW', p_amount, v_balance, v_balance - p_amount,
-             'Withdraw melalui Management Locker');
+            (p_faction_id, p_reg_id, 'WITHDRAW', p_amount, v_balance,
+             v_balance - p_amount, 'Withdraw melalui Management Locker');
+
         SET v_money = v_money + p_amount;
         SET v_balance = v_balance - p_amount;
     END IF;
 
     COMMIT;
-    SELECT 1 AS success, v_money AS player_money, CAST(v_balance AS CHAR) AS faction_balance;
+    SELECT 1 AS `success`, v_money AS `player_money`,
+           CAST(v_balance AS CHAR) AS `faction_balance`;
 END//
 DELIMITER ;
+
+-- Post-migration checks. Confirm one enabled row per faction and both DDL
+-- objects exist before considering this migration complete.
+SELECT `faction_id`, `point_type`, COUNT(*) AS `point_rows`,
+       SUM(`enabled` = 1) AS `enabled_points`
+FROM `faction_points`
+WHERE `point_type` IN ('LOCKER', 'LOCKER_MANAGEMENT')
+GROUP BY `faction_id`, `point_type`
+ORDER BY `faction_id`, `point_type`;
+
+SELECT p.`faction_id`, p.`point_id`, s.`take_enabled`
+FROM `faction_points` AS p
+LEFT JOIN `faction_locker_settings` AS s ON s.`point_id` = p.`point_id`
+WHERE p.`point_type` = 'LOCKER_MANAGEMENT'
+ORDER BY p.`faction_id`;
+
+SELECT `ENGINE` AS `players_engine`
+FROM information_schema.`TABLES`
+WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = 'players';
+
+SELECT COUNT(*) AS `active_locker_unique_index`
+FROM information_schema.`STATISTICS`
+WHERE `TABLE_SCHEMA` = DATABASE()
+  AND `TABLE_NAME` = 'faction_points'
+  AND `INDEX_NAME` = 'uq_faction_active_locker_point';
+
+SELECT COUNT(*) AS `bank_transfer_procedure`
+FROM information_schema.`ROUTINES`
+WHERE `ROUTINE_SCHEMA` = DATABASE()
+  AND `ROUTINE_TYPE` = 'PROCEDURE'
+  AND `ROUTINE_NAME` = 'FactionBankTransfer';
