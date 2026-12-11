@@ -285,7 +285,9 @@ stock FactionPayroll_Show(playerid, factionid)
     if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction ID tidak ditemukan.");
     if (!gFactionRanksLoaded) return Error(playerid, "Data rank faction masih dimuat. Coba lagi sebentar.");
 
-    new list[3000], rankName[MAX_FACTION_RANK_NAME], line[160];
+    new list[3000], rankName[MAX_FACTION_RANK_NAME], line[160], factionName[MAX_FACTION_NAME], title[96];
+    FactionCore_GetName(factionid, factionName, sizeof(factionName));
+    format(title, sizeof(title), "%s - Paycheck Management", factionName);
     format(list, sizeof(list), "Rank\tInterval\tSalary\tStatus\n");
     for (new i; i < gFactionRankCount[factionid]; i++)
     {
@@ -307,7 +309,7 @@ stock FactionPayroll_Show(playerid, factionid)
 
     SetPVarInt(playerid, "FP_Faction", factionid);
     ShowPlayerDialog(playerid, DIALOG_FACTION_PAYROLL_MAIN, DIALOG_STYLE_TABLIST_HEADERS,
-        "Faction Paycheck", list, "Edit", "Close");
+        title, list, "Edit", "Close");
     return 1;
 }
 
@@ -338,7 +340,12 @@ function FactionPayroll_ConfigSaved(playerid, factionid, rankid)
     {
         FactionPayroll_Load();
         if (IsPlayerConnected(playerid))
-            Servers(playerid, "Konfigurasi paycheck rank %d faction %d berhasil disimpan.", rankid, factionid);
+        {
+            new factionName[MAX_FACTION_NAME], rankName[MAX_FACTION_RANK_NAME];
+            FactionCore_GetName(factionid, factionName, sizeof(factionName));
+            FactionRank_GetName(factionid, rankid, rankName, sizeof(rankName));
+            Servers(playerid, "Konfigurasi paycheck %s - %s berhasil disimpan.", factionName, rankName);
+        }
     }
     return 1;
 }
