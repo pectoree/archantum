@@ -936,4 +936,26 @@ CMD:arrest(playerid, params[])
         return Error(playerid, "The player is disconnected or not near you.");
 		
 	/*if(otherid == playerid)
-		return Error(playerid, "You 
+		return Error(playerid, "You cant arrest yourself!");*/
+
+    if(times < 1 || times > 120)
+        return Error(playerid, "The specified time can't be below 1 or above 120.");
+
+    if(cellid < 1 || cellid > 4)
+        return Error(playerid, "The specified cell id can't be below 1 or above 4.");
+
+    if(denda < 100 || denda > 20000)
+        return Error(playerid, "The specified denda can't be below 100 or above 20,000.");
+
+    /*if(!IsPlayerNearArrest(playerid))
+        return Error(playerid, "You must be near an arrest point.");*/
+
+    GivePlayerMoneyEx(otherid, -denda);
+    pData[otherid][pArrest] = cellid;
+    pData[otherid][pArrestTime] = times * 60;
+
+    SetPlayerArrest(otherid, cellid);
+
+    SendClientMessageToAllEx(COLOR_BLUE, "[PRISON]"WHITE_E" %s telah ditangkap dan dipenjarakan oleh polisi selama %d hari dengan denda "GREEN_E"%s.", ReturnName(otherid), times, FormatMoney(denda));
+    return 1;
+}
