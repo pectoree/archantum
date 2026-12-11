@@ -32,9 +32,9 @@ Locker_Refresh(lid)
         new type[128], factionType[17];
         if (lData[lid][lType] == -1)
             type = "VIP";
-        else if (FactionCore_IsKnown(lData[lid][lType]))
+        else if (CallLocalFunction("FactionCore_IsKnown", "i", lData[lid][lType]))
         {
-            FactionCore_GetType(lData[lid][lType], factionType, sizeof(factionType));
+            CallLocalFunction("FactionCore_GetType", "isi", lData[lid][lType], factionType, sizeof(factionType));
             if (!strcmp(factionType, "SAPD", true)) type = "San Andreas Police Department";
             else if (!strcmp(factionType, "SAGS", true)) type = "San Andreas Government Services";
             else if (!strcmp(factionType, "SAMD", true)) type = "San Andreas Medical Department";
