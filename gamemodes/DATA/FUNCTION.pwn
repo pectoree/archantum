@@ -1840,7 +1840,6 @@ function restartserver(playerid)
 	return GameModeExit();	
 }
 
-forward TimerReleaseControl(playerid);
 public TimerReleaseControl(playerid)
 {
     TogglePlayerControllable(playerid, 1);
