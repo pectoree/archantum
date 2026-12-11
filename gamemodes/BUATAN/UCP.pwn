@@ -111,8 +111,6 @@ function CheckCharacterCreate(playerid, const charname[])
 		SetPlayerName(playerid, charname);
 		GetPlayerName(playerid, pData[playerid][pName], MAX_PLAYER_NAME);
 		GetPlayerIp(playerid, PlayerIP, sizeof(PlayerIP));
-		GetPlayerCountry(playerid, country, MAX_COUNTRY_LENGTH);
-		GetPlayerCity(playerid, city, MAX_CITY_LENGTH);
 		foreach(new ii : Player)
 		{
 			if(pData[ii][pTogLog] == 0)
