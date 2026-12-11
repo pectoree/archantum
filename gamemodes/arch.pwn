@@ -93,12 +93,14 @@ public EVF_OnVehicleSpawn(vehicleid)
 // Forward declarations for functions implemented in later modules.
 forward SendClientMessageEx(playerid, color, const message[], {Float, _}:...);
 forward RandomEx(min, max);
-stock FactionCore_IsKnown(factionid);
-stock FactionCore_IsEnabled(factionid);
-stock FactionCore_GetType(factionid, output[], size);
-stock FactionCore_PlayerIsType(playerid, const factionType[]);
-stock CreateActorBusiness(bid, skinid, Float:x, Float:y, Float:z, Float:a);
-stock DeleteActorBusiness(bid);
+forward FactionCore_IsKnown(factionid);
+forward FactionCore_IsEnabled(factionid);
+forward FactionCore_GetType(factionid, output[], size);
+forward FactionCore_PlayerIsType(playerid, const factionType[]);
+forward CreateActorBusiness(bid, skinid, Float:x, Float:y, Float:z, Float:a);
+forward DeleteActorBusiness(bid);
+forward FactionRank_GetName(factionid, rankid, output[], size);
+forward IsATruck(vehicleid);
 
 ConvertToMinutes(time)
 {
@@ -1540,7 +1542,7 @@ public GEOLITE_OnGameModeInit()
     return CallLocalFunction("EVF_OnGameModeInit", "");
 }
 
-public OnGameModeInit()
+public EVF_OnGameModeInit()
 {
     SetTimer("onlineTimer", 1000, true);
 	SetTimer("BotStatus", 1000, true);
