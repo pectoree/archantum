@@ -1,6 +1,5 @@
 //House System
 #define MAX_HOUSES	1000
-#define LIMIT_PER_PLAYER 3
 #define Loop(%0,%1,%2) for(new %0 = %2; %0 < %1; %0++)
 
 enum houseinfo
