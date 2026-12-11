@@ -656,6 +656,15 @@ stock FactionVehicle_ShowModshop(playerid, fvid)
 
 function FactionVehicle_ModSaved(playerid, fvid, slot, component)
 {
+    if (mysql_errno(g_SQL) != 0)
+    {
+        if (IsPlayerConnected(playerid))
+        {
+            Error(playerid, "Database gagal menyimpan perubahan Modshop.");
+            if (Iter_Contains(FactionVeh, fvid)) FactionVehicle_ShowModshop(playerid, fvid);
+        }
+        return 1;
+    }
     if (Iter_Contains(FactionVeh, fvid) && slot >= 0 && slot < MAX_FACTION_VEHICLE_MOD_SLOTS)
         gFactionVehicleMods[fvid][slot] = component;
     if (IsPlayerConnected(playerid))
@@ -669,6 +678,15 @@ function FactionVehicle_ModSaved(playerid, fvid, slot, component)
 
 function FactionVehicle_PaintjobSaved(playerid, fvid, paintjob)
 {
+    if (mysql_errno(g_SQL) != 0)
+    {
+        if (IsPlayerConnected(playerid))
+        {
+            Error(playerid, "Database gagal menyimpan perubahan Paintjob.");
+            if (Iter_Contains(FactionVeh, fvid)) FactionVehicle_ShowModshop(playerid, fvid);
+        }
+        return 1;
+    }
     if (Iter_Contains(FactionVeh, fvid))
         fvData[fvid][fvPaintjob] = paintjob;
     if (IsPlayerConnected(playerid))
@@ -852,6 +870,15 @@ stock FactionVeh_BeginAttachEdit(playerid, fvid, slot, modelid)
 
 function FactionVehicle_AttachmentSaved(playerid, fvid, slot, modelid, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
 {
+    if (mysql_errno(g_SQL) != 0)
+    {
+        if (IsPlayerConnected(playerid))
+        {
+            Error(playerid, "Database gagal menyimpan perubahan Attachment kendaraan.");
+            if (Iter_Contains(FactionVeh, fvid)) FactionVehicle_ShowModif(playerid, fvid);
+        }
+        return 1;
+    }
     if (fvid < 0 || fvid >= MAX_FACTIONVEH) return 1;
     if (slot < 0 || slot >= MAX_FACTION_VEHICLE_ATTACHMENTS) return 1;
     if (!Iter_Contains(FactionVeh, fvid)) return 1;
@@ -875,6 +902,15 @@ function FactionVehicle_AttachmentSaved(playerid, fvid, slot, modelid, Float:x, 
 
 function FactionVeh_AttachRemoved(playerid, fvid, slot)
 {
+    if (mysql_errno(g_SQL) != 0)
+    {
+        if (IsPlayerConnected(playerid))
+        {
+            Error(playerid, "Database gagal menghapus Attachment kendaraan.");
+            if (Iter_Contains(FactionVeh, fvid)) FactionVehicle_ShowModif(playerid, fvid);
+        }
+        return 1;
+    }
     if (fvid < 0 || fvid >= MAX_FACTIONVEH) return 1;
     if (slot < 0 || slot >= MAX_FACTION_VEHICLE_ATTACHMENTS) return 1;
     if (!Iter_Contains(FactionVeh, fvid)) return 1;
