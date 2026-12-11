@@ -990,7 +990,7 @@ stock FactionSupply_IsVehicleAtGarage(vehicleid, factionid)
     GetVehiclePos(vehicleid, cargoX, cargoY, cargoZ);
     foreach (new svid : SVPoint)
     {
-        if (svData[svid][svType] != factionid ||
+        if (!FactionCore_CanShareType(factionid, svData[svid][svType]) ||
             GetVehicleVirtualWorld(vehicleid) != svData[svid][svVw]) continue;
         new Float:dx = cargoX - svData[svid][svPosX];
         new Float:dy = cargoY - svData[svid][svPosY];
