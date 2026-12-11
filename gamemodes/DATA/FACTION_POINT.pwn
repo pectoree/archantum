@@ -49,7 +49,7 @@ function FactionPoint_ListLoaded(playerid, factionid)
         cache_get_value_name(row, "point_type", pointType, sizeof(pointType));
         cache_get_value_name(row, "point_name", pointName, sizeof(pointName));
         gFactionPointListID[playerid][gFactionPointListCount[playerid]++] = pointid;
-        format(line, sizeof(line), "%s\t%s\t%s\t%llu\n",
+        format(line, sizeof(line), "%s\t%s\t%s\t%d\n",
             pointName, pointType, enabled ? ("ON") : ("OFF"), pointid);
         strcat(list, line, sizeof(list));
     }
@@ -122,7 +122,7 @@ stock FactionPoint_Create(playerid, const pointName[])
         GetPVarFloat(playerid, "FactionPointA"),
         GetPVarInt(playerid, "FactionPointVW"),
         GetPVarInt(playerid, "FactionPointInterior"));
-    mysql_tquery(g_SQL, query, "FactionPoint_CreateDone", "i ss", playerid, factionid, pointType, pointName);
+    mysql_tquery(g_SQL, query, "FactionPoint_CreateDone", "iiss", playerid, factionid, pointType, pointName);
     return 1;
 }
 
@@ -153,7 +153,7 @@ function FactionPoint_DetailLoaded(playerid, factionid, pointid)
     cache_get_value_name_int(0, "min_rank", rankid);
     cache_get_value_name_int(0, "enabled", enabled);
 
-    new body[512], title[128];
+    new title[128];
     format(title, sizeof(title), "%s", pointName);
     format(body, sizeof(body),
         "Type: %s\nStatus: %s\nMinimum Rank ID: %d\nLegacy Link: %s\n\nRename\nSet Location\nSet Minimum Rank\nEnable / Disable\nDelete",
