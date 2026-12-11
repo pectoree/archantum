@@ -34,9 +34,6 @@
 #include <sscanf2.inc>
 #include <yom_buttons.inc>
 
-// GeoLite wraps the gamemode callback; declare the callback before its hook.
-forward GEOLITE_OnGameModeInit();
-#include <geoiplite.inc>
 #include <garageblock.inc>
 #include <timerfix.inc>
 #include <dini.inc>
@@ -54,27 +51,6 @@ forward GEOLITE_OnGameModeInit();
 
 //-----[ Modular ]-----
 #include "DEFINE.pwn"
-
-// Shared helpers used by legacy modules included later in this gamemode.
-#include <YSI_Coding/y_va>
-
-stock SendClientMessageEx(playerid, color, const message[], {Float, _}:...)
-{
-    new formatted[144];
-    va_format(formatted, sizeof(formatted), message, va_start<3>);
-    return SendClientMessage(playerid, color, formatted);
-}
-
-stock RandomEx(min, max)
-{
-    if (max < min)
-    {
-        new swap = min;
-        min = max;
-        max = swap;
-    }
-    return min + random(max - min + 1);
-}
 
 ConvertToMinutes(time)
 {
@@ -1196,6 +1172,7 @@ main()
 {
 	SetTimer("TDUpdates", 8000, true);
 }
+#include "DATA/LEGACY_HELPERS.pwn"
 #include "DATA/COLOR.pwn"
 #include "DISCORD/DFUNCTIONS.pwn"
 #include "BUATAN/AREA.pwn"
