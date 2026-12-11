@@ -58,26 +58,20 @@ jobs:
           echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           "$PAWNCC" 2>&1 | head -n 80 || true
 
-      - name: Isolate prelude interaction with NATIVE
+      - name: Bisect complete declaration blocks before NATIVE
         shell: bash
         run: |
           set -uo pipefail
           set +e
           mkdir -p /tmp/archantum-build
-          head -n 95 gamemodes/arch.pwn > gamemodes/arch_header_probe.pwn
-          printf '\n#include "DATA/NATIVE.pwn"\n' >> gamemodes/arch_header_probe.pwn
-          "$PAWNCC" gamemodes/arch_header_probe.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/header-native.lst >/tmp/archantum-build/header-native.log 2>&1
-          status=$?
-          echo "HEADER_ONLY_NATIVE exit=$status"
-          if [ "$status" -ne 0 ]; then tail -n 12 /tmp/archantum-build/header-native.log; fi
-          for cut in 250 500 750 1000 1227; do
-            { head -n "$cut" gamemodes/arch.pwn; printf '\n#include "DATA/NATIVE.pwn"\n'; } > "gamemodes/arch_prelude_$cut.pwn"
-            "$PAWNCC" "gamemodes/arch_prelude_$cut.pwn" -iinclude -ipawno/include -l -o"/tmp/archantum-build/prelude-$cut.lst" >"/tmp/archantum-build/prelude-$cut.log" 2>&1
+          for cut in 114 634 647 1158 1196 1227; do
+            { head -n "$cut" gamemodes/arch.pwn; printf '\n#include "DATA/NATIVE.pwn"\n'; } > "gamemodes/arch_block_$cut.pwn"
+            "$PAWNCC" "gamemodes/arch_block_$cut.pwn" -iinclude -ipawno/include -l -o"/tmp/archantum-build/block-$cut.lst" >"/tmp/archantum-build/block-$cut.log" 2>&1
             status=$?
-            echo "PRELUDE_$cut exit=$status"
-            if [ "$status" -ne 0 ]; then tail -n 4 "/tmp/archantum-build/prelude-$cut.log"; fi
+            echo "COMPLETE_BLOCK_$cut exit=$status"
+            if [ "$status" -ne 0 ]; then tail -n 4 "/tmp/archantum-build/block-$cut.log"; fi
           done
-          rm -f gamemodes/arch_header_probe.pwn gamemodes/arch_prelude_*.pwn
+          rm -f gamemodes/arch_block_*.pwn
           exit 0
 
       - name: Verify AMX output
