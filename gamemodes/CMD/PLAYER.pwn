@@ -1,11 +1,3 @@
-// Restore Pawn.CMD's command aliases after legacy include side effects.
-#undef CMD
-#undef cmd
-#define CMD cmd
-#define cmd:%0(%1) \
-    forward pc_cmd_%0(%1); \
-    public pc_cmd_%0(%1)
-
 //-------------[ Player Commands ]-------------//
 CMD:claimsp(playerid, params[])
 {
@@ -2891,8 +2883,48 @@ CMD:t(playerid, params[])
 
 CMD:phone(playerid, params[])
 {
-    #pragma unused params
-    return Phone_ShowMenu(playerid);
+	/*if(pData[playerid][pPhone] == 0) 
+		return Error(playerid, "Anda tidak memiliki Ponsel!");*/
+
+	if(Inventory_Count(playerid, "Phone") < 1)
+		return ShowNotifError(playerid, "Kamu tidak memilik phone!", 10000);
+	
+	if(pData[playerid][pUsePhone] == 0) 
+		return Error(playerid, "Handphone anda sedang dimatikan");
+
+	if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] < 1)
+	{
+		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store", "Select", "Exit");
+	}
+	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] > 0)
+	{
+		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds Of News Agency", "Select", "Exit");
+	}
+	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] < 1)
+	{
+		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps", "Select", "Exit");
+	}
+	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] < 1)
+	{
+		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter", "Select", "Exit");
+	}
+	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] < 1)
+	{
+		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps\nTwitter", "Select", "Exit");
+	}
+	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] > 0)
+	{
+		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nTwitter", "Select", "Exit");
+	}
+	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] > 0)
+	{
+		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nGps", "Select", "Exit");
+	}
+	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] > 0)
+	{
+		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter\nGps\nAds of New Agency", "Select", "Exit");
+	}
+	return 1;
 }
 
 forward DownloadTwitter(playerid);
