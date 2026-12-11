@@ -596,15 +596,15 @@ stock FM_DialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (dialogid == DIALOG_FM_ITEM_EDIT)
     {
         if (!response) return FactionManagement_ShowItems(playerid, true);
-        new stock, model, minRank, enabled, itemid = GetPVarInt(playerid, "FM_SelectedItem");
-        if (sscanf(inputtext, "p<|>iiii", stock, model, minRank, enabled) ||
-            stock < 0 || stock > 1000000 || model < 1 || model > 20000 ||
+        new itemStock, model, minRank, enabled, itemid = GetPVarInt(playerid, "FM_SelectedItem");
+        if (sscanf(inputtext, "p<|>iiii", itemStock, model, minRank, enabled) ||
+            itemStock < 0 || itemStock > 1000000 || model < 1 || model > 20000 ||
             enabled < 0 || enabled > 1 ||
             (minRank != 0 && FactionRank_FindIndex(factionid, minRank) == -1))
             return Error(playerid, "Data tidak valid. Periksa stock, model, rank, dan status.");
         mysql_format(g_SQL, query, sizeof(query),
             "UPDATE faction_point_items SET quantity = %d, item_model = %d, min_rank = %d, enabled = %d, price = 0 WHERE item_id = %d AND point_id = %d",
-            stock, model, minRank, enabled, itemid, gFMPointID[factionid]);
+            itemStock, model, minRank, enabled, itemid, gFMPointID[factionid]);
         mysql_tquery(g_SQL, query, "FactionManagement_ItemChanged", "ii", playerid, factionid);
         return 1;
     }
