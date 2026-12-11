@@ -236,6 +236,7 @@ new gFactionVehiclePendingName[81];
 #define FACTION_BOX_DELIVERED 3
 #define FACTION_BOX_OBJECT 1271
 #define FACTION_FLATBED_MODEL 455
+new Iterator:FactionBoxIter<MAX_FACTION_BOXES>;
 
 enum E_FACTION_BOX
 {
