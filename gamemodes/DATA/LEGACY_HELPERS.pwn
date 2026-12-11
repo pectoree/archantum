@@ -61,7 +61,11 @@ stock ReturnName(playerid)
     static name[MAX_PLAYERS][MAX_PLAYER_NAME + 1];
 
     if (playerid < 0 || playerid >= MAX_PLAYERS || !IsPlayerConnected(playerid))
-        return "Unknown";
+    {
+        static unknown[MAX_PLAYER_NAME + 1];
+        format(unknown, sizeof(unknown), "Unknown");
+        return unknown;
+    }
 
     GetPlayerName(playerid, name[playerid], MAX_PLAYER_NAME + 1);
     if (pData[playerid][pMaskOn] == 1 && pData[playerid][pAdminDuty] == 0)
@@ -91,6 +95,73 @@ stock RandomEx(min, max)
     if (max <= min)
         return min;
     return random(max - min) + min;
+}
+
+// Legacy helpers restored from the previous Faction Core source.
+stock ColouredText(const text[])
+{
+    new pos = -1, string[144];
+    strmid(string, text, 0, 128, sizeof(string) - 16);
+
+    while ((pos = strfind(string, "#", true, pos + 1)) != -1)
+    {
+        new i = pos + 1, hexCount;
+        for (; string[i] != 0 && hexCount < 6; ++i, ++hexCount)
+        {
+            if (!((('a' <= string[i]) && (string[i] <= 'f')) ||
+                  (('A' <= string[i]) && (string[i] <= 'F')) ||
+                  (('0' <= string[i]) && (string[i] <= '9'))))
+            {
+                break;
+            }
+        }
+        if (hexCount == 6)
+        {
+            string[pos] = '{';
+            strins(string, "}", i);
+        }
+    }
+    return string;
+}
+
+stock SetPlayerPosition(playerid, Float:x, Float:y, Float:z, Float:angle, interior = 0)
+{
+    SetPlayerInterior(playerid, interior);
+    SetPlayerPos(playerid, x, y, z);
+    SetPlayerFacingAngle(playerid, angle);
+    SetCameraBehindPlayer(playerid);
+    return 1;
+}
+
+stock IsPlayerNearPlayer(playerid, targetid, Float:radius)
+{
+    if (playerid < 0 || playerid >= MAX_PLAYERS ||
+        targetid < 0 || targetid >= MAX_PLAYERS ||
+        !IsPlayerConnected(playerid) || !IsPlayerConnected(targetid))
+    {
+        return 0;
+    }
+
+    if (GetPlayerInterior(playerid) != GetPlayerInterior(targetid) ||
+        GetPlayerVirtualWorld(playerid) != GetPlayerVirtualWorld(targetid))
+    {
+        return 0;
+    }
+
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(targetid, x, y, z);
+    return IsPlayerInRangeOfPoint(playerid, radius, x, y, z);
+}
+
+stock GetLocation(Float:x, Float:y, Float:z)
+{
+    static zone[MAX_ZONE_NAME];
+    #pragma unused z
+
+    if (!Get2DPosZone(x, y, zone, sizeof(zone)))
+        format(zone, sizeof(zone), "San Andreas");
+
+    return zone;
 }
 
 stock IsABike(vehicleid)
