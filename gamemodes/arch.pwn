@@ -1222,9 +1222,9 @@ main()
 {
 	SetTimer("TDUpdates", 8000, true);
 }
+#include "DATA/COLOR.pwn"
 #include "DATA/NATIVE.pwn"
 #include "DATA/LEGACY_HELPERS.pwn"
-#include "DATA/COLOR.pwn"
 #include "DISCORD/DFUNCTIONS.pwn"
 #include "BUATAN/AREA.pwn"
 #include "DATA/TEXTDRAW.pwn"
