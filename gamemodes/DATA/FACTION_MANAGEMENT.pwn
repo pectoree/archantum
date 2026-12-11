@@ -350,7 +350,7 @@ function FM_BankTransferDone(playerid, regid, factionid, deposit)
         return 1;
     }
 
-    Servers(playerid, "Transaksi Bank faction berhasil diproses. Saldo faction: $%s.", formattedBalance);
+    SendClientMessageEx(playerid, COLOR_WHITE, ""GREY_E"<Server>: "WHITE_E"Transaksi Bank faction berhasil diproses. Saldo faction: $%s.", formattedBalance);
     return 1;
 }
 
@@ -451,7 +451,7 @@ function FM_ItemStockTaken(playerid, regid, factionid, pointid, itemid, amount, 
         mysql_tquery(g_SQL, refund);
         return Error(playerid, "Inventory penuh; stock dikembalikan.");
     }
-    Servers(playerid, "Berhasil mengambil %s x%d dari Management Locker.", itemName, amount);
+    SendClientMessageEx(playerid, COLOR_WHITE, ""GREY_E"<Server>: "WHITE_E"Berhasil mengambil %s x%d dari Management Locker.", itemName, amount);
     FactionManagement_ShowItems(playerid);
     return 1;
 }
@@ -496,7 +496,7 @@ function FactionManagement_ToggleLoaded(playerid, factionid)
     }
     if (IsPlayerConnected(playerid))
     {
-        Servers(playerid, "Pengambilan item sekarang %s.", gFMTakeEnabled[factionid] ? ("AKTIF") : ("DINONAKTIFKAN"));
+        SendClientMessageEx(playerid, COLOR_WHITE, ""GREY_E"<Server>: "WHITE_E"Pengambilan item sekarang %s.", gFMTakeEnabled[factionid] ? ("AKTIF") : ("DINONAKTIFKAN"));
         FactionManagement_ShowMain(playerid, factionid);
     }
     return 1;
