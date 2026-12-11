@@ -1840,7 +1840,7 @@ function restartserver(playerid)
 	return GameModeExit();	
 }
 
-function DelayUnfreeze(playerid)
+function Player_DelayUnfreeze(playerid)
 {
     TogglePlayerControllable(playerid, 1);
     return 1;
@@ -1849,7 +1849,7 @@ function DelayUnfreeze(playerid)
 stock LoadingObject(playerid)
 {
     TogglePlayerControllable(playerid, 0);
-    SetTimerEx("DelayUnfreeze", 10000, 0, "i", playerid);
+    SetTimerEx("Player_DelayUnfreeze", 10000, 0, "i", playerid);
 }
 
 function pakebandage(playerid)
