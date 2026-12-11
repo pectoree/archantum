@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Waktu pembuatan: 11 Des 2026 pada 00.53
+-- Waktu pembuatan: 11 Des 2026 pada 04.13
 -- Versi server: 10.11.14-MariaDB-0ubuntu0.24.04.1
 -- Versi PHP: 8.3.6
 
@@ -569,6 +569,104 @@ CREATE TABLE `faction_point_items` (
   `enabled` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `faction_ranks`
+--
+
+CREATE TABLE `faction_ranks` (
+  `faction_id` tinyint(3) UNSIGNED NOT NULL,
+  `rank_id` tinyint(3) UNSIGNED NOT NULL,
+  `rank_name` varchar(32) NOT NULL,
+  `rank_order` smallint(5) UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data untuk tabel `faction_ranks`
+--
+
+INSERT INTO `faction_ranks` (`faction_id`, `rank_id`, `rank_name`, `rank_order`) VALUES
+(1, 1, 'Officer', 1),
+(1, 2, 'Staff', 2),
+(1, 3, 'Warden', 3),
+(1, 4, 'Captain', 4),
+(1, 5, 'Commander', 5),
+(1, 6, 'General', 6),
+(2, 1, 'Officer', 1),
+(2, 2, 'Staff', 2),
+(2, 3, 'Paramedic', 3),
+(2, 4, 'Specialist', 4),
+(2, 5, 'Commissioner', 5),
+(2, 6, 'Doctor', 6),
+(3, 1, 'Officer', 1),
+(3, 2, 'Staff', 2),
+(3, 3, 'Reporter', 3),
+(3, 4, 'Producer', 4),
+(3, 5, 'Manager', 5),
+(3, 6, 'Director', 6),
+(4, 1, 'Officer', 1),
+(4, 2, 'Agent Staff', 2),
+(4, 3, 'Regent', 3),
+(4, 4, 'Mayor', 4),
+(4, 5, 'Gubernur', 5),
+(4, 6, 'President', 6),
+(5, 1, 'Officer', 1),
+(5, 2, 'Staff', 2),
+(5, 3, 'Senior Staff', 3),
+(5, 4, 'Juru Masak', 4),
+(5, 5, 'Wakil Bos', 5),
+(5, 6, 'Bos Pedagang', 6),
+(6, 1, 'Officer', 1),
+(6, 2, 'Staff', 2),
+(6, 3, 'Warden', 3),
+(6, 4, 'Captain', 4),
+(6, 5, 'Commander', 5),
+(6, 6, 'General', 6);
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `faction_rank_payroll_config`
+--
+
+CREATE TABLE `faction_rank_payroll_config` (
+  `faction_id` tinyint(3) UNSIGNED NOT NULL,
+  `rank_id` int(10) UNSIGNED NOT NULL,
+  `salary_amount` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `interval_seconds` int(10) UNSIGNED NOT NULL DEFAULT 3600,
+  `enabled` tinyint(1) NOT NULL DEFAULT 0,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `faction_rank_payroll_state`
+--
+
+CREATE TABLE `faction_rank_payroll_state` (
+  `player_reg_id` int(10) UNSIGNED NOT NULL,
+  `faction_id` tinyint(3) UNSIGNED NOT NULL,
+  `rank_id` int(10) UNSIGNED NOT NULL,
+  `accumulated_seconds` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `last_paid_at` datetime DEFAULT NULL,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `faction_rank_permissions`
+--
+
+CREATE TABLE `faction_rank_permissions` (
+  `faction_id` tinyint(3) UNSIGNED NOT NULL,
+  `rank_id` tinyint(3) UNSIGNED NOT NULL,
+  `permission_key` varchar(39) NOT NULL,
+  `allowed` tinyint(3) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -2027,7 +2125,10 @@ INSERT INTO `salary` (`id`, `owner`, `info`, `money`, `date`) VALUES
 (7, 1, 'Duty(SAPD)', 270, '2026-12-11 05:52:40'),
 (8, 1, 'Duty(SAPD)', 270, '2026-12-11 06:52:40'),
 (9, 1, 'Duty(SAPD)', 270, '2026-12-11 07:52:40'),
-(10, 1, 'Duty(SAPD)', 270, '2026-12-11 08:52:40');
+(10, 1, 'Duty(SAPD)', 270, '2026-12-11 08:52:40'),
+(11, 1, 'Duty(SAPD)', 270, '2026-12-11 09:52:40'),
+(12, 1, 'Duty(SAPD)', 270, '2026-12-11 10:52:40'),
+(13, 1, 'Duty(SAPD)', 270, '2026-12-11 11:52:40');
 
 -- --------------------------------------------------------
 
@@ -2116,7 +2217,7 @@ INSERT INTO `sigenal` (`id`, `status`, `posx`, `posy`, `posz`, `posrx`, `posry`,
 (9, 0, 246.791, 136.262, 1007.35, 0, 0, 0, 10, 0),
 (8, 0, 894.316, 236.728, 1288.98, 0, 0, 0, 0, 0),
 (11, 0, -1527.17, 2636.38, 54.8359, 0, 0, 0, 0, 0),
-(10, 1, 1830.07, -1360.32, 13.9219, 0, 0, 0, 0, 0),
+(10, 0, 1830.07, -1360.32, 13.9219, 0, 0, 0, 0, 0),
 (13, 0, 253.44, 1847.79, 16.6481, 0, 0, 0, 0, 0),
 (12, 0, 2346.93, -277.793, 1304.4, 0, 0, 0, 0, 0),
 (14, 0, 1417.26, -33.5967, 5000.07, 0, 0, 0, 1, 0),
@@ -2845,6 +2946,33 @@ ALTER TABLE `faction_point_items`
   ADD KEY `idx_faction_point_items_point` (`point_id`,`enabled`);
 
 --
+-- Indeks untuk tabel `faction_ranks`
+--
+ALTER TABLE `faction_ranks`
+  ADD PRIMARY KEY (`faction_id`,`rank_id`),
+  ADD UNIQUE KEY `uq_faction_rank_order` (`faction_id`,`rank_order`);
+
+--
+-- Indeks untuk tabel `faction_rank_payroll_config`
+--
+ALTER TABLE `faction_rank_payroll_config`
+  ADD PRIMARY KEY (`faction_id`,`rank_id`),
+  ADD KEY `idx_faction_rank_payroll_enabled` (`faction_id`,`enabled`);
+
+--
+-- Indeks untuk tabel `faction_rank_payroll_state`
+--
+ALTER TABLE `faction_rank_payroll_state`
+  ADD PRIMARY KEY (`player_reg_id`),
+  ADD KEY `idx_faction_rank_payroll_state_faction` (`faction_id`,`rank_id`);
+
+--
+-- Indeks untuk tabel `faction_rank_permissions`
+--
+ALTER TABLE `faction_rank_permissions`
+  ADD PRIMARY KEY (`faction_id`,`rank_id`,`permission_key`);
+
+--
 -- Indeks untuk tabel `faction_transactions`
 --
 ALTER TABLE `faction_transactions`
@@ -3142,7 +3270,7 @@ ALTER TABLE `players`
 -- AUTO_INCREMENT untuk tabel `salary`
 --
 ALTER TABLE `salary`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT untuk tabel `toys`
@@ -3167,6 +3295,22 @@ ALTER TABLE `ucp`
 --
 ALTER TABLE `vehicle`
   MODIFY `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=83;
+
+--
+-- Ketidakleluasaan untuk tabel pelimpahan (Dumped Tables)
+--
+
+--
+-- Ketidakleluasaan untuk tabel `faction_ranks`
+--
+ALTER TABLE `faction_ranks`
+  ADD CONSTRAINT `fk_faction_ranks_faction` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`faction_id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Ketidakleluasaan untuk tabel `faction_rank_permissions`
+--
+ALTER TABLE `faction_rank_permissions`
+  ADD CONSTRAINT `fk_faction_rank_permissions_rank` FOREIGN KEY (`faction_id`,`rank_id`) REFERENCES `faction_ranks` (`faction_id`, `rank_id`) ON DELETE CASCADE ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
