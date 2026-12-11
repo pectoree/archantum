@@ -17,7 +17,7 @@
 
 new gFMPointID[MAX_FACTION_ID + 1];
 new Float:gFMPointX[MAX_FACTION_ID + 1], Float:gFMPointY[MAX_FACTION_ID + 1], Float:gFMPointZ[MAX_FACTION_ID + 1];
-new gFMPointVW[MAX_FACTION_ID + 1], gFMPointInterior[MAX_FACTION_ID + 1];
+new gFMPointVW[MAX_FACTION_ID + 1], gFMPointInterior[MAX_FACTION_ID + 1], gFMPointMinRank[MAX_FACTION_ID + 1];
 new bool:gFMPointLoaded;
 new bool:gFMTakeEnabled[MAX_FACTION_ID + 1];
 new bool:gFMTakePending[MAX_PLAYERS];
@@ -36,7 +36,7 @@ stock FactionManagement_Init()
         gFMTakeEnabled[f] = true;
     }
     mysql_tquery(g_SQL,
-        "SELECT p.point_id, p.faction_id, p.pos_x, p.pos_y, p.pos_z, p.virtual_world, p.interior, COALESCE(s.take_enabled, 1) AS take_enabled FROM faction_points p LEFT JOIN faction_locker_settings s ON s.point_id = p.point_id WHERE p.point_type = 'LOCKER_MANAGEMENT' AND p.enabled = 1 ORDER BY p.point_id ASC",
+        "SELECT p.point_id, p.faction_id, p.pos_x, p.pos_y, p.pos_z, p.virtual_world, p.interior, p.min_rank, COALESCE(s.take_enabled, 1) AS take_enabled FROM faction_points p LEFT JOIN faction_locker_settings s ON s.point_id = p.point_id WHERE p.point_type = 'LOCKER_MANAGEMENT' AND p.enabled = 1 ORDER BY p.point_id ASC",
         "FactionManagement_PointsLoaded");
     return 1;
 }
@@ -50,6 +50,7 @@ function FactionManagement_PointsLoaded()
         cache_get_value_name_int(row, "point_id", pointid);
         cache_get_value_name_int(row, "virtual_world", world);
         cache_get_value_name_int(row, "interior", interior);
+        cache_get_value_name_int(row, "min_rank", gFMPointMinRank[factionid]);
         cache_get_value_name_int(row, "take_enabled", takeEnabled);
         if (factionid < 1 || factionid > MAX_FACTION_ID || gFMPointID[factionid] != 0) continue;
         gFMPointID[factionid] = pointid;
@@ -77,6 +78,13 @@ stock FactionManagement_TryOpen(playerid)
             continue;
         if (pData[playerid][pFaction] != factionid || !FactionCore_IsEnabled(factionid))
             return Error(playerid, "Management Locker ini hanya untuk anggota faction pemilik.");
+        if (gFMPointMinRank[factionid] > 0)
+        {
+            new requiredOrder = FactionRank_GetOrder(factionid, gFMPointMinRank[factionid]);
+            new playerOrder = FactionRank_GetOrder(factionid, pData[playerid][pFactionRank]);
+            if (requiredOrder < 0 || playerOrder < requiredOrder)
+                return Error(playerid, "Rank Anda belum memenuhi minimum rank Management Locker.");
+        }
         return FactionManagement_ShowMain(playerid, factionid);
     }
     return 0;
@@ -253,8 +261,21 @@ function FactionManagement_BankTransferDone(playerid, regid, factionid, amount, 
     }
     new query[512];
     mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO faction_transactions (faction_id, actor_reg_id, transaction_type, amount, description) VALUES (%d, %d, '%e', %d, '%e')",
-        factionid, regid, deposit ? ("DEPOSIT") : ("WITHDRAW"), amount,
+        "SELECT balance FROM faction_finances WHERE faction_id = %d LIMIT 1", factionid);
+    mysql_tquery(g_SQL, query, "FactionManagement_BankBalanceForLog", "iiii", playerid, regid, factionid, amount);
+    SetPVarInt(playerid, "FM_BankLastDirection", deposit);
+    return 1;
+}
+
+function FactionManagement_BankBalanceForLog(playerid, regid, factionid, amount)
+{
+    new balance, beforeBalance, query[512], deposit = GetPVarInt(playerid, "FM_BankLastDirection");
+    if (cache_num_rows()) cache_get_value_name_int(0, "balance", balance);
+    beforeBalance = deposit ? (balance - amount) : (balance + amount);
+    if (beforeBalance < 0) beforeBalance = 0;
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT INTO faction_transactions (faction_id, actor_reg_id, transaction_type, amount, balance_before, balance_after, description) VALUES (%d, %d, '%e', %d, %d, %d, '%e')",
+        factionid, regid, deposit ? ("DEPOSIT") : ("WITHDRAW"), amount, beforeBalance, balance,
         deposit ? ("Deposit melalui Management Locker") : ("Withdraw melalui Management Locker"));
     mysql_tquery(g_SQL, query);
     mysql_format(g_SQL, query, sizeof(query), "SELECT money FROM players WHERE ID = %d LIMIT 1", regid);
