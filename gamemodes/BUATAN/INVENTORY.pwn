@@ -408,7 +408,7 @@ function OnPlayerUseItem(playerid, itemid, name[])
 	}
 	else if(!strcmp(name, "Phone"))
 	{
-		callcmd::phone(playerid, "");
+		Phone_ShowMenu(playerid);
 	}
 	else if(!strcmp(name, "GPS"))
 	{
