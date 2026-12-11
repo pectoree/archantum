@@ -603,7 +603,7 @@ public FactionCore_IsEnabled(factionid)
     return (FactionCore_IsKnown(factionid) && gFactionEnabled[factionid]);
 }
 
-stock FactionCore_GetName(factionid, output[], size)
+public FactionCore_GetName(factionid, output[], size)
 {
     if (FactionCore_IsKnown(factionid))
         format(output, size, "%s", gFactionName[factionid]);
