@@ -185,6 +185,12 @@ CMD:gotosvpoint(playerid, params[])
 #define DIALOG_FACTION_VEHICLE_LIST 31300
 #define DIALOG_FACTION_BROKE_LIST 31301
 #define DIALOG_FACTION_BROKE_ACTION 31302
+#define DIALOG_FACTION_VEHICLE_ADMIN_LIST 31303
+#define DIALOG_FACTION_VEHICLE_ADMIN_DETAIL 31304
+#define DIALOG_FACTION_VEHICLE_ADMIN_RENAME 31305
+#define DIALOG_FACTION_VEHICLE_ADMIN_MODEL 31306
+#define DIALOG_FACTION_VEHICLE_ADMIN_COLOR 31307
+#define DIALOG_FACTION_VEHICLE_ADMIN_DELETE 31308
 #define FACTION_VEHICLE_AVAILABLE 0
 #define FACTION_VEHICLE_IN_USE 1
 #define FACTION_VEHICLE_BROKEN 2
@@ -218,6 +224,11 @@ enum E_FACTIONVEH
 new fvData[MAX_FACTIONVEH][E_FACTIONVEH], Iterator:FactionVeh<MAX_FACTIONVEH>;
 new gFactionVehicleMenuIndex[MAX_PLAYERS][MAX_FACTIONVEH];
 new gFactionVehicleMenuCount[MAX_PLAYERS];
+new gFactionVehicleAdminIndex[MAX_PLAYERS][MAX_FACTIONVEH];
+new gFactionVehicleAdminCount[MAX_PLAYERS];
+new gFactionVehicleAdminFaction[MAX_PLAYERS];
+new gFactionVehicleAdminSelected[MAX_PLAYERS];
+new bool:gFactionVehicleLoaded;
 new gFactionBrokeMenuIndex[MAX_PLAYERS][MAX_FACTIONVEH];
 new gFactionBrokeMenuCount[MAX_PLAYERS];
 new gFactionBrokeSelected[MAX_PLAYERS];
@@ -302,6 +313,7 @@ stock FactionVeh_RefreshAll()
 
 stock FactionVehicle_Load()
 {
+    gFactionVehicleLoaded = false;
     mysql_tquery(g_SQL,
         "SELECT vehicle_id, faction_id, vehicle_name, model_id, color1, color2, pos_x, pos_y, pos_z, pos_a, virtual_world, interior, enabled, status, last_driver, engine_cost, body_cost, engine_fixed, body_fixed FROM faction_vehicles ORDER BY vehicle_id ASC",
         "FactionVehicle_OnLoaded");
@@ -375,9 +387,151 @@ function FactionVehicle_OnLoaded()
         fvData[fvid][fvVeh] = 0;
         Iter_Add(FactionVeh, fvid);
     }
+    gFactionVehicleLoaded = true;
     printf("[Faction Vehicle] Loaded %d registered vehicles.", Iter_Count(FactionVeh));
     return 1;
 }
+
+stock FactionVehicle_ShowAdminList(playerid, factionid)
+{
+    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction ID tidak ditemukan.");
+    if (!gFactionVehicleLoaded) return Error(playerid, "Data kendaraan faction masih dimuat. Coba lagi sebentar.");
+
+    gFactionVehicleAdminFaction[playerid] = factionid;
+    gFactionVehicleAdminCount[playerid] = 0;
+    new list[8192], line[192], title[96];
+    format(list, sizeof(list), "Vehicle\tModel\tStatus\tEnabled\tID\n");
+    foreach (new fvid : FactionVeh)
+    {
+        if (fvData[fvid][fvFaction] != factionid) continue;
+        new statusName[16], modelName[48];
+        switch (fvData[fvid][fvStatus])
+        {
+            case FACTION_VEHICLE_AVAILABLE: format(statusName, sizeof(statusName), "AVAILABLE");
+            case FACTION_VEHICLE_IN_USE: format(statusName, sizeof(statusName), "IN_USE");
+            case FACTION_VEHICLE_BROKEN: format(statusName, sizeof(statusName), "BROKEN");
+            default: format(statusName, sizeof(statusName), "UNKNOWN");
+        }
+        format(modelName, sizeof(modelName), "%s", GetVehicleModelName(fvData[fvid][fvModel]));
+        format(line, sizeof(line), "%s\t%s\t%s\t%s\t%d\n",
+            fvData[fvid][fvName], modelName, statusName,
+            fvData[fvid][fvEnabled] ? ("ON") : ("OFF"), fvData[fvid][fvDBID]);
+        if (strlen(list) + strlen(line) >= sizeof(list) - 1) break;
+        strcat(list, line, sizeof(list));
+        gFactionVehicleAdminIndex[playerid][gFactionVehicleAdminCount[playerid]++] = fvid;
+    }
+    if (!gFactionVehicleAdminCount[playerid])
+        return Error(playerid, "Belum ada kendaraan terdaftar untuk faction ini.");
+    FactionCore_GetName(factionid, title, sizeof(title));
+    new dialogTitle[128];
+    format(dialogTitle, sizeof(dialogTitle), "%s - Vehicle Editor", title);
+    return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_LIST,
+        DIALOG_STYLE_TABLIST_HEADERS, dialogTitle, list, "Edit", "Close");
+}
+
+stock FactionVehicle_ShowAdminDetail(playerid, fvid)
+{
+    if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
+    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    gFactionVehicleAdminSelected[playerid] = fvid;
+    new list[512], title[128];
+    format(title, sizeof(title), "%s | Vehicle ID %d", fvData[fvid][fvName], fvData[fvid][fvDBID]);
+    format(list, sizeof(list),
+        "Rename Vehicle\nChange Model\nChange Colors\nSet Spawn Location\nEnable / Disable\nDelete Vehicle");
+    return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_DETAIL,
+        DIALOG_STYLE_LIST, title, list, "Select", "Back");
+}
+
+function FactionVehicle_AdminRenameDone(playerid, fvid, const vehicleName[])
+{
+    if (!Iter_Contains(FactionVeh, fvid)) return 1;
+    format(fvData[fvid][fvName], 81, "%s", vehicleName);
+    if (IsPlayerConnected(playerid))
+    {
+        Info(playerid, "Nama kendaraan berhasil diperbarui.");
+        FactionVehicle_ShowAdminDetail(playerid, fvid);
+    }
+    return 1;
+}
+
+function FactionVehicle_AdminModelDone(playerid, fvid, modelid)
+{
+    if (!Iter_Contains(FactionVeh, fvid)) return 1;
+    fvData[fvid][fvModel] = modelid;
+    if (IsPlayerConnected(playerid))
+    {
+        Info(playerid, "Model kendaraan berhasil diperbarui.");
+        FactionVehicle_ShowAdminDetail(playerid, fvid);
+    }
+    return 1;
+}
+
+function FactionVehicle_AdminColorDone(playerid, fvid, color1, color2)
+{
+    if (!Iter_Contains(FactionVeh, fvid)) return 1;
+    fvData[fvid][fvColor1] = color1;
+    fvData[fvid][fvColor2] = color2;
+    if (IsPlayerConnected(playerid))
+    {
+        Info(playerid, "Warna kendaraan berhasil diperbarui.");
+        FactionVehicle_ShowAdminDetail(playerid, fvid);
+    }
+    return 1;
+}
+
+function FactionVehicle_AdminSpawnDone(playerid, fvid, Float:x, Float:y, Float:z, Float:a, world, interior)
+{
+    if (!Iter_Contains(FactionVeh, fvid)) return 1;
+    fvData[fvid][fvPosX] = x;
+    fvData[fvid][fvPosY] = y;
+    fvData[fvid][fvPosZ] = z;
+    fvData[fvid][fvPosA] = a;
+    fvData[fvid][fvWorld] = world;
+    fvData[fvid][fvInterior] = interior;
+    if (IsPlayerConnected(playerid))
+    {
+        Info(playerid, "Lokasi spawn kendaraan berhasil disimpan.");
+        FactionVehicle_ShowAdminDetail(playerid, fvid);
+    }
+    return 1;
+}
+
+function FactionVehicle_AdminEnabledDone(playerid, fvid, enabled)
+{
+    if (!Iter_Contains(FactionVeh, fvid)) return 1;
+    fvData[fvid][fvEnabled] = enabled;
+    if (IsPlayerConnected(playerid))
+    {
+        Info(playerid, "Status kendaraan berhasil diperbarui.");
+        FactionVehicle_ShowAdminDetail(playerid, fvid);
+    }
+    return 1;
+}
+
+function FactionVehicle_AdminDeleteDone(playerid, fvid)
+{
+    if (!Iter_Contains(FactionVeh, fvid)) return 1;
+    if (cache_affected_rows() < 1)
+    {
+        if (IsPlayerConnected(playerid)) Error(playerid, "Kendaraan tidak dapat dihapus dari database.");
+        return 1;
+    }
+    if (fvData[fvid][fvVeh] != 0 && IsValidVehicle(fvData[fvid][fvVeh]))
+        DestroyVehicle(fvData[fvid][fvVeh]);
+    if (IsValidDynamic3DTextLabel(fvData[fvid][fvLabel]))
+        DestroyDynamic3DTextLabel(fvData[fvid][fvLabel]);
+    fvData[fvid][fvVeh] = 0;
+    fvData[fvid][fvDBID] = 0;
+    Iter_Remove(FactionVeh, fvid);
+    if (IsPlayerConnected(playerid))
+    {
+        Info(playerid, "Kendaraan berhasil dihapus dari Garage faction.");
+        FactionVehicle_ShowAdminList(playerid, gFactionVehicleAdminFaction[playerid]);
+    }
+    return 1;
+}
+
 stock FactionVehicle_FindByVehicle(targetVehicleID)
 {
     foreach (new fvid : FactionVeh)
@@ -465,6 +619,135 @@ stock FactionVehicle_Spawn(playerid, fvid)
 }
 public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_LIST)
+    {
+        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (!response) return 1;
+        if (listitem < 0 || listitem >= gFactionVehicleAdminCount[playerid]) return 1;
+        return FactionVehicle_ShowAdminDetail(playerid, gFactionVehicleAdminIndex[playerid][listitem]);
+    }
+    if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_DETAIL)
+    {
+        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        new fvid = gFactionVehicleAdminSelected[playerid];
+        if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvFaction] != gFactionVehicleAdminFaction[playerid])
+            return Error(playerid, "Data kendaraan tidak valid.");
+        if (!response) return FactionVehicle_ShowAdminList(playerid, gFactionVehicleAdminFaction[playerid]);
+        switch (listitem)
+        {
+            case 0:
+                return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_RENAME,
+                    DIALOG_STYLE_INPUT, "Rename Vehicle", "Masukkan nama kendaraan baru (1-80 karakter):", "Save", "Back");
+            case 1:
+                return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_MODEL,
+                    DIALOG_STYLE_INPUT, "Change Vehicle Model", "Masukkan model ID kendaraan (400-611):", "Save", "Back");
+            case 2:
+                return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_COLOR,
+                    DIALOG_STYLE_INPUT, "Change Vehicle Colors", "Format: [color1] [color2]\nGunakan -1 atau 0-255.", "Save", "Back");
+            case 3:
+            {
+                if (fvData[fvid][fvVeh] != 0 || fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
+                    return Error(playerid, "Kembalikan kendaraan ke Garage sebelum mengubah lokasi spawn.");
+                if (!FactionVehicle_IsAtGarage(playerid, fvData[fvid][fvFaction]))
+                    return Error(playerid, "Berdiri di Garage faction yang sesuai untuk menyimpan lokasi spawn.");
+                new Float:x, Float:y, Float:z, Float:a, query[384];
+                GetPlayerPos(playerid, x, y, z);
+                GetPlayerFacingAngle(playerid, a);
+                mysql_format(g_SQL, query, sizeof(query),
+                    "UPDATE faction_vehicles SET pos_x = %f, pos_y = %f, pos_z = %f, pos_a = %f, virtual_world = %d, interior = %d WHERE vehicle_id = %d AND faction_id = %d",
+                    x, y, z, a, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid),
+                    fvData[fvid][fvDBID], fvData[fvid][fvFaction]);
+                mysql_tquery(g_SQL, query, "FactionVehicle_AdminSpawnDone", "iiffffii",
+                    playerid, fvid, x, y, z, a, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid));
+                return 1;
+            }
+            case 4:
+            {
+                if (fvData[fvid][fvVeh] != 0 || fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
+                    return Error(playerid, "Kendaraan harus AVAILABLE dan tidak sedang digunakan.");
+                new enabled = !fvData[fvid][fvEnabled], query[192];
+                mysql_format(g_SQL, query, sizeof(query),
+                    "UPDATE faction_vehicles SET enabled = %d WHERE vehicle_id = %d AND faction_id = %d",
+                    enabled, fvData[fvid][fvDBID], fvData[fvid][fvFaction]);
+                mysql_tquery(g_SQL, query, "FactionVehicle_AdminEnabledDone", "iii", playerid, fvid, enabled);
+                return 1;
+            }
+            case 5:
+                return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_DELETE,
+                    DIALOG_STYLE_MSGBOX, "Delete Vehicle",
+                    "Hapus kendaraan permanen ini dari Garage faction?\nTindakan ini tidak dapat dibatalkan.",
+                    "Delete", "Cancel");
+        }
+        return 1;
+    }
+    if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_RENAME)
+    {
+        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        new fvid = gFactionVehicleAdminSelected[playerid];
+        if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
+        if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvVeh] != 0 ||
+            fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
+            return Error(playerid, "Kendaraan harus AVAILABLE sebelum diedit.");
+        if (!strlen(inputtext) || strlen(inputtext) > 80)
+            return Error(playerid, "Nama kendaraan harus 1-80 karakter.");
+        new query[256];
+        mysql_format(g_SQL, query, sizeof(query),
+            "UPDATE faction_vehicles SET vehicle_name = '%e' WHERE vehicle_id = %d AND faction_id = %d",
+            inputtext, fvData[fvid][fvDBID], fvData[fvid][fvFaction]);
+        mysql_tquery(g_SQL, query, "FactionVehicle_AdminRenameDone", "iis", playerid, fvid, inputtext);
+        return 1;
+    }
+    if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_MODEL)
+    {
+        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        new fvid = gFactionVehicleAdminSelected[playerid], modelid = strval(inputtext);
+        if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
+        if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvVeh] != 0 ||
+            fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
+            return Error(playerid, "Kendaraan harus AVAILABLE sebelum diedit.");
+        if (modelid < 400 || modelid > 611)
+            return Error(playerid, "Model kendaraan harus berada di antara 400-611.");
+        new query[192];
+        mysql_format(g_SQL, query, sizeof(query),
+            "UPDATE faction_vehicles SET model_id = %d WHERE vehicle_id = %d AND faction_id = %d",
+            modelid, fvData[fvid][fvDBID], fvData[fvid][fvFaction]);
+        mysql_tquery(g_SQL, query, "FactionVehicle_AdminModelDone", "iii", playerid, fvid, modelid);
+        return 1;
+    }
+    if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_COLOR)
+    {
+        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        new fvid = gFactionVehicleAdminSelected[playerid], color1, color2;
+        if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
+        if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvVeh] != 0 ||
+            fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
+            return Error(playerid, "Kendaraan harus AVAILABLE sebelum diedit.");
+        if (sscanf(inputtext, "ii", color1, color2))
+            return Usage(playerid, "Format warna: [color1] [color2]");
+        if ((color1 < -1 || color1 > 255) || (color2 < -1 || color2 > 255))
+            return Error(playerid, "Warna harus -1 atau 0-255.");
+        new query[192];
+        mysql_format(g_SQL, query, sizeof(query),
+            "UPDATE faction_vehicles SET color1 = %d, color2 = %d WHERE vehicle_id = %d AND faction_id = %d",
+            color1, color2, fvData[fvid][fvDBID], fvData[fvid][fvFaction]);
+        mysql_tquery(g_SQL, query, "FactionVehicle_AdminColorDone", "iiii", playerid, fvid, color1, color2);
+        return 1;
+    }
+    if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_DELETE)
+    {
+        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        new fvid = gFactionVehicleAdminSelected[playerid];
+        if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
+        if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvVeh] != 0 ||
+            fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
+            return Error(playerid, "Hanya kendaraan AVAILABLE yang dapat dihapus.");
+        new query[192];
+        mysql_format(g_SQL, query, sizeof(query),
+            "DELETE FROM faction_vehicles WHERE vehicle_id = %d AND faction_id = %d",
+            fvData[fvid][fvDBID], fvData[fvid][fvFaction]);
+        mysql_tquery(g_SQL, query, "FactionVehicle_AdminDeleteDone", "ii", playerid, fvid);
+        return 1;
+    }
     if (dialogid == DIALOG_FACTION_VEHICLE_LIST)
     {
         if (!response) return 1;
