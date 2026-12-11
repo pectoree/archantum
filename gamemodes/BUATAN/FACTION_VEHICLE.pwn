@@ -191,9 +191,13 @@ CMD:gotosvpoint(playerid, params[])
 #define DIALOG_FACTION_VEHICLE_ADMIN_MODEL 31306
 #define DIALOG_FACTION_VEHICLE_ADMIN_COLOR 31307
 #define DIALOG_FACTION_VEHICLE_ADMIN_DELETE 31308
+#define DIALOG_FACTION_VEHICLE_ADMIN_MODSHOP 31309
+#define DIALOG_FACTION_VEHICLE_ADMIN_MODSET 31310
+#define DIALOG_FACTION_VEHICLE_ADMIN_PAINTJOB 31311
 #define FACTION_VEHICLE_AVAILABLE 0
 #define FACTION_VEHICLE_IN_USE 1
 #define FACTION_VEHICLE_BROKEN 2
+#define MAX_FACTION_VEHICLE_MOD_SLOTS 17
 
 enum E_FACTIONVEH
 {
@@ -203,6 +207,7 @@ enum E_FACTIONVEH
     fvModel,
     fvColor1,
     fvColor2,
+    fvPaintjob,
     Float:fvPosX,
     Float:fvPosY,
     Float:fvPosZ,
@@ -228,6 +233,9 @@ new gFactionVehicleAdminIndex[MAX_PLAYERS][MAX_FACTIONVEH];
 new gFactionVehicleAdminCount[MAX_PLAYERS];
 new gFactionVehicleAdminFaction[MAX_PLAYERS];
 new gFactionVehicleAdminSelected[MAX_PLAYERS];
+new gFactionVehicleAdminSelectedSlot[MAX_PLAYERS];
+new gFactionVehicleMods[MAX_FACTIONVEH][MAX_FACTION_VEHICLE_MOD_SLOTS];
+new bool:gFactionVehicleModsLoaded;
 new bool:gFactionVehicleLoaded;
 new gFactionBrokeMenuIndex[MAX_PLAYERS][MAX_FACTIONVEH];
 new gFactionBrokeMenuCount[MAX_PLAYERS];
@@ -314,8 +322,9 @@ stock FactionVeh_RefreshAll()
 stock FactionVehicle_Load()
 {
     gFactionVehicleLoaded = false;
+    gFactionVehicleModsLoaded = false;
     mysql_tquery(g_SQL,
-        "SELECT vehicle_id, faction_id, vehicle_name, model_id, color1, color2, pos_x, pos_y, pos_z, pos_a, virtual_world, interior, enabled, status, last_driver, engine_cost, body_cost, engine_fixed, body_fixed FROM faction_vehicles ORDER BY vehicle_id ASC",
+        "SELECT vehicle_id, faction_id, vehicle_name, model_id, color1, color2, paintjob, pos_x, pos_y, pos_z, pos_a, virtual_world, interior, enabled, status, last_driver, engine_cost, body_cost, engine_fixed, body_fixed FROM faction_vehicles ORDER BY vehicle_id ASC",
         "FactionVehicle_OnLoaded");
     mysql_tquery(g_SQL,
         "INSERT IGNORE INTO faction_component_stock (faction_id, component_stock) SELECT faction_id, 0 FROM factions",
@@ -359,6 +368,7 @@ function FactionVehicle_OnLoaded()
         cache_get_value_name_int(row, "model_id", fvData[fvid][fvModel]);
         cache_get_value_name_int(row, "color1", fvData[fvid][fvColor1]);
         cache_get_value_name_int(row, "color2", fvData[fvid][fvColor2]);
+        cache_get_value_name_int(row, "paintjob", fvData[fvid][fvPaintjob]);
         cache_get_value_name_float(row, "pos_x", fvData[fvid][fvPosX]);
         cache_get_value_name_float(row, "pos_y", fvData[fvid][fvPosY]);
         cache_get_value_name_float(row, "pos_z", fvData[fvid][fvPosZ]);
@@ -388,6 +398,7 @@ function FactionVehicle_OnLoaded()
         Iter_Add(FactionVeh, fvid);
     }
     gFactionVehicleLoaded = true;
+    FactionVehicle_LoadMods();
     printf("[Faction Vehicle] Loaded %d registered vehicles.", Iter_Count(FactionVeh));
     return 1;
 }
@@ -438,7 +449,7 @@ stock FactionVehicle_ShowAdminDetail(playerid, fvid)
     new list[512], title[128];
     format(title, sizeof(title), "%s | Vehicle ID %d", fvData[fvid][fvName], fvData[fvid][fvDBID]);
     format(list, sizeof(list),
-        "Rename Vehicle\nChange Model\nChange Colors\nSet Spawn Location\nEnable / Disable\nDelete Vehicle");
+        "Rename Vehicle\nChange Model\nChange Colors\nSet Spawn Location\nEnable / Disable\nDelete Vehicle\nModshop");
     return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_DETAIL,
         DIALOG_STYLE_LIST, title, list, "Select", "Back");
 }
@@ -530,6 +541,119 @@ function FactionVehicle_AdminDeleteDone(playerid, fvid)
     return 1;
 }
 
+
+stock FactionVehicle_FindByDBID(vehicleDBID)
+{
+    foreach (new fvid : FactionVeh)
+        if (fvData[fvid][fvDBID] == vehicleDBID) return fvid;
+    return -1;
+}
+
+stock FactionVehicle_LoadMods()
+{
+    for (new fvid = 0; fvid < MAX_FACTIONVEH; fvid++)
+        for (new slot = 0; slot < MAX_FACTION_VEHICLE_MOD_SLOTS; slot++)
+            gFactionVehicleMods[fvid][slot] = 0;
+    mysql_tquery(g_SQL,
+        "SELECT vehicle_id, slot_id, component_id FROM faction_vehicle_mods ORDER BY vehicle_id, slot_id",
+        "FactionVehicle_ModsLoaded");
+    return 1;
+}
+
+function FactionVehicle_ModsLoaded()
+{
+    new rows = cache_num_rows();
+    for (new row; row < rows; row++)
+    {
+        new vehicleDBID, slot, component;
+        cache_get_value_name_int(row, "vehicle_id", vehicleDBID);
+        cache_get_value_name_int(row, "slot_id", slot);
+        cache_get_value_name_int(row, "component_id", component);
+        new fvid = FactionVehicle_FindByDBID(vehicleDBID);
+        if (fvid == -1 || slot < 0 || slot >= MAX_FACTION_VEHICLE_MOD_SLOTS) continue;
+        gFactionVehicleMods[fvid][slot] = component;
+    }
+    gFactionVehicleModsLoaded = true;
+    printf("[Faction Vehicle] Loaded persistent Modshop data.");
+    return 1;
+}
+
+stock FactionVehicle_ApplyMods(vehicleid, fvid)
+{
+    if (!IsValidVehicle(vehicleid) || !Iter_Contains(FactionVeh, fvid)) return 0;
+    ChangeVehicleColor(vehicleid, fvData[fvid][fvColor1], fvData[fvid][fvColor2]);
+    if (fvData[fvid][fvPaintjob] >= 0 && fvData[fvid][fvPaintjob] <= 2)
+        ChangeVehiclePaintjob(vehicleid, fvData[fvid][fvPaintjob]);
+    for (new slot; slot < MAX_FACTION_VEHICLE_MOD_SLOTS; slot++)
+        if (gFactionVehicleMods[fvid][slot] > 0)
+            AddVehicleComponent(vehicleid, gFactionVehicleMods[fvid][slot]);
+    return 1;
+}
+
+stock FactionVehicle_ShowModshop(playerid, fvid)
+{
+    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
+    if (!gFactionVehicleModsLoaded) return Error(playerid, "Data Modshop masih dimuat atau migration belum tersedia.");
+    if (fvData[fvid][fvVeh] != 0 || fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
+        return Error(playerid, "Kendaraan harus AVAILABLE sebelum konfigurasi Modshop diubah.");
+
+    new list[2048], line[96], title[96], slotName[24];
+    format(list, sizeof(list), "Paintjob\t%d\n", fvData[fvid][fvPaintjob]);
+    for (new slot; slot < MAX_FACTION_VEHICLE_MOD_SLOTS; slot++)
+    {
+        switch (slot)
+        {
+            case 0: format(slotName, sizeof(slotName), "Spoiler");
+            case 1: format(slotName, sizeof(slotName), "Hood");
+            case 2: format(slotName, sizeof(slotName), "Roof");
+            case 3: format(slotName, sizeof(slotName), "Side Skirt");
+            case 4: format(slotName, sizeof(slotName), "Lamps");
+            case 5: format(slotName, sizeof(slotName), "Nitro");
+            case 6: format(slotName, sizeof(slotName), "Exhaust");
+            case 7: format(slotName, sizeof(slotName), "Wheels");
+            case 8: format(slotName, sizeof(slotName), "Stereo");
+            case 9: format(slotName, sizeof(slotName), "Hydraulics");
+            case 10: format(slotName, sizeof(slotName), "Front Bumper");
+            case 11: format(slotName, sizeof(slotName), "Rear Bumper");
+            case 12: format(slotName, sizeof(slotName), "Vent Right");
+            case 13: format(slotName, sizeof(slotName), "Vent Left");
+            case 14: format(slotName, sizeof(slotName), "Slot 14");
+            case 15: format(slotName, sizeof(slotName), "Slot 15");
+            case 16: format(slotName, sizeof(slotName), "Slot 16");
+        }
+        format(line, sizeof(line), "%s\t%d\n", slotName, gFactionVehicleMods[fvid][slot]);
+        strcat(list, line, sizeof(list));
+    }
+    format(title, sizeof(title), "%s - Modshop", fvData[fvid][fvName]);
+    return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_MODSHOP,
+        DIALOG_STYLE_TABLIST_HEADERS, title, list, "Edit", "Back");
+}
+
+function FactionVehicle_ModSaved(playerid, fvid, slot, component)
+{
+    if (Iter_Contains(FactionVeh, fvid) && slot >= 0 && slot < MAX_FACTION_VEHICLE_MOD_SLOTS)
+        gFactionVehicleMods[fvid][slot] = component;
+    if (IsPlayerConnected(playerid))
+    {
+        Info(playerid, component ? ("Komponen Modshop berhasil disimpan.") : ("Komponen Modshop berhasil dihapus."));
+        FactionVehicle_ShowModshop(playerid, fvid);
+    }
+    return 1;
+}
+
+function FactionVehicle_PaintjobSaved(playerid, fvid, paintjob)
+{
+    if (Iter_Contains(FactionVeh, fvid))
+        fvData[fvid][fvPaintjob] = paintjob;
+    if (IsPlayerConnected(playerid))
+    {
+        Info(playerid, "Paintjob kendaraan berhasil disimpan.");
+        FactionVehicle_ShowModshop(playerid, fvid);
+    }
+    return 1;
+}
+
 stock FactionVehicle_FindByVehicle(targetVehicleID)
 {
     foreach (new fvid : FactionVeh)
@@ -603,6 +727,12 @@ stock FactionVehicle_Spawn(playerid, fvid)
         return Error(playerid, "Kendaraan gagal di-spawn. Periksa kapasitas kendaraan server.");
     SetVehicleVirtualWorld(vehicleid, fvData[fvid][fvWorld]);
     LinkVehicleToInterior(vehicleid, fvData[fvid][fvInterior]);
+    if (!gFactionVehicleModsLoaded)
+    {
+        DestroyVehicle(vehicleid);
+        return Error(playerid, "Data Modshop belum selesai dimuat. Coba lagi sebentar.");
+    }
+    FactionVehicle_ApplyMods(vehicleid, fvid);
     fvData[fvid][fvVeh] = vehicleid;
     FactionSupply_CreateVehVisual(fvid);
     fvData[fvid][fvStatus] = FACTION_VEHICLE_IN_USE;
@@ -675,6 +805,8 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
                     DIALOG_STYLE_MSGBOX, "Delete Vehicle",
                     "Hapus kendaraan permanen ini dari Garage faction?\nTindakan ini tidak dapat dibatalkan.",
                     "Delete", "Cancel");
+            case 6:
+                return FactionVehicle_ShowModshop(playerid, fvid);
         }
         return 1;
     }
@@ -729,6 +861,69 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
             "UPDATE faction_vehicles SET color1 = %d, color2 = %d WHERE vehicle_id = %d AND faction_id = %d",
             color1, color2, fvData[fvid][fvDBID], fvData[fvid][fvFaction]);
         mysql_tquery(g_SQL, query, "FactionVehicle_AdminColorDone", "iiii", playerid, fvid, color1, color2);
+        return 1;
+    }
+    if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_MODSHOP)
+    {
+        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        new fvid = gFactionVehicleAdminSelected[playerid];
+        if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
+        if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
+        if (listitem == 0)
+            return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_PAINTJOB,
+                DIALOG_STYLE_INPUT, "Vehicle Paintjob", "Masukkan paintjob ID (0-3, 3 = tanpa paintjob):", "Save", "Back");
+        new slot = listitem - 1;
+        if (slot < 0 || slot >= MAX_FACTION_VEHICLE_MOD_SLOTS) return 1;
+        gFactionVehicleAdminSelectedSlot[playerid] = slot;
+        new prompt[128];
+        format(prompt, sizeof(prompt), "Masukkan component ID untuk slot %d. Masukkan 0 untuk melepas komponen.", slot);
+        return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_MODSET,
+            DIALOG_STYLE_INPUT, "Vehicle Component", prompt, "Save", "Back");
+    }
+    if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_MODSET)
+    {
+        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        new fvid = gFactionVehicleAdminSelected[playerid], slot = gFactionVehicleAdminSelectedSlot[playerid];
+        if (!response) return FactionVehicle_ShowModshop(playerid, fvid);
+        if (!Iter_Contains(FactionVeh, fvid) || slot < 0 || slot >= MAX_FACTION_VEHICLE_MOD_SLOTS)
+            return Error(playerid, "Data kendaraan atau slot Modshop tidak valid.");
+        if (fvData[fvid][fvVeh] != 0 || fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
+            return Error(playerid, "Kendaraan harus AVAILABLE sebelum Modshop diubah.");
+        new component = strval(inputtext), query[256];
+        if (component == 0)
+        {
+            mysql_format(g_SQL, query, sizeof(query),
+                "DELETE FROM faction_vehicle_mods WHERE vehicle_id = %d AND slot_id = %d",
+                fvData[fvid][fvDBID], slot);
+        }
+        else
+        {
+            if (component < 1000 || component > 1193)
+                return Error(playerid, "Component ID tidak valid. Gunakan 0 untuk melepas komponen.");
+            if (GetVehicleComponentType(component) != slot)
+                return Error(playerid, "Component tersebut tidak sesuai dengan slot yang dipilih.");
+            mysql_format(g_SQL, query, sizeof(query),
+                "INSERT INTO faction_vehicle_mods (vehicle_id, slot_id, component_id) VALUES (%d, %d, %d) ON DUPLICATE KEY UPDATE component_id = VALUES(component_id)",
+                fvData[fvid][fvDBID], slot, component);
+        }
+        mysql_tquery(g_SQL, query, "FactionVehicle_ModSaved", "iiii", playerid, fvid, slot, component);
+        return 1;
+    }
+    if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_PAINTJOB)
+    {
+        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        new fvid = gFactionVehicleAdminSelected[playerid], paintjob = strval(inputtext);
+        if (!response) return FactionVehicle_ShowModshop(playerid, fvid);
+        if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvVeh] != 0 ||
+            fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
+            return Error(playerid, "Kendaraan harus AVAILABLE sebelum paintjob diubah.");
+        if (paintjob < 0 || paintjob > 3)
+            return Error(playerid, "Paintjob harus 0-3. Gunakan 3 untuk tanpa paintjob.");
+        new query[192];
+        mysql_format(g_SQL, query, sizeof(query),
+            "UPDATE faction_vehicles SET paintjob = %d WHERE vehicle_id = %d AND faction_id = %d",
+            paintjob, fvData[fvid][fvDBID], fvData[fvid][fvFaction]);
+        mysql_tquery(g_SQL, query, "FactionVehicle_PaintjobSaved", "iii", playerid, fvid, paintjob);
         return 1;
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_DELETE)
@@ -842,6 +1037,8 @@ function FactionVehicle_OnCreated()
     fvData[fvid][fvModel] = gFactionVehiclePendingModel;
     fvData[fvid][fvColor1] = gFactionVehiclePendingColor1;
     fvData[fvid][fvColor2] = gFactionVehiclePendingColor2;
+    fvData[fvid][fvPaintjob] = 3;
+    for (new slot; slot < MAX_FACTION_VEHICLE_MOD_SLOTS; slot++) gFactionVehicleMods[fvid][slot] = 0;
     fvData[fvid][fvPosX] = gFactionVehiclePendingX;
     fvData[fvid][fvPosY] = gFactionVehiclePendingY;
     fvData[fvid][fvPosZ] = gFactionVehiclePendingZ;
