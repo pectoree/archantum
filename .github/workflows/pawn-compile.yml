@@ -3,7 +3,7 @@ name: SA-MP Pawn Compile
 on:
   push:
     branches:
-      - codex/faction-skin-system
+      - codex/factions
     paths:
       - "gamemodes/**/*.pwn"
       - "include/**/*.inc"
