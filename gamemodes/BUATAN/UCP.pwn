@@ -65,9 +65,9 @@ MySQL_SpawnUcpCharacter(playerid)
 
 function SpawnUcpCharacter(playerid)
 {
-	new country[MAX_COUNTRY_LENGTH], city[MAX_CITY_LENGTH];
-	GetPlayerCountry(playerid, country, MAX_COUNTRY_LENGTH);
-	GetPlayerCity(playerid, city, MAX_CITY_LENGTH);
+	new country[32], city[64];
+	GetPlayerCountry(playerid, country, sizeof(country));
+	GetPlayerCity(playerid, city, sizeof(city));
 
 	if(cache_num_rows() > 0)
 	{
