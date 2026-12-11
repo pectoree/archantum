@@ -289,8 +289,7 @@ function FM_BankTransferDone(playerid, regid, factionid, deposit)
 {
     new success, playerMoney, resultCount = cache_num_results();
     new fieldName[64], factionBalance[32], formattedBalance[48];
-    new bool:hasSuccessField, bool:hasPlayerMoneyField, bool:hasFactionBalanceField;
-    new bool:hasTransferResult;
+    new bool:hasSuccessField, hasPlayerMoneyField, hasFactionBalanceField, hasTransferResult;
 
     // CALL can expose several result sets. Accept only the result set that
     // contains all three columns returned by FactionBankTransfer.
