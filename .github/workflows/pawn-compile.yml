@@ -66,6 +66,12 @@ jobs:
           "$PAWNCC" gamemodes/arch.pwn \
             -iinclude \
             -ipawno/include \
+            -l \
+            -o/tmp/archantum-build/arch-preprocessed.lst
+          ls -lh /tmp/archantum-build/arch-preprocessed.lst
+          "$PAWNCC" gamemodes/arch.pwn \
+            -iinclude \
+            -ipawno/include \
             -O0 \
             -d0 \
             -S65536 \
