@@ -43,15 +43,19 @@ jobs:
             --output /tmp/pawnc-3.10.10-linux.tar.gz
           mkdir -p /tmp/pawnc-3.10.10
           tar -xzf /tmp/pawnc-3.10.10-linux.tar.gz -C /tmp/pawnc-3.10.10
+
           PAWNCC="$(find /tmp/pawnc-3.10.10 -type f -name pawncc -print -quit)"
-          if [ -z "$PAWNCC" ]; then
-            echo "::error::pawncc binary was not found in the 3.10.10 Linux archive."
-            find /tmp/pawnc-3.10.10 -maxdepth 3 -type f -print
+          PAWN_LIB="$(find /tmp/pawnc-3.10.10 -type f -name libpawnc.so -print -quit)"
+          if [ -z "$PAWNCC" ] || [ -z "$PAWN_LIB" ]; then
+            echo "::error::Pawn compiler executable or libpawnc.so is missing from the 3.10.10 Linux archive."
+            find /tmp/pawnc-3.10.10 -maxdepth 4 -type f -print
             exit 1
           fi
+
           chmod +x "$PAWNCC"
           echo "PAWNCC=$PAWNCC" >> "$GITHUB_ENV"
-          "$PAWNCC" 2>&1 | head -n 8 || true
+          echo "LD_LIBRARY_PATH=$(dirname "$PAWN_LIB"):${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          "$PAWNCC" 2>&1 | head -n 8
 
       - name: Compile Archantum gamemode
         shell: bash
