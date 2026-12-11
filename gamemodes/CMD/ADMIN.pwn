@@ -1079,8 +1079,67 @@ CMD:overdosespec(playerid, params[])
         PlayerSpectatePlayer(playerid, INVALID_PLAYER_ID);
         PlayerSpectateVehicle(playerid, INVALID_VEHICLE_ID);
 
-        SetSpawnInfo(playerid, 0, pData[playerid][pSkin], pData[playerid][pPosX], pData[playerid][pPos
+        SetSpawnInfo(playerid, 0, pData[playerid][pSkin], pData[playerid][pPosX], pData[playerid][pPosY], pData[playerid][pPosZ], pData[playerid][pPosA], 0, 0, 0, 0, 0, 0);
+        TogglePlayerSpectating(playerid, false);
+        pData[playerid][pSpec] = -1;
 
+        return Servers(playerid, "You are no longer in spectator mode.");
+    }
+	new otherid;
+    if(sscanf(params, "u", otherid))
+        return Usage(playerid, "/overdosespec [playerid/PartOfName] - Type '/overdosespec off' to stop spectating.");
+
+    if(!IsPlayerConnected(otherid))
+        return Error(playerid, "Player belum masuk!");
+		
+	if(otherid == playerid)
+		return Error(playerid, "You can't spectate yourself bro..");
+
+    if(pData[playerid][pAdmin] < pData[otherid][pAdmin])
+        return Error(playerid, "You can't spectate admin higher than you.");
+		
+	if(pData[otherid][pSpawned] == 0)
+	{
+	    Error(playerid, "%s(%i) isn't spawned!", pData[otherid][pName], otherid);
+	    return true;
+	}
+
+    if(GetPlayerState(playerid) != PLAYER_STATE_SPECTATING)
+    {
+        GetPlayerPos(playerid, pData[playerid][pPosX], pData[playerid][pPosY], pData[playerid][pPosZ]);
+        GetPlayerFacingAngle(playerid, pData[playerid][pPosA]);
+
+        pData[playerid][pInt] = GetPlayerInterior(playerid);
+        pData[playerid][pWorld] = GetPlayerVirtualWorld(playerid);
+    }
+    SetPlayerInterior(playerid, GetPlayerInterior(otherid));
+    SetPlayerVirtualWorld(playerid, GetPlayerVirtualWorld(otherid));
+
+    TogglePlayerSpectating(playerid, 1);
+
+    if(IsPlayerInAnyVehicle(otherid))
+	{
+		new vID = GetPlayerVehicleID(otherid);
+        PlayerSpectateVehicle(playerid, GetPlayerVehicleID(otherid));
+		if(GetPlayerState(otherid) == PLAYER_STATE_DRIVER)
+	    {
+	    	Servers(playerid, "You are now spectating %s(%i) who is driving a %s(%d).", pData[otherid][pName], otherid, GetVehicleModelName(GetVehicleModel(vID)), vID);
+		}
+		else
+		{
+		    Servers(playerid, "You are now spectating %s(%i) who is a passenger in %s(%d).", pData[otherid][pName], otherid, GetVehicleModelName(GetVehicleModel(vID)), vID);
+		}
+	}
+    else
+	{
+        PlayerSpectatePlayer(playerid, otherid);
+	}
+	pData[otherid][playerSpectated]++;
+    SendStaffMessage(COLOR_RED, "%s now spectating %s (ID: %d).", pData[playerid][pAdminname], pData[otherid][pName], otherid);
+    Servers(playerid, "You are now spectating %s (ID: %d).", pData[otherid][pName], otherid);
+    pData[playerid][pSpec] = otherid;
+    return 1;
+}
 
 #define DIALOG_FACTION_CORE_LIST 31210
 
