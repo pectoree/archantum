@@ -37,6 +37,7 @@ forward EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
 forward EVF_OnVehicleSpawn(vehicleid);
 forward FactionVehicle_OnDeath(vehicleid, killerid);
 forward FactionVeh_OnPlayerStateChange(playerid, newstate, oldstate);
+forward FactionSupply_HandleKey(playerid, newkeys, oldkeys);
 public EVF_OnGameModeInit()
 {
     return CallLocalFunction("Archantum_OnGameModeInit", "");
@@ -65,6 +66,7 @@ public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
 
 public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
+    FactionSupply_HandleKey(playerid, newkeys, oldkeys);
     return 1;
 }
 
