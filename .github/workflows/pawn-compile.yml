@@ -62,6 +62,7 @@ jobs:
         shell: bash
         run: |
           set -uo pipefail
+          set +e
           mkdir -p /tmp/archantum-build
           make_probe() {
             name="$1"
