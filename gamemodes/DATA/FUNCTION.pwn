@@ -1659,7 +1659,7 @@ function TimerUntogglePlayer(playerid)
 
 RefreshTopTenList()
 {
-	mysql_tquery(g_SQL, "SELECT username, hours FROM players WHERE hours > 0 ORDER BY hours DESC LIMIT 10", "SetStringTopTen");
+	mysql_tquery(g_SQL, "SELECT username, hours FROM players WHERE hours > 0 ORDER BY hours DESC LIMIT 10", "SetStringTopTen", "");
 	return 1;
 }
 
