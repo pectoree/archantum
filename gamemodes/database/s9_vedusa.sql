@@ -885,6 +885,7 @@ CREATE TABLE `faction_vehicles` (
   `model_id` smallint(5) UNSIGNED NOT NULL,
   `color1` smallint(6) NOT NULL DEFAULT -1,
   `color2` smallint(6) NOT NULL DEFAULT -1,
+  `paintjob` tinyint(3) UNSIGNED NOT NULL DEFAULT 3,
   `pos_x` double NOT NULL DEFAULT 0,
   `pos_y` double NOT NULL DEFAULT 0,
   `pos_z` double NOT NULL DEFAULT 0,
@@ -901,6 +902,39 @@ CREATE TABLE `faction_vehicles` (
   `body_cost` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `engine_fixed` tinyint(1) NOT NULL DEFAULT 0,
   `body_fixed` tinyint(1) NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+
+--
+-- Struktur dari tabel `faction_vehicle_mods`
+--
+
+CREATE TABLE `faction_vehicle_mods` (
+  `vehicle_id` bigint(20) UNSIGNED NOT NULL,
+  `slot_id` tinyint(3) UNSIGNED NOT NULL,
+  `component_id` smallint(5) UNSIGNED NOT NULL,
+  PRIMARY KEY (`vehicle_id`, `slot_id`),
+  CONSTRAINT `fk_faction_vehicle_mods_vehicle` FOREIGN KEY (`vehicle_id`) REFERENCES `faction_vehicles` (`vehicle_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `faction_vehicle_attachments`
+--
+
+CREATE TABLE `faction_vehicle_attachments` (
+  `vehicle_id` bigint(20) UNSIGNED NOT NULL,
+  `slot_id` tinyint(3) UNSIGNED NOT NULL,
+  `model_id` int(10) UNSIGNED NOT NULL,
+  `offset_x` double NOT NULL DEFAULT 0,
+  `offset_y` double NOT NULL DEFAULT 0,
+  `offset_z` double NOT NULL DEFAULT 0,
+  `rotation_x` double NOT NULL DEFAULT 0,
+  `rotation_y` double NOT NULL DEFAULT 0,
+  `rotation_z` double NOT NULL DEFAULT 0,
+  PRIMARY KEY (`vehicle_id`, `slot_id`),
+  CONSTRAINT `fk_faction_vehicle_attachments_vehicle` FOREIGN KEY (`vehicle_id`) REFERENCES `faction_vehicles` (`vehicle_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
