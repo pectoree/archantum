@@ -58,40 +58,32 @@ jobs:
           echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           "$PAWNCC" 2>&1 | head -n 80 || true
 
-      - name: Compile Archantum gamemode
+      - name: Isolate include causing compiler crash
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
           mkdir -p /tmp/archantum-build
-          "$PAWNCC" gamemodes/DATA/NATIVE.pwn \
-            -iinclude \
-            -ipawno/include \
-            -l \
-            -o/tmp/archantum-build/native-preprocessed.lst
-          ls -lh /tmp/archantum-build/native-preprocessed.lst
-          awk 'NR < 1228 || $0 !~ /^[[:space:]]*#include "/ { print; next } { print "//" $0 }' gamemodes/arch.pwn > gamemodes/arch_diag.pwn
-          "$PAWNCC" gamemodes/arch_diag.pwn \
-            -iinclude \
-            -ipawno/include \
-            -l \
-            -o/tmp/archantum-build/arch-diag.lst
-          ls -lh /tmp/archantum-build/arch-diag.lst
-          rm -f gamemodes/arch_diag.pwn
-          "$PAWNCC" gamemodes/arch.pwn \
-            -iinclude \
-            -ipawno/include \
-            -l \
-            -o/tmp/archantum-build/arch-preprocessed.lst
-          ls -lh /tmp/archantum-build/arch-preprocessed.lst
-          "$PAWNCC" gamemodes/arch.pwn \
-            -iinclude \
-            -ipawno/include \
-            -O0 \
-            -d0 \
-            -S65536 \
-            -X67108864 \
-            -XD67108864 \
-            -o/tmp/archantum-build/arch.amx
+          "$PAWNCC" gamemodes/DATA/NATIVE.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/native-preprocessed.lst
+          include_count=$(awk 'NR >= 1228 && /^[[:space:]]*#include "/ { n++ } END { print n+0 }' gamemodes/arch.pwn)
+          echo "Testing $include_count source includes after line 1227"
+          for n in $(seq 0 "$include_count"); do
+            awk -v max="$n" 'NR < 1228 || $0 !~ /^[[:space:]]*#include "/ { print; next } /^[[:space:]]*#include "/ { count++; if (count > max) { print "//" $0; next } } { print }' gamemodes/arch.pwn > gamemodes/arch_probe.pwn
+            "$PAWNCC" gamemodes/arch_probe.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/probe.lst >/tmp/archantum-build/probe.log 2>&1
+            status=$?
+            if [ "$status" -ne 0 ]; then
+              culprit=$(awk -v max="$n" 'NR >= 1228 && /^[[:space:]]*#include "/ { count++; if (count == max) { print; exit } }' gamemodes/arch.pwn)
+              echo "::error::Preprocessor failed at cumulative include #$n: $culprit (exit $status)"
+              cat /tmp/archantum-build/probe.log
+              rm -f gamemodes/arch_probe.pwn
+              exit "$status"
+            fi
+            if [ "$n" -gt 0 ]; then
+              culprit=$(awk -v max="$n" 'NR >= 1228 && /^[[:space:]]*#include "/ { count++; if (count == max) { print; exit } }' gamemodes/arch.pwn)
+              echo "PASS through include #$n: $culprit"
+            fi
+          done
+          rm -f gamemodes/arch_probe.pwn
+          "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx
 
       - name: Verify AMX output
         shell: bash
