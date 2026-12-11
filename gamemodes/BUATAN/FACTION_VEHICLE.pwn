@@ -1363,6 +1363,17 @@ function FactionVehicle_OnCreated()
     fvData[fvid][fvColor2] = gFactionVehiclePendingColor2;
     fvData[fvid][fvPaintjob] = 3;
     for (new slot; slot < MAX_FACTION_VEHICLE_MOD_SLOTS; slot++) gFactionVehicleMods[fvid][slot] = 0;
+    for (new attachSlot; attachSlot < MAX_FACTION_VEHICLE_ATTACHMENTS; attachSlot++)
+    {
+        gFactionVehicleAttachments[fvid][attachSlot][fvaModel] = 0;
+        gFactionVehicleAttachments[fvid][attachSlot][fvaX] = 0.0;
+        gFactionVehicleAttachments[fvid][attachSlot][fvaY] = 0.0;
+        gFactionVehicleAttachments[fvid][attachSlot][fvaZ] = 0.0;
+        gFactionVehicleAttachments[fvid][attachSlot][fvaRX] = 0.0;
+        gFactionVehicleAttachments[fvid][attachSlot][fvaRY] = 0.0;
+        gFactionVehicleAttachments[fvid][attachSlot][fvaRZ] = 0.0;
+        gFactionVehicleAttachments[fvid][attachSlot][fvaObject] = STREAMER_TAG_OBJECT:INVALID_STREAMER_ID;
+    }
     fvData[fvid][fvPosX] = gFactionVehiclePendingX;
     fvData[fvid][fvPosY] = gFactionVehiclePendingY;
     fvData[fvid][fvPosZ] = gFactionVehiclePendingZ;
