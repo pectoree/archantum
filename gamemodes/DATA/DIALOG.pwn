@@ -5,6 +5,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	printf("[OnDialogResponse]: %s(%d) has used dialog id: %d Listitem: %d", pData[playerid][pName], playerid, dialogid, listitem);
 	if (FactionRank_DialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
 	if (FactionPayroll_DialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
+	if (FactionSkin_DialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
 	if(dialogid == UCP_LOGIN)
     {
         if(!response) 
