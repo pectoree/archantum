@@ -368,17 +368,17 @@ stock FM_IsSafeItemName(const itemName[])
 
 stock FactionManagement_AddItem(playerid, const input[])
 {
-    new itemName[32], model, stock, minRank, factionid = GetPVarInt(playerid, "FM_Faction"), query[512];
+    new itemName[32], model, itemStock, minRank, factionid = GetPVarInt(playerid, "FM_Faction"), query[512];
     if (!FactionRank_HasPermission(playerid, "locker.manage"))
         return Error(playerid, "Rank Anda tidak memiliki izin mengelola item.");
-    if (sscanf(input, "p<|>s[32]iii", itemName, model, stock, minRank))
+    if (sscanf(input, "p<|>s[32]iii", itemName, model, itemStock, minRank))
         return Usage(playerid, "Format: Nama Item|Model ID|Stock|Minimum Rank ID");
     if (!FM_IsSafeItemName(itemName) || model < 1 || model > 20000 ||
-        stock < 0 || stock > 1000000 || minRank < 0 || FactionRank_FindIndex(factionid, minRank) == -1 && minRank != 0)
+        itemStock < 0 || itemStock > 1000000 || minRank < 0 || FactionRank_FindIndex(factionid, minRank) == -1 && minRank != 0)
         return Error(playerid, "Data item tidak valid. Nama maksimal 31 karakter; model 1-20000; stock 0-1000000.");
     mysql_format(g_SQL, query, sizeof(query),
         "INSERT INTO faction_point_items (point_id, item_type, item_name, item_model, quantity, price, min_rank, enabled) SELECT %d, 'ITEM', '%e', %d, %d, 0, %d, 1 WHERE NOT EXISTS (SELECT 1 FROM faction_point_items WHERE point_id = %d AND item_name = '%e')",
-        gFMPointID[factionid], itemName, model, stock, minRank, gFMPointID[factionid], itemName);
+        gFMPointID[factionid], itemName, model, itemStock, minRank, gFMPointID[factionid], itemName);
     mysql_tquery(g_SQL, query, "FactionManagement_AddItemDone", "ii", playerid, factionid);
     return 1;
 }
