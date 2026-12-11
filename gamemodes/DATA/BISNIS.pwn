@@ -410,7 +410,7 @@ Bisnis_Type(bisid)
 				bData[bisid][bIntposZ] = 1001.50;
 				bData[bisid][bIntposA] = 319.72;
 				bData[bisid][bInt] = 10;
-				CreateActorBusiness(bisid, 205, 376.53, -65.50, 1001.50, 180.41);
+				CallLocalFunction("CreateActorBusiness", "iiffff", bisid, 205, 376.53, -65.50, 1001.50, 180.41);
 			}
 			case 1:
 			{
@@ -419,7 +419,7 @@ Bisnis_Type(bisid)
 				bData[bisid][bIntposZ] = 1001.49;
 				bData[bisid][bIntposA] = 4.80;
 				bData[bisid][bInt] = 5;
-				CreateActorBusiness(bisid, 155, 374.68, -117.06, 1001.49, 184.93);
+				CallLocalFunction("CreateActorBusiness", "iiffff", bisid, 155, 374.68, -117.06, 1001.49, 184.93);
 			}
 		}
 	}
@@ -434,7 +434,7 @@ Bisnis_Type(bisid)
 				bData[bisid][bIntposZ] = 1003.54;
 				bData[bisid][bIntposA] = 355.73;
 				bData[bisid][bInt] = 10;
-				CreateActorBusiness(bisid, 172, 2.38, -30.70, 1003.54, 356.98);
+				CallLocalFunction("CreateActorBusiness", "iiffff", bisid, 172, 2.38, -30.70, 1003.54, 356.98);
 			}
 			case 1:
 			{
@@ -443,7 +443,7 @@ Bisnis_Type(bisid)
 				bData[bisid][bIntposZ] = 1003.54;
 				bData[bisid][bIntposA] = 357.58;
 				bData[bisid][bInt] = 6;
-				CreateActorBusiness(bisid, 172, -23.28, -57.39, 1003.54, 0.19);
+				CallLocalFunction("CreateActorBusiness", "iiffff", bisid, 172, -23.28, -57.39, 1003.54, 0.19);
 			}
 		}
 	}
@@ -458,7 +458,7 @@ Bisnis_Type(bisid)
 				bData[bisid][bIntposZ] = 1005.13;
 				bData[bisid][bIntposA] = 0.16;
 				bData[bisid][bInt] = 15;
-				CreateActorBusiness(bisid, 240, 207.60, -98.70, 1005.25, 183.06);
+				CallLocalFunction("CreateActorBusiness", "iiffff", bisid, 240, 207.60, -98.70, 1005.25, 183.06);
 			}
 			case 1:
 			{
@@ -467,7 +467,7 @@ Bisnis_Type(bisid)
 				bData[bisid][bIntposZ] = 1000.52;
 				bData[bisid][bIntposA] = 358.74;
 				bData[bisid][bInt] = 14;
-				CreateActorBusiness(bisid, 240, 204.45, -157.83, 1000.52, 177.71);
+				CallLocalFunction("CreateActorBusiness", "iiffff", bisid, 240, 204.45, -157.83, 1000.52, 177.71);
 			}
 		}
 	}
@@ -482,7 +482,7 @@ Bisnis_Type(bisid)
 				bData[bisid][bIntposZ] = 1001.52;
 				bData[bisid][bIntposA] = 352.95;
 				bData[bisid][bInt] = 4;
-				CreateActorBusiness(bisid, 168, 293.54, -83.38, 1001.51, 88.49);
+				CallLocalFunction("CreateActorBusiness", "iiffff", bisid, 168, 293.54, -83.38, 1001.51, 88.49);
 			}
 			case 1:
 			{
@@ -491,7 +491,7 @@ Bisnis_Type(bisid)
 				bData[bisid][bIntposZ] = 999.60;
 				bData[bisid][bIntposA] =  357.73;
 				bData[bisid][bInt] = 6;
-				CreateActorBusiness(bisid, 168, 311.95, -167.95, 999.59, 358.81);
+				CallLocalFunction("CreateActorBusiness", "iiffff", bisid, 168, 311.95, -167.95, 999.59, 358.81);
 			}
 		}
 	}
@@ -506,7 +506,7 @@ Bisnis_Type(bisid)
 	            bData[bisid][bIntposZ] = 1001.51;
 	            bData[bisid][bIntposA] = 352.95;
 	            bData[bisid][bInt] = 1;
-	            CreateActorBusiness(bisid, 179, 295.62, -40.60, 1001.51, 359.27);
+	            CallLocalFunction("CreateActorBusiness", "iiffff", bisid, 179, 295.62, -40.60, 1001.51, 359.27);
 	        }
 	        case 1:
 	        {
@@ -515,7 +515,7 @@ Bisnis_Type(bisid)
 	            bData[bisid][bIntposZ] = 999.60;
 	            bData[bisid][bIntposA] = 2.30;
 	            bData[bisid][bInt] = 7;
-	            CreateActorBusiness(bisid, 179, 316.52, -133.09, 999.60, 89.81);
+	            CallLocalFunction("CreateActorBusiness", "iiffff", bisid, 179, 316.52, -133.09, 999.60, 89.81);
 	        }
 	    }
 	}
@@ -526,7 +526,7 @@ Bisnis_Type(bisid)
         bData[bisid][bIntposZ] = 1000.72;
         bData[bisid][bIntposA] = 2.53;
         bData[bisid][bInt] = 5;
-        CreateActorBusiness(bisid, 80, 756.55, 7.71, 1000.70, 219.86);
+        CallLocalFunction("CreateActorBusiness", "iiffff", bisid, 80, 756.55, 7.71, 1000.70, 219.86);
 	}
 }
 
@@ -861,7 +861,7 @@ CMD:editbisnis(playerid, params[])
     }
     else if(!strcmp(type, "interior", true))
     {
-    	DeleteActorBusiness(bid);
+    	CallLocalFunction("DeleteActorBusiness", "i", bid);
         GetPlayerPos(playerid, bData[bid][bIntposX], bData[bid][bIntposY], bData[bid][bIntposZ]);
 		GetPlayerFacingAngle(playerid, bData[bid][bIntposA]);
 		bData[bid][bInt] = GetPlayerInterior(playerid);
@@ -918,7 +918,7 @@ CMD:editbisnis(playerid, params[])
         	return Error(playerid, "Bisnis type only 1-6");
 
         bData[bid][bType] = btype;
-        DeleteActorBusiness(bid);
+        CallLocalFunction("DeleteActorBusiness", "i", bid);
 		Bisnis_Type(bid);
         Bisnis_Save(bid);
 		Bisnis_Refresh(bid);
@@ -990,7 +990,7 @@ CMD:editbisnis(playerid, params[])
 	else if(!strcmp(type, "delete", true))
     {
 		Bisnis_Reset(bid);
-		DeleteActorBusiness(bid);
+		CallLocalFunction("DeleteActorBusiness", "i", bid);
 		DestroyDynamic3DTextLabel(bData[bid][bLabel]);
         DestroyDynamicPickup(bData[bid][bPickup]);
         DestroyDynamicCP(bData[bid][bCP]);
