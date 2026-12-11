@@ -886,8 +886,12 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
         if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
         new fvid = gFactionVehicleAdminSelected[playerid], slot = gFVAdminSlot[playerid];
         if (!response) return FactionVehicle_ShowModshop(playerid, fvid);
-        if (!Iter_Contains(FactionVeh, fvid) || slot < 0 || slot >= MAX_FACTION_VEHICLE_MOD_SLOTS)
-            return Error(playerid, "Data kendaraan atau slot Modshop tidak valid.");
+        if (slot < 0 || slot >= MAX_FACTION_VEHICLE_MOD_SLOTS)
+            return Error(playerid, "Slot Modshop tidak valid.");
+        if (fvid < 0 || fvid >= MAX_FACTIONVEH)
+            return Error(playerid, "Data kendaraan tidak valid.");
+        if (!Iter_Contains(FactionVeh, fvid))
+            return Error(playerid, "Data kendaraan tidak ditemukan.");
         if (fvData[fvid][fvVeh] != 0 || fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
             return Error(playerid, "Kendaraan harus AVAILABLE sebelum Modshop diubah.");
         new component = strval(inputtext), query[256];
