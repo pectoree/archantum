@@ -1223,6 +1223,7 @@ main()
 	SetTimer("TDUpdates", 8000, true);
 }
 #include "DATA/COLOR.pwn"
+#include "DATA/ANIMS.pwn"
 #include "DATA/NATIVE.pwn"
 #include "DATA/LEGACY_HELPERS.pwn"
 #include "DISCORD/DFUNCTIONS.pwn"
@@ -1250,7 +1251,6 @@ public InfoTD_Hide(playerid)
 }
 
 
-#include "DATA/ANIMS.pwn"
 #include "DATA/WEAPON_ATTH.pwn"
 #include "DATA/TOYS.pwn"
 #include "DATA/HELMET.pwn"
