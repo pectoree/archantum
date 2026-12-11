@@ -399,6 +399,8 @@ CMD:od(playerid, params[])
 	new text[128];
 	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
 		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (!FactionRank_HasPermission(playerid, "service.radio"))
+		return Error(playerid, "Rank Anda tidak memiliki permission service.radio.");
 	if (sscanf(params, "s[128]", text))
 		return Usage(playerid, "/od [text]");
 	for (new factionid = 1; factionid <= MAX_FACTION_ID; factionid++)
