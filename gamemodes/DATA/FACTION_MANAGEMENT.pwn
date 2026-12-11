@@ -50,9 +50,9 @@ function FactionManagement_PointsLoaded()
         cache_get_value_name_int(row, "point_id", pointid);
         cache_get_value_name_int(row, "virtual_world", world);
         cache_get_value_name_int(row, "interior", interior);
-        cache_get_value_name_int(row, "min_rank", gFMPointMinRank[factionid]);
         cache_get_value_name_int(row, "take_enabled", takeEnabled);
         if (factionid < 1 || factionid > MAX_FACTION_ID || gFMPointID[factionid] != 0) continue;
+        cache_get_value_name_int(row, "min_rank", gFMPointMinRank[factionid]);
         gFMPointID[factionid] = pointid;
         cache_get_value_name_float(row, "pos_x", gFMPointX[factionid]);
         cache_get_value_name_float(row, "pos_y", gFMPointY[factionid]);
@@ -94,6 +94,13 @@ stock FactionManagement_ShowMain(playerid, factionid)
 {
     if (!FactionCore_IsEnabled(factionid) || pData[playerid][pFaction] != factionid)
         return Error(playerid, "Anda bukan anggota faction ini.");
+    if (gFMPointMinRank[factionid] > 0)
+    {
+        new requiredOrder = FactionRank_GetOrder(factionid, gFMPointMinRank[factionid]);
+        new playerOrder = FactionRank_GetOrder(factionid, pData[playerid][pFactionRank]);
+        if (requiredOrder < 0 || playerOrder < requiredOrder)
+            return Error(playerid, "Rank Anda belum memenuhi minimum rank Management Locker.");
+    }
     SetPVarInt(playerid, "FM_Faction", factionid);
     ShowPlayerDialog(playerid, DIALOG_FM_MAIN, DIALOG_STYLE_LIST,
         "Faction Management Locker",
@@ -447,6 +454,13 @@ stock FactionManagement_DialogResponse(playerid, dialogid, response, listitem, i
     new factionid = GetPVarInt(playerid, "FM_Faction"), query[512];
     if (!IsPlayerConnected(playerid) || factionid < 1 || factionid > MAX_FACTION_ID ||
         pData[playerid][pFaction] != factionid || !FactionCore_IsEnabled(factionid)) return 1;
+    if (gFMPointMinRank[factionid] > 0)
+    {
+        new requiredOrder = FactionRank_GetOrder(factionid, gFMPointMinRank[factionid]);
+        new playerOrder = FactionRank_GetOrder(factionid, pData[playerid][pFactionRank]);
+        if (requiredOrder < 0 || playerOrder < requiredOrder)
+            return Error(playerid, "Rank Anda tidak lagi memenuhi minimum rank Management Locker.");
+    }
 
     if (dialogid == DIALOG_FM_MAIN)
     {
