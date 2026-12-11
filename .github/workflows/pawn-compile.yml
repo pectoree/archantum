@@ -68,6 +68,9 @@ jobs:
             -ipawno/include \
             -O0 \
             -d0 \
+            -S65536 \
+            -X67108864 \
+            -XD67108864 \
             -o/tmp/archantum-build/arch.amx
 
       - name: Verify AMX output
