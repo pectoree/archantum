@@ -176,3 +176,28 @@ stock IsABike(vehicleid)
     }
     return 0;
 }
+
+// Engine helpers used by the legacy gas-station system.
+stock IsEngineVehicle(vehicleid)
+{
+    if (!IsValidVehicle(vehicleid))
+        return 0;
+
+    // Bicycle models have no engine; motorcycles remain valid engine vehicles.
+    switch (GetVehicleModel(vehicleid))
+    {
+        case 481, 509, 510:
+            return 0;
+    }
+    return 1;
+}
+
+stock GetEngineStatus(vehicleid)
+{
+    if (!IsValidVehicle(vehicleid))
+        return 0;
+
+    new engine, lights, alarm, doors, bonnet, boot, objective;
+    GetVehicleParamsEx(vehicleid, engine, lights, alarm, doors, bonnet, boot, objective);
+    return (engine == VEHICLE_PARAMS_ON);
+}
