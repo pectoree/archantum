@@ -210,7 +210,9 @@ enum E_FACTIONVEH
     fvEngineCost,
     fvBodyCost,
     bool:fvEngineFixed,
-    bool:fvBodyFixed
+    bool:fvBodyFixed,
+    bool:fvEnginePending,
+    bool:fvBodyPending
 }
 new fvData[MAX_FACTIONVEH][E_FACTIONVEH], Iterator:FactionVeh<MAX_FACTIONVEH>;
 new gFactionVehicleMenuIndex[MAX_PLAYERS][MAX_FACTIONVEH];
@@ -373,6 +375,7 @@ stock FactionVehicle_Spawn(playerid, fvid)
     if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvFaction] != pData[playerid][pFaction] ||
         !FactionCore_IsEnabled(fvData[fvid][fvFaction]) || !fvData[fvid][fvEnabled])
         return Error(playerid, "Data kendaraan tidak valid atau bukan milik faction Anda.");
+    if (fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE) return Error(playerid, "Kendaraan tidak berstatus AVAILABLE.");
     if (fvData[fvid][fvVeh] != 0) return Error(playerid, "Kendaraan sedang digunakan anggota lain.");
     new vehicleid = CreateVehicle(fvData[fvid][fvModel], fvData[fvid][fvPosX], fvData[fvid][fvPosY],
         fvData[fvid][fvPosZ], fvData[fvid][fvPosA], fvData[fvid][fvColor1], fvData[fvid][fvColor2], -1);
@@ -552,7 +555,12 @@ stock FactionVehicle_Repair(playerid, fvid, repairType, amount)
     if (!FactionRank_HasPermission(playerid, "vehicle.brokeunit")) return Error(playerid, "Rank Anda tidak memiliki permission Broke Unit.");
     if (!FactionVehicle_IsAtGarage(playerid, factionid)) return Error(playerid, "Broke Unit hanya dapat digunakan di Garage faction Anda.");
     if (amount < 1) return Error(playerid, "Biaya Component tidak valid.");
+    if ((repairType == 0 && (fvData[fvid][fvEngineFixed] || fvData[fvid][fvEnginePending])) ||
+        (repairType == 1 && (fvData[fvid][fvBodyFixed] || fvData[fvid][fvBodyPending])))
+        return Error(playerid, "Service ini sudah selesai atau sedang diproses.");
     if (gFactionComponentStock[factionid] < amount) return Error(playerid, "Stok Component faction tidak mencukupi.");
+    if (repairType == 0) fvData[fvid][fvEnginePending] = true;
+    else fvData[fvid][fvBodyPending] = true;
     new query[256];
     mysql_format(g_SQL, query, sizeof(query), "UPDATE faction_component_stock SET component_stock = component_stock - %d WHERE faction_id = %d AND component_stock >= %d", amount, factionid, amount);
     mysql_tquery(g_SQL, query, "FactionVehicle_OnRepairStockPaid", "dddd", playerid, fvid, repairType, amount);
@@ -560,12 +568,15 @@ stock FactionVehicle_Repair(playerid, fvid, repairType, amount)
 }
 function FactionVehicle_OnRepairStockPaid(playerid, fvid, repairType, amount)
 {
+    if (!Iter_Contains(FactionVeh, fvid)) return 1;
+    if (repairType == 0) fvData[fvid][fvEnginePending] = false;
+    else fvData[fvid][fvBodyPending] = false;
     if (cache_affected_rows() < 1)
     {
         if (IsPlayerConnected(playerid)) Error(playerid, "Stok Component berubah atau tidak mencukupi. Repair dibatalkan.");
         return 1;
     }
-    if (!IsPlayerConnected(playerid) || !Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvStatus] != FACTION_VEHICLE_BROKEN) return 1;
+    if (fvData[fvid][fvStatus] != FACTION_VEHICLE_BROKEN) return 1;
     new factionid = fvData[fvid][fvFaction];
     if (repairType == 0) fvData[fvid][fvEngineFixed] = true;
     else fvData[fvid][fvBodyFixed] = true;
@@ -576,9 +587,12 @@ function FactionVehicle_OnRepairStockPaid(playerid, fvid, repairType, amount)
     mysql_format(g_SQL, updateQuery, sizeof(updateQuery), "UPDATE faction_vehicles SET engine_fixed = %d, body_fixed = %d, status = %d WHERE vehicle_id = %d",
         fvData[fvid][fvEngineFixed], fvData[fvid][fvBodyFixed], newStatus, fvData[fvid][fvDBID]);
     mysql_tquery(g_SQL, updateQuery);
-    if (newStatus == FACTION_VEHICLE_AVAILABLE) Info(playerid, "Engine dan Body selesai diperbaiki. Kendaraan kembali AVAILABLE di Garage.");
-    else Info(playerid, "Repair berhasil. Selesaikan satu service lagi agar kendaraan kembali AVAILABLE.");
-    FactionVehicle_ShowBrokeList(playerid, factionid);
+    if (IsPlayerConnected(playerid))
+    {
+        if (newStatus == FACTION_VEHICLE_AVAILABLE) Info(playerid, "Engine dan Body selesai diperbaiki. Kendaraan kembali AVAILABLE di Garage.");
+        else Info(playerid, "Repair berhasil. Selesaikan satu service lagi agar kendaraan kembali AVAILABLE.");
+        FactionVehicle_ShowBrokeList(playerid, factionid);
+    }
     return 1;
 }
 stock FactionVehicle_OnDeath(vehicleid, killerid)
