@@ -246,57 +246,35 @@ stock FactionManagement_BankTransfer(playerid, amount)
         return Error(playerid, "Permission deposit tidak tersedia.");
     if (!deposit && !FactionRank_HasPermission(playerid, "bank.withdraw"))
         return Error(playerid, "Permission withdraw tidak tersedia.");
-    if (deposit)
-        mysql_format(g_SQL, query, sizeof(query),
-            "UPDATE players p INNER JOIN faction_finances f ON f.faction_id = %d SET p.money = p.money - %d, f.balance = f.balance + %d WHERE p.ID = %d AND p.money >= %d",
-            factionid, amount, amount, regid, amount);
-    else
-        mysql_format(g_SQL, query, sizeof(query),
-            "UPDATE players p INNER JOIN faction_finances f ON f.faction_id = %d SET p.money = p.money + %d, f.balance = f.balance - %d WHERE p.ID = %d AND f.balance >= %d",
-            factionid, amount, amount, regid, amount);
-    mysql_tquery(g_SQL, query, "FactionManagement_BankTransferDone", "iiiii",
-        playerid, regid, factionid, amount, deposit);
+    mysql_format(g_SQL, query, sizeof(query),
+        "CALL FactionBankTransfer(%d, %d, %d, %d)",
+        regid, factionid, amount, deposit);
+    mysql_tquery(g_SQL, query, "FactionManagement_BankTransferDone", "iiii",
+        playerid, regid, factionid, deposit);
     return 1;
 }
 
-function FactionManagement_BankTransferDone(playerid, regid, factionid, amount, deposit)
+function FactionManagement_BankTransferDone(playerid, regid, factionid, deposit)
 {
-    if (cache_affected_rows() < 1)
+    new success, playerMoney, factionBalance;
+    if (cache_num_rows())
     {
-        if (IsPlayerConnected(playerid)) Error(playerid, "Transaksi gagal: saldo tidak cukup atau data Bank tidak tersedia.");
+        cache_get_value_name_int(0, "success", success);
+        cache_get_value_name_int(0, "player_money", playerMoney);
+        cache_get_value_name_int(0, "faction_balance", factionBalance);
+    }
+    if (!success)
+    {
+        if (IsPlayerConnected(playerid) && pData[playerid][pID] == regid)
+            Error(playerid, "Transaksi gagal: saldo tidak cukup atau data Bank tidak tersedia.");
         return 1;
     }
-    new query[512];
-    mysql_format(g_SQL, query, sizeof(query),
-        "SELECT balance FROM faction_finances WHERE faction_id = %d LIMIT 1", factionid);
-    mysql_tquery(g_SQL, query, "FactionManagement_BankBalanceForLog", "iiiii", playerid, regid, factionid, amount, deposit);
-    return 1;
-}
-
-function FactionManagement_BankBalanceForLog(playerid, regid, factionid, amount, deposit)
-{
-    new balance, beforeBalance, query[512];
-    if (cache_num_rows()) cache_get_value_name_int(0, "balance", balance);
-    beforeBalance = deposit ? (balance - amount) : (balance + amount);
-    if (beforeBalance < 0) beforeBalance = 0;
-    mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO faction_transactions (faction_id, actor_reg_id, transaction_type, amount, balance_before, balance_after, description) VALUES (%d, %d, '%e', %d, %d, %d, '%e')",
-        factionid, regid, deposit ? ("DEPOSIT") : ("WITHDRAW"), amount, beforeBalance, balance,
-        deposit ? ("Deposit melalui Management Locker") : ("Withdraw melalui Management Locker"));
-    mysql_tquery(g_SQL, query);
-    mysql_format(g_SQL, query, sizeof(query), "SELECT money FROM players WHERE ID = %d LIMIT 1", regid);
-    mysql_tquery(g_SQL, query, "FactionManagement_BankWalletLoaded", "iii", playerid, regid, factionid);
-    return 1;
-}
-
-function FactionManagement_BankWalletLoaded(playerid, regid, factionid)
-{
     if (!IsPlayerConnected(playerid) || pData[playerid][pID] != regid ||
-        pData[playerid][pFaction] != factionid || !cache_num_rows()) return 1;
-    cache_get_value_name_int(0, "money", pData[playerid][pMoney]);
+        pData[playerid][pFaction] != factionid) return 1;
+    pData[playerid][pMoney] = playerMoney;
     ResetPlayerMoney(playerid);
-    GivePlayerMoney(playerid, pData[playerid][pMoney]);
-    Servers(playerid, "Transaksi Bank faction berhasil diproses.");
+    GivePlayerMoney(playerid, playerMoney);
+    Servers(playerid, "Transaksi Bank faction berhasil diproses. Saldo faction: %s.", FormatMoney(factionBalance));
     return 1;
 }
 
