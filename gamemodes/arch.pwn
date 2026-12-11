@@ -27,18 +27,15 @@
 #include <3DTryg.inc>
 #include <streamer.inc>
 
-// EVF2 hook callbacks must be declared before the include invokes them.
-forward EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ);
-forward EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT:objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz);
-forward EVF_OnPlayerUpdate(playerid);
-forward EVF_OnPlayerStateChange(playerid, newstate, oldstate);
-forward EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
-forward EVF_OnVehicleSpawn(vehicleid);
-
+// EVF2 supplies the base callbacks. Optional EVF_On* extension callbacks
+// are intentionally not declared unless this gamemode implements them.
 #include <EVF2.inc>
 #include <YSI/y_timers>
 #include <sscanf2.inc>
 #include <yom_buttons.inc>
+
+// GeoLite wraps the gamemode callback; declare the callback before its hook.
+forward GEOLITE_OnGameModeInit();
 #include <geoiplite.inc>
 #include <garageblock.inc>
 #include <timerfix.inc>
@@ -57,6 +54,27 @@ forward EVF_OnVehicleSpawn(vehicleid);
 
 //-----[ Modular ]-----
 #include "DEFINE.pwn"
+
+// Shared helpers used by legacy modules included later in this gamemode.
+#include <YSI_Coding/y_va>
+
+stock SendClientMessageEx(playerid, color, const message[], {Float, _}:...)
+{
+    new formatted[144];
+    va_format(formatted, sizeof(formatted), message, va_start<3>);
+    return SendClientMessage(playerid, color, formatted);
+}
+
+stock RandomEx(min, max)
+{
+    if (max < min)
+    {
+        new swap = min;
+        min = max;
+        max = swap;
+    }
+    return min + random(max - min + 1);
+}
 
 ConvertToMinutes(time)
 {
