@@ -234,7 +234,7 @@ CMD:roadblock(playerid, params[])
     if(!pData[playerid][pOnDuty])
         return Error(playerid, "Duty terlebih dahulu!");
 
-    if(pData[playerid][pFactionRank] < 3)
+    if(!FactionRank_HasPermission(playerid, "service.roadblock"))
         return Error(playerid, "Harus rank 3 keatas yang di izinkan");
 
     if(IsPlayerInAnyVehicle(playerid))
