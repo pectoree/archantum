@@ -1007,7 +1007,7 @@ DisplayStats(playerid, p2)
 	else if (pData[p2][pFaction] > 0)
 	{
 		new factionName[65];
-		FactionCore_GetName(pData[p2][pFaction], factionName, sizeof(factionName));
+		CallLocalFunction("FactionCore_GetName", "isi", pData[p2][pFaction], factionName, sizeof(factionName));
 		format(fac, sizeof(fac), "{FFFFFF}%s", factionName);
 	}
 	else
