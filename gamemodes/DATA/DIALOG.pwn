@@ -6,7 +6,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	if (FactionRank_DialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
 	if (FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
 	if (FactionPayroll_DialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
-	if (FactionManagement_DialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
+	if (FM_DialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
 	if (FactionSkin_DialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
 	if (FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inputtext)) return 1;
 	if(dialogid == UCP_LOGIN)
