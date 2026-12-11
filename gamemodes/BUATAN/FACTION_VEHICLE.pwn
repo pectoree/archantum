@@ -576,9 +576,11 @@ function FactionVehicle_OnCreated()
         DestroyVehicle(gFactionVehiclePendingVehicle);
     }
     if (IsPlayerConnected(registeringPlayerID))
-        new factionName[MAX_FACTION_NAME];
+    {
+        new factionName[65];
         FactionCore_GetName(gFactionVehiclePendingFaction, factionName, sizeof(factionName));
         Servers(registeringPlayerID, "Kendaraan %s berhasil didaftarkan untuk faction %s. Lokasi parkir tersimpan.", gFactionVehiclePendingName, factionName);
+    }
     gFactionVehicleCreatePending = false;
     return 1;
 }
