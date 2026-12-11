@@ -780,7 +780,7 @@ GetFactionRank(playerid)
     if (pData[playerid][pFaction] <= 0 || pData[playerid][pFactionRank] <= 0)
         rank = "None";
     else
-        FactionRank_GetName(pData[playerid][pFaction], pData[playerid][pFactionRank], rank, sizeof(rank));
+        CallLocalFunction("FactionRank_GetName", "iisi", pData[playerid][pFaction], pData[playerid][pFactionRank], rank, sizeof(rank));
     return rank;
 }
 
@@ -984,23 +984,23 @@ DisplayStats(playerid, p2)
 	header = "";
 	gstr = "";
 	
-	if(FactionCore_PlayerIsType(p2, "SAPD"))
+	if(CallLocalFunction("FactionCore_PlayerIsType", "is", p2, "SAPD"))
 	{
 		fac = ""BLUE_E"San Andreas Police"WHITE_E"";
 	}
-	else if(FactionCore_PlayerIsType(p2, "SAGS"))
+	else if(CallLocalFunction("FactionCore_PlayerIsType", "is", p2, "SAGS"))
 	{
 		fac = ""GREY_E"San Andreas Goverment"WHITE_E"";
 	}
-	else if(FactionCore_PlayerIsType(p2, "SAMD"))
+	else if(CallLocalFunction("FactionCore_PlayerIsType", "is", p2, "SAMD"))
 	{
 		fac = ""PINK_E"San Andreas Medic"WHITE_E"";
 	}
-	else if(FactionCore_PlayerIsType(p2, "SANA"))
+	else if(CallLocalFunction("FactionCore_PlayerIsType", "is", p2, "SANA"))
 	{
 		fac = ""ORANGE_E"San Andreas News"WHITE_E"";
 	}
-	else if(FactionCore_PlayerIsType(p2, "SACF"))
+	else if(CallLocalFunction("FactionCore_PlayerIsType", "is", p2, "SACF"))
 	{
 		fac = ""GREEN_E"San Andreas Cafe Food"WHITE_E"";
 	}
