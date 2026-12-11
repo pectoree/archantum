@@ -289,25 +289,36 @@ function FactionManagement_BankTransferDone(playerid, regid, factionid, deposit)
 {
     new success, playerMoney, resultCount = cache_num_results();
     new fieldName[64], factionBalance[32], formattedBalance[48];
-    bool:hasTransferResult = false;
+    bool:hasSuccessField, hasPlayerMoneyField, hasFactionBalanceField;
+    bool:hasTransferResult;
 
-    // A CALL may expose multiple result sets. Select only the result set
-    // containing the procedure's explicit success column.
+    // CALL can expose several result sets. Accept only the result set that
+    // contains all three columns returned by FactionBankTransfer.
     for (new resultIndex; resultIndex < resultCount; resultIndex++)
     {
         cache_set_result(resultIndex);
         if (!cache_num_rows()) continue;
 
+        hasSuccessField = false;
+        hasPlayerMoneyField = false;
+        hasFactionBalanceField = false;
+
         for (new fieldIndex; fieldIndex < cache_num_fields(); fieldIndex++)
         {
             cache_get_field_name(fieldIndex, fieldName, sizeof(fieldName));
             if (!strcmp(fieldName, "success", true))
-            {
-                hasTransferResult = true;
-                break;
-            }
+                hasSuccessField = true;
+            else if (!strcmp(fieldName, "player_money", true))
+                hasPlayerMoneyField = true;
+            else if (!strcmp(fieldName, "faction_balance", true))
+                hasFactionBalanceField = true;
         }
-        if (hasTransferResult) break;
+
+        if (hasSuccessField && hasPlayerMoneyField && hasFactionBalanceField)
+        {
+            hasTransferResult = true;
+            break;
+        }
     }
 
     if (hasTransferResult)
@@ -317,7 +328,7 @@ function FactionManagement_BankTransferDone(playerid, regid, factionid, deposit)
         cache_get_value_name(0, "faction_balance", factionBalance, sizeof(factionBalance));
     }
 
-    if (!hasTransferResult || !success)
+    if (!hasTransferResult || !success || !strlen(factionBalance))
     {
         if (IsPlayerConnected(playerid) && pData[playerid][pID] == regid)
             Error(playerid, "Transaksi gagal: saldo tidak cukup atau data Bank tidak tersedia.");
@@ -327,7 +338,12 @@ function FactionManagement_BankTransferDone(playerid, regid, factionid, deposit)
     if (!IsPlayerConnected(playerid) || pData[playerid][pID] != regid ||
         pData[playerid][pFaction] != factionid) return 1;
 
-    FactionManagement_FormatBigMoney(factionBalance, formattedBalance, sizeof(formattedBalance));
+    if (!FactionManagement_FormatBigMoney(factionBalance, formattedBalance, sizeof(formattedBalance)))
+    {
+        Error(playerid, "Transaksi tercatat, tetapi saldo Bank gagal dibaca. Hubungi administrator.");
+        return 1;
+    }
+
     pData[playerid][pMoney] = playerMoney;
     ResetPlayerMoney(playerid);
     GivePlayerMoney(playerid, playerMoney);
