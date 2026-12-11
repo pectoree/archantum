@@ -2881,7 +2881,7 @@ CMD:t(playerid, params[])
     return 1;
 }
 
-stock Phone_ShowMenu(playerid)
+public Phone_ShowMenu(playerid)
 {
 	/*if(pData[playerid][pPhone] == 0) 
 		return Error(playerid, "Anda tidak memiliki Ponsel!");*/
