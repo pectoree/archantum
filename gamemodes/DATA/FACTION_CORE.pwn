@@ -974,16 +974,56 @@ stock FactionCore_EditType(playerid, factionid, const requestedType[])
     return 1;
 }
 
+stock FactionCore_EditName(playerid, factionid, const requestedName[])
+{
+    if (!FactionCore_RequireLoaded(playerid)) return 1;
+    if (!FactionCore_IsKnown(factionid))
+        return Error(playerid, "Faction ID tidak ditemukan.");
+
+    new nameLength = strlen(requestedName);
+    if (nameLength < 1)
+        return Error(playerid, "Nama faction tidak boleh kosong.");
+    if (nameLength > 64)
+        return Error(playerid, "Nama faction maksimal 64 karakter.");
+
+    new hasVisibleCharacter = 0;
+    for (new i = 0; i < nameLength; i++)
+    {
+        if (requestedName[i] != ' ' && requestedName[i] != '\\t')
+        {
+            hasVisibleCharacter = 1;
+            break;
+        }
+    }
+    if (!hasVisibleCharacter)
+        return Error(playerid, "Nama faction tidak boleh hanya berisi spasi.");
+
+    if (!strcmp(gFactionName[factionid], requestedName, false))
+        return Error(playerid, "Faction sudah menggunakan nama tersebut.");
+
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE factions SET faction_name = '%e' WHERE faction_id = %d",
+        requestedName, factionid);
+    mysql_tquery(g_SQL, query, "FactionCore_EditDone", "iis", playerid, factionid, requestedName);
+    return 1;
+}
+
 function FactionCore_EditDone(playerid, factionid, const factionName[])
 {
-    if (!IsPlayerConnected(playerid)) return 1;
     if (cache_affected_rows() < 1)
     {
-        Error(playerid, "Faction tidak ditemukan atau nama tidak berubah.");
+        if (IsPlayerConnected(playerid))
+            Error(playerid, "Nama faction gagal disimpan. Periksa database dan log MySQL.");
         return 1;
     }
-    FactionCore_Load();
-    Servers(playerid, "Nama faction berhasil diubah menjadi %s.", factionName);
+
+    if (factionid < 1 || factionid > MAX_FACTION_ID || !gFactionExists[factionid])
+        return 1;
+
+    format(gFactionName[factionid], MAX_FACTION_NAME, "%s", factionName);
+    if (IsPlayerConnected(playerid))
+        Servers(playerid, "Nama faction berhasil diubah menjadi %s.", factionName);
     return 1;
 }
 
