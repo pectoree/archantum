@@ -1099,7 +1099,7 @@ function FactionCore_FactionListLoaded(playerid)
 {
     if (!IsPlayerConnected(playerid) || pData[playerid][pAdmin] < 4) return 1;
 
-    new list[8192], line[160], rows = cache_num_rows();
+    new list[32768], line[160], rows = cache_num_rows();
     format(list, sizeof(list), "Faction ID\tFaction Name\tType\tStatus\n");
     for (new row; row < rows; row++)
     {
