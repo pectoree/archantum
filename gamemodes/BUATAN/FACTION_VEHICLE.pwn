@@ -1073,6 +1073,7 @@ function FactionSupply_OnDeliveryMarked(fvid, deliveryid)
 function FactionSupply_OnDelCredited(fvid, deliveryid)
 {
     if (cache_affected_rows() < 1) { gFactionCargoPending[fvid] = false; gFactionDeliveryPending = 0; return 1; }
+    gFactionComponentStock[gFactionDeliveryFaction] += gFactionDeliveryAmount;
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
         "UPDATE faction_component_boxes SET status = 3, vehicle_id = 0 WHERE delivery_id = %d AND status = 2",
@@ -1090,7 +1091,6 @@ function FactionSupply_OnDeliveryFinal(fvid, deliveryid)
             if (fbVisual[finalBoxIndex] != INVALID_STREAMER_ID) { DestroyDynamicObject(fbVisual[finalBoxIndex]); fbVisual[finalBoxIndex] = INVALID_STREAMER_ID; }
         }
     }
-    gFactionComponentStock[gFactionDeliveryFaction] += gFactionDeliveryAmount;
     if (gFactionDeliveryPlayer >= 0 && IsPlayerConnected(gFactionDeliveryPlayer))
         Info(gFactionDeliveryPlayer, "%d Component dari Flatbed berhasil masuk ke stok faction.", gFactionDeliveryAmount);
     gFactionCargoPending[fvid] = false;
