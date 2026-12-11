@@ -545,9 +545,14 @@ stock FactionVehicle_ShowBrokeActions(playerid, fvid)
     if (!Iter_Contains(FactionVeh, fvid)) return 0;
     new list[256], line[128], title[96];
     format(list, sizeof(list), "Repair Service\tComponent\tStatus\n");
-    format(line, sizeof(line), "Engine Fix\t%d\t%s\n", fvData[fvid][fvEngineCost], fvData[fvid][fvEngineFixed] ? ("DONE") : ("NEED REPAIR"));
+    new engineStatus[16], bodyStatus[16];
+    if (fvData[fvid][fvEngineFixed]) format(engineStatus, sizeof(engineStatus), "DONE");
+    else format(engineStatus, sizeof(engineStatus), "NEED REPAIR");
+    if (fvData[fvid][fvBodyFixed]) format(bodyStatus, sizeof(bodyStatus), "DONE");
+    else format(bodyStatus, sizeof(bodyStatus), "NEED REPAIR");
+    format(line, sizeof(line), "Engine Fix\t%d\t%s\n", fvData[fvid][fvEngineCost], engineStatus);
     strcat(list, line, sizeof(list));
-    format(line, sizeof(line), "Body Fix\t%d\t%s", fvData[fvid][fvBodyCost], fvData[fvid][fvBodyFixed] ? ("DONE") : ("NEED REPAIR"));
+    format(line, sizeof(line), "Body Fix\t%d\t%s", fvData[fvid][fvBodyCost], bodyStatus);
     strcat(list, line, sizeof(list));
     format(title, sizeof(title), "Broke Unit | Stock: %d Component", gFactionComponentStock[pData[playerid][pFaction]]);
     return ShowPlayerDialog(playerid, DIALOG_FACTION_BROKE_ACTION, DIALOG_STYLE_TABLIST_HEADERS, title, list, "Repair", "Kembali");
