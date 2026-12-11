@@ -25,7 +25,7 @@ new bool:gFactionCreatePending;
 
 #define MAX_FACTION_RANKS 32
 #define MAX_FACTION_RANK_NAME 33
-#define MAX_FACTION_PERMISSION_COUNT 20
+#define MAX_FACTION_PERMISSION_COUNT 28
 
 // Public entry points used by CallLocalFunction from legacy modules.
 forward FactionRank_GetName(factionid, rankid, output[], size);
@@ -64,7 +64,15 @@ new const gFactionPermissionKeys[MAX_FACTION_PERMISSION_COUNT][40] =
     "service.megaphone",
     "equipment.skin.tier3",
     "service.license.revoke",
-    "vehicle.brokeunit"
+    "vehicle.brokeunit",
+    "locker.take",
+    "locker.manage",
+    "locker.toggle",
+    "payroll.manage",
+    "bank.view",
+    "bank.deposit",
+    "bank.withdraw",
+    "bank.history"
 };
 
 stock FactionRank_FindIndex(factionid, rankid)
@@ -157,6 +165,9 @@ stock FactionRank_DefaultPermission(factionid, rankIndex, permissionIndex)
         case 4, 5, 8, 9, 10, 12, 14, 17: requiredTier = 1;
         // High: member management, senior equipment and sensitive services.
         case 0, 1, 6, 11, 13, 18: requiredTier = 2;
+        // Management Locker: all ranks may take items; High ranks manage it.
+        case 20, 24, 25: requiredTier = 0;
+        case 21, 22, 23, 26, 27: requiredTier = 2;
         default: return 0;
     }
     return (FactionRank_GetTier(factionid, rankIndex) >= requiredTier);
