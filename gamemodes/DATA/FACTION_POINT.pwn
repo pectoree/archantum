@@ -1,4 +1,5 @@
 //----------[ Faction Point Manager ]----------
+forward FactionManagement_Init();
 // Canonical administration layer for faction_points.
 // Legacy Locker/Garage rows are kept linked through legacy_table/legacy_id.
 // Gameplay adapters are integrated separately; this module does not delete legacy data.
@@ -146,6 +147,7 @@ function FactionPoint_CreateDone(playerid, factionid, const pointType[], const p
     else
     {
         gFactionPointCreatePending[playerid] = false;
+        FactionManagement_Init();
         if (IsPlayerConnected(playerid))
         {
             Servers(playerid, "Point %s (%s) berhasil dibuat untuk faction %s [ID %d].",
@@ -330,6 +332,7 @@ function FactionPoint_EditDone(playerid, factionid, pointid, const action[])
         if (IsPlayerConnected(playerid)) Error(playerid, "Perubahan Point gagal atau tidak ada perubahan.");
         return 1;
     }
+    FactionManagement_Init();
     if (IsPlayerConnected(playerid))
     {
         Servers(playerid, "Point ID %d berhasil diperbarui (%s).", pointid, action);
@@ -379,6 +382,15 @@ function FactionPoint_DeleteItemsDone(playerid, factionid, pointid)
 {
     new query[192];
     mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM faction_locker_settings WHERE point_id = %d", pointid);
+    mysql_tquery(g_SQL, query, "FactionPoint_DeleteSettingsDone", "iii", playerid, factionid, pointid);
+    return 1;
+}
+
+function FactionPoint_DeleteSettingsDone(playerid, factionid, pointid)
+{
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
         "DELETE FROM faction_points WHERE point_id = %d AND faction_id = %d",
         pointid, factionid);
     mysql_tquery(g_SQL, query, "FactionPoint_DeleteDone", "iii", playerid, factionid, pointid);
@@ -393,6 +405,7 @@ function FactionPoint_DeleteDone(playerid, factionid, pointid)
             Error(playerid, "Point tidak dihapus. Point legacy Locker/Garage harus diputus dari adapter terlebih dahulu.");
         return 1;
     }
+    FactionManagement_Init();
     if (IsPlayerConnected(playerid))
     {
         Servers(playerid, "Point ID %d berhasil dihapus.", pointid);
