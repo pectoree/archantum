@@ -178,13 +178,43 @@ stock FactionManagement_ShowBank(playerid)
     return 1;
 }
 
+stock FactionManagement_FormatBigMoney(const amount[], output[], size)
+{
+    output[0] = EOS;
+    new length = strlen(amount);
+    if (!length)
+    {
+        format(output, size, "0");
+        return 1;
+    }
+    for (new i; i < length; i++)
+    {
+        if (amount[i] < '0' || amount[i] > '9')
+        {
+            format(output, size, "0");
+            return 0;
+        }
+        if (i > 0 && (length - i) % 3 == 0)
+            strcat(output, ".", size);
+        new digit[2];
+        digit[0] = amount[i];
+        digit[1] = EOS;
+        strcat(output, digit, size);
+    }
+    return 1;
+}
+
 function FactionManagement_BankInfoLoaded(playerid, factionid)
 {
     if (!IsPlayerConnected(playerid) || pData[playerid][pFaction] != factionid) return 1;
-    new balance;
-    if (cache_num_rows()) cache_get_value_name_int(0, "balance", balance);
+    new balance[32], formattedBalance[48];
+    if (cache_num_rows())
+        cache_get_value_name(0, "balance", balance, sizeof(balance));
+    else
+        format(balance, sizeof(balance), "0");
+    FactionManagement_FormatBigMoney(balance, formattedBalance, sizeof(formattedBalance));
     ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Faction Bank Information",
-        sprintf("Faction: %s\nBalance: %s", gFactionName[factionid], FormatMoney(balance)),
+        sprintf("Faction: %s\nBalance: $%s", gFactionName[factionid], formattedBalance),
         "Close", "");
     return 1;
 }
@@ -195,7 +225,7 @@ stock FactionManagement_ShowBankHistory(playerid, factionid)
         return Error(playerid, "Rank Anda tidak memiliki izin melihat riwayat Bank.");
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT transaction_type, amount, description, created_at FROM faction_transactions WHERE faction_id = %d ORDER BY transaction_id DESC LIMIT 20",
+        "SELECT transaction_type, CAST(amount AS CHAR) AS amount, description, created_at FROM faction_transactions WHERE faction_id = %d ORDER BY transaction_id DESC LIMIT 20",
         factionid);
     mysql_tquery(g_SQL, query, "FactionManagement_BankHistoryLoaded", "ii", playerid, factionid);
     return 1;
@@ -204,15 +234,16 @@ stock FactionManagement_ShowBankHistory(playerid, factionid)
 function FactionManagement_BankHistoryLoaded(playerid, factionid)
 {
     if (!IsPlayerConnected(playerid) || pData[playerid][pFaction] != factionid) return 1;
-    new list[4096], line[192], type[33], description[96], created[32], amount;
+    new list[4096], line[192], type[33], description[96], created[32], amount[32], formattedAmount[48];
     format(list, sizeof(list), "Type\tAmount\tDescription\tDate\n");
     for (new row; row < cache_num_rows(); row++)
     {
         cache_get_value_name(row, "transaction_type", type, sizeof(type));
         cache_get_value_name(row, "description", description, sizeof(description));
         cache_get_value_name(row, "created_at", created, sizeof(created));
-        cache_get_value_name_int(row, "amount", amount);
-        format(line, sizeof(line), "%s\t%s\t%s\t%s\n", type, FormatMoney(amount), description, created);
+        cache_get_value_name(row, "amount", amount, sizeof(amount));
+        FactionManagement_FormatBigMoney(amount, formattedAmount, sizeof(formattedAmount));
+        format(line, sizeof(line), "%s\t$%s\t%s\t%s\n", type, formattedAmount, description, created);
         strcat(list, line, sizeof(list));
     }
     if (cache_num_rows() == 0) strcat(list, "-\t0\tBelum ada transaksi\t-", sizeof(list));
@@ -256,25 +287,51 @@ stock FactionManagement_BankTransfer(playerid, amount)
 
 function FactionManagement_BankTransferDone(playerid, regid, factionid, deposit)
 {
-    new success, playerMoney, factionBalance;
-    if (cache_num_rows())
+    new success, playerMoney, resultCount = cache_num_results();
+    new fieldName[64], factionBalance[32], formattedBalance[48];
+    bool:hasTransferResult = false;
+
+    // A CALL may expose multiple result sets. Select only the result set
+    // containing the procedure's explicit success column.
+    for (new resultIndex; resultIndex < resultCount; resultIndex++)
+    {
+        cache_set_result(resultIndex);
+        if (!cache_num_rows()) continue;
+
+        for (new fieldIndex; fieldIndex < cache_num_fields(); fieldIndex++)
+        {
+            cache_get_field_name(fieldIndex, fieldName, sizeof(fieldName));
+            if (!strcmp(fieldName, "success", true))
+            {
+                hasTransferResult = true;
+                break;
+            }
+        }
+        if (hasTransferResult) break;
+    }
+
+    if (hasTransferResult)
     {
         cache_get_value_name_int(0, "success", success);
         cache_get_value_name_int(0, "player_money", playerMoney);
-        cache_get_value_name_int(0, "faction_balance", factionBalance);
+        cache_get_value_name(0, "faction_balance", factionBalance, sizeof(factionBalance));
     }
-    if (!success)
+
+    if (!hasTransferResult || !success)
     {
         if (IsPlayerConnected(playerid) && pData[playerid][pID] == regid)
             Error(playerid, "Transaksi gagal: saldo tidak cukup atau data Bank tidak tersedia.");
         return 1;
     }
+
     if (!IsPlayerConnected(playerid) || pData[playerid][pID] != regid ||
         pData[playerid][pFaction] != factionid) return 1;
+
+    FactionManagement_FormatBigMoney(factionBalance, formattedBalance, sizeof(formattedBalance));
     pData[playerid][pMoney] = playerMoney;
     ResetPlayerMoney(playerid);
     GivePlayerMoney(playerid, playerMoney);
-    Servers(playerid, "Transaksi Bank faction berhasil diproses. Saldo faction: %s.", FormatMoney(factionBalance));
+    Servers(playerid, "Transaksi Bank faction berhasil diproses. Saldo faction: $%s.", formattedBalance);
     return 1;
 }
 
@@ -559,7 +616,7 @@ stock FactionManagement_DialogResponse(playerid, dialogid, response, listitem, i
             {
                 if (!FactionRank_HasPermission(playerid, "bank.view")) return Error(playerid, "Permission Bank tidak tersedia.");
                 mysql_format(g_SQL, query, sizeof(query),
-                    "SELECT balance FROM faction_finances WHERE faction_id = %d LIMIT 1", factionid);
+                    "SELECT CAST(balance AS CHAR) AS balance FROM faction_finances WHERE faction_id = %d LIMIT 1", factionid);
                 mysql_tquery(g_SQL, query, "FactionManagement_BankInfoLoaded", "ii", playerid, factionid);
             }
             case 1: return FactionManagement_BeginBankTransfer(playerid, true);
