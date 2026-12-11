@@ -896,10 +896,9 @@ function FactionVeh_AttachRemoved(playerid, fvid, slot)
     return 1;
 }
 
-public EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT:objectid, response,
-    Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
+stock FactionVeh_HandleEditObject(playerid, STREAMER_TAG_OBJECT:objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
 {
-    if (!gFVEditorActive[playerid] || objectid != gFVEditorObject[playerid]) return 1;
+    if (!gFVEditorActive[playerid] || objectid != gFVEditorObject[playerid]) return 0;
     if (response != EDIT_RESPONSE_FINAL && response != EDIT_RESPONSE_CANCEL) return 1;
 
     new fvid = gFVEditorFVID[playerid], slot = gFVEditorSlot[playerid], modelid = gFVEditorModel[playerid];
