@@ -9,6 +9,9 @@
 #pragma warning disable 239, 214
 #define AMX_OLD_CALL
 
+// Legacy faction duty timer.
+new DutyTimer;
+
 #include <a_samp>
 
 #include <strlib>
@@ -42,38 +45,6 @@ forward FactionSupply_HandleKey(playerid, newkeys, oldkeys);
 public EVF_OnGameModeInit()
 {
     return CallLocalFunction("Archantum_OnGameModeInit", "");
-}
-
-public EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ)
-{
-    return 1;
-}
-
-public EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT:objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
-{
-    return 1;
-}
-
-public EVF_OnPlayerUpdate(playerid)
-{
-    return 1;
-}
-
-public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
-{
-    FactionVeh_OnPlayerStateChange(playerid, newstate, oldstate);
-    return 1;
-}
-
-public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
-{
-    FactionSupply_HandleKey(playerid, newkeys, oldkeys);
-    return 1;
-}
-
-public EVF_OnVehicleSpawn(vehicleid)
-{
-    return 1;
 }
 
 public OnVehicleDeath(vehicleid, killerid)
