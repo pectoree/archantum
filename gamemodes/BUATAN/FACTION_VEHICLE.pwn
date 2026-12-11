@@ -256,7 +256,7 @@ new bool:gFactionBuyPending[MAX_PLAYERS];
 new gFactionBoxAttachSlot[MAX_PLAYERS];
 new gFactionBuySlot[MAX_PLAYERS], gFactionBuyFaction[MAX_PLAYERS];
 new gFactionBuyAmount[MAX_PLAYERS], gFactionBuyCost[MAX_PLAYERS], gFactionBuyBuyer[MAX_PLAYERS];
-new gFactionDeliveryPlayer, gFactionDeliveryFaction, gFactionDeliveryAmount;
+new gFactionDeliveryPlayer, gFactionDeliveryBuyer, gFactionDeliveryFaction, gFactionDeliveryAmount;
 new gFactionDeliveryPending;
 new bool:gFactionCargoPending[MAX_FACTIONVEH];
 
@@ -1024,7 +1024,10 @@ function FactionSupply_OnLoadedBox(playerid, boxid, fvid)
     }
     fbData[boxid][fbStatus] = FACTION_BOX_LOADED;
     fbData[boxid][fbVehicleDBID] = fvData[fvid][fvDBID];
-    if (IsPlayerConnected(playerid))
+    FactionSupply_CreateVehVisual(fvid);
+    if (IsPlayerConnected(playerid) &&
+        pData[playerid][pID] == fbData[boxid][fbBuyer] &&
+        pData[playerid][pFaction] == fbData[boxid][fbFaction])
     {
         if (gFactionBoxAttachSlot[playerid] >= 0 &&
             IsPlayerAttachedObjectSlotUsed(playerid, gFactionBoxAttachSlot[playerid]))
@@ -1032,7 +1035,6 @@ function FactionSupply_OnLoadedBox(playerid, boxid, fvid)
         gFactionBoxAttachSlot[playerid] = -1;
         SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
         ClearAnimations(playerid);
-        FactionSupply_CreateVehVisual(fvid);
         Info(playerid, "Box berisi %d Component berhasil dimuat ke Flatbed.", fbData[boxid][fbAmount]);
     }
     return 1;
@@ -1052,6 +1054,7 @@ stock FactionSupply_BeginDelivery(playerid, fvid)
     gFactionDeliveryPending = 1;
     gFactionCargoPending[fvid] = true;
     gFactionDeliveryPlayer = playerid;
+    gFactionDeliveryBuyer = pData[playerid][pID];
     gFactionDeliveryFaction = factionid;
     gFactionDeliveryAmount = total;
     new query[256];
@@ -1106,7 +1109,9 @@ function FactionSupply_OnDeliveryFinal(fvid, deliveryid)
             if (fbVisual[finalBoxIndex] != INVALID_STREAMER_ID) { DestroyDynamicObject(fbVisual[finalBoxIndex]); fbVisual[finalBoxIndex] = INVALID_STREAMER_ID; }
         }
     }
-    if (gFactionDeliveryPlayer >= 0 && IsPlayerConnected(gFactionDeliveryPlayer))
+    if (gFactionDeliveryPlayer >= 0 && IsPlayerConnected(gFactionDeliveryPlayer) &&
+        pData[gFactionDeliveryPlayer][pID] == gFactionDeliveryBuyer &&
+        pData[gFactionDeliveryPlayer][pFaction] == gFactionDeliveryFaction)
         Info(gFactionDeliveryPlayer, "%d Component dari Flatbed berhasil masuk ke stok faction.", gFactionDeliveryAmount);
     gFactionCargoPending[fvid] = false;
     gFactionDeliveryPending = 0;
