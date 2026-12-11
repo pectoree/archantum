@@ -553,8 +553,11 @@ CMD:locker(playerid, params[])
 	foreach(new lid : Lockers)
 	{
         new bool:duplicateLocker;
-        foreach(new otherlid : Lockers)
-            if (otherlid < lid && lData[otherlid][lType] == lData[lid][lType]) duplicateLocker = true;
+        if (lData[lid][lType] > 0)
+        {
+            foreach(new otherlid : Lockers)
+                if (otherlid < lid && lData[otherlid][lType] == lData[lid][lType]) duplicateLocker = true;
+        }
         if (duplicateLocker) continue;
 		if(IsPlayerInRangeOfPoint(playerid, 2.5, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]))
 		{
