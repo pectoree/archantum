@@ -154,7 +154,22 @@ jobs:
                     high="$mid"
                   fi
                 done
-                echo "===== FIRST MEMORY-EXPANDING MODULE ====="
+                echo "===== ISOLATE FUNCTION.PWN SEGMENT ====="
+              for lines in 1064 1556 1688 1884; do
+                head -n "$lines" gamemodes/DATA/FUNCTION.pwn > gamemodes/DATA/.FUNCTION-prefix.pwn
+                sed 's|#include "DATA/FUNCTION.pwn"|#include "DATA/.FUNCTION-prefix.pwn"|' gamemodes/arch.pwn > gamemodes/.arch-function-prefix.pwn
+                set +e
+                timeout 30s "$PAWNCC" gamemodes/.arch-function-prefix.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o"/tmp/archantum-build/function-$lines.amx" >"/tmp/archantum-build/function-$lines.log" 2>&1
+                rc=$?
+                set -e
+                if grep -q "fatal error 106" "/tmp/archantum-build/function-$lines.log" || [ "$rc" -eq 134 ]; then
+                  echo "FUNCTION PREFIX $lines: MEMORY LIMIT (exit=$rc)"
+                else
+                  echo "FUNCTION PREFIX $lines: below memory limit (exit=$rc)"
+                fi
+              done
+              rm -f gamemodes/DATA/.FUNCTION-prefix.pwn gamemodes/.arch-function-prefix.pwn
+              echo "===== FIRST MEMORY-EXPANDING MODULE ====="
                 awk -v target="$high" '
                   /^#include "DATA\/COLOR\.pwn"/ { in_modules=1 }
                   in_modules && /^#include "/ {
