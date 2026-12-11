@@ -80,7 +80,6 @@ jobs:
           "$PAWNCC" gamemodes/DATA/NATIVE.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/native-preprocessed.lst
           ls -lh /tmp/archantum-build/native-preprocessed.lst
 
-          echo "===== BISECT INCLUDED MODULES ====="
           probe_prefix() {
             local keep="$1"
             awk -v keep="$keep" '
@@ -109,42 +108,35 @@ jobs:
             return 0
           }
 
-          low=0
-          high=103
-          if ! probe_prefix 0; then
-            echo "::error::Crash occurs before the modular include list."
-            exit 1
-          fi
-          while [ $((high - low)) -gt 1 ]; do
-            mid=$(((low + high) / 2))
-            if probe_prefix "$mid"; then
-              low="$mid"
-            else
-              high="$mid"
+          if probe_prefix 103; then
+            echo "===== PREPROCESSOR PASSED ====="
+            rm -f gamemodes/.arch-prefix.pwn
+            "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx
+          else
+            echo "::error::Preprocessor still crashes; bisecting included modules."
+            low=0
+            high=103
+            if ! probe_prefix 0; then
+              echo "::error::Crash occurs before the modular include list."
+              exit 1
             fi
-          done
-          echo "===== FIRST CRASHING MODULE ====="
-          awk -v target="$high" '
-            /^#include "DATA\/COLOR\.pwn"/ { in_modules=1 }
-            in_modules && /^#include "/ {
-              count++
-              if (count == target) print count ": " $0
-            }
-          ' gamemodes/arch.pwn
-          echo "Safe prefix: $low; crashing prefix: $high"
-          exit 1
-
-          if ! "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/arch-preprocessed.lst; then
-            echo "::error::Pawn failed while generating the main preprocessed listing."
-            echo "===== PARTIAL LISTING TAIL ====="
-            tail -n 120 /tmp/archantum-build/arch-preprocessed.lst || true
-            echo "===== PARTIAL LISTING LINES 1020-1080 ====="
-            sed -n '1020,1080p' /tmp/archantum-build/arch-preprocessed.lst || true
-            exit 1
-          fi
-
-          if ! "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx; then
-            echo "::error::Pawn compiler failed during AMX generation."
+            while [ $((high - low)) -gt 1 ]; do
+              mid=$(((low + high) / 2))
+              if probe_prefix "$mid"; then
+                low="$mid"
+              else
+                high="$mid"
+              fi
+            done
+            echo "===== FIRST CRASHING MODULE ====="
+            awk -v target="$high" '
+              /^#include "DATA\/COLOR\.pwn"/ { in_modules=1 }
+              in_modules && /^#include "/ {
+                count++
+                if (count == target) print count ": " $0
+              }
+            ' gamemodes/arch.pwn
+            echo "Safe prefix: $low; crashing prefix: $high"
             exit 1
           fi
 
