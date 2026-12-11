@@ -104,7 +104,7 @@ stock FactionRank_GetLowestID(factionid)
     return gFactionRankID[factionid][bestIndex];
 }
 
-stock FactionRank_GetName(factionid, rankid, output[], size)
+public FactionRank_GetName(factionid, rankid, output[], size)
 {
     new index = FactionRank_FindIndex(factionid, rankid);
     if (index == -1)
@@ -593,12 +593,12 @@ stock FactionRank_Edit(playerid, factionid, const arguments[])
     return FactionRank_ShowMenu(playerid, factionid);
 }
 
-stock FactionCore_IsKnown(factionid)
+public FactionCore_IsKnown(factionid)
 {
     return (factionid > 0 && factionid <= MAX_FACTION_ID && gFactionExists[factionid]);
 }
 
-stock FactionCore_IsEnabled(factionid)
+public FactionCore_IsEnabled(factionid)
 {
     return (FactionCore_IsKnown(factionid) && gFactionEnabled[factionid]);
 }
@@ -618,7 +618,7 @@ stock FactionCore_IsType(factionid, const factionType[])
     return (!strcmp(gFactionType[factionid], factionType, true));
 }
 
-stock FactionCore_GetType(factionid, output[], size)
+public FactionCore_GetType(factionid, output[], size)
 {
     if (FactionCore_IsKnown(factionid))
         format(output, size, "%s", gFactionType[factionid]);
@@ -638,7 +638,7 @@ stock FactionCore_CanShareType(factionid, ownerFactionid)
     return (!strcmp(gFactionType[factionid], gFactionType[ownerFactionid], true));
 }
 
-stock FactionCore_PlayerIsType(playerid, const factionType[])
+public FactionCore_PlayerIsType(playerid, const factionType[])
 {
     return (FactionCore_IsEnabled(pData[playerid][pFaction]) && FactionCore_IsType(pData[playerid][pFaction], factionType));
 }
