@@ -58,18 +58,18 @@ jobs:
           echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           "$PAWNCC" 2>&1 | head -n 80 || true
 
-      - name: Bisect complete declaration blocks before NATIVE
+      - name: Identify exact prelude declaration causing compiler crash
         shell: bash
         run: |
           set -uo pipefail
           set +e
           mkdir -p /tmp/archantum-build
-          for cut in 114 634 647 1158 1196 1227; do
+          for cut in 95 97 98 106 107 114; do
             { head -n "$cut" gamemodes/arch.pwn; printf '\n#include "DATA/NATIVE.pwn"\n'; } > "gamemodes/arch_block_$cut.pwn"
             "$PAWNCC" "gamemodes/arch_block_$cut.pwn" -iinclude -ipawno/include -l -o"/tmp/archantum-build/block-$cut.lst" >"/tmp/archantum-build/block-$cut.log" 2>&1
             status=$?
-            echo "COMPLETE_BLOCK_$cut exit=$status"
-            if [ "$status" -ne 0 ]; then tail -n 4 "/tmp/archantum-build/block-$cut.log"; fi
+            echo "PRELUDE_LINE_$cut exit=$status"
+            if [ "$status" -ne 0 ]; then tail -n 3 "/tmp/archantum-build/block-$cut.log"; fi
           done
           rm -f gamemodes/arch_block_*.pwn
           exit 0
