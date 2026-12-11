@@ -72,12 +72,6 @@ jobs:
           "$PAWNCC" /tmp/archantum-build/samp-smoke.pwn -iinclude -ipawno/include -o/tmp/archantum-build/samp-smoke.amx
           test -s /tmp/archantum-build/samp-smoke.amx
 
-      - name: Install crash debugger
-        shell: bash
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gdb
-
       - name: Compile Archantum gamemode
         shell: bash
         run: |
@@ -85,17 +79,6 @@ jobs:
           mkdir -p /tmp/archantum-build
           "$PAWNCC" gamemodes/DATA/NATIVE.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/native-preprocessed.lst
           ls -lh /tmp/archantum-build/native-preprocessed.lst
-          if ! "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/arch-preprocessed.lst; then
-            echo "::error::Pawn compiler crashed while preprocessing gamemodes/arch.pwn; collecting native backtrace."
-            gdb --batch --quiet \
-              -ex "set pagination off" \
-              -ex "set environment LD_LIBRARY_PATH=$LD_LIBRARY_PATH" \
-              -ex run \
-              -ex "thread apply all bt full" \
-              --args "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/arch-preprocessed-debug.lst || true
-            exit 1
-          fi
-          ls -lh /tmp/archantum-build/arch-preprocessed.lst
           "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx
 
       - name: Verify AMX output
