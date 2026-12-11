@@ -1141,6 +1141,54 @@ CMD:overdosespec(playerid, params[])
     return 1;
 }
 
+CMD:togadminchat(playerid)
+{
+	if (pData[playerid][pAdmin] < 1)
+	    return ShowNotifError(playerid, "You don't have permission to use this command.", 10000);
+	if(!pData[playerid][pTogAdminchat])
+	{
+		pData[playerid][pTogAdminchat] = 1;
+		Info(playerid, "Anda telah menonaktifkan Admin Chat");
+	}
+	else
+	{
+		pData[playerid][pTogAdminchat] = 0;
+		Info(playerid, "Anda telah mengaktifkan Admin Chat");
+	}
+	return 1;
+}
+
+CMD:togreport(playerid)
+{
+	if (pData[playerid][pAdmin] < 1)
+	    return ShowNotifError(playerid, "You don't have permission to use this command.", 10000);
+	if(!pData[playerid][pTogReport])
+	{
+		pData[playerid][pTogReport] = 1;
+		Info(playerid, "Anda telah menonaktifkan Report logs");
+	}
+	else
+	{
+		pData[playerid][pTogReport] = 0;
+		Info(playerid, "Anda telah mengaktifkan Report logs");
+	}
+	return 1;
+}
+
+CMD:togask(playerid)
+{
+	if (pData[playerid][pAdmin] < 1)
+	    return ShowNotifError(playerid, "You don't have permission to use this command.", 10000);
+	if(!pData[playerid][pTogAsk])
+	{
+		pData[playerid][pTogAsk] = 1;
+		Info(playerid, "Anda telah menonaktifkan Ask logs");
+	}
+	else
+	{
+		pData[playerid][pTogAsk] = 0;
+		Info(playerid, "Anda telah mengaktifkan Ask logs");
+
 #define DIALOG_FACTION_CORE_LIST 31210
 
 CMD:factionlist(playerid, params[])
