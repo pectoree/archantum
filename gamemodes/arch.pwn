@@ -27,8 +27,16 @@
 #include <3DTryg.inc>
 #include <streamer.inc>
 
-// EVF2 supplies the base callbacks. Optional EVF_On* extension callbacks
-// are intentionally not declared unless this gamemode implements them.
+// EVF2 callback declarations must precede its hook include so its
+// conditional dispatch blocks can resolve these gamemode callbacks.
+forward EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ);
+forward EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT:objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz);
+forward EVF_OnPlayerUpdate(playerid);
+forward EVF_OnPlayerStateChange(playerid, newstate, oldstate);
+forward EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
+forward EVF_OnVehicleSpawn(vehicleid);
+forward EVF_OnGameModeInit();
+
 #include <EVF2.inc>
 #include <YSI/y_timers>
 #include <sscanf2.inc>
@@ -52,9 +60,13 @@
 //-----[ Modular ]-----
 #include "DEFINE.pwn"
 
-// Forward declarations for shared legacy helpers included below.
+// Forward declarations for functions implemented in later modules.
 forward SendClientMessageEx(playerid, color, const message[], {Float, _}:...);
 forward RandomEx(min, max);
+forward FactionCore_IsKnown(factionid);
+forward FactionCore_PlayerIsType(playerid, const factionType[]);
+forward CreateActorBusiness(bid, skinid, Float:x, Float:y, Float:z, Float:a);
+forward DeleteActorBusiness(bid);
 
 ConvertToMinutes(time)
 {
