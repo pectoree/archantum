@@ -448,18 +448,36 @@ stock FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputt
                 new Float:x, Float:y, Float:z, Float:a, query[512];
                 GetPlayerPos(playerid, x, y, z);
                 GetPlayerFacingAngle(playerid, a);
-                new legacyTable[33];
+                new legacyTable[33], legacyID = GetPVarInt(playerid, "FactionPointLegacyID");
                 GetPVarString(playerid, "FactionPointLegacyTable", legacyTable, sizeof(legacyTable));
                 if (!strcmp(legacyTable, "lockers", true))
                 {
                     if (GetPlayerVirtualWorld(playerid) != 0)
                         return Error(playerid, "Locker legacy hanya mendukung Virtual World 0.");
+                    if (legacyID >= 0 && legacyID < MAX_LOCKERS && Iter_Contains(Lockers, legacyID))
+                    {
+                        lData[legacyID][lPosX] = x;
+                        lData[legacyID][lPosY] = y;
+                        lData[legacyID][lPosZ] = z;
+                        lData[legacyID][lInt] = GetPlayerInterior(playerid);
+                        Locker_Refresh(legacyID);
+                    }
                     mysql_format(g_SQL, query, sizeof(query),
                         "UPDATE faction_points p INNER JOIN lockers l ON l.id = p.legacy_id SET p.pos_x = %f, p.pos_y = %f, p.pos_z = %f, p.pos_a = %f, p.virtual_world = 0, p.interior = %d, l.posx = %f, l.posy = %f, l.posz = %f, l.interior = %d WHERE p.point_id = %d AND p.faction_id = %d AND p.legacy_table = 'lockers'",
                         x, y, z, a, GetPlayerInterior(playerid), x, y, z, GetPlayerInterior(playerid), pointid, factionid);
                 }
                 else if (!strcmp(legacyTable, "faction_vehpoint", true))
                 {
+                    if (legacyID >= 0 && legacyID < MAX_SVPOINT && Iter_Contains(SVPoint, legacyID))
+                    {
+                        svData[legacyID][svPosX] = x;
+                        svData[legacyID][svPosY] = y;
+                        svData[legacyID][svPosZ] = z;
+                        svData[legacyID][svPosA] = a;
+                        svData[legacyID][svVw] = GetPlayerVirtualWorld(playerid);
+                        svData[legacyID][svInt] = GetPlayerInterior(playerid);
+                        Svpoint_Refresh(legacyID);
+                    }
                     mysql_format(g_SQL, query, sizeof(query),
                         "UPDATE faction_points p INNER JOIN faction_vehpoint g ON g.id = p.legacy_id SET p.pos_x = %f, p.pos_y = %f, p.pos_z = %f, p.pos_a = %f, p.virtual_world = %d, p.interior = %d, g.posx = %f, g.posy = %f, g.posz = %f, g.posa = %f, g.world = %d, g.interior = %d WHERE p.point_id = %d AND p.faction_id = %d AND p.legacy_table = 'faction_vehpoint'",
                         x, y, z, a, GetPlayerVirtualWorld(playerid), GetPlayerInterior(playerid),
