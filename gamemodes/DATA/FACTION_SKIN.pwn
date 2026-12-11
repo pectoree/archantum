@@ -68,9 +68,9 @@ stock FactionSkin_ShowAdminMenu(playerid, factionid)
     if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction ID tidak ditemukan.");
     SetPVarInt(playerid, "FactionSkinAdminFaction", factionid);
     new title[64];
-    format(title, sizeof(title), "Locker Uniform - Faction %d", factionid);
+    format(title, sizeof(title), "Faction Skin Catalog - ID %d", factionid);
     ShowPlayerDialog(playerid, DIALOG_FACTION_SKIN_MAIN, DIALOG_STYLE_LIST, title,
-        "Daftar Uniform\nTambah Uniform\nHapus Uniform\nAtur Urutan", "Pilih", "Tutup");
+        "Daftar Skin\nTambah Skin\nHapus Skin\nAtur Urutan\nPreview Visual (3D)", "Pilih", "Tutup");
     return 1;
 }
 
@@ -104,6 +104,18 @@ stock FactionSkin_ShowList(playerid, factionid)
     return 1;
 }
 
+stock FactionSkin_ShowAdminPreview(playerid, factionid)
+{
+    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction ID tidak ditemukan.");
+    new models[312];
+    for (new i = 0; i < 312; i++) models[i] = i;
+    SetPVarInt(playerid, "FactionSkinPreviewFaction", factionid);
+    SetPVarInt(playerid, "FactionSkinAdminPreview", 1);
+    ShowModelSelectionMenuEx(playerid, models, sizeof(models), "Skin Catalog Preview", factionid);
+    return 1;
+}
+
 stock FactionSkin_ShowPreview(playerid, factionid)
 {
     if (!FactionCore_IsEnabled(factionid) || pData[playerid][pFaction] != factionid)
@@ -124,12 +136,12 @@ CMD:editfaction(playerid, params[])
     new factionid, section[16];
     if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
     if (sscanf(params, "ds[16]", factionid, section))
-        return Usage(playerid, "/editfaction [factionid] locker");
+        return Usage(playerid, "/editfaction [factionid] skin");
     if (!FactionCore_IsKnown(factionid))
         return Error(playerid, "Faction ID tidak ditemukan.");
-    if (!strcmp(section, "locker", true))
+    if (!strcmp(section, "skin", true))
         return FactionSkin_ShowAdminMenu(playerid, factionid);
-    return Usage(playerid, "Untuk pengaturan uniform gunakan /editfaction [factionid] locker.");
+    return Usage(playerid, "Gunakan /editfaction [factionid] skin untuk mengelola katalog skin.");
 }
 
 stock FactionSkin_DialogResponse(playerid, dialogid, response, listitem, inputtext[])
@@ -186,7 +198,9 @@ stock FactionSkin_DialogResponse(playerid, dialogid, response, listitem, inputte
                     "Hapus Uniform", "Masukkan Skin ID yang ingin dihapus:", "Hapus", "Batal");
             case 3:
                 return ShowPlayerDialog(playerid, DIALOG_FACTION_SKIN_ORDER, DIALOG_STYLE_INPUT,
-                    "Atur Urutan Uniform", "Masukkan: [skinid] [urutan]", "Simpan", "Batal");
+                    "Atur Urutan Skin", "Masukkan: [skinid] [urutan]", "Simpan", "Batal");
+            case 4:
+                return FactionSkin_ShowAdminPreview(playerid, factionid);
         }
         return 1;
     }
@@ -292,12 +306,26 @@ function FactionSkin_OrderDone(playerid, factionid)
 
 public OnPlayerModelSelectionEx(playerid, response, extraid, modelid)
 {
+    new adminPreview = GetPVarInt(playerid, "FactionSkinAdminPreview");
     if (!response)
     {
         DeletePVar(playerid, "FactionSkinPreviewFaction");
+        DeletePVar(playerid, "FactionSkinAdminPreview");
+        if (adminPreview && IsPlayerConnected(playerid) && pData[playerid][pAdmin] >= 4 &&
+            FactionCore_IsKnown(extraid))
+            return FactionSkin_ShowAdminMenu(playerid, extraid);
         return 1;
     }
     new factionid = extraid;
+    if (adminPreview)
+    {
+        DeletePVar(playerid, "FactionSkinPreviewFaction");
+        DeletePVar(playerid, "FactionSkinAdminPreview");
+        if (!IsPlayerConnected(playerid) || pData[playerid][pAdmin] < 4 ||
+            !FactionCore_IsKnown(factionid))
+            return 1;
+        return FactionSkin_ShowAdminMenu(playerid, factionid);
+    }
     if (!IsPlayerConnected(playerid) || !FactionCore_IsEnabled(factionid) ||
         pData[playerid][pFaction] != factionid ||
         GetPVarInt(playerid, "FactionSkinPreviewFaction") != factionid)
