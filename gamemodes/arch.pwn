@@ -1318,6 +1318,7 @@ public SaveLunarSystem(playerid)
 
 #include "BUATAN/FACTION_VEHICLE.pwn"
 #include "DATA/FACTION_CORE.pwn"
+#include "DATA/FACTION_POINT.pwn"
 #include "JOB/JOB_SWEEPER.pwn"
 #include "JOB/JOB_BUS.pwn"
 #include "JOB/JOB_FORKLIFT.pwn"
