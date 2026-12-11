@@ -154,11 +154,7 @@ function FactionPoint_DetailLoaded(playerid, factionid, pointid)
     cache_get_value_name_int(0, "enabled", enabled);
 
     new title[128];
-    format(title, sizeof(title), "%s", pointName);
-    format(body, sizeof(body),
-        "Type: %s\nStatus: %s\nMinimum Rank ID: %d\nLegacy Link: %s\n\nRename\nSet Location\nSet Minimum Rank\nEnable / Disable\nDelete",
-        pointType, enabled ? ("Enabled") : ("Disabled"), rankid,
-        legacyTable[0] ? legacyTable : ("None"));
+    format(title, sizeof(title), "%s | %s | %s | Rank:%d%s", pointName, pointType, enabled ? ("ON") : ("OFF"), rankid, legacyTable[0] ? (" | LEGACY") : (""));
     ShowPlayerDialog(playerid, DIALOG_FACTION_POINT_DETAIL, DIALOG_STYLE_LIST,
         title, "Rename\nSet Location\nSet Minimum Rank\nEnable / Disable\nDelete", "Select", "Back");
     return 1;
