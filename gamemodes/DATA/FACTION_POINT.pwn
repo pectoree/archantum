@@ -150,8 +150,10 @@ function FactionPoint_CreateDone(playerid, factionid, const pointType[], const p
         FactionManagement_Init();
         if (IsPlayerConnected(playerid))
         {
-            Servers(playerid, "Point %s (%s) berhasil dibuat untuk faction %s [ID %d].",
+            new message[192];
+            format(message, sizeof(message), "Point %s (%s) berhasil dibuat untuk faction %s [ID %d].",
                 pointName, pointType, gFactionName[factionid], pointid);
+            Servers(playerid, message);
             FactionPoint_ShowList(playerid, factionid);
         }
         return 1;
