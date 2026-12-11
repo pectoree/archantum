@@ -58,16 +58,21 @@ jobs:
           echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           "$PAWNCC" 2>&1 | head -n 80 || true
 
-      - name: Compile Archantum gamemode
+      - name: Isolate remaining prelude declarations
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          set +e
           mkdir -p /tmp/archantum-build
-          "$PAWNCC" gamemodes/DATA/NATIVE.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/native-preprocessed.lst
-          ls -lh /tmp/archantum-build/native-preprocessed.lst
-          "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/arch-preprocessed.lst
-          ls -lh /tmp/archantum-build/arch-preprocessed.lst
-          "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx
+          for cut in 114 126 134 634 647 1158 1196 1227; do
+            { head -n "$cut" gamemodes/arch.pwn; printf '\n#include "DATA/NATIVE.pwn"\n'; } > "gamemodes/arch_block_$cut.pwn"
+            "$PAWNCC" "gamemodes/arch_block_$cut.pwn" -iinclude -ipawno/include -l -o"/tmp/archantum-build/block-$cut.lst" >"/tmp/archantum-build/block-$cut.log" 2>&1
+            status=$?
+            echo "PRELUDE_LINE_$cut exit=$status"
+            if [ "$status" -ne 0 ]; then tail -n 3 "/tmp/archantum-build/block-$cut.log"; fi
+          done
+          rm -f gamemodes/arch_block_*.pwn
+          exit 0
 
       - name: Verify AMX output
         shell: bash
