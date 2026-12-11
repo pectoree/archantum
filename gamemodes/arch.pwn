@@ -3751,6 +3751,7 @@ public OnPlayerClickTextDraw(playerid, Text:clickedid)
 
 public OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT: objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
 {
+    if (FactionVeh_HandleEditObject(playerid, objectid, response, x, y, z, rx, ry, rz)) return 1;
 	if(pData[playerid][EditingTreeID] != -1 && Iter_Contains(Trees, pData[playerid][EditingTreeID]))
 	{
 	    if(response == EDIT_RESPONSE_FINAL)
