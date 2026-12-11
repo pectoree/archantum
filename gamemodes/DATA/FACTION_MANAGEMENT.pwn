@@ -178,7 +178,7 @@ stock FactionManagement_ShowBank(playerid)
     return 1;
 }
 
-stock FactionManagement_FormatBigMoney(const amount[], output[], size)
+stock FM_FormatMoney(const amount[], output[], size)
 {
     output[0] = EOS;
     new length = strlen(amount);
@@ -204,7 +204,7 @@ stock FactionManagement_FormatBigMoney(const amount[], output[], size)
     return 1;
 }
 
-function FactionManagement_BankInfoLoaded(playerid, factionid)
+function FM_BankInfoLoaded(playerid, factionid)
 {
     if (!IsPlayerConnected(playerid) || pData[playerid][pFaction] != factionid) return 1;
     new balance[32], formattedBalance[48];
@@ -212,14 +212,14 @@ function FactionManagement_BankInfoLoaded(playerid, factionid)
         cache_get_value_name(0, "balance", balance, sizeof(balance));
     else
         format(balance, sizeof(balance), "0");
-    FactionManagement_FormatBigMoney(balance, formattedBalance, sizeof(formattedBalance));
+    FM_FormatMoney(balance, formattedBalance, sizeof(formattedBalance));
     ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Faction Bank Information",
         sprintf("Faction: %s\nBalance: $%s", gFactionName[factionid], formattedBalance),
         "Close", "");
     return 1;
 }
 
-stock FactionManagement_ShowBankHistory(playerid, factionid)
+stock FM_ShowBankHistory(playerid, factionid)
 {
     if (!FactionRank_HasPermission(playerid, "bank.history"))
         return Error(playerid, "Rank Anda tidak memiliki izin melihat riwayat Bank.");
@@ -227,11 +227,11 @@ stock FactionManagement_ShowBankHistory(playerid, factionid)
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT transaction_type, CAST(amount AS CHAR) AS amount, description, created_at FROM faction_transactions WHERE faction_id = %d ORDER BY transaction_id DESC LIMIT 20",
         factionid);
-    mysql_tquery(g_SQL, query, "FactionManagement_BankHistoryLoaded", "ii", playerid, factionid);
+    mysql_tquery(g_SQL, query, "FM_BankHistoryLoaded", "ii", playerid, factionid);
     return 1;
 }
 
-function FactionManagement_BankHistoryLoaded(playerid, factionid)
+function FM_BankHistoryLoaded(playerid, factionid)
 {
     if (!IsPlayerConnected(playerid) || pData[playerid][pFaction] != factionid) return 1;
     new list[4096], line[192], type[33], description[96], created[32], amount[32], formattedAmount[48];
@@ -242,7 +242,7 @@ function FactionManagement_BankHistoryLoaded(playerid, factionid)
         cache_get_value_name(row, "description", description, sizeof(description));
         cache_get_value_name(row, "created_at", created, sizeof(created));
         cache_get_value_name(row, "amount", amount, sizeof(amount));
-        FactionManagement_FormatBigMoney(amount, formattedAmount, sizeof(formattedAmount));
+        FM_FormatMoney(amount, formattedAmount, sizeof(formattedAmount));
         format(line, sizeof(line), "%s\t$%s\t%s\t%s\n", type, formattedAmount, description, created);
         strcat(list, line, sizeof(list));
     }
@@ -252,7 +252,7 @@ function FactionManagement_BankHistoryLoaded(playerid, factionid)
     return 1;
 }
 
-stock FactionManagement_BeginBankTransfer(playerid, bool:deposit)
+stock FM_BeginBankTransfer(playerid, bool:deposit)
 {
     new factionid = GetPVarInt(playerid, "FM_Faction");
     if (deposit && !FactionRank_HasPermission(playerid, "bank.deposit"))
@@ -280,12 +280,12 @@ stock FactionManagement_BankTransfer(playerid, amount)
     mysql_format(g_SQL, query, sizeof(query),
         "CALL FactionBankTransfer(%d, %d, %d, %d)",
         regid, factionid, amount, deposit);
-    mysql_tquery(g_SQL, query, "FactionManagement_BankTransferDone", "iiii",
+    mysql_tquery(g_SQL, query, "FM_BankTransferDone", "iiii",
         playerid, regid, factionid, deposit);
     return 1;
 }
 
-function FactionManagement_BankTransferDone(playerid, regid, factionid, deposit)
+function FM_BankTransferDone(playerid, regid, factionid, deposit)
 {
     new success, playerMoney, resultCount = cache_num_results();
     new fieldName[64], factionBalance[32], formattedBalance[48];
@@ -344,7 +344,7 @@ function FactionManagement_BankTransferDone(playerid, regid, factionid, deposit)
     ResetPlayerMoney(playerid);
     GivePlayerMoney(playerid, playerMoney);
 
-    if (!FactionManagement_FormatBigMoney(factionBalance, formattedBalance, sizeof(formattedBalance)))
+    if (!FM_FormatMoney(factionBalance, formattedBalance, sizeof(formattedBalance)))
     {
         Error(playerid, "Transaksi tercatat, tetapi saldo Bank gagal dibaca. Hubungi administrator.");
         return 1;
@@ -354,7 +354,7 @@ function FactionManagement_BankTransferDone(playerid, regid, factionid, deposit)
     return 1;
 }
 
-stock FactionManagement_IsSafeItemName(const itemName[])
+stock FM_IsSafeItemName(const itemName[])
 {
     if (!strlen(itemName) || strlen(itemName) > 31) return 0;
     for (new i; itemName[i] != EOS; i++)
@@ -374,7 +374,7 @@ stock FactionManagement_AddItem(playerid, const input[])
         return Error(playerid, "Rank Anda tidak memiliki izin mengelola item.");
     if (sscanf(input, "p<|>s[32]iii", itemName, model, stock, minRank))
         return Usage(playerid, "Format: Nama Item|Model ID|Stock|Minimum Rank ID");
-    if (!FactionManagement_IsSafeItemName(itemName) || model < 1 || model > 20000 ||
+    if (!FM_IsSafeItemName(itemName) || model < 1 || model > 20000 ||
         stock < 0 || stock > 1000000 || minRank < 0 || FactionRank_FindIndex(factionid, minRank) == -1 && minRank != 0)
         return Error(playerid, "Data item tidak valid. Nama maksimal 31 karakter; model 1-20000; stock 0-1000000.");
     mysql_format(g_SQL, query, sizeof(query),
@@ -416,13 +416,13 @@ stock FactionManagement_TakeItem(playerid, amount)
     mysql_format(g_SQL, query, sizeof(query),
         "UPDATE faction_point_items i LEFT JOIN faction_locker_settings s ON s.point_id = i.point_id SET i.quantity = i.quantity - %d WHERE i.item_id = %d AND i.point_id = %d AND i.enabled = 1 AND i.quantity >= %d AND i.price = 0 AND COALESCE(s.take_enabled, 1) = 1",
         amount, itemid, gFMPointID[factionid], amount);
-    mysql_tquery(g_SQL, query, "FactionManagement_ItemStockTaken", "iiiiiiis",
+    mysql_tquery(g_SQL, query, "FM_ItemStockTaken", "iiiiiiis",
         playerid, pData[playerid][pID], factionid, gFMPointID[factionid], itemid,
         amount, gFMItemModel[playerid][index], gFMItemName[playerid][index]);
     return 1;
 }
 
-function FactionManagement_ItemStockTaken(playerid, regid, factionid, pointid, itemid, amount, model, const itemName[])
+function FM_ItemStockTaken(playerid, regid, factionid, pointid, itemid, amount, model, const itemName[])
 {
     gFMTakePending[playerid] = false;
     if (cache_affected_rows() < 1)
@@ -502,7 +502,7 @@ function FactionManagement_ToggleLoaded(playerid, factionid)
     return 1;
 }
 
-stock FactionManagement_DialogResponse(playerid, dialogid, response, listitem, inputtext[])
+stock FM_DialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     if (dialogid < DIALOG_FM_MAIN || dialogid > DIALOG_FM_BANK_HISTORY) return 0;
     new factionid = GetPVarInt(playerid, "FM_Faction"), query[512];
@@ -636,11 +636,11 @@ stock FactionManagement_DialogResponse(playerid, dialogid, response, listitem, i
                 if (!FactionRank_HasPermission(playerid, "bank.view")) return Error(playerid, "Permission Bank tidak tersedia.");
                 mysql_format(g_SQL, query, sizeof(query),
                     "SELECT CAST(balance AS CHAR) AS balance FROM faction_finances WHERE faction_id = %d LIMIT 1", factionid);
-                mysql_tquery(g_SQL, query, "FactionManagement_BankInfoLoaded", "ii", playerid, factionid);
+                mysql_tquery(g_SQL, query, "FM_BankInfoLoaded", "ii", playerid, factionid);
             }
-            case 1: return FactionManagement_BeginBankTransfer(playerid, true);
-            case 2: return FactionManagement_BeginBankTransfer(playerid, false);
-            case 3: return FactionManagement_ShowBankHistory(playerid, factionid);
+            case 1: return FM_BeginBankTransfer(playerid, true);
+            case 2: return FM_BeginBankTransfer(playerid, false);
+            case 3: return FM_ShowBankHistory(playerid, factionid);
         }
         return 1;
     }
