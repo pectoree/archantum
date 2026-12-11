@@ -274,10 +274,10 @@ stock FactionVehicle_Load()
         "FactionVehicle_OnLoaded");
     mysql_tquery(g_SQL,
         "INSERT IGNORE INTO faction_component_stock (faction_id, component_stock) SELECT faction_id, 0 FROM factions",
-        "FactionVehicle_OnStockRowsCreated");
+        "FactionVeh_OnStockCreated");
     return 1;
 }
-function FactionVehicle_OnStockRowsCreated()
+function FactionVeh_OnStockCreated()
 {
     mysql_tquery(g_SQL, "SELECT faction_id, component_stock FROM faction_component_stock", "FactionVehicle_OnStockLoaded");
     return 1;
@@ -571,10 +571,10 @@ stock FactionVehicle_Repair(playerid, fvid, repairType, amount)
     else fvData[fvid][fvBodyPending] = true;
     new query[256];
     mysql_format(g_SQL, query, sizeof(query), "UPDATE faction_component_stock SET component_stock = component_stock - %d WHERE faction_id = %d AND component_stock >= %d", amount, factionid, amount);
-    mysql_tquery(g_SQL, query, "FactionVehicle_OnRepairStockPaid", "dddd", playerid, fvid, repairType, amount);
+    mysql_tquery(g_SQL, query, "FactionVeh_OnRepairPaid", "dddd", playerid, fvid, repairType, amount);
     return 1;
 }
-function FactionVehicle_OnRepairStockPaid(playerid, fvid, repairType, amount)
+function FactionVeh_OnRepairPaid(playerid, fvid, repairType, amount)
 {
     if (!Iter_Contains(FactionVeh, fvid)) return 1;
     if (repairType == 0) fvData[fvid][fvEnginePending] = false;
@@ -629,11 +629,11 @@ stock FactionVehicle_OnDeath(vehicleid, killerid)
     DestroyVehicle(vehicleid);
     return 1;
 }
-stock FactionVehicle_OnPlayerStateChange(playerid, newstate, oldstate)
+stock FactionVeh_OnPlayerStateChange(playerid, newstate, oldstate)
 {
     #pragma unused oldstate
     if (newstate != PLAYER_STATE_DRIVER) return 1;
-    new vehicleid = GetPlayerVehicleID(playerid), fvid = FactionVehicle_FindByVehicle(vehicleid);
+    new trackedVehicleID = GetPlayerVehicleID(playerid), fvid = FactionVehicle_FindByVehicle(trackedVehicleID);
     if (fvid == -1) return 1;
     format(fvData[fvid][fvLastDriver], 25, "%s", pData[playerid][pName]);
     new query[192];
