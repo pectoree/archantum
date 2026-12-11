@@ -58,17 +58,17 @@ jobs:
           echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           "$PAWNCC" 2>&1 | head -n 80 || true
 
-      - name: Isolate remaining prelude declarations
+      - name: Isolate first included modules before NATIVE
         shell: bash
         run: |
           set -uo pipefail
           set +e
           mkdir -p /tmp/archantum-build
-          for cut in 114 126 134 634 647 1158 1196 1227; do
+          for cut in 1224 1225 1226 1227; do
             { head -n "$cut" gamemodes/arch.pwn; printf '\n#include "DATA/NATIVE.pwn"\n'; } > "gamemodes/arch_block_$cut.pwn"
             "$PAWNCC" "gamemodes/arch_block_$cut.pwn" -iinclude -ipawno/include -l -o"/tmp/archantum-build/block-$cut.lst" >"/tmp/archantum-build/block-$cut.log" 2>&1
             status=$?
-            echo "PRELUDE_LINE_$cut exit=$status"
+            echo "INCLUDE_THROUGH_LINE_$cut exit=$status"
             if [ "$status" -ne 0 ]; then tail -n 3 "/tmp/archantum-build/block-$cut.log"; fi
           done
           rm -f gamemodes/arch_block_*.pwn
