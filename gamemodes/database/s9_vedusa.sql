@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Waktu pembuatan: 11 Des 2026 pada 04.13
+-- Waktu pembuatan: 11 Des 2026 pada 08.56
 -- Versi server: 10.11.14-MariaDB-0ubuntu0.24.04.1
 -- Versi PHP: 8.3.6
 
@@ -445,6 +445,63 @@ INSERT INTO `factions` (`faction_id`, `faction_name`, `faction_type`, `faction_c
 -- --------------------------------------------------------
 
 --
+-- Struktur dari tabel `faction_component_boxes`
+--
+
+CREATE TABLE `faction_component_boxes` (
+  `box_id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` tinyint(3) UNSIGNED NOT NULL,
+  `buyer_id` int(10) UNSIGNED NOT NULL,
+  `amount` int(10) UNSIGNED NOT NULL,
+  `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=CARRIED, 1=LOADED, 2=DELIVERING, 3=DELIVERED, 4=PENDING_PAYMENT',
+  `vehicle_id` bigint(20) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'faction_vehicles.vehicle_id while loaded',
+  `delivery_id` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `faction_component_deliveries`
+--
+
+CREATE TABLE `faction_component_deliveries` (
+  `delivery_id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` tinyint(3) UNSIGNED NOT NULL,
+  `vehicle_id` bigint(20) UNSIGNED NOT NULL,
+  `amount` int(10) UNSIGNED NOT NULL,
+  `applied` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Struktur dari tabel `faction_component_stock`
+--
+
+CREATE TABLE `faction_component_stock` (
+  `faction_id` tinyint(3) UNSIGNED NOT NULL,
+  `component_stock` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data untuk tabel `faction_component_stock`
+--
+
+INSERT INTO `faction_component_stock` (`faction_id`, `component_stock`, `updated_at`) VALUES
+(1, 0, '2026-12-11 06:16:03'),
+(2, 0, '2026-12-11 06:16:03'),
+(3, 0, '2026-12-11 06:16:03'),
+(4, 0, '2026-12-11 06:16:03'),
+(5, 0, '2026-12-11 06:16:03'),
+(6, 0, '2026-12-11 06:16:03');
+
+-- --------------------------------------------------------
+
+--
 -- Struktur dari tabel `faction_finances`
 --
 
@@ -691,6 +748,21 @@ CREATE TABLE `faction_transactions` (
 -- --------------------------------------------------------
 
 --
+-- Struktur dari tabel `faction_uniforms`
+--
+
+CREATE TABLE `faction_uniforms` (
+  `uniform_id` int(10) UNSIGNED NOT NULL,
+  `faction_id` tinyint(3) UNSIGNED NOT NULL,
+  `skin_id` smallint(5) UNSIGNED NOT NULL,
+  `label` varchar(32) NOT NULL DEFAULT '',
+  `sort_order` smallint(5) UNSIGNED NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Struktur dari tabel `faction_vehicles`
 --
 
@@ -709,26 +781,14 @@ CREATE TABLE `faction_vehicles` (
   `interior` int(11) NOT NULL DEFAULT 0,
   `respawn_delay` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `last_driver` varchar(25) NOT NULL DEFAULT '',
   `engine_cost` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `body_cost` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `engine_fixed` tinyint(1) NOT NULL DEFAULT 0,
-  `body_fixed` tinyint(1) NOT NULL DEFAULT 0,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Struktur dari tabel `faction_component_stock`
---
-
-CREATE TABLE `faction_component_stock` (
-  `faction_id` tinyint(3) UNSIGNED NOT NULL,
-  `component_stock` int(10) UNSIGNED NOT NULL DEFAULT 0,
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `body_fixed` tinyint(1) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -736,34 +796,6 @@ CREATE TABLE `faction_component_stock` (
 --
 -- Struktur dari tabel `faction_vehpoint`
 --
-
-CREATE TABLE `faction_component_boxes` (
-  `box_id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `faction_id` tinyint(3) UNSIGNED NOT NULL,
-  `buyer_id` int(10) UNSIGNED NOT NULL,
-  `amount` int(10) UNSIGNED NOT NULL,
-  `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=CARRIED, 1=LOADED, 2=DELIVERING, 3=DELIVERED, 4=PENDING_PAYMENT',
-  `vehicle_id` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
-  `delivery_id` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`box_id`),
-  KEY `idx_faction_box_buyer_status` (`buyer_id`, `faction_id`, `status`),
-  KEY `idx_faction_box_vehicle_status` (`vehicle_id`, `status`),
-  KEY `idx_faction_box_delivery` (`delivery_id`, `status`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-CREATE TABLE `faction_component_deliveries` (
-  `delivery_id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `faction_id` tinyint(3) UNSIGNED NOT NULL,
-  `vehicle_id` bigint(20) UNSIGNED NOT NULL,
-  `amount` int(10) UNSIGNED NOT NULL,
-  `applied` tinyint(1) NOT NULL DEFAULT 0,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`delivery_id`),
-  KEY `idx_faction_delivery_pending` (`applied`, `faction_id`),
-  KEY `idx_faction_delivery_vehicle` (`vehicle_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 CREATE TABLE `faction_vehpoint` (
   `id` int(11) NOT NULL,
@@ -1558,7 +1590,10 @@ INSERT INTO `loglogin` (`no`, `username`, `reg_id`, `password`, `time`) VALUES
 (270, 'pectoree', 1, 'akunkecil', '2026-12-10 22:23:23'),
 (271, 'pectoree', 1, 'akunkecil', '2026-12-10 22:37:19'),
 (272, 'pectoree', 1, 'akunkecil', '2026-12-10 22:49:10'),
-(273, 'pectoree', 1, 'akunkecil', '2026-12-10 22:51:40');
+(273, 'pectoree', 1, 'akunkecil', '2026-12-10 22:51:40'),
+(274, 'pectoree', 1, 'akunkecil', '2026-12-11 16:24:41'),
+(275, 'pectoree', 1, 'akunkecil', '2026-12-11 16:25:27'),
+(276, 'pectoree', 1, 'akunkecil', '2026-12-11 16:29:40');
 
 -- --------------------------------------------------------
 
@@ -1667,7 +1702,13 @@ INSERT INTO `logstaff` (`command`, `admin`, `adminid`, `player`, `playerid`, `st
 ('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '6', 1796739399),
 ('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '1', 1796908478),
 ('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '6', 1796908593),
-('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '1', 1796914202);
+('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '1', 1796914202),
+('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '1', 1796977642),
+('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '2', 1796977722),
+('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '2', 1796977754),
+('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '3', 1796977820),
+('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '4', 1796977958),
+('SETLEADER', 'Thomass_Buscetta(pectoree)', 1, 'Thomass_Buscetta', 1, '2', 1796978047);
 
 -- --------------------------------------------------------
 
@@ -2091,7 +2132,7 @@ CREATE TABLE `players` (
 --
 
 INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`, `stress`, `stress_critical`) VALUES
-(1, 'Thomass_Buscetta', 'pectoree', 'pectoree', 'None', '103.83.0.78', '', '', 'None', 6, 0, 10, 3, 3, 0, 0, '2026-12-05 11:35:43', '2026-12-10 22:52:40', 999995, 500, 940920, 2168, 12, 1, 1, 0, 0, 0, 3, 26, 37, 12397, 137, 300, 1, '22/04/1999', -1, -1, -1, 261.255, 111.363, 1004.92, 141.831, 10, 0, 100, 97, 82, 78, 0, 0, 0, 1, 0, 1, 6, 1, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1, 1797748255, 1, 1797748798, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 63.8057, 0);
+(1, 'Thomass_Buscetta', 'pectoree', 'pectoree', 'None', '140.213.42.18', '', '', 'None', 6, 0, 10, 3, 3, 0, 0, '2026-12-05 11:35:43', '2026-12-11 16:38:28', 999995, 500, 940920, 2168, 12, 1, 1, 0, 0, 0, 3, 39, 51, 13191, 137, 276, 1, '22/04/1999', 3, -1, -1, 908.624, 252.127, 1290.29, 288.866, 0, 0, 100, 0, 78, 72, 0, 0, 0, 1, 0, 2, 6, 2, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 1, 1797748255, 1, 1797748798, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 56.5273, 0);
 
 -- --------------------------------------------------------
 
@@ -2174,7 +2215,11 @@ INSERT INTO `salary` (`id`, `owner`, `info`, `money`, `date`) VALUES
 (10, 1, 'Duty(SAPD)', 270, '2026-12-11 08:52:40'),
 (11, 1, 'Duty(SAPD)', 270, '2026-12-11 09:52:40'),
 (12, 1, 'Duty(SAPD)', 270, '2026-12-11 10:52:40'),
-(13, 1, 'Duty(SAPD)', 270, '2026-12-11 11:52:40');
+(13, 1, 'Duty(SAPD)', 270, '2026-12-11 11:52:40'),
+(14, 1, 'Duty(SAPD)', 270, '2026-12-11 12:52:40'),
+(15, 1, 'Duty(SAPD)', 270, '2026-12-11 13:52:40'),
+(16, 1, 'Duty(SAPD)', 270, '2026-12-11 14:52:40'),
+(17, 1, 'Duty(SAPD)', 270, '2026-12-11 15:52:40');
 
 -- --------------------------------------------------------
 
@@ -2269,7 +2314,7 @@ INSERT INTO `sigenal` (`id`, `status`, `posx`, `posy`, `posz`, `posrx`, `posry`,
 (14, 0, 1417.26, -33.5967, 5000.07, 0, 0, 0, 1, 0),
 (15, 0, 1715.57, 793.598, 9.82031, 0, 0, 0, 0, 0),
 (16, 0, 1944.18, 781.054, 9.82031, 0, 0, 0, 0, 0),
-(17, 0, 2173.31, 1134.28, 21.3359, 0, 0, 0, 0, 0),
+(17, 1, 2173.31, 1134.28, 21.3359, 0, 0, 0, 0, 0),
 (18, 0, 1695.36, 1187.46, 32.7891, 0, 0, 0, 0, 0),
 (19, 0, 1690.77, 1765.58, 9.82031, 0, 0, 0, 0, 0),
 (20, 0, 1379.69, 1584.37, 8.8125, 0, 0, 0, 0, 0),
@@ -2751,8 +2796,8 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (46, 37, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 96, -529.694, -2217.25, 41.5867, 36.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059870),
 (48, 39, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.796, -1347.27, 12.9561, 111.824, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684060439),
 (49, 38, 515, 'Roadtrain', 1, 4, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 19000, 1915.82, 41, 1180.52, -1338.55, 15.2829, 122.774, 0, 0, 3145762, 131074, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(50, 1, 481, 'BMX', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 80, 2000, 100, 1361.34, -1437.95, 18.9398, 167.904, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 1792.08, 55, 1121.44, -1410.13, 15.0664, 324.256, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(50, 1, 481, 'BMX', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 80, 2000, 100, 1361.34, -1437.95, 19.2398, 167.904, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 1792.08, 55, 1121.44, -1410.13, 15.3664, 324.256, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (52, 41, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1882.56, 74, -775.782, -29.2794, 47.7677, 245.323, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071035),
 (53, 42, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1965.42, 86, 1272.36, -1315.27, 13.1862, 77.9766, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071162),
 (54, 40, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1954.77, 56, 1465.91, -1743.07, 13.1359, 265.606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071215),
@@ -2958,6 +3003,29 @@ ALTER TABLE `factions`
   ADD PRIMARY KEY (`faction_id`);
 
 --
+-- Indeks untuk tabel `faction_component_boxes`
+--
+ALTER TABLE `faction_component_boxes`
+  ADD PRIMARY KEY (`box_id`),
+  ADD KEY `idx_faction_box_buyer_status` (`buyer_id`,`faction_id`,`status`),
+  ADD KEY `idx_faction_box_vehicle_status` (`vehicle_id`,`status`),
+  ADD KEY `idx_faction_box_delivery` (`delivery_id`,`status`);
+
+--
+-- Indeks untuk tabel `faction_component_deliveries`
+--
+ALTER TABLE `faction_component_deliveries`
+  ADD PRIMARY KEY (`delivery_id`),
+  ADD KEY `idx_faction_delivery_pending` (`applied`,`faction_id`),
+  ADD KEY `idx_faction_delivery_vehicle` (`vehicle_id`);
+
+--
+-- Indeks untuk tabel `faction_component_stock`
+--
+ALTER TABLE `faction_component_stock`
+  ADD PRIMARY KEY (`faction_id`);
+
+--
 -- Indeks untuk tabel `faction_finances`
 --
 ALTER TABLE `faction_finances`
@@ -3027,6 +3095,14 @@ ALTER TABLE `faction_transactions`
   ADD KEY `idx_faction_transactions_recipient` (`recipient_reg_id`);
 
 --
+-- Indeks untuk tabel `faction_uniforms`
+--
+ALTER TABLE `faction_uniforms`
+  ADD PRIMARY KEY (`uniform_id`),
+  ADD UNIQUE KEY `uq_faction_uniform_skin` (`faction_id`,`skin_id`),
+  ADD KEY `idx_faction_uniform_order` (`faction_id`,`sort_order`,`uniform_id`);
+
+--
 -- Indeks untuk tabel `faction_vehicles`
 --
 ALTER TABLE `faction_vehicles`
@@ -3034,12 +3110,6 @@ ALTER TABLE `faction_vehicles`
   ADD KEY `idx_faction_vehicles_faction` (`faction_id`),
   ADD KEY `idx_faction_vehicles_enabled` (`enabled`),
   ADD KEY `idx_faction_vehicles_faction_enabled` (`faction_id`,`enabled`);
-
---
--- Indeks untuk tabel `faction_component_stock`
---
-ALTER TABLE `faction_component_stock`
-  ADD PRIMARY KEY (`faction_id`);
 
 --
 -- Indeks untuk tabel `faction_vehpoint`
@@ -3271,6 +3341,18 @@ ALTER TABLE `carstorage`
   MODIFY `itemID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
+-- AUTO_INCREMENT untuk tabel `faction_component_boxes`
+--
+ALTER TABLE `faction_component_boxes`
+  MODIFY `box_id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT untuk tabel `faction_component_deliveries`
+--
+ALTER TABLE `faction_component_deliveries`
+  MODIFY `delivery_id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT untuk tabel `faction_points`
 --
 ALTER TABLE `faction_points`
@@ -3289,6 +3371,12 @@ ALTER TABLE `faction_transactions`
   MODIFY `transaction_id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT untuk tabel `faction_uniforms`
+--
+ALTER TABLE `faction_uniforms`
+  MODIFY `uniform_id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT untuk tabel `faction_vehicles`
 --
 ALTER TABLE `faction_vehicles`
@@ -3304,7 +3392,7 @@ ALTER TABLE `inventory`
 -- AUTO_INCREMENT untuk tabel `loglogin`
 --
 ALTER TABLE `loglogin`
-  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=274;
+  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=277;
 
 --
 -- AUTO_INCREMENT untuk tabel `phonebook`
@@ -3322,7 +3410,7 @@ ALTER TABLE `players`
 -- AUTO_INCREMENT untuk tabel `salary`
 --
 ALTER TABLE `salary`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18;
 
 --
 -- AUTO_INCREMENT untuk tabel `toys`
@@ -3363,6 +3451,12 @@ ALTER TABLE `faction_ranks`
 --
 ALTER TABLE `faction_rank_permissions`
   ADD CONSTRAINT `fk_faction_rank_permissions_rank` FOREIGN KEY (`faction_id`,`rank_id`) REFERENCES `faction_ranks` (`faction_id`, `rank_id`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Ketidakleluasaan untuk tabel `faction_uniforms`
+--
+ALTER TABLE `faction_uniforms`
+  ADD CONSTRAINT `fk_faction_uniforms_faction` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`faction_id`) ON DELETE CASCADE ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
