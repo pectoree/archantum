@@ -519,8 +519,6 @@ function FactionVehicle_AdminDeleteDone(playerid, fvid)
     }
     if (fvData[fvid][fvVeh] != 0 && IsValidVehicle(fvData[fvid][fvVeh]))
         DestroyVehicle(fvData[fvid][fvVeh]);
-    if (IsValidDynamic3DTextLabel(fvData[fvid][fvLabel]))
-        DestroyDynamic3DTextLabel(fvData[fvid][fvLabel]);
     fvData[fvid][fvVeh] = 0;
     fvData[fvid][fvDBID] = 0;
     Iter_Remove(FactionVeh, fvid);
