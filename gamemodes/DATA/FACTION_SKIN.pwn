@@ -10,6 +10,7 @@
 #define DIALOG_FACTION_SKIN_ADD_LABEL 31202
 #define DIALOG_FACTION_SKIN_REMOVE 31203
 #define DIALOG_FACTION_SKIN_ORDER 31204
+#define DIALOG_FACTION_SKIN_LIST 31206
 #define DIALOG_FACTION_SKIN_LOCKER 31205
 
 new gFactionSkinCount[MAX_FACTION_ID + 1];
@@ -98,8 +99,8 @@ stock FactionSkin_ShowList(playerid, factionid)
     }
     new title[64];
     format(title, sizeof(title), "Uniform Faction %d (%d)", factionid, count);
-    ShowPlayerDialog(playerid, DIALOG_FACTION_SKIN_REMOVE, DIALOG_STYLE_TABLIST_HEADERS,
-        title, list, "Berikut", "Kembali");
+    ShowPlayerDialog(playerid, DIALOG_FACTION_SKIN_LIST, DIALOG_STYLE_MSGBOX,
+        title, list, "Halaman Berikut", "Kembali");
     return 1;
 }
 
@@ -150,6 +151,16 @@ stock FactionSkin_DialogResponse(playerid, dialogid, response, listitem, inputte
         return 1;
     }
 
+    if (dialogid == DIALOG_FACTION_SKIN_LIST)
+    {
+        new listFaction = GetPVarInt(playerid, "FactionSkinAdminFaction");
+        if (!response) return FactionSkin_ShowAdminMenu(playerid, listFaction);
+        new nextPage = GetPVarInt(playerid, "FactionSkinListPage") + 1;
+        if (nextPage * FACTION_SKIN_PAGE_SIZE >= gFactionSkinCount[listFaction]) nextPage = 0;
+        SetPVarInt(playerid, "FactionSkinListPage", nextPage);
+        return FactionSkin_ShowList(playerid, listFaction);
+    }
+
     if (dialogid < DIALOG_FACTION_SKIN_MAIN || dialogid > DIALOG_FACTION_SKIN_ORDER)
         return 0;
 
@@ -196,6 +207,8 @@ stock FactionSkin_DialogResponse(playerid, dialogid, response, listitem, inputte
         new skinid = GetPVarInt(playerid, "FactionSkinPendingID");
         if (skinid < 0 || skinid > 311 || FactionSkin_Find(factionid, skinid) != -1)
             return Error(playerid, "Data skin tidak valid atau sudah terdaftar.");
+        if (strlen(inputtext) > 32)
+            return Error(playerid, "Label uniform maksimal 32 karakter.");
         new query[256];
         mysql_format(g_SQL, query, sizeof(query),
             "INSERT INTO faction_uniforms (faction_id, skin_id, label, sort_order) SELECT %d, %d, '%e', COALESCE(MAX(sort_order), 0) + 1 FROM faction_uniforms WHERE faction_id = %d",
