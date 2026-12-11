@@ -94,8 +94,6 @@ public EVF_OnVehicleSpawn(vehicleid)
 #include "DEFINE.pwn"
 
 // Forward declarations for functions implemented in later modules.
-forward SendClientMessageEx(playerid, color, const message[], {Float, _}:...);
-forward RandomEx(min, max);
 
 
 
