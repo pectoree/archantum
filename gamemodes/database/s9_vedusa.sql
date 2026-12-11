@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Waktu pembuatan: 11 Des 2026 pada 08.56
+-- Waktu pembuatan: 11 Des 2026 pada 11.41
 -- Versi server: 10.11.14-MariaDB-0ubuntu0.24.04.1
 -- Versi PHP: 8.3.6
 
@@ -20,6 +20,15 @@ SET time_zone = "+00:00";
 --
 -- Database: `s9_vedusa`
 --
+
+DELIMITER $$
+--
+-- Prosedur
+--
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `FactionBankTransfer` (IN `p_reg_id` INT UNSIGNED, IN `p_faction_id` TINYINT UNSIGNED, IN `p_amount` BIGINT UNSIGNED, IN `p_deposit` TINYINT UNSIGNED)   proc: BEGIN
+    DECLARE v_money BIGINT DEFAULT NULL$$
+
+DELIMITER ;
 
 -- --------------------------------------------------------
 
@@ -525,6 +534,18 @@ INSERT INTO `faction_finances` (`faction_id`, `balance`, `updated_at`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Struktur dari tabel `faction_locker_settings`
+--
+
+CREATE TABLE `faction_locker_settings` (
+  `point_id` bigint(20) UNSIGNED NOT NULL,
+  `take_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Struktur dari tabel `faction_payroll_config`
 --
 
@@ -583,7 +604,8 @@ CREATE TABLE `faction_points` (
   `legacy_table` varchar(32) DEFAULT NULL,
   `legacy_id` int(11) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  `active_locker_key` varchar(64) GENERATED ALWAYS AS (case when `enabled` = 1 and `point_type` in ('LOCKER','LOCKER_MANAGEMENT') then concat(`faction_id`,':',`point_type`) else NULL end) STORED
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -596,7 +618,7 @@ INSERT INTO `faction_points` (`point_id`, `faction_id`, `point_type`, `point_nam
 (3, 2, 'LOCKER', 'Faction Locker #2', 890.5390014648438, 259.0530090332031, 1289.97998046875, 0, 0, 0, 0, 1, NULL, 'lockers', 2, '2026-12-07 15:18:10', '2026-12-07 15:18:10'),
 (4, 4, 'LOCKER', 'Faction Locker #3', 2372.64990234375, -271.8590087890625, 1305.4000244140625, 0, 0, 0, 0, 1, NULL, 'lockers', 3, '2026-12-07 15:18:10', '2026-12-07 15:18:10'),
 (5, 5, 'LOCKER', 'Faction Locker #4', -4117.60986328125, 863.8569946289062, 10.025699615478516, 0, 0, 0, 0, 1, NULL, 'lockers', 4, '2026-12-07 15:18:10', '2026-12-07 15:18:10'),
-(6, 5, 'LOCKER', 'Faction Locker #6', 327.70098876953125, -1832.719970703125, 4.4174699783325195, 0, 0, 0, 0, 1, NULL, 'lockers', 6, '2026-12-07 15:18:10', '2026-12-07 15:18:10'),
+(6, 5, 'LOCKER', 'Faction Locker #6', 327.70098876953125, -1832.719970703125, 4.4174699783325195, 0, 0, 0, 0, 0, NULL, 'lockers', 6, '2026-12-07 15:18:10', '2026-12-11 10:12:33'),
 (8, 1, 'GARAGE', 'Faction Garage #0', 1531.31005859375, -1671.8399658203125, 6.21875, 197.6739959716797, 0, 0, 0, 1, NULL, 'faction_vehpoint', 0, '2026-12-07 15:18:10', '2026-12-07 15:18:10'),
 (9, 2, 'GARAGE', 'Faction Garage #1', 1479.9000244140625, -1826.530029296875, 13.546899795532227, 183.65199279785156, 0, 0, 0, 1, NULL, 'faction_vehpoint', 1, '2026-12-07 15:18:10', '2026-12-07 15:18:10'),
 (10, 3, 'GARAGE', 'Faction Garage #2', 1129.7900390625, -1323.7900390625, 13.744099617004395, 259.97198486328125, 0, 0, 0, 1, NULL, 'faction_vehpoint', 2, '2026-12-07 15:18:10', '2026-12-07 15:18:10'),
@@ -2125,7 +2147,7 @@ CREATE TABLE `players` (
   `togspeedcam` tinyint(3) NOT NULL DEFAULT 0,
   `stress` float NOT NULL DEFAULT 0,
   `stress_critical` tinyint(1) NOT NULL DEFAULT 0
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
 -- Dumping data untuk tabel `players`
@@ -2306,7 +2328,7 @@ INSERT INTO `sigenal` (`id`, `status`, `posx`, `posy`, `posz`, `posrx`, `posry`,
 (6, 0, 1994.96, 152.229, 30.1042, 0, 0, 0, 0, 0),
 (7, 0, -1950.12, -1106.66, 46.3498, 0, 0, 0, 0, 0),
 (9, 0, 246.791, 136.262, 1007.35, 0, 0, 0, 10, 0),
-(8, 0, 894.316, 236.728, 1288.98, 0, 0, 0, 0, 0),
+(8, 1, 894.316, 236.728, 1288.98, 0, 0, 0, 0, 0),
 (11, 0, -1527.17, 2636.38, 54.8359, 0, 0, 0, 0, 0),
 (10, 0, 1830.07, -1360.32, 13.9219, 0, 0, 0, 0, 0),
 (13, 0, 253.44, 1847.79, 16.6481, 0, 0, 0, 0, 0),
@@ -2314,7 +2336,7 @@ INSERT INTO `sigenal` (`id`, `status`, `posx`, `posy`, `posz`, `posrx`, `posry`,
 (14, 0, 1417.26, -33.5967, 5000.07, 0, 0, 0, 1, 0),
 (15, 0, 1715.57, 793.598, 9.82031, 0, 0, 0, 0, 0),
 (16, 0, 1944.18, 781.054, 9.82031, 0, 0, 0, 0, 0),
-(17, 1, 2173.31, 1134.28, 21.3359, 0, 0, 0, 0, 0),
+(17, 0, 2173.31, 1134.28, 21.3359, 0, 0, 0, 0, 0),
 (18, 0, 1695.36, 1187.46, 32.7891, 0, 0, 0, 0, 0),
 (19, 0, 1690.77, 1765.58, 9.82031, 0, 0, 0, 0, 0),
 (20, 0, 1379.69, 1584.37, 8.8125, 0, 0, 0, 0, 0),
@@ -3032,6 +3054,12 @@ ALTER TABLE `faction_finances`
   ADD PRIMARY KEY (`faction_id`);
 
 --
+-- Indeks untuk tabel `faction_locker_settings`
+--
+ALTER TABLE `faction_locker_settings`
+  ADD PRIMARY KEY (`point_id`);
+
+--
 -- Indeks untuk tabel `faction_payroll_config`
 --
 ALTER TABLE `faction_payroll_config`
@@ -3050,6 +3078,7 @@ ALTER TABLE `faction_payroll_state`
 ALTER TABLE `faction_points`
   ADD PRIMARY KEY (`point_id`),
   ADD UNIQUE KEY `uq_faction_point_legacy` (`legacy_table`,`legacy_id`),
+  ADD UNIQUE KEY `uq_faction_active_locker_point` (`active_locker_key`),
   ADD KEY `idx_faction_point_owner_type` (`faction_id`,`point_type`,`enabled`);
 
 --
