@@ -5105,6 +5105,7 @@ public JobForklift(playerid)
 
 public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
+	FactionSupply_HandleKey(playerid, newkeys, oldkeys);
 	if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (newkeys & KEY_NO))
 	{
 	    if(pData[playerid][CarryingLumber])
@@ -5572,6 +5573,7 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 
 public OnPlayerStateChange(playerid, newstate, oldstate)
 {
+	FactionVeh_OnPlayerStateChange(playerid, newstate, oldstate);
 	if(newstate == PLAYER_STATE_WASTED && pData[playerid][pJail] < 1)
     {	
 		if(pData[playerid][pInjured] == 0)
