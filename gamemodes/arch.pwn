@@ -1222,6 +1222,7 @@ main()
 {
 	SetTimer("TDUpdates", 8000, true);
 }
+#include "DATA/NATIVE.pwn"
 #include "DATA/LEGACY_HELPERS.pwn"
 #include "DATA/COLOR.pwn"
 #include "DISCORD/DFUNCTIONS.pwn"
@@ -1305,7 +1306,6 @@ public SaveLunarSystem(playerid)
 
 
 #define MAX_FACTION_ID 255
-#include "DATA/NATIVE.pwn"
 #include "DATA/FACTION_CORE.pwn"
 #include "JOB/JOB_SWEEPER.pwn"
 #include "JOB/JOB_BUS.pwn"
