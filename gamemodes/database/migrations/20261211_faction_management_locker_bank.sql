@@ -32,6 +32,19 @@ INNER JOIN (
 SET p.`enabled` = 0
 WHERE p.`point_id` <> duplicates.`keep_point_id`;
 
+-- Enforce at most one enabled Locker of each type per faction at the database
+-- level, including when two administrators create a Point concurrently.
+ALTER TABLE `faction_points`
+    ADD COLUMN `active_locker_key` VARCHAR(64)
+        GENERATED ALWAYS AS (
+            CASE
+                WHEN `enabled` = 1 AND `point_type` IN ('LOCKER', 'LOCKER_MANAGEMENT')
+                THEN CONCAT(`faction_id`, ':', `point_type`)
+                ELSE NULL
+            END
+        ) STORED,
+    ADD UNIQUE KEY `uq_faction_active_locker_point` (`active_locker_key`);
+
 INSERT IGNORE INTO `faction_locker_settings` (`point_id`, `take_enabled`)
 SELECT `point_id`, 1
 FROM `faction_points`
