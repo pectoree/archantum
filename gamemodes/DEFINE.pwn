@@ -4,6 +4,9 @@
 #define SERVER_BOT       "ARCHANTUM:RP"
 #define SERVER_NAME      "ARCHANTUM ROLEPLAY | KETIK ONLY"
 
+// Dynamic faction ID capacity (database IDs 1 through 1000).
+#define MAX_FACTION_ID 1000
+
 // MySQL configuration - Hosting
 #define MYSQL_HOST       "43.157.223.246"
 #define MYSQL_USER       "u9_oAi0VWYk2I"
