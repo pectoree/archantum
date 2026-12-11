@@ -191,25 +191,6 @@ GetVehiclesInsurance(playerid)
 	return tmpcount;
 }
 
-GetEngineStatus(vehicleid)
-{
-	static
-	engine,
-	lights,
-	alarm,
-	doors,
-	bonnet,
-	boot,
-	objective;
-
-	GetVehicleParamsEx(vehicleid, engine, lights, alarm, doors, bonnet, boot, objective);
-
-	if(engine != 1)
-		return 0;
-
-	return 1;
-}
-
 GetDoorStatus(vehicleid)
 {
 	static
