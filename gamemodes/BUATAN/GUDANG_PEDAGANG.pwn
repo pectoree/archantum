@@ -222,7 +222,7 @@ CMD:gotogudang(playerid, params[])
     SetPlayerVirtualWorld(playerid, 0);
     new message[96];
     format(message, sizeof(message), "You has teleport to locker id %d", pid);
-    Servers(playerid, message);
+    SendClientMessageEx(playerid, COLOR_WHITE, ""GREY_E"<Server>: "WHITE_E"%s", message);
     return 1;
 }
 
