@@ -14,8 +14,6 @@
 #define MAX_FACTION_NAME 65
 #define FACTION_INVITE_SECONDS 120
 
-forward FactionVeh_RefreshAll();
-forward FactionVeh_RefreshType(factionid);
 
 new bool:gFactionCoreLoaded;
 new bool:gFactionExists[MAX_FACTION_ID + 1];
