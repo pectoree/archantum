@@ -80,6 +80,60 @@ jobs:
           "$PAWNCC" gamemodes/DATA/NATIVE.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/native-preprocessed.lst
           ls -lh /tmp/archantum-build/native-preprocessed.lst
 
+          echo "===== BISECT INCLUDED MODULES ====="
+          probe_prefix() {
+            local keep="$1"
+            awk -v keep="$keep" '
+              /^#include "DATA\/COLOR\.pwn"/ { in_modules=1 }
+              in_modules && /^#include "/ {
+                count++
+                if (count > keep) {
+                  print "// skipped by compile bisection: " $0
+                  next
+                }
+              }
+              { print }
+            ' gamemodes/arch.pwn > gamemodes/.arch-prefix.pwn
+
+            set +e
+            timeout 30s "$PAWNCC" gamemodes/.arch-prefix.pwn -iinclude -ipawno/include -l -o"/tmp/archantum-build/prefix-$keep.lst" >"/tmp/archantum-build/prefix-$keep.log" 2>&1
+            local rc=$?
+            set -e
+            echo "PREFIX $keep: exit=$rc"
+            if [ "$rc" -eq 139 ]; then
+              return 1
+            elif [ "$rc" -eq 124 ]; then
+              echo "::error::Prefix $keep timed out."
+              exit 2
+            fi
+            return 0
+          }
+
+          low=0
+          high=103
+          if ! probe_prefix 0; then
+            echo "::error::Crash occurs before the modular include list."
+            exit 1
+          fi
+          while [ $((high - low)) -gt 1 ]; do
+            mid=$(((low + high) / 2))
+            if probe_prefix "$mid"; then
+              low="$mid"
+            else
+              high="$mid"
+            fi
+          done
+          echo "===== FIRST CRASHING MODULE ====="
+          awk -v target="$high" '
+            /^#include "DATA\/COLOR\.pwn"/ { in_modules=1 }
+            in_modules && /^#include "/ {
+              count++
+              if (count == target) print count ": " $0
+            }
+          ' gamemodes/arch.pwn
+          echo "Safe prefix: $low; crashing prefix: $high"
+          exit 1
+
           if ! "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/arch-preprocessed.lst; then
             echo "::error::Pawn failed while generating the main preprocessed listing."
             echo "===== PARTIAL LISTING TAIL ====="
