@@ -114,7 +114,7 @@ ConvertToMinutes(time)
 }
 
 
-forward FactionCore_GetName(factionid, output[], size);
+
 forward IsSAPDCar(carid);
 forward IsSAMDCar(carid);
 forward pc_cmd_gudangpedagang(playerid, params[]);
