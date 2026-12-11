@@ -106,7 +106,7 @@ public OnVehicleDeath(vehicleid, killerid)
 #include "DEFINE.pwn"
 
 // Define the variadic message helper before legacy modules call it.
-SendClientMessageEx(playerid, color, const text[], {Float, _}:...)
+stock SendClientMessageEx(playerid, color, const text[], {Float, _}:...)
 {
     static
         args,
