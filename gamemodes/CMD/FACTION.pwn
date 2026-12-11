@@ -557,11 +557,11 @@ CMD:locker(playerid, params[])
 			}
 			else if(FactionCore_PlayerIsType(playerid, "SAPD") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
-				ShowPlayerDialog(playerid, DIALOG_LOCKERSAPD, DIALOG_STYLE_LIST, "SAPD Lockers", "Toggle Duty\nHealth\nArmour\nWeapons/Items\nClothing\nClothing War", "Proceed", "Cancel");
+				ShowPlayerDialog(playerid, DIALOG_LOCKERSAPD, DIALOG_STYLE_LIST, "SAPD Lockers", "Toggle Duty\nHealth\nArmour\nWeapons/Items\nClothing\nClothing War\nUniform", "Proceed", "Cancel");
 			}
 			else if(FactionCore_PlayerIsType(playerid, "SAGS") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
-				ShowPlayerDialog(playerid, DIALOG_LOCKERSAGS, DIALOG_STYLE_LIST, "SAGS Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing", "Proceed", "Cancel");
+				ShowPlayerDialog(playerid, DIALOG_LOCKERSAGS, DIALOG_STYLE_LIST, "SAGS Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing\nUniform", "Proceed", "Cancel");
 			}
 			else if(FactionCore_PlayerIsType(playerid, "SAMD") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
@@ -569,11 +569,15 @@ CMD:locker(playerid, params[])
 			}
 			else if(FactionCore_PlayerIsType(playerid, "SANA") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
-				ShowPlayerDialog(playerid, DIALOG_LOCKERSANEW, DIALOG_STYLE_LIST, "SANA Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing", "Proceed", "Cancel");
+				ShowPlayerDialog(playerid, DIALOG_LOCKERSANEW, DIALOG_STYLE_LIST, "SANA Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing\nUniform", "Proceed", "Cancel");
 			}
 			else if(FactionCore_PlayerIsType(playerid, "SACF") && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
-				ShowPlayerDialog(playerid, DIALOG_LOCKERSACF, DIALOG_STYLE_LIST, "SACF Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing", "Proceed", "Cancel");
+				ShowPlayerDialog(playerid, DIALOG_LOCKERSACF, DIALOG_STYLE_LIST, "SACF Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing\nUniform", "Proceed", "Cancel");
+			}
+			else if(FactionCore_IsEnabled(pData[playerid][pFaction]) && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
+			{
+				ShowPlayerDialog(playerid, DIALOG_FACTION_SKIN_LOCKER, DIALOG_STYLE_LIST, "Faction Locker", "Uniform", "Pilih", "Tutup");
 			}
 			else return Error(playerid, "You are not in this faction type!");
 		}
