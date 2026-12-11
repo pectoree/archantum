@@ -1087,8 +1087,8 @@ CMD:editfaction(playerid, params[])
     if (pData[playerid][pAdmin] < 4)
         return PermissionError(playerid);
 
-    new factionid, action[24], next[128];
-    if (sscanf(params, "ds[24]S()[128]", factionid, action, next))
+    new factionid, action[24];
+    if (sscanf(params, "ds[24]", factionid, action))
     {
         Usage(playerid, "/editfaction [factionid] point");
         return 1;
