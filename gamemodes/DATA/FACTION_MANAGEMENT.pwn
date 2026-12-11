@@ -297,9 +297,9 @@ stock FactionManagement_AddItem(playerid, const input[])
         stock < 0 || stock > 1000000 || minRank < 0 || FactionRank_FindIndex(factionid, minRank) == -1 && minRank != 0)
         return Error(playerid, "Data item tidak valid. Nama maksimal 31 karakter; model 1-20000; stock 0-1000000.");
     mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO faction_point_items (point_id, item_type, item_name, item_model, quantity, price, min_rank, enabled) VALUES (%d, 'ITEM', '%e', %d, %d, 0, %d, 1)",
-        gFMPointID[factionid], itemName, model, stock, minRank);
-    mysql_tquery(g_SQL, query, "FactionManagement_ItemChanged", "ii", playerid, factionid);
+        "INSERT INTO faction_point_items (point_id, item_type, item_name, item_model, quantity, price, min_rank, enabled) SELECT %d, 'ITEM', '%e', %d, %d, 0, %d, 1 WHERE NOT EXISTS (SELECT 1 FROM faction_point_items WHERE point_id = %d AND item_name = '%e')",
+        gFMPointID[factionid], itemName, model, stock, minRank, gFMPointID[factionid], itemName);
+    mysql_tquery(g_SQL, query, "FactionManagement_AddItemDone", "ii", playerid, factionid);
     return 1;
 }
 
@@ -333,7 +333,7 @@ stock FactionManagement_TakeItem(playerid, amount)
     gFMTakePending[playerid] = true;
     new query[512];
     mysql_format(g_SQL, query, sizeof(query),
-        "UPDATE faction_point_items SET quantity = quantity - %d WHERE item_id = %d AND point_id = %d AND enabled = 1 AND quantity >= %d AND price = 0",
+        "UPDATE faction_point_items i LEFT JOIN faction_locker_settings s ON s.point_id = i.point_id SET i.quantity = i.quantity - %d WHERE i.item_id = %d AND i.point_id = %d AND i.enabled = 1 AND i.quantity >= %d AND i.price = 0 AND COALESCE(s.take_enabled, 1) = 1",
         amount, itemid, gFMPointID[factionid], amount);
     mysql_tquery(g_SQL, query, "FactionManagement_ItemStockTaken", "iiiiiiis",
         playerid, pData[playerid][pID], factionid, gFMPointID[factionid], itemid,
@@ -359,7 +359,9 @@ function FactionManagement_ItemStockTaken(playerid, regid, factionid, pointid, i
         mysql_tquery(g_SQL, refund);
         return 1;
     }
-    if (Inventory_Add(playerid, itemName, model, amount) == -1)
+    new safeItemName[32];
+    format(safeItemName, sizeof(safeItemName), "%s", itemName);
+    if (Inventory_Add(playerid, safeItemName, model, amount) == -1)
     {
         new refund[192];
         mysql_format(g_SQL, refund, sizeof(refund),
@@ -371,6 +373,16 @@ function FactionManagement_ItemStockTaken(playerid, regid, factionid, pointid, i
     Servers(playerid, "Berhasil mengambil %s x%d dari Management Locker.", itemName, amount);
     FactionManagement_ShowItems(playerid);
     return 1;
+}
+
+function FactionManagement_AddItemDone(playerid, factionid)
+{
+    if (cache_affected_rows() < 1)
+    {
+        if (IsPlayerConnected(playerid)) Error(playerid, "Item dengan nama tersebut sudah terdaftar atau gagal disimpan.");
+        return 1;
+    }
+    return FactionManagement_ItemChanged(playerid, factionid);
 }
 
 function FactionManagement_ItemChanged(playerid, factionid)
@@ -385,9 +397,11 @@ function FactionManagement_ItemChanged(playerid, factionid)
 
 function FactionManagement_ToggleDone(playerid, factionid)
 {
-    mysql_tquery(g_SQL,
-        sprintf("SELECT COALESCE(take_enabled, 1) AS take_enabled FROM faction_locker_settings WHERE point_id = %d LIMIT 1", gFMPointID[factionid]),
-        "FactionManagement_ToggleLoaded", "ii", playerid, factionid);
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT COALESCE(take_enabled, 1) AS take_enabled FROM faction_locker_settings WHERE point_id = %d LIMIT 1",
+        gFMPointID[factionid]);
+    mysql_tquery(g_SQL, query, "FactionManagement_ToggleLoaded", "ii", playerid, factionid);
     return 1;
 }
 
