@@ -194,6 +194,9 @@ CMD:gotosvpoint(playerid, params[])
 #define DIALOG_FACTION_VEHICLE_ADMIN_MODSHOP 31309
 #define DIALOG_FACTION_VEHICLE_ADMIN_MODSET 31310
 #define DIALOG_FACTION_VEHICLE_ADMIN_PAINTJOB 31311
+#define DIALOG_FACTION_VEHICLE_ADMIN_MODIF 31312
+#define DIALOG_FACTION_VEHICLE_ADMIN_ATTACH_MODEL 31313
+#define MAX_FACTION_VEHICLE_ATTACHMENTS 4
 #define FACTION_VEHICLE_AVAILABLE 0
 #define FACTION_VEHICLE_IN_USE 1
 #define FACTION_VEHICLE_BROKEN 2
@@ -236,7 +239,26 @@ new gFactionVehicleAdminSelected[MAX_PLAYERS];
 new gFVAdminSlot[MAX_PLAYERS];
 new gFactionVehicleMods[MAX_FACTIONVEH][MAX_FACTION_VEHICLE_MOD_SLOTS];
 new bool:gFactionVehicleModsLoaded;
+new bool:gFactionVehicleAttachmentsLoaded;
 new bool:gFactionVehicleLoaded;
+enum E_FACTION_VEHICLE_ATTACHMENT
+{
+    fvaModel,
+    Float:fvaX,
+    Float:fvaY,
+    Float:fvaZ,
+    Float:fvaRX,
+    Float:fvaRY,
+    Float:fvaRZ,
+    STREAMER_TAG_OBJECT:fvaObject
+}
+new gFactionVehicleAttachments[MAX_FACTIONVEH][MAX_FACTION_VEHICLE_ATTACHMENTS][E_FACTION_VEHICLE_ATTACHMENT];
+new gFVEditorPreview[MAX_PLAYERS];
+new gFVEditorFVID[MAX_PLAYERS];
+new gFVEditorSlot[MAX_PLAYERS];
+new gFVEditorModel[MAX_PLAYERS];
+new bool:gFVEditorActive[MAX_PLAYERS];
+new STREAMER_TAG_OBJECT:gFVEditorObject[MAX_PLAYERS];
 new gFactionBrokeMenuIndex[MAX_PLAYERS][MAX_FACTIONVEH];
 new gFactionBrokeMenuCount[MAX_PLAYERS];
 new gFactionBrokeSelected[MAX_PLAYERS];
@@ -323,6 +345,7 @@ stock FactionVehicle_Load()
 {
     gFactionVehicleLoaded = false;
     gFactionVehicleModsLoaded = false;
+    gFactionVehicleAttachmentsLoaded = false;
     mysql_tquery(g_SQL,
         "SELECT vehicle_id, faction_id, vehicle_name, model_id, color1, color2, paintjob, pos_x, pos_y, pos_z, pos_a, virtual_world, interior, enabled, status, last_driver, engine_cost, body_cost, engine_fixed, body_fixed FROM faction_vehicles ORDER BY vehicle_id ASC",
         "FactionVehicle_OnLoaded");
@@ -449,7 +472,7 @@ stock FactionVehicle_ShowAdminDetail(playerid, fvid)
     new list[512], title[128];
     format(title, sizeof(title), "%s | Vehicle ID %d", fvData[fvid][fvName], fvData[fvid][fvDBID]);
     format(list, sizeof(list),
-        "Rename Vehicle\nChange Model\nChange Colors\nSet Spawn Location\nEnable / Disable\nDelete Vehicle\nModshop");
+        "Rename Vehicle\nChange Model\nChange Colors\nSet Spawn Location\nEnable / Disable\nDelete Vehicle\nModshop\nModif");
     return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_DETAIL,
         DIALOG_STYLE_LIST, title, list, "Select", "Back");
 }
@@ -574,6 +597,7 @@ function FactionVehicle_ModsLoaded()
         gFactionVehicleMods[fvid][slot] = component;
     }
     gFactionVehicleModsLoaded = true;
+    FactionVehicle_LoadAttachments();
     printf("[Faction Vehicle] Loaded persistent Modshop data.");
     return 1;
 }
@@ -652,6 +676,251 @@ function FactionVehicle_PaintjobSaved(playerid, fvid, paintjob)
         Info(playerid, "Paintjob kendaraan berhasil disimpan.");
         FactionVehicle_ShowModshop(playerid, fvid);
     }
+    return 1;
+}
+
+
+stock FactionVehicle_LoadAttachments()
+{
+    for (new fvid; fvid < MAX_FACTIONVEH; fvid++)
+    {
+        for (new slot; slot < MAX_FACTION_VEHICLE_ATTACHMENTS; slot++)
+        {
+            gFactionVehicleAttachments[fvid][slot][fvaModel] = 0;
+            gFactionVehicleAttachments[fvid][slot][fvaX] = 0.0;
+            gFactionVehicleAttachments[fvid][slot][fvaY] = 0.0;
+            gFactionVehicleAttachments[fvid][slot][fvaZ] = 0.0;
+            gFactionVehicleAttachments[fvid][slot][fvaRX] = 0.0;
+            gFactionVehicleAttachments[fvid][slot][fvaRY] = 0.0;
+            gFactionVehicleAttachments[fvid][slot][fvaRZ] = 0.0;
+            gFactionVehicleAttachments[fvid][slot][fvaObject] = STREAMER_TAG_OBJECT:INVALID_STREAMER_ID;
+        }
+    }
+    mysql_tquery(g_SQL,
+        "SELECT vehicle_id, slot_id, model_id, offset_x, offset_y, offset_z, rotation_x, rotation_y, rotation_z FROM faction_vehicle_attachments ORDER BY vehicle_id, slot_id",
+        "FactionVehicle_AttachmentsLoaded");
+    return 1;
+}
+
+function FactionVehicle_AttachmentsLoaded()
+{
+    new rows = cache_num_rows();
+    for (new row; row < rows; row++)
+    {
+        new vehicleDBID, slot, modelid;
+        cache_get_value_name_int(row, "vehicle_id", vehicleDBID);
+        cache_get_value_name_int(row, "slot_id", slot);
+        cache_get_value_name_int(row, "model_id", modelid);
+        new fvid = FactionVehicle_FindByDBID(vehicleDBID);
+        if (fvid == -1 || slot < 0 || slot >= MAX_FACTION_VEHICLE_ATTACHMENTS) continue;
+        gFactionVehicleAttachments[fvid][slot][fvaModel] = modelid;
+        cache_get_value_name_float(row, "offset_x", gFactionVehicleAttachments[fvid][slot][fvaX]);
+        cache_get_value_name_float(row, "offset_y", gFactionVehicleAttachments[fvid][slot][fvaY]);
+        cache_get_value_name_float(row, "offset_z", gFactionVehicleAttachments[fvid][slot][fvaZ]);
+        cache_get_value_name_float(row, "rotation_x", gFactionVehicleAttachments[fvid][slot][fvaRX]);
+        cache_get_value_name_float(row, "rotation_y", gFactionVehicleAttachments[fvid][slot][fvaRY]);
+        cache_get_value_name_float(row, "rotation_z", gFactionVehicleAttachments[fvid][slot][fvaRZ]);
+    }
+    gFactionVehicleAttachmentsLoaded = true;
+    printf("[Faction Vehicle] Loaded persistent vehicle attachments.");
+    return 1;
+}
+
+stock FactionVehicle_ClearAttachments(fvid)
+{
+    if (fvid < 0 || fvid >= MAX_FACTIONVEH) return 0;
+    for (new slot; slot < MAX_FACTION_VEHICLE_ATTACHMENTS; slot++)
+    {
+        if (IsValidDynamicObject(gFactionVehicleAttachments[fvid][slot][fvaObject]))
+            DestroyDynamicObject(gFactionVehicleAttachments[fvid][slot][fvaObject]);
+        gFactionVehicleAttachments[fvid][slot][fvaObject] = STREAMER_TAG_OBJECT:INVALID_STREAMER_ID;
+    }
+    return 1;
+}
+
+stock FactionVehicle_ApplyAttachments(vehicleid, fvid)
+{
+    if (!IsValidVehicle(vehicleid) || !Iter_Contains(FactionVeh, fvid)) return 0;
+    FactionVehicle_ClearAttachments(fvid);
+    for (new slot; slot < MAX_FACTION_VEHICLE_ATTACHMENTS; slot++)
+    {
+        new modelid = gFactionVehicleAttachments[fvid][slot][fvaModel];
+        if (modelid <= 0) continue;
+        gFactionVehicleAttachments[fvid][slot][fvaObject] =
+            CreateDynamicObject(modelid, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        if (IsValidDynamicObject(gFactionVehicleAttachments[fvid][slot][fvaObject]))
+        {
+            AttachDynamicObjectToVehicle(
+                gFactionVehicleAttachments[fvid][slot][fvaObject], vehicleid,
+                gFactionVehicleAttachments[fvid][slot][fvaX],
+                gFactionVehicleAttachments[fvid][slot][fvaY],
+                gFactionVehicleAttachments[fvid][slot][fvaZ],
+                gFactionVehicleAttachments[fvid][slot][fvaRX],
+                gFactionVehicleAttachments[fvid][slot][fvaRY],
+                gFactionVehicleAttachments[fvid][slot][fvaRZ]);
+        }
+    }
+    return 1;
+}
+
+stock FactionVehicle_ClearEditor(playerid)
+{
+    if (gFVEditorActive[playerid] && IsValidDynamicObject(gFVEditorObject[playerid]))
+        DestroyDynamicObject(gFVEditorObject[playerid]);
+    gFVEditorObject[playerid] = STREAMER_TAG_OBJECT:INVALID_STREAMER_ID;
+    if (gFVEditorPreview[playerid] != 0 && IsValidVehicle(gFVEditorPreview[playerid]))
+        DestroyVehicle(gFVEditorPreview[playerid]);
+    gFVEditorPreview[playerid] = 0;
+    gFVEditorFVID[playerid] = -1;
+    gFVEditorSlot[playerid] = -1;
+    gFVEditorModel[playerid] = 0;
+    gFVEditorActive[playerid] = false;
+    return 1;
+}
+
+stock FactionVehicle_ShowModif(playerid, fvid)
+{
+    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
+    if (!gFactionVehicleAttachmentsLoaded) return Error(playerid, "Data Modif masih dimuat atau migration belum tersedia.");
+    new list[512], line[96], title[96];
+    format(list, sizeof(list), "Slot\tObject Model\n");
+    for (new slot; slot < MAX_FACTION_VEHICLE_ATTACHMENTS; slot++)
+    {
+        format(line, sizeof(line), "Attachment %d\t%d\n", slot + 1,
+            gFactionVehicleAttachments[fvid][slot][fvaModel]);
+        strcat(list, line, sizeof(list));
+    }
+    format(title, sizeof(title), "%s - Modif", fvData[fvid][fvName]);
+    return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_MODIF,
+        DIALOG_STYLE_TABLIST_HEADERS, title, list, "Edit", "Back");
+}
+
+stock FactionVehicle_BeginAttachmentEdit(playerid, fvid, slot, modelid)
+{
+    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
+    if (fvData[fvid][fvVeh] != 0 || fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
+        return Error(playerid, "Kendaraan harus AVAILABLE sebelum Modif diubah.");
+    if (!FactionVehicle_IsAtGarage(playerid, fvData[fvid][fvFaction]))
+        return Error(playerid, "Modif kendaraan hanya dapat diedit di Garage faction yang sesuai.");
+    if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT)
+        return Error(playerid, "Turun dari kendaraan sebelum membuka editor Modif.");
+    if (gFVEditorActive[playerid])
+        return Error(playerid, "Editor Modif lain masih aktif.");
+    if (slot < 0 || slot >= MAX_FACTION_VEHICLE_ATTACHMENTS || modelid < 1 || modelid > 20000)
+        return Error(playerid, "Slot atau model object tidak valid.");
+
+    new Float:x, Float:y, Float:z;
+    new world = GetPlayerVirtualWorld(playerid), interior = GetPlayerInterior(playerid);
+    GetPlayerPos(playerid, x, y, z);
+    x += 5.0;
+    new preview = CreateVehicle(fvData[fvid][fvModel], x, y, z, 0.0,
+        fvData[fvid][fvColor1], fvData[fvid][fvColor2], -1);
+    if (preview == INVALID_VEHICLE_ID) return Error(playerid, "Preview kendaraan gagal dibuat.");
+    SetVehicleVirtualWorld(preview, world);
+    LinkVehicleToInterior(preview, interior);
+
+    new Float:objectX = x + gFactionVehicleAttachments[fvid][slot][fvaX];
+    new Float:objectY = y + gFactionVehicleAttachments[fvid][slot][fvaY];
+    new Float:objectZ = z + gFactionVehicleAttachments[fvid][slot][fvaZ];
+    new STREAMER_TAG_OBJECT:objectid = CreateDynamicObject(modelid, objectX, objectY, objectZ,
+        gFactionVehicleAttachments[fvid][slot][fvaRX],
+        gFactionVehicleAttachments[fvid][slot][fvaRY],
+        gFactionVehicleAttachments[fvid][slot][fvaRZ], world, interior);
+    if (!IsValidDynamicObject(objectid))
+    {
+        DestroyVehicle(preview);
+        return Error(playerid, "Object preview gagal dibuat.");
+    }
+
+    gFVEditorPreview[playerid] = preview;
+    gFVEditorFVID[playerid] = fvid;
+    gFVEditorSlot[playerid] = slot;
+    gFVEditorModel[playerid] = modelid;
+    gFVEditorObject[playerid] = objectid;
+    gFVEditorActive[playerid] = true;
+    if (!EditDynamicObject(playerid, objectid))
+    {
+        FactionVehicle_ClearEditor(playerid);
+        return Error(playerid, "Editor object tidak dapat dibuka.");
+    }
+    Info(playerid, "Atur posisi dan rotasi object. Simpan dengan memilih tombol Save.");
+    return 1;
+}
+
+function FactionVehicle_AttachmentSaved(playerid, fvid, slot, modelid,
+    Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
+{
+    if (Iter_Contains(FactionVeh, fvid) && slot >= 0 && slot < MAX_FACTION_VEHICLE_ATTACHMENTS)
+    {
+        gFactionVehicleAttachments[fvid][slot][fvaModel] = modelid;
+        gFactionVehicleAttachments[fvid][slot][fvaX] = x;
+        gFactionVehicleAttachments[fvid][slot][fvaY] = y;
+        gFactionVehicleAttachments[fvid][slot][fvaZ] = z;
+        gFactionVehicleAttachments[fvid][slot][fvaRX] = rx;
+        gFactionVehicleAttachments[fvid][slot][fvaRY] = ry;
+        gFactionVehicleAttachments[fvid][slot][fvaRZ] = rz;
+        gFactionVehicleAttachments[fvid][slot][fvaObject] = STREAMER_TAG_OBJECT:INVALID_STREAMER_ID;
+    }
+    if (IsPlayerConnected(playerid))
+    {
+        Info(playerid, "Modif kendaraan berhasil disimpan.");
+        FactionVehicle_ShowModif(playerid, fvid);
+    }
+    return 1;
+}
+
+function FactionVehicle_AttachmentRemoved(playerid, fvid, slot)
+{
+    if (Iter_Contains(FactionVeh, fvid) && slot >= 0 && slot < MAX_FACTION_VEHICLE_ATTACHMENTS)
+    {
+        gFactionVehicleAttachments[fvid][slot][fvaModel] = 0;
+        gFactionVehicleAttachments[fvid][slot][fvaX] = 0.0;
+        gFactionVehicleAttachments[fvid][slot][fvaY] = 0.0;
+        gFactionVehicleAttachments[fvid][slot][fvaZ] = 0.0;
+        gFactionVehicleAttachments[fvid][slot][fvaRX] = 0.0;
+        gFactionVehicleAttachments[fvid][slot][fvaRY] = 0.0;
+        gFactionVehicleAttachments[fvid][slot][fvaRZ] = 0.0;
+        gFactionVehicleAttachments[fvid][slot][fvaObject] = STREAMER_TAG_OBJECT:INVALID_STREAMER_ID;
+    }
+    if (IsPlayerConnected(playerid))
+    {
+        Info(playerid, "Attachment kendaraan berhasil dihapus.");
+        FactionVehicle_ShowModif(playerid, fvid);
+    }
+    return 1;
+}
+
+public EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT:objectid, response,
+    Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
+{
+    if (!gFVEditorActive[playerid] || objectid != gFVEditorObject[playerid]) return 1;
+    if (response != EDIT_RESPONSE_FINAL && response != EDIT_RESPONSE_CANCEL) return 1;
+
+    new fvid = gFVEditorFVID[playerid], slot = gFVEditorSlot[playerid], modelid = gFVEditorModel[playerid];
+    new preview = gFVEditorPreview[playerid];
+    new Float:vx, Float:vy, Float:vz, Float:angle;
+    GetVehiclePos(preview, vx, vy, vz);
+    GetVehicleZAngle(preview, angle);
+    FactionVehicle_ClearEditor(playerid);
+
+    if (response == EDIT_RESPONSE_CANCEL)
+    {
+        if (IsPlayerConnected(playerid)) FactionVehicle_ShowModif(playerid, fvid);
+        return 1;
+    }
+
+    new Float:relativeAngle = rz - angle;
+    new Float:dx = x - vx, Float:dy = y - vy, Float:dz = z - vz;
+    new Float:offsetX = (dx * floatcos(relativeAngle, degrees)) + (dy * floatsin(relativeAngle, degrees));
+    new Float:offsetY = (dy * floatcos(relativeAngle, degrees)) - (dx * floatsin(relativeAngle, degrees));
+    new query[512];
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT INTO faction_vehicle_attachments (vehicle_id, slot_id, model_id, offset_x, offset_y, offset_z, rotation_x, rotation_y, rotation_z) VALUES (%d, %d, %d, %f, %f, %f, %f, %f, %f) ON DUPLICATE KEY UPDATE model_id = VALUES(model_id), offset_x = VALUES(offset_x), offset_y = VALUES(offset_y), offset_z = VALUES(offset_z), rotation_x = VALUES(rotation_x), rotation_y = VALUES(rotation_y), rotation_z = VALUES(rotation_z)",
+        fvData[fvid][fvDBID], slot, modelid, offsetX, offsetY, dz, rx, ry, relativeAngle);
+    mysql_tquery(g_SQL, query, "FactionVehicle_AttachmentSaved", "iiiiffffff",
+        playerid, fvid, slot, modelid, offsetX, offsetY, dz, rx, ry, relativeAngle);
     return 1;
 }
 
@@ -734,6 +1003,12 @@ stock FactionVehicle_Spawn(playerid, fvid)
         return Error(playerid, "Data Modshop belum selesai dimuat. Coba lagi sebentar.");
     }
     FactionVehicle_ApplyMods(vehicleid, fvid);
+    if (!gFactionVehicleAttachmentsLoaded)
+    {
+        DestroyVehicle(vehicleid);
+        return Error(playerid, "Data Modif belum selesai dimuat. Coba lagi sebentar.");
+    }
+    FactionVehicle_ApplyAttachments(vehicleid, fvid);
     fvData[fvid][fvVeh] = vehicleid;
     FactionSupply_CreateVehVisual(fvid);
     fvData[fvid][fvStatus] = FACTION_VEHICLE_IN_USE;
@@ -808,6 +1083,8 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
                     "Delete", "Cancel");
             case 6:
                 return FactionVehicle_ShowModshop(playerid, fvid);
+            case 7:
+                return FactionVehicle_ShowModif(playerid, fvid);
         }
         return 1;
     }
@@ -913,6 +1190,41 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
         }
         mysql_tquery(g_SQL, query, "FactionVehicle_ModSaved", "iiii", playerid, fvid, slot, component);
         return 1;
+    }
+    if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_MODIF)
+    {
+        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        new fvid = gFactionVehicleAdminSelected[playerid];
+        if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
+        if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
+        if (listitem < 0 || listitem >= MAX_FACTION_VEHICLE_ATTACHMENTS) return 1;
+        gFVAdminSlot[playerid] = listitem;
+        new prompt[160];
+        format(prompt, sizeof(prompt), "Masukkan model object untuk Attachment %d. Gunakan 0 untuk menghapus.", listitem + 1);
+        return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_ATTACH_MODEL,
+            DIALOG_STYLE_INPUT, "Vehicle Modif", prompt, "Next", "Back");
+    }
+    if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_ATTACH_MODEL)
+    {
+        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        new fvid = gFactionVehicleAdminSelected[playerid], slot = gFVAdminSlot[playerid];
+        if (!response) return FactionVehicle_ShowModif(playerid, fvid);
+        if (!Iter_Contains(FactionVeh, fvid) || slot < 0 || slot >= MAX_FACTION_VEHICLE_ATTACHMENTS)
+            return Error(playerid, "Data kendaraan atau slot Attachment tidak valid.");
+        if (fvData[fvid][fvVeh] != 0 || fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
+            return Error(playerid, "Kendaraan harus AVAILABLE sebelum Modif diubah.");
+        new modelid = strval(inputtext), query[192];
+        if (modelid < 0 || modelid > 20000)
+            return Error(playerid, "Model object harus berada di antara 0-20000.");
+        if (modelid == 0)
+        {
+            mysql_format(g_SQL, query, sizeof(query),
+                "DELETE FROM faction_vehicle_attachments WHERE vehicle_id = %d AND slot_id = %d",
+                fvData[fvid][fvDBID], slot);
+            mysql_tquery(g_SQL, query, "FactionVehicle_AttachmentRemoved", "iii", playerid, fvid, slot);
+            return 1;
+        }
+        return FactionVehicle_BeginAttachmentEdit(playerid, fvid, slot, modelid);
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_PAINTJOB)
     {
@@ -1182,6 +1494,7 @@ stock FactionVehicle_OnDeath(vehicleid, killerid)
     mysql_format(g_SQL, query, sizeof(query), "UPDATE faction_vehicles SET status = %d, engine_cost = %d, body_cost = %d, engine_fixed = 0, body_fixed = 0 WHERE vehicle_id = %d",
         FACTION_VEHICLE_BROKEN, engineCost, bodyCost, fvData[fvid][fvDBID]);
     mysql_tquery(g_SQL, query);
+    FactionVehicle_ClearAttachments(fvid);
     FactionSupply_ClearVehVisual(fvid);
     DestroyVehicle(vehicleid);
     return 1;
@@ -1245,6 +1558,7 @@ CMD:fdespawnveh(playerid, params[])
     new vehicleName[81];
     format(vehicleName, sizeof(vehicleName), "%s", fvData[fvid][fvName]);
     RemovePlayerFromVehicle(playerid);
+    FactionVehicle_ClearAttachments(fvid);
     FactionSupply_ClearVehVisual(fvid);
     DestroyVehicle(returnedVehicleID);
     fvData[fvid][fvVeh] = 0;
