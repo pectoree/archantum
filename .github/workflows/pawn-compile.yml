@@ -88,9 +88,9 @@ jobs:
 
           echo "===== MINIMAL VARIADIC HELPER SMOKE ====="
           {
-            printf '#include <a_samp>\\n'
+            printf '%s\n' '#include <a_samp>'
             sed -n '/^stock SendClientMessageEx(/,/^}/p' gamemodes/arch.pwn
-            printf '\\nmain() { return 1; }\\n'
+            printf '\nmain() { return 1; }\n'
           } > gamemodes/.helper-smoke-minimal.pwn
           "$PAWNCC" gamemodes/.helper-smoke-minimal.pwn -iinclude -ipawno/include -O0 -d0 -o/tmp/archantum-build/helper-smoke-minimal.amx
 
