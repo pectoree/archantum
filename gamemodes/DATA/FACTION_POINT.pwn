@@ -248,7 +248,7 @@ function FactionPoint_LegacyMapped(playerid, factionid, pointid, legacyid)
     }
     if (IsPlayerConnected(playerid))
     {
-        Servers(playerid, "Point ID %d berhasil dibuat dan terhubung ke legacy ID %d.", pointid, legacyid);
+        SendClientMessageEx(playerid, COLOR_WHITE, ""GREY_E"<Server>: "WHITE_E"Point ID %d berhasil dibuat dan terhubung ke legacy ID %d.", pointid, legacyid);
         FactionPoint_ShowList(playerid, factionid);
     }
     return 1;
@@ -343,7 +343,7 @@ function FactionPoint_EditDone(playerid, factionid, pointid, const action[])
     FactionManagement_Init();
     if (IsPlayerConnected(playerid))
     {
-        Servers(playerid, "Point ID %d berhasil diperbarui (%s).", pointid, action);
+        SendClientMessageEx(playerid, COLOR_WHITE, ""GREY_E"<Server>: "WHITE_E"Point ID %d berhasil diperbarui (%s).", pointid, action);
         FactionPoint_ShowDetail(playerid, pointid);
     }
     return 1;
@@ -416,7 +416,7 @@ function FactionPoint_DeleteDone(playerid, factionid, pointid)
     FactionManagement_Init();
     if (IsPlayerConnected(playerid))
     {
-        Servers(playerid, "Point ID %d berhasil dihapus.", pointid);
+        SendClientMessageEx(playerid, COLOR_WHITE, ""GREY_E"<Server>: "WHITE_E"Point ID %d berhasil dihapus.", pointid);
         FactionPoint_ShowList(playerid, factionid);
     }
     return 1;
