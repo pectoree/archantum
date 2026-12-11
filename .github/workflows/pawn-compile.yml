@@ -58,6 +58,20 @@ jobs:
           echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           "$PAWNCC" 2>&1 | head -n 80 || true
 
+      - name: Isolate Pawn compiler
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/archantum-build
+          printf 'main() { return 1; }\n' > /tmp/archantum-build/smoke.pwn
+          echo "===== MINIMAL PAWN SOURCE ====="
+          "$PAWNCC" /tmp/archantum-build/smoke.pwn -o/tmp/archantum-build/smoke.amx
+          test -s /tmp/archantum-build/smoke.amx
+          echo "===== A_SAMP INCLUDE ====="
+          printf '#include <a_samp>\nmain() { return 1; }\n' > /tmp/archantum-build/samp-smoke.pwn
+          "$PAWNCC" /tmp/archantum-build/samp-smoke.pwn -iinclude -ipawno/include -o/tmp/archantum-build/samp-smoke.amx
+          test -s /tmp/archantum-build/samp-smoke.amx
+
       - name: Compile Archantum gamemode
         shell: bash
         run: |
