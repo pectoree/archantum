@@ -58,17 +58,37 @@ jobs:
           echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> "$GITHUB_ENV"
           "$PAWNCC" 2>&1 | head -n 80 || true
 
-      - name: Test NATIVE with YSI foreach lines disabled
+      - name: Isolate header and definition interaction with NATIVE
         shell: bash
         run: |
-          set -euo pipefail
+          set -uo pipefail
           mkdir -p /tmp/archantum-build
-          sed -E '/^[[:space:]]*foreach[[:space:]]*\(/s/^/\/\//' gamemodes/DATA/NATIVE.pwn > gamemodes/DATA/NATIVE_probe.pwn
-          awk 'NR < 1228 { print; next } /^[[:space:]]*#include "DATA\/NATIVE.pwn"/ { print "#include \"DATA/NATIVE_probe.pwn\""; next } /^[[:space:]]*#include "/ { print "//" $0; next } { print }' gamemodes/arch.pwn > gamemodes/arch_native_only.pwn
-          "$PAWNCC" gamemodes/arch_native_only.pwn -iinclude -ipawno/include -l -o/tmp/archantum-build/native-no-foreach.lst
-          ls -lh /tmp/archantum-build/native-no-foreach.lst
-          rm -f gamemodes/DATA/NATIVE_probe.pwn gamemodes/arch_native_only.pwn
-          "$PAWNCC" gamemodes/arch.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X67108864 -XD67108864 -o/tmp/archantum-build/arch.amx
+          make_probe() {
+            name="$1"
+            mode="$2"
+            awk -v mode="$mode" '
+              NR < 1228 {
+                if (mode == "no_define" && $0 == "#include \"DEFINE.pwn\"") { print "//" $0; next }
+                if (mode == "no_ysi" && $0 == "#include <YSI/y_timers>") { print "//" $0; next }
+                if (mode == "samp_only" && $0 ~ /^[[:space:]]*#include </ && $0 != "#include <a_samp>") { print "//" $0; next }
+                if (mode == "no_plugin_headers" && $0 ~ /^[[:space:]]*#include </) { print "//" $0; next }
+                print; next
+              }
+              /^[[:space:]]*#include "DATA\/NATIVE.pwn"/ { print; next }
+              /^[[:space:]]*#include "/ { print "//" $0; next }
+              { print }
+            ' gamemodes/arch.pwn > "gamemodes/arch_probe_$name.pwn"
+            "$PAWNCC" "gamemodes/arch_probe_$name.pwn" -iinclude -ipawno/include -l -o"/tmp/archantum-build/$name.lst" >/tmp/archantum-build/$name.log 2>&1
+            status=$?
+            echo "PROBE $name exit=$status"
+            if [ "$status" -ne 0 ]; then tail -n 8 "/tmp/archantum-build/$name.log"; fi
+          }
+          make_probe no_define no_define
+          make_probe no_ysi no_ysi
+          make_probe samp_only samp_only
+          make_probe no_plugin_headers no_plugin_headers
+          rm -f gamemodes/arch_probe_*.pwn
+          exit 0
 
       - name: Verify AMX output
         shell: bash
