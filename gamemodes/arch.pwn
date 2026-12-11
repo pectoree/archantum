@@ -101,6 +101,7 @@ forward InfoTD_MSG(playerid, ms_time, text[]);
 forward InfoTD_Hide(playerid);
 forward SaveLunarSystem(playerid);
 forward ResetVariableTazer(playerid);
+forward RefreshTopTenList();
 
 //====== QUIZ
 new quiz,
