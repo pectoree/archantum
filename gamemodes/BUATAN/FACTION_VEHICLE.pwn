@@ -233,7 +233,7 @@ new gFactionVehicleAdminIndex[MAX_PLAYERS][MAX_FACTIONVEH];
 new gFactionVehicleAdminCount[MAX_PLAYERS];
 new gFactionVehicleAdminFaction[MAX_PLAYERS];
 new gFactionVehicleAdminSelected[MAX_PLAYERS];
-new gFactionVehicleAdminSelectedSlot[MAX_PLAYERS];
+new gFVAdminSlot[MAX_PLAYERS];
 new gFactionVehicleMods[MAX_FACTIONVEH][MAX_FACTION_VEHICLE_MOD_SLOTS];
 new bool:gFactionVehicleModsLoaded;
 new bool:gFactionVehicleLoaded;
@@ -636,7 +636,8 @@ function FactionVehicle_ModSaved(playerid, fvid, slot, component)
         gFactionVehicleMods[fvid][slot] = component;
     if (IsPlayerConnected(playerid))
     {
-        Info(playerid, component ? ("Komponen Modshop berhasil disimpan.") : ("Komponen Modshop berhasil dihapus."));
+        if (component) Info(playerid, "Komponen Modshop berhasil disimpan.");
+        else Info(playerid, "Komponen Modshop berhasil dihapus.");
         FactionVehicle_ShowModshop(playerid, fvid);
     }
     return 1;
@@ -874,7 +875,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
                 DIALOG_STYLE_INPUT, "Vehicle Paintjob", "Masukkan paintjob ID (0-3, 3 = tanpa paintjob):", "Save", "Back");
         new slot = listitem - 1;
         if (slot < 0 || slot >= MAX_FACTION_VEHICLE_MOD_SLOTS) return 1;
-        gFactionVehicleAdminSelectedSlot[playerid] = slot;
+        gFVAdminSlot[playerid] = slot;
         new prompt[128];
         format(prompt, sizeof(prompt), "Masukkan component ID untuk slot %d. Masukkan 0 untuk melepas komponen.", slot);
         return ShowPlayerDialog(playerid, DIALOG_FACTION_VEHICLE_ADMIN_MODSET,
@@ -883,7 +884,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_MODSET)
     {
         if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
-        new fvid = gFactionVehicleAdminSelected[playerid], slot = gFactionVehicleAdminSelectedSlot[playerid];
+        new fvid = gFactionVehicleAdminSelected[playerid], slot = gFVAdminSlot[playerid];
         if (!response) return FactionVehicle_ShowModshop(playerid, fvid);
         if (!Iter_Contains(FactionVeh, fvid) || slot < 0 || slot >= MAX_FACTION_VEHICLE_MOD_SLOTS)
             return Error(playerid, "Data kendaraan atau slot Modshop tidak valid.");
