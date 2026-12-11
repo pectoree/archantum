@@ -1840,20 +1840,38 @@ function restartserver(playerid)
 	return GameModeExit();	
 }
 
-public TimerReleaseControl(playerid)
-{
-    TogglePlayerControllable(playerid, 1);
-    return 1;
-}
-
 stock LoadingObject(playerid)
 {
     TogglePlayerControllable(playerid, 0);
-    SetTimerEx("TimerReleaseControl", 10000, 0, "i", playerid);
+    SetTimerEx("TimerUntogglePlayer", 10000, 0, "i", playerid);
 }
 
 function pakebandage(playerid)
 {
-    if (playerid == INVALID_PLAYER_ID) return 0;
-    return 1;
+	if(!IsPlayerConnected(playerid)) return 0;
+	if(!IsValidTimer(pData[playerid][pTimebandage])) return 0;
+	if(pData[playerid][pActivityTime] >= 100)
+	{
+		GameTextForPlayer(playerid, "~w~SELESAI!", 5000, 3);
+		TogglePlayerControllable(playerid, 1);
+		KillTimer(pData[playerid][pTimebandage]);
+		pData[playerid][pActivityTime] = 0;
+		pData[playerid][pLoading] = false;
+		ClearAnimations(playerid);
+
+		RemovePlayerAttachedObject(playerid, 9);
+		SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
+
+		new Float:darahhh;
+		GetPlayerHealth(playerid, darahhh);
+		SetPlayerHealthEx(playerid, darahhh+15);
+		InfoTD_MSG(playerid, 3000, "Restore +15 Health");
+		Inventory_Remove(playerid, "Bandage", 1);
+	}
+	else if(pData[playerid][pActivityTime] < 100)
+	{
+		pData[playerid][pActivityTime] += 20;
+		SetPlayerProgressBarValue(playerid, pData[playerid][activitybar], pData[playerid][pActivityTime]);
+	}
+	return 1;
 }
