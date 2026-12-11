@@ -87,6 +87,8 @@ CREATE PROCEDURE `FactionBankTransfer`(
 proc: BEGIN
     DECLARE v_money BIGINT DEFAULT NULL;
     DECLARE v_balance BIGINT UNSIGNED DEFAULT NULL;
+    DECLARE v_not_found TINYINT UNSIGNED DEFAULT 0;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_not_found = 1;
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
@@ -109,7 +111,7 @@ proc: BEGIN
     WHERE faction_id = p_faction_id
     FOR UPDATE;
 
-    IF v_money IS NULL OR v_balance IS NULL THEN
+    IF v_not_found = 1 OR v_money IS NULL OR v_balance IS NULL THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Player or faction finance record not found';
     END IF;
 
