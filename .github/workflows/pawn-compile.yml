@@ -1,0 +1,70 @@
+name: SA-MP Pawn Compile
+
+on:
+  push:
+    branches:
+      - codex/faction-skin-system
+    paths:
+      - "gamemodes/**/*.pwn"
+      - "include/**/*.inc"
+      - "pawno/include/**/*.inc"
+      - ".github/workflows/pawn-compile.yml"
+  pull_request:
+    paths:
+      - "gamemodes/**/*.pwn"
+      - "include/**/*.inc"
+      - "pawno/include/**/*.inc"
+      - ".github/workflows/pawn-compile.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pawn-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Compile gamemodes/arch.pwn (Pawn 3.10.10)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Pawn Compiler 3.10.10
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 \
+            https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-linux.tar.gz \
+            --output /tmp/pawnc-3.10.10-linux.tar.gz
+          mkdir -p /tmp/pawnc-3.10.10
+          tar -xzf /tmp/pawnc-3.10.10-linux.tar.gz -C /tmp/pawnc-3.10.10
+          PAWNCC="$(find /tmp/pawnc-3.10.10 -type f -name pawncc -print -quit)"
+          if [ -z "$PAWNCC" ]; then
+            echo "::error::pawncc binary was not found in the 3.10.10 Linux archive."
+            find /tmp/pawnc-3.10.10 -maxdepth 3 -type f -print
+            exit 1
+          fi
+          chmod +x "$PAWNCC"
+          echo "PAWNCC=$PAWNCC" >> "$GITHUB_ENV"
+          "$PAWNCC" 2>&1 | head -n 8 || true
+
+      - name: Compile Archantum gamemode
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/archantum-build
+          "$PAWNCC" gamemodes/arch.pwn \
+            -iinclude \
+            -ipawno/include \
+            -o/tmp/archantum-build/arch.amx
+
+      - name: Verify AMX output
+        shell: bash
+        run: |
+          test -s /tmp/archantum-build/arch.amx
+          ls -lh /tmp/archantum-build/arch.amx
