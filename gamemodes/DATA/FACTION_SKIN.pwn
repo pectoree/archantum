@@ -154,6 +154,7 @@ stock FactionSkin_DialogResponse(playerid, dialogid, response, listitem, inputte
     if (dialogid == DIALOG_FACTION_SKIN_LIST)
     {
         new listFaction = GetPVarInt(playerid, "FactionSkinAdminFaction");
+        if (pData[playerid][pAdmin] < 4 || !FactionCore_IsKnown(listFaction)) return 1;
         if (!response) return FactionSkin_ShowAdminMenu(playerid, listFaction);
         new nextPage = GetPVarInt(playerid, "FactionSkinListPage") + 1;
         if (nextPage * FACTION_SKIN_PAGE_SIZE >= gFactionSkinCount[listFaction]) nextPage = 0;
@@ -291,7 +292,11 @@ function FactionSkin_OrderDone(playerid, factionid)
 
 public OnPlayerModelSelectionEx(playerid, response, extraid, modelid)
 {
-    if (!response) return 1;
+    if (!response)
+    {
+        DeletePVar(playerid, "FactionSkinPreviewFaction");
+        return 1;
+    }
     new factionid = extraid;
     if (!IsPlayerConnected(playerid) || !FactionCore_IsEnabled(factionid) ||
         pData[playerid][pFaction] != factionid ||
