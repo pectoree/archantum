@@ -250,7 +250,7 @@ enum E_FACTION_BOX
     bool:fbPending
 }
 new fbData[MAX_FACTION_BOXES][E_FACTION_BOX];
-new fbVisual[MAX_FACTION_BOXES];
+new STREAMER_TAG_OBJECT:fbVisual[MAX_FACTION_BOXES];
 new bool:gFactionBuyPending[MAX_PLAYERS];
 new gFactionBuySlot[MAX_PLAYERS], gFactionBuyFaction[MAX_PLAYERS];
 new gFactionBuyAmount[MAX_PLAYERS], gFactionBuyCost[MAX_PLAYERS], gFactionBuyBuyer[MAX_PLAYERS];
@@ -408,10 +408,10 @@ stock FactionSupply_ClearVehVisual(fvid)
     {
         if (fbData[boxid][fbStatus] == FACTION_BOX_LOADED &&
             fbData[boxid][fbVehicleDBID] == fvData[fvid][fvDBID] &&
-            fbVisual[boxid] != INVALID_OBJECT_ID)
+            fbVisual[boxid] != INVALID_STREAMER_ID)
         {
-            DestroyObject(fbVisual[boxid]);
-            fbVisual[boxid] = INVALID_OBJECT_ID;
+            DestroyDynamicObject(fbVisual[boxid]);
+            fbVisual[boxid] = INVALID_STREAMER_ID;
         }
     }
     return 1;
@@ -425,12 +425,11 @@ stock FactionSupply_CreateVehVisual(fvid)
     {
         if (fbData[boxid][fbStatus] != FACTION_BOX_LOADED ||
             fbData[boxid][fbVehicleDBID] != fvData[fvid][fvDBID]) continue;
-        if (slot >= 6) break;
         new Float:offsetX = ((slot % 2) == 0) ? -0.48 : 0.48;
-        new Float:offsetY = -1.20 + (float(slot / 2) * 0.55);
-        fbVisual[boxid] = CreateObject(FACTION_BOX_OBJECT, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
-        if (fbVisual[boxid] != INVALID_OBJECT_ID)
-            AttachObjectToVehicle(fbVisual[boxid], fvData[fvid][fvVeh], offsetX, offsetY, 1.05, 0.0, 0.0, 0.0);
+        new Float:offsetY = -1.20 + (float((slot / 2) % 3) * 0.55);
+        fbVisual[boxid] = CreateDynamicObject(FACTION_BOX_OBJECT, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+        if (fbVisual[boxid] != INVALID_STREAMER_ID)
+            AttachDynamicObjectToVehicle(fbVisual[boxid], fvData[fvid][fvVeh], offsetX, offsetY, 0.90 + (float(slot / 6) * 0.45), 0.0, 0.0, 0.0);
         slot++;
     }
     return 1;
@@ -799,7 +798,7 @@ stock FactionSupply_AttachPlayerBox(playerid, boxid)
 forward FactionSupply_Load();
 public FactionSupply_Load()
 {
-    for (new i = 0; i < MAX_FACTION_BOXES; i++) fbVisual[i] = INVALID_OBJECT_ID;
+    for (new i = 0; i < MAX_FACTION_BOXES; i++) fbVisual[i] = INVALID_STREAMER_ID;
     mysql_tquery(g_SQL,
         "UPDATE faction_component_stock s JOIN faction_component_deliveries d ON d.faction_id = s.faction_id SET s.component_stock = s.component_stock + d.amount, d.applied = 1 WHERE d.applied = 0 AND EXISTS (SELECT 1 FROM faction_component_boxes b WHERE b.delivery_id = d.delivery_id AND b.status = 2)",
         "FactionSupply_RecoverApplied");
@@ -822,7 +821,7 @@ function FactionSupply_RecoverFinalized()
 function FactionSupply_OnLoaded()
 {
     foreach (new i : FactionBoxIter) Iter_Remove(FactionBoxIter, i);
-    for (new i = 0; i < MAX_FACTION_BOXES; i++) fbVisual[i] = INVALID_OBJECT_ID;
+    for (new i = 0; i < MAX_FACTION_BOXES; i++) fbVisual[i] = INVALID_STREAMER_ID;
     new rows = cache_num_rows();
     for (new row = 0; row < rows; row++)
     {
@@ -1074,7 +1073,7 @@ function FactionSupply_OnDeliveryFinal(fvid, deliveryid)
         if (fbData[i][fbDeliveryID] == deliveryid)
         {
             fbData[i][fbStatus] = FACTION_BOX_DELIVERED;
-            if (fbVisual[i] != INVALID_OBJECT_ID) { DestroyObject(fbVisual[i]); fbVisual[i] = INVALID_OBJECT_ID; }
+            if (fbVisual[i] != INVALID_STREAMER_ID) { DestroyDynamicObject(fbVisual[i]); fbVisual[i] = INVALID_STREAMER_ID; }
         }
     }
     if (gFactionDeliveryPlayer >= 0 && IsPlayerConnected(gFactionDeliveryPlayer))
