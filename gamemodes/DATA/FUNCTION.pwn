@@ -1763,14 +1763,16 @@ function cookingsacf(playerid, type)
 
 function restartserver(playerid)
 {
+	#pragma unused playerid
 	SendRconCommand("hostname GLORYPEACE ROLEPLAY");
 	SendRconCommand("password 0");
 	GameTextForAll("Server will restart in 10 seconds", 200, 3);
-	foreach(new i : Player)
+	for(new i = 0; i < MAX_PLAYERS; i++)
 	{
-		if(IsPlayerInAnyVehicle(playerid))
+		if(!IsPlayerConnected(i)) continue;
+		if(IsPlayerInAnyVehicle(i))
 		{
-			RemovePlayerFromVehicle(playerid);
+			RemovePlayerFromVehicle(i);
 		}
 		RemovePlayerVehicle(playerid);
 		Report_Clear(playerid);
