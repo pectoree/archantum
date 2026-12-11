@@ -287,10 +287,10 @@ function FactionVehicle_OnLoaded()
     printf("[Faction Vehicle] Loaded %d registered vehicles.", Iter_Count(FactionVeh));
     return 1;
 }
-stock FactionVehicle_FindByVehicle(vehicleid)
+stock FactionVehicle_FindByVehicle(targetVehicleID)
 {
     foreach (new fvid : FactionVeh)
-        if (vehicleid != 0 && fvData[fvid][fvVeh] == vehicleid) return fvid;
+        if (targetVehicleID != 0 && fvData[fvid][fvVeh] == targetVehicleID) return fvid;
     return -1;
 }
 stock FactionVehicle_ShowList(playerid, factionid)
@@ -350,18 +350,18 @@ CMD:createfactionveh(playerid, params[])
     if (isnull(vehicleName)) return Error(playerid, "Nama kendaraan wajib diisi.");
     if (gFactionVehicleCreatePending) return Error(playerid, "Pendaftaran kendaraan lain sedang diproses. Coba lagi sebentar.");
     if (Iter_Free(FactionVeh) >= MAX_FACTIONVEH) return Error(playerid, "Registry kendaraan faction sudah mencapai kapasitas 500.");
-    new vehicleid = GetPlayerVehicleID(playerid);
-    if (!IsValidVehicle(vehicleid)) return Error(playerid, "Kendaraan tidak valid.");
-    if (FactionVehicle_FindByVehicle(vehicleid) != -1) return Error(playerid, "Kendaraan ini sudah terdaftar sebagai kendaraan faction.");
+    new registeredVehicleID = GetPlayerVehicleID(playerid);
+    if (!IsValidVehicle(registeredVehicleID)) return Error(playerid, "Kendaraan tidak valid.");
+    if (FactionVehicle_FindByVehicle(registeredVehicleID) != -1) return Error(playerid, "Kendaraan ini sudah terdaftar sebagai kendaraan faction.");
 
     gFactionVehiclePendingPlayer = playerid;
-    gFactionVehiclePendingVehicle = vehicleid;
+    gFactionVehiclePendingVehicle = registeredVehicleID;
     gFactionVehiclePendingFaction = factionid;
-    gFactionVehiclePendingModel = GetVehicleModel(vehicleid);
-    GetVehicleColor(vehicleid, gFactionVehiclePendingColor1, gFactionVehiclePendingColor2);
-    GetVehiclePos(vehicleid, gFactionVehiclePendingX, gFactionVehiclePendingY, gFactionVehiclePendingZ);
-    GetVehicleZAngle(vehicleid, gFactionVehiclePendingA);
-    gFactionVehiclePendingWorld = GetVehicleVirtualWorld(vehicleid);
+    gFactionVehiclePendingModel = GetVehicleModel(registeredVehicleID);
+    GetVehicleColor(registeredVehicleID, gFactionVehiclePendingColor1, gFactionVehiclePendingColor2);
+    GetVehiclePos(registeredVehicleID, gFactionVehiclePendingX, gFactionVehiclePendingY, gFactionVehiclePendingZ);
+    GetVehicleZAngle(registeredVehicleID, gFactionVehiclePendingA);
+    gFactionVehiclePendingWorld = GetVehicleVirtualWorld(registeredVehicleID);
     gFactionVehiclePendingInterior = GetPlayerInterior(playerid);
     format(gFactionVehiclePendingName, sizeof(gFactionVehiclePendingName), "%s", vehicleName);
     gFactionVehicleCreatePending = true;
@@ -379,10 +379,10 @@ CMD:createfactionveh(playerid, params[])
 function FactionVehicle_OnCreated()
 {
     if (!gFactionVehicleCreatePending) return 1;
-    new playerid = gFactionVehiclePendingPlayer;
+    new registeringPlayerID = gFactionVehiclePendingPlayer;
     if (cache_affected_rows() < 1)
     {
-        if (IsPlayerConnected(playerid)) Error(playerid, "Kendaraan gagal didaftarkan ke database. Kendaraan Anda tetap utuh.");
+        if (IsPlayerConnected(registeringPlayerID)) Error(registeringPlayerID, "Kendaraan gagal didaftarkan ke database. Kendaraan Anda tetap utuh.");
         gFactionVehicleCreatePending = false;
         return 1;
     }
@@ -410,12 +410,12 @@ function FactionVehicle_OnCreated()
     Iter_Add(FactionVeh, fvid);
     if (IsValidVehicle(gFactionVehiclePendingVehicle))
     {
-        if (IsPlayerConnected(playerid) && GetPlayerVehicleID(playerid) == gFactionVehiclePendingVehicle)
-            RemovePlayerFromVehicle(playerid);
+        if (IsPlayerConnected(registeringPlayerID) && GetPlayerVehicleID(registeringPlayerID) == gFactionVehiclePendingVehicle)
+            RemovePlayerFromVehicle(registeringPlayerID);
         DestroyVehicle(gFactionVehiclePendingVehicle);
     }
-    if (IsPlayerConnected(playerid))
-        Servers(playerid, "Kendaraan %s berhasil didaftarkan untuk faction ID %d. Lokasi parkir tersimpan.", gFactionVehiclePendingName, gFactionVehiclePendingFaction);
+    if (IsPlayerConnected(registeringPlayerID))
+        Servers(registeringPlayerID, "Kendaraan %s berhasil didaftarkan untuk faction ID %d. Lokasi parkir tersimpan.", gFactionVehiclePendingName, gFactionVehiclePendingFaction);
     gFactionVehicleCreatePending = false;
     return 1;
 }
@@ -449,14 +449,14 @@ CMD:fdespawnveh(playerid, params[])
         }
     }
     if (!atGarage) return Error(playerid, "Kembalikan kendaraan di Garage milik faction Anda.");
-    new vehicleid = GetPlayerVehicleID(playerid);
-    new fvid = FactionVehicle_FindByVehicle(vehicleid);
+    new returnedVehicleID = GetPlayerVehicleID(playerid);
+    new fvid = FactionVehicle_FindByVehicle(returnedVehicleID);
     if (fvid == -1 || fvData[fvid][fvFaction] != factionid)
         return Error(playerid, "Kendaraan ini bukan kendaraan terdaftar milik faction Anda.");
     new vehicleName[81];
     format(vehicleName, sizeof(vehicleName), "%s", fvData[fvid][fvName]);
     RemovePlayerFromVehicle(playerid);
-    DestroyVehicle(vehicleid);
+    DestroyVehicle(returnedVehicleID);
     fvData[fvid][fvVeh] = 0;
     Info(playerid, "Kendaraan %s berhasil dikembalikan ke Garage dan sekarang AVAILABLE.", vehicleName);
     return 1;
