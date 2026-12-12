@@ -108,7 +108,7 @@ stock FactionSkin_ShowList(playerid, factionid)
 
 stock FactionSkin_ShowAdminPreview(playerid, factionid)
 {
-    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction ID tidak ditemukan.");
     new models[312];
     for (new i = 0; i < 312; i++) models[i] = i;
@@ -139,7 +139,7 @@ stock FactionSkin_ShowPreview(playerid, factionid)
 CMD:editfaction(playerid, params[])
 {
     new factionid, section[24], next[128];
-    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     if (sscanf(params, "ds[24]S()[128]", factionid, section, next))
         return Usage(playerid, "/editfaction [factionid] [name/color/type/point/rank/paycheck/skin/vehicle]");
     if (!FactionCore_IsKnown(factionid))
@@ -187,7 +187,7 @@ stock FactionSkin_DialogResponse(playerid, dialogid, response, listitem, inputte
     if (dialogid == DIALOG_FACTION_SKIN_LIST)
     {
         new listFaction = GetPVarInt(playerid, "FactionSkinAdminFaction");
-        if (pData[playerid][pAdmin] < 4 || !FactionCore_IsKnown(listFaction)) return 1;
+        if (pData[playerid][pAdmin] < 5 || !FactionCore_IsKnown(listFaction)) return 1;
         if (!response) return FactionSkin_ShowAdminMenu(playerid, listFaction);
         new nextPage = GetPVarInt(playerid, "FactionSkinListPage") + 1;
         if (nextPage * FACTION_SKIN_PAGE_SIZE >= gFactionSkinCount[listFaction]) nextPage = 0;
@@ -199,7 +199,7 @@ stock FactionSkin_DialogResponse(playerid, dialogid, response, listitem, inputte
         return 0;
 
     new factionid = GetPVarInt(playerid, "FactionSkinAdminFaction");
-    if (pData[playerid][pAdmin] < 4 || !FactionCore_IsKnown(factionid)) return 1;
+    if (pData[playerid][pAdmin] < 5 || !FactionCore_IsKnown(factionid)) return 1;
 
     if (dialogid == DIALOG_FACTION_SKIN_MAIN)
     {
@@ -338,7 +338,7 @@ public OnPlayerModelSelectionEx(playerid, response, extraid, modelid)
     {
         DeletePVar(playerid, "FactionSkinPreviewFaction");
         DeletePVar(playerid, "FactionSkinAdminPreview");
-        if (adminPreview && IsPlayerConnected(playerid) && pData[playerid][pAdmin] >= 4 &&
+        if (adminPreview && IsPlayerConnected(playerid) && pData[playerid][pAdmin] >= 5 &&
             FactionCore_IsKnown(extraid))
             return FactionSkin_ShowAdminMenu(playerid, extraid);
         return 1;
@@ -348,7 +348,7 @@ public OnPlayerModelSelectionEx(playerid, response, extraid, modelid)
     {
         DeletePVar(playerid, "FactionSkinPreviewFaction");
         DeletePVar(playerid, "FactionSkinAdminPreview");
-        if (!IsPlayerConnected(playerid) || pData[playerid][pAdmin] < 4 ||
+        if (!IsPlayerConnected(playerid) || pData[playerid][pAdmin] < 5 ||
             !FactionCore_IsKnown(factionid))
             return 1;
         return FactionSkin_ShowAdminMenu(playerid, factionid);
