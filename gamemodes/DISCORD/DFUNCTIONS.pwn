@@ -6,7 +6,7 @@
 
 //CHANNEL DISCORD
 new DCC_Channel:chucp, DCC_Channel:chunverif;
-new DCC_Channel:g_Discord_Information, DCC_Channel:g_Discord_JailLogs;
+new DCC_Channel:g_Discord_Information;
 new DCC_Channel:g_discord_code, DCC_Channel:g_Discord_Chat;
 new DCC_Channel:g_Discord_AdminCommands, DCC_Channel:g_Discord_Logs;
 //GUILD DISCORD
