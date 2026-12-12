@@ -26,7 +26,7 @@ CMD:acmds(playerid)
 	if (pData[playerid][pAdmin] >= 5)
 	{
 		strcat(line3, "\n\n"WHITE_E"Faction Management (Admin Level 5+):"LB2_E"\n\
-		/createfaction /editfaction /factionlist");
+		/createfaction /editfaction /factionlist /createsvpoint /deletesvpoint /gotosvpoint /createfactionveh");
 	}
 
 	strcat(line3, "\n\n"WHITE_E"Executive Admin Commands:"LB2_E"\n\
