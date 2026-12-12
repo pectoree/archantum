@@ -176,7 +176,7 @@ stock FactionRank_HasPermission(playerid, const permissionKey[])
 {
     if (!gFactionRanksLoaded) return 0;
     new factionid = pData[playerid][pFaction];
-    if (!FactionCore_IsEnabled(factionid)) return 0;
+    if (!FactionCore_IsKnown(factionid)) return 0;
     new rankIndex = FactionRank_FindIndex(factionid, pData[playerid][pFactionRank]);
     if (rankIndex == -1) return 0;
 
@@ -203,7 +203,7 @@ stock FactionRank_IsSuperior(playerid, targetid)
 stock FactionRank_IsLeader(playerid)
 {
     new factionid = pData[playerid][pFaction];
-    if (!FactionCore_IsEnabled(factionid)) return 0;
+    if (!FactionCore_IsKnown(factionid)) return 0;
     new topRankID = FactionRank_GetTopID(factionid);
     return (topRankID > 0 && pData[playerid][pFactionRank] == topRankID);
 }
@@ -687,7 +687,7 @@ public FactionCore_GetType(factionid, output[], size)
 
 stock FactionCore_CanShareType(factionid, ownerFactionid)
 {
-    if (!FactionCore_IsEnabled(factionid) || !FactionCore_IsKnown(ownerFactionid))
+    if (!FactionCore_IsKnown(factionid) || !FactionCore_IsKnown(ownerFactionid))
         return 0;
     if (factionid == ownerFactionid)
         return 1;
@@ -824,7 +824,7 @@ stock FactionCore_AcceptInvite(playerid)
         pData[playerid][pFamily] != -1 ||
         pData[inviterid][pFaction] != factionid ||
         !FactionCore_CanManageMembers(inviterid) ||
-        !FactionCore_IsEnabled(factionid))
+        !FactionCore_IsKnown(factionid))
     {
         FactionCore_ClearInvite(playerid);
         Error(playerid, "Undangan faction tidak valid, kedaluwarsa, atau pengundang tidak lagi berwenang.");
