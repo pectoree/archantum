@@ -64,7 +64,7 @@ function FactionSkin_OnLoaded()
 
 stock FactionSkin_ShowAdminMenu(playerid, factionid)
 {
-    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction ID tidak ditemukan.");
     SetPVarInt(playerid, "FactionSkinAdminFaction", factionid);
     new title[96], factionName[MAX_FACTION_NAME];
