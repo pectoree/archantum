@@ -1206,7 +1206,7 @@ CMD:factionlist(playerid, params[])
     if (pData[playerid][pAdmin] < 5)
         return PermissionError(playerid);
     mysql_tquery(g_SQL,
-        "SELECT faction_id, faction_name, faction_type, enabled FROM factions ORDER BY faction_id ASC",
+        "SELECT faction_id, faction_name, faction_type FROM factions ORDER BY faction_id ASC",
         "FactionCore_FactionListLoaded", "i", playerid);
     return 1;
 }
@@ -1216,17 +1216,16 @@ function FactionCore_FactionListLoaded(playerid)
     if (!IsPlayerConnected(playerid) || pData[playerid][pAdmin] < 5) return 1;
 
     new list[32768], line[160], rows = cache_num_rows();
-    format(list, sizeof(list), "Faction ID\tFaction Name\tType\tStatus\n");
+    format(list, sizeof(list), "Faction ID\tFaction Name\tType\n");
     for (new row; row < rows; row++)
     {
-        new factionid, enabled, factionName[MAX_FACTION_NAME], factionType[17];
+        new factionid, factionName[MAX_FACTION_NAME], factionType[17];
         cache_get_value_name_int(row, "faction_id", factionid);
-        cache_get_value_name_int(row, "enabled", enabled);
         cache_get_value_name(row, "faction_name", factionName, sizeof(factionName));
         cache_get_value_name(row, "faction_type", factionType, sizeof(factionType));
         // factionid is read from the DB; never substitute the display row index.
-        format(line, sizeof(line), "%d\t%s\t%s\t%s\n",
-            factionid, factionName, factionType, enabled ? ("Enabled") : ("Disabled"));
+        format(line, sizeof(line), "%d\t%s\t%s\n",
+            factionid, factionName, factionType);
         strcat(list, line, sizeof(list));
     }
     ShowPlayerDialog(playerid, DIALOG_FACTION_CORE_LIST, DIALOG_STYLE_TABLIST_HEADERS,
