@@ -76,7 +76,7 @@ stock FactionManagement_TryOpen(playerid)
             GetPlayerInterior(playerid) != gFMPointInterior[factionid] ||
             !IsPlayerInRangeOfPoint(playerid, 2.5, gFMPointX[factionid], gFMPointY[factionid], gFMPointZ[factionid]))
             continue;
-        if (pData[playerid][pFaction] != factionid || !FactionCore_IsEnabled(factionid))
+        if (pData[playerid][pFaction] != factionid || !FactionCore_IsKnown(factionid))
             return Error(playerid, "Management Locker ini hanya untuk anggota faction pemilik.");
         if (gFMPointMinRank[factionid] > 0)
         {
