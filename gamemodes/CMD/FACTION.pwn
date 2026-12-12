@@ -35,7 +35,7 @@ CMD:factionhelp(playerid)
 		strcat(str, ""WHITE_E"NOTE: Lama waktu duty anda akan menjadi gaji anda pada saat paycheck!\n");
 		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"SANEWS", str, "Close", "");
 	}
-	else if (FactionCore_IsEnabled(pData[playerid][pFaction]))
+	else if (FactionCore_IsKnown(pData[playerid][pFaction]))
 	{
 		new str[3500], factionName[MAX_FACTION_NAME], title[96];
 		FactionCore_GetName(pData[playerid][pFaction], factionName, sizeof(factionName));
@@ -366,7 +366,7 @@ CMD:createplate(playerid, params[])
 CMD:or(playerid, params[])
 {
 	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
-		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+		return Error(playerid, "Anda tidak tergabung dalam faction.");
 	if (!FactionRank_HasPermission(playerid, "service.radio"))
 		return Error(playerid, "Rank Anda tidak memiliki permission service.radio.");
 	if (isnull(params))
@@ -530,7 +530,7 @@ CMD:invite(playerid, params[])
 	if (pData[otherid][pFaction] != 0)
 		return Error(playerid, "Player sudah bergabung dengan faction.");
 	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
-		return Error(playerid, "Faction Anda sedang tidak aktif.");
+		return Error(playerid, "Faction tidak ditemukan.");
 	if (pData[otherid][pFacOffer] != -1 && pData[otherid][pFacInviteExpire] > gettime())
 		return Error(playerid, "Player masih memiliki undangan faction yang aktif.");
 
