@@ -878,9 +878,65 @@ stock FactionCore_DenyInvite(playerid)
     return 1;
 }
 
+stock FactionCore_IsValidCreateType(const factionType[])
+{
+    return (!strcmp(factionType, "PD", true) ||
+        !strcmp(factionType, "MD", true) ||
+        !strcmp(factionType, "SAGS", true) ||
+        !strcmp(factionType, "SANA", true) ||
+        !strcmp(factionType, "SACF", true) ||
+        !strcmp(factionType, "SAPD", true) ||
+        !strcmp(factionType, "SAMD", true) ||
+        !strcmp(factionType, "NONE", true));
+}
+
+CMD:createfaction(playerid, params[])
+{
+    if (pData[playerid][pAdmin] < 5)
+        return PermissionError(playerid);
+    if (!FactionCore_RequireLoaded(playerid))
+        return 1;
+    if (gFactionCreatePending)
+        return Error(playerid, "Sedang ada proses pembuatan faction. Tunggu sampai selesai.");
+
+    new firstToken[17], remainder[MAX_FACTION_NAME], factionType[17], factionName[MAX_FACTION_NAME];
+    if (sscanf(params, "s[17]S()[65]", firstToken, remainder))
+        return Usage(playerid, "/createfaction [type] [nama] atau /createfaction [nama] (type kosong = NONE)");
+
+    if (FactionCore_IsValidCreateType(firstToken))
+    {
+        if (!strlen(remainder))
+            return Usage(playerid, "/createfaction [type] [nama]");
+        format(factionType, sizeof(factionType), "%s", firstToken);
+        format(factionName, sizeof(factionName), "%s", remainder);
+    }
+    else
+    {
+        format(factionType, sizeof(factionType), "NONE");
+        format(factionName, sizeof(factionName), "%s", params);
+    }
+
+    if (strlen(factionName) < 1 || strlen(factionName) > 64)
+        return Error(playerid, "Nama faction wajib diisi dan maksimal 64 karakter.");
+
+    for (new i = 0; factionType[i]; i++)
+        factionType[i] = toupper(factionType[i]);
+    if (!strcmp(factionType, "PD", true))
+        format(factionType, sizeof(factionType), "SAPD");
+    else if (!strcmp(factionType, "MD", true))
+        format(factionType, sizeof(factionType), "SAMD");
+
+    gFactionCreatePending = true;
+    mysql_tquery(g_SQL,
+        "SELECT COALESCE(MAX(faction_id), 0) + 1 AS next_id FROM factions",
+        "FactionCore_CreateCheck", "iss", playerid, factionType, factionName);
+    return 1;
+}
+
 function FactionCore_CreateCheck(playerid, const factionType[], const factionName[])
 {
-    if (!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn])
+    if (!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn] ||
+        pData[playerid][pAdmin] < 5)
     {
         gFactionCreatePending = false;
         return 1;
