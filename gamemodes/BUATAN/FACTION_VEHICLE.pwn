@@ -428,7 +428,7 @@ function FactionVehicle_OnLoaded()
 
 stock FactionVehicle_ShowAdminList(playerid, factionid)
 {
-    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction ID tidak ditemukan.");
     if (!gFactionVehicleLoaded) return Error(playerid, "Data kendaraan faction masih dimuat. Coba lagi sebentar.");
 
@@ -467,7 +467,7 @@ stock FactionVehicle_ShowAdminList(playerid, factionid)
 stock FactionVehicle_ShowAdminDetail(playerid, fvid)
 {
     if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
-    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     gFactionVehicleAdminSelected[playerid] = fvid;
     new list[512], title[128];
     format(title, sizeof(title), "%s | Vehicle ID %d", fvData[fvid][fvName], fvData[fvid][fvDBID]);
@@ -616,7 +616,7 @@ stock FactionVehicle_ApplyMods(vehicleid, fvid)
 
 stock FactionVehicle_ShowModshop(playerid, fvid)
 {
-    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
     if (!gFactionVehicleModsLoaded) return Error(playerid, "Data Modshop masih dimuat atau migration belum tersedia.");
     if (fvData[fvid][fvVeh] != 0 || fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
@@ -799,7 +799,7 @@ stock FactionVehicle_ClearEditor(playerid)
 
 stock FactionVehicle_ShowModif(playerid, fvid)
 {
-    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
     if (!gFVAttachLoaded) return Error(playerid, "Data Modif masih dimuat atau migration belum tersedia.");
     new list[512], line[96], title[96];
@@ -817,7 +817,7 @@ stock FactionVehicle_ShowModif(playerid, fvid)
 
 stock FactionVeh_BeginAttachEdit(playerid, fvid, slot, modelid)
 {
-    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
     if (fvData[fvid][fvVeh] != 0 || fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE)
         return Error(playerid, "Kendaraan harus AVAILABLE sebelum Modif diubah.");
@@ -1064,14 +1064,14 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
 {
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_LIST)
     {
-        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
         if (!response) return 1;
         if (listitem < 0 || listitem >= gFactionVehicleAdminCount[playerid]) return 1;
         return FactionVehicle_ShowAdminDetail(playerid, gFactionVehicleAdminIndex[playerid][listitem]);
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_DETAIL)
     {
-        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
         new fvid = gFactionVehicleAdminSelected[playerid];
         if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvFaction] != gFactionVehicleAdminFaction[playerid])
             return Error(playerid, "Data kendaraan tidak valid.");
@@ -1129,7 +1129,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_RENAME)
     {
-        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
         new fvid = gFactionVehicleAdminSelected[playerid];
         if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
         if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvVeh] != 0 ||
@@ -1146,7 +1146,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_MODEL)
     {
-        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
         new fvid = gFactionVehicleAdminSelected[playerid], modelid = strval(inputtext);
         if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
         if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvVeh] != 0 ||
@@ -1163,7 +1163,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_COLOR)
     {
-        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
         new fvid = gFactionVehicleAdminSelected[playerid], color1, color2;
         if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
         if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvVeh] != 0 ||
@@ -1182,7 +1182,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_MODSHOP)
     {
-        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
         new fvid = gFactionVehicleAdminSelected[playerid];
         if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
         if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
@@ -1199,7 +1199,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_MODSET)
     {
-        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
         new fvid = gFactionVehicleAdminSelected[playerid], slot = gFVAdminSlot[playerid];
         if (!response) return FactionVehicle_ShowModshop(playerid, fvid);
         if (slot < 0 || slot >= MAX_FACTION_VEHICLE_MOD_SLOTS)
@@ -1232,7 +1232,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_MODIF)
     {
-        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
         new fvid = gFactionVehicleAdminSelected[playerid];
         if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
         if (!Iter_Contains(FactionVeh, fvid)) return Error(playerid, "Data kendaraan tidak ditemukan.");
@@ -1245,7 +1245,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_ATTACH_MODEL)
     {
-        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
         new fvid = gFactionVehicleAdminSelected[playerid], slot = gFVAdminSlot[playerid];
         if (!response) return FactionVehicle_ShowModif(playerid, fvid);
         if (slot < 0 || slot >= MAX_FACTION_VEHICLE_ATTACHMENTS)
@@ -1271,7 +1271,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_PAINTJOB)
     {
-        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
         new fvid = gFactionVehicleAdminSelected[playerid], paintjob = strval(inputtext);
         if (!response) return FactionVehicle_ShowModshop(playerid, fvid);
         if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvVeh] != 0 ||
@@ -1288,7 +1288,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     }
     if (dialogid == DIALOG_FACTION_VEHICLE_ADMIN_DELETE)
     {
-        if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+        if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
         new fvid = gFactionVehicleAdminSelected[playerid];
         if (!response) return FactionVehicle_ShowAdminDetail(playerid, fvid);
         if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvVeh] != 0 ||
