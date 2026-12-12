@@ -281,7 +281,7 @@ function FactionPayroll_PayoutDone(playerid, regid, amount, remaining, factionid
 
 stock FactionPayroll_CanManage(playerid, factionid)
 {
-    if (pData[playerid][pAdmin] >= 4) return 1;
+    if (pData[playerid][pAdmin] >= 5) return 1;
     return (pData[playerid][pFaction] == factionid &&
         FactionCore_IsEnabled(factionid) &&
         FactionRank_HasPermission(playerid, "payroll.manage"));
