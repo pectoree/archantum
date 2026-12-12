@@ -24,7 +24,7 @@ new gFactionPointPendingType[MAX_PLAYERS][33], gFactionPointPendingName[MAX_PLAY
 
 stock FactionPoint_ShowList(playerid, factionid)
 {
-    if (pData[playerid][pAdmin] < 4) return PermissionError(playerid);
+    if (pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     if (!FactionCore_RequireLoaded(playerid)) return 1;
     if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction tidak ditemukan.");
 
@@ -39,7 +39,7 @@ stock FactionPoint_ShowList(playerid, factionid)
 
 function FactionPoint_ListLoaded(playerid, factionid)
 {
-    if (!IsPlayerConnected(playerid) || pData[playerid][pAdmin] < 4 ||
+    if (!IsPlayerConnected(playerid) || pData[playerid][pAdmin] < 5 ||
         GetPVarInt(playerid, "FactionPointFaction") != factionid) return 1;
 
     new rows = cache_num_rows();
@@ -257,7 +257,7 @@ function FactionPoint_LegacyMapped(playerid, factionid, pointid, legacyid)
 stock FactionPoint_Create(playerid, const pointName[])
 {
     new factionid = GetPVarInt(playerid, "FactionPointFaction");
-    if (pData[playerid][pAdmin] < 4 || !FactionCore_IsKnown(factionid))
+    if (pData[playerid][pAdmin] < 5 || !FactionCore_IsKnown(factionid))
         return PermissionError(playerid);
     if (!strlen(pointName) || strlen(pointName) > 80)
         return Error(playerid, "Nama Point harus 1-80 karakter.");
@@ -310,7 +310,7 @@ stock FactionPoint_ShowDetail(playerid, pointid)
 
 function FactionPoint_DetailLoaded(playerid, factionid, pointid)
 {
-    if (!IsPlayerConnected(playerid) || pData[playerid][pAdmin] < 4 ||
+    if (!IsPlayerConnected(playerid) || pData[playerid][pAdmin] < 5 ||
         GetPVarInt(playerid, "FactionPointFaction") != factionid ||
         GetPVarInt(playerid, "FactionPointSelected") != pointid) return 1;
     if (!cache_num_rows()) return Error(playerid, "Point tidak ditemukan atau bukan milik faction ini.");
@@ -427,7 +427,7 @@ stock FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputt
     if (dialogid < DIALOG_FACTION_POINT_MAIN || dialogid > DIALOG_FACTION_POINT_DELETE) return 0;
     new factionid = GetPVarInt(playerid, "FactionPointFaction");
     new pointid = GetPVarInt(playerid, "FactionPointSelected");
-    if (pData[playerid][pAdmin] < 4 || !FactionCore_IsKnown(factionid)) return 1;
+    if (pData[playerid][pAdmin] < 5 || !FactionCore_IsKnown(factionid)) return 1;
 
     if (dialogid == DIALOG_FACTION_POINT_MAIN)
     {
