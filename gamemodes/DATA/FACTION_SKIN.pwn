@@ -123,7 +123,7 @@ stock FactionSkin_ShowAdminPreview(playerid, factionid)
 
 stock FactionSkin_ShowPreview(playerid, factionid)
 {
-    if (!FactionCore_IsEnabled(factionid) || pData[playerid][pFaction] != factionid)
+    if (!FactionCore_IsKnown(factionid) || pData[playerid][pFaction] != factionid)
         return Error(playerid, "Uniform hanya dapat digunakan oleh anggota faction sendiri.");
     if (!FactionRank_HasPermission(playerid, "equipment.skin.tier3"))
         return Error(playerid, "Rank Anda tidak memiliki permission equipment.skin.tier3.");
