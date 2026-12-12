@@ -518,7 +518,6 @@ stock FactionPoint_DialogResponse(playerid, dialogid, response, listitem, inputt
                 }
                 mysql_tquery(g_SQL, query, "FactionPoint_EditDone", "iiis", playerid, factionid, pointid, "location");
                 return 1;
-                return 1;
             }
             case 2: return ShowPlayerDialog(playerid, DIALOG_FACTION_POINT_RANK, DIALOG_STYLE_INPUT,
                 "Minimum Rank", "Masukkan minimum rank ID (0 = semua rank):", "Save", "Cancel");

@@ -29,7 +29,7 @@ new bool:gFactionCreatePending;
 // Public entry points used by CallLocalFunction from legacy modules.
 forward FactionRank_GetName(factionid, rankid, output[], size);
 forward FactionCore_IsKnown(factionid);
-forward FactionCore_IsKnown(factionid);
+forward FactionCore_IsEnabled(factionid);
 forward FactionCore_GetName(factionid, output[], size);
 forward FactionCore_GetType(factionid, output[], size);
 forward FactionCore_PlayerIsType(playerid, const factionType[]);

@@ -63,21 +63,21 @@ CMD:createvoucher(playerid, params[])
 	
 	new voucid = Iter_Free(Vouchers), query[128];
 	if(voucid == -1) return Error(playerid, "You cant create more voucher!");
-	new code, vip, viptime, gold;
-	if(sscanf(params, "dddd", code, vip, viptime, gold)) return Usage(playerid, "/createvoucher [CODE(73821)] [VIP] [VIP-TIME(Days)] [GOLD]");
-	if(code < 10000 || code > 99999) return Error(playerid, "Invalid code 10000-99999");
+	new voucherCode, vip, viptime, gold;
+	if(sscanf(params, "dddd", voucherCode, vip, viptime, gold)) return Usage(playerid, "/createvoucher [CODE(73821)] [VIP] [VIP-TIME(Days)] [GOLD]");
+	if(voucherCode < 10000 || voucherCode > 99999) return Error(playerid, "Invalid code 10000-99999");
 	if(vip < 0 || vip > 3) return Error(playerid, "Invalid vip 0-3.");
 	if(viptime < 0 || viptime > 60) return Error(playerid, "Invalid vip time 0 - 60 days.");
 	if(gold < 0 || gold > 50) return Error(playerid, "Invalid gold 0-50.");
 	foreach(new vo : Vouchers)
 	{
-		if(VoucData[vo][voucCode] == code)
+		if(VoucData[vo][voucCode] == voucherCode)
 		{
 			return Error(playerid, "Voucher code already registered! try another code!");
 		}
 	}
 	
-	VoucData[voucid][voucCode] = code;
+	VoucData[voucid][voucCode] = voucherCode;
 	VoucData[voucid][voucVIP] = vip;
 	VoucData[voucid][voucVIPTime] = viptime;
 	VoucData[voucid][voucGold] = gold;
@@ -101,12 +101,12 @@ function OnVoucherCreated(voucid)
 
 CMD:voucher(playerid, params[])
 {
-	new code;
-	if(sscanf(params, "d", code)) return Usage(playerid, "/voucher [CODE]");
+	new voucherCode;
+	if(sscanf(params, "d", voucherCode)) return Usage(playerid, "/voucher [CODE]");
 	
 	foreach(new vo : Vouchers)
 	{
-		if(VoucData[vo][voucCode] == code)
+		if(VoucData[vo][voucCode] == voucherCode)
 		{
 			if(VoucData[vo][voucClaim] == 0)
 			{

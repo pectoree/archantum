@@ -42,6 +42,8 @@ forward EVF_OnVehicleSpawn(vehicleid);
 forward FactionVehicle_OnDeath(vehicleid, killerid);
 forward FactionVeh_OnPlayerStateChange(playerid, newstate, oldstate);
 forward FactionSupply_HandleKey(playerid, newkeys, oldkeys);
+forward GEOLITE_OnGameModeInit();
+forward Archantum_OnGameModeInit();
 public EVF_OnGameModeInit()
 {
     return CallLocalFunction("Archantum_OnGameModeInit", "");
@@ -6416,18 +6418,18 @@ ptask PlayerUpdate[999](playerid)
     // Efek kamera saat stres kritis.
     if(pData[playerid][IsLoggedIn] == true && pData[playerid][pSpawned] == 1)
     {
-        // Gelombang hanya aktif jika status stres terkunci aktif.
-if(pData[playerid][pStressCritical] == 1)
-{
-    SetPlayerDrunkLevel(playerid, 15000);
-}
-else if(pData[playerid][pStressCritical] == 2 ||
-        (pData[playerid][pStress] > 20.0 && pData[playerid][pSick] != 1))
-{
-    SetPlayerDrunkLevel(playerid, 0);
-}
+        // Gelombang hanya aktif saat status stres terkunci aktif.
+        if(pData[playerid][pStressCritical] == 1)
+        {
+            SetPlayerDrunkLevel(playerid, 15000);
+        }
+        else if(pData[playerid][pStressCritical] == 2 ||
+                 (pData[playerid][pStress] > 20.0 && pData[playerid][pSick] != 1))
+        {
+            SetPlayerDrunkLevel(playerid, 0);
+        }
 
-// Efek kendaraan oleng saat stres rendah atau kritis.
+        // Efek kendaraan oleng saat stres rendah atau kritis.
         if(pData[playerid][pStressCritical] != 2 &&
            ((pData[playerid][pStress] > 0.0 &&
              pData[playerid][pStress] <= 20.0) ||

@@ -534,10 +534,10 @@ function OnPlayerUseItem(playerid, itemid, name[])
 	}
 	else if(!strcmp(name, "Medicine"))
 	{
-                if(pData[playerid][pSick] != 1 &&
-                   pData[playerid][pStressCritical] != 1 &&
-                   pData[playerid][pStress] > 20.0)
-                    return ShowNotifError(playerid, "Kamu tidak sedang sakit atau membutuhkan Medicine.", 4000);
+		if(pData[playerid][pSick] != 1 &&
+		   pData[playerid][pStressCritical] != 1 &&
+		   pData[playerid][pStress] > 20.0)
+			return ShowNotifError(playerid, "Kamu tidak sedang sakit atau membutuhkan Medicine.", 4000);
 
 		pData[playerid][pSick] = 0;
 		pData[playerid][pSickTime] = 0;
@@ -546,7 +546,7 @@ function OnPlayerUseItem(playerid, itemid, name[])
 		pData[playerid][pStressDamageTime] = 0;
 		pData[playerid][pStressDamageNotify] = 0;
 		SetPlayerDrunkLevel(playerid, 0);
-            PlayerTextDrawHide(playerid, StressEffectTD[playerid]);
+		PlayerTextDrawHide(playerid, StressEffectTD[playerid]);
 		Inventory_Remove(playerid, "Medicine", 1);
 		SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
 

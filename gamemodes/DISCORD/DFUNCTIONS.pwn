@@ -224,7 +224,7 @@ function CodeUCP(const discordid[])
 
 function Ucpcode(const discordid[], const ucpname[])
 {
-	new DCC_Channel:code = DCC_GetCreatedPrivateChannel(), query[524], pin = RandomEx(11111, 99999);
+	new DCC_Channel:createdChannel = DCC_GetCreatedPrivateChannel(), query[524], pin = RandomEx(11111, 99999);
 
 	mysql_format(g_SQL, query, sizeof(query), "UPDATE ucp SET pin_code = '%d' WHERE discordid = '%e' LIMIT 1", pin, discordid);
 	mysql_tquery(g_SQL, query);
@@ -244,7 +244,7 @@ function Ucpcode(const discordid[], const ucpname[])
 	DCC_SetEmbedColor(embedmsg, 0x13ffff);
 	DCC_SetEmbedFooter(embedmsg, "PIN Verification", "");
 
-	DCC_SendChannelEmbedMessage(code, embedmsg);
+	DCC_SendChannelEmbedMessage(createdChannel, embedmsg);
 	return 1;
 }
 
