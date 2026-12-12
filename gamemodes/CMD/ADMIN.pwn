@@ -20,8 +20,14 @@ CMD:acmds(playerid)
  	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint");
 
 	strcat(line3, ""WHITE_E"\n\nHead Admin Commands:"LB2_E"\n\
-	/setname /setvip /setfaction /setleader /createfaction /editfaction /desablefaction /disablefaction /enablefaction /deletefaction /factionlist /takemoney /takegold /giveweap\n\
+	/setname /setvip /takemoney /takegold /giveweap\n\
 	/veh /destroysveh");
+
+	if (pData[playerid][pAdmin] >= 5)
+	{
+		strcat(line3, "\n\n"WHITE_E"Faction Management (Admin Level 5+):"LB2_E"\n\
+		/createfaction /editfaction /factionlist");
+	}
 
 	strcat(line3, "\n\n"WHITE_E"Executive Admin Commands:"LB2_E"\n\
 	/sethelperlevel /setadminname /setmoney /givemoney /setbankmoney /givebankmoney /setjob1 /setjob2 /setjobtime\n\
@@ -1197,7 +1203,7 @@ CMD:togask(playerid)
 CMD:factionlist(playerid, params[])
 {
     #pragma unused params
-    if (pData[playerid][pAdmin] < 4)
+    if (pData[playerid][pAdmin] < 5)
         return PermissionError(playerid);
     mysql_tquery(g_SQL,
         "SELECT faction_id, faction_name, faction_type, enabled FROM factions ORDER BY faction_id ASC",
@@ -1207,7 +1213,7 @@ CMD:factionlist(playerid, params[])
 
 function FactionCore_FactionListLoaded(playerid)
 {
-    if (!IsPlayerConnected(playerid) || pData[playerid][pAdmin] < 4) return 1;
+    if (!IsPlayerConnected(playerid) || pData[playerid][pAdmin] < 5) return 1;
 
     new list[32768], line[160], rows = cache_num_rows();
     format(list, sizeof(list), "Faction ID\tFaction Name\tType\tStatus\n");
