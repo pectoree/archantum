@@ -25,7 +25,7 @@ public OnPlayerConnect(playerid)
 {
 	new ip[16], string[59];
 	GetPlayerIp(playerid, ip, sizeof ip);
-	printf("[CONNECT-DIAG] AntiVPN response: id=%d response_code=%d result='%s' ip=%s", playerid, response_code, data, ip);
+
 	printf("[CONNECT-DIAG] AntiVPN request: id=%d ip=%s", playerid, ip);
 	format(string, sizeof string, "www.shroomery.org/ythan/proxycheck.php?ip=%s", ip);
 	HTTP(playerid, HTTP_GET, string, "", "MyHttpResponse");
@@ -39,6 +39,7 @@ public MyHttpResponse(playerid, response_code, data[])
 	new ip[16];
 	GetPlayerName(playerid, name, sizeof(name));
 	GetPlayerIp(playerid, ip, sizeof ip);
+	printf("[CONNECT-DIAG] AntiVPN response: id=%d response_code=%d result='%s' ip=%s", playerid, response_code, data, ip);
 	if(strcmp(ip, "127.0.0.1", true) == 0)
 	{
 		format(string, 256, "[LOCALHOST] %s(%d) has joined the server.", name, playerid);
