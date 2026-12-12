@@ -1026,7 +1026,7 @@ stock FactionSupply_CreateVehVisual(fvid)
 stock FactionVehicle_Spawn(playerid, fvid)
 {
     if (!Iter_Contains(FactionVeh, fvid) || fvData[fvid][fvFaction] != pData[playerid][pFaction] ||
-        !FactionCore_IsEnabled(fvData[fvid][fvFaction]) || !fvData[fvid][fvEnabled])
+        !FactionCore_IsKnown(fvData[fvid][fvFaction]) || !fvData[fvid][fvEnabled])
         return Error(playerid, "Data kendaraan tidak valid atau bukan milik faction Anda.");
     if (fvData[fvid][fvStatus] != FACTION_VEHICLE_AVAILABLE) return Error(playerid, "Kendaraan tidak berstatus AVAILABLE.");
     if (fvData[fvid][fvVeh] != 0) return Error(playerid, "Kendaraan sedang digunakan anggota lain.");
@@ -1305,7 +1305,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     {
         if (!response) return 1;
         if (listitem < 0 || listitem >= gFactionVehicleMenuCount[playerid]) return 1;
-        if (!FactionCore_IsEnabled(pData[playerid][pFaction])) return Error(playerid, "Faction tidak ditemukan.");
+        if (!FactionCore_IsKnown(pData[playerid][pFaction])) return Error(playerid, "Faction tidak ditemukan.");
         return FactionVehicle_Spawn(playerid, gFactionVehicleMenuIndex[playerid][listitem]);
     }
     if (dialogid == DIALOG_FACTION_BROKE_LIST)
@@ -1342,7 +1342,7 @@ CMD:createfactionveh(playerid, params[])
     new factionid, vehicleName[81];
     if (sscanf(params, "dS()[80]", factionid, vehicleName))
         return Usage(playerid, "/createfactionveh [factionid] [nama kendaraan]");
-    if (!FactionCore_IsEnabled(factionid)) return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
+    if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Faction ID tidak ditemukan.");
     if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
         return Error(playerid, "Anda harus menjadi pengemudi kendaraan yang akan didaftarkan.");
     if (isnull(vehicleName)) return Error(playerid, "Nama kendaraan wajib diisi.");
@@ -1569,7 +1569,7 @@ CMD:fbrokeunit(playerid, params[])
 {
     #pragma unused params
     new factionid = pData[playerid][pFaction];
-    if (!FactionCore_IsEnabled(factionid)) return Error(playerid, "Anda bukan anggota faction.");
+    if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Anda bukan anggota faction.");
     if (!FactionRank_HasPermission(playerid, "vehicle.brokeunit")) return Error(playerid, "Rank Anda tidak memiliki permission Broke Unit.");
     if (!FactionVehicle_IsAtGarage(playerid, factionid)) return Error(playerid, "Anda harus berada di Garage faction Anda untuk membuka Broke Unit.");
     return FactionVehicle_ShowBrokeList(playerid, factionid);
@@ -1578,7 +1578,7 @@ CMD:fbrokeunit(playerid, params[])
 CMD:fspawnveh(playerid, params[])
 {
     new factionid = pData[playerid][pFaction];
-    if (!FactionCore_IsEnabled(factionid)) return Error(playerid, "Anda bukan anggota faction aktif.");
+    if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Anda bukan anggota faction.");
     foreach (new svid : SVPoint)
     {
         if (FactionCore_CanShareType(factionid, svData[svid][svType]) &&
@@ -1592,7 +1592,7 @@ CMD:fdespawnveh(playerid, params[])
     if (GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
         return Error(playerid, "Anda harus menjadi pengemudi kendaraan faction.");
     new factionid = pData[playerid][pFaction];
-    if (!FactionCore_IsEnabled(factionid)) return Error(playerid, "Anda bukan anggota faction aktif.");
+    if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Anda bukan anggota faction.");
     new atGarage;
     foreach (new svid : SVPoint)
     {
@@ -1720,7 +1720,7 @@ CMD:fbuy(playerid, params[])
     new amount;
     if (sscanf(params, "d", amount)) return Usage(playerid, "/fbuy [amount]");
     new factionid = pData[playerid][pFaction];
-    if (!FactionCore_IsEnabled(factionid)) return Error(playerid, "Anda bukan anggota faction aktif.");
+    if (!FactionCore_IsKnown(factionid)) return Error(playerid, "Anda bukan anggota faction.");
     if (!pData[playerid][pOnDuty]) return Error(playerid, "Anda harus OnDuty untuk membeli Component.");
     if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return Error(playerid, "Turun dari kendaraan sebelum membeli Component.");
     if (amount < 1 || amount > 500) return Error(playerid, "Jumlah pembelian minimal 1 dan maksimal 500 Component.");
@@ -1805,7 +1805,7 @@ function FactionSupply_OnPaid(playerid, slot, boxdbid)
 CMD:fboxrecover(playerid, params[])
 {
     #pragma unused params
-    if (!FactionCore_IsEnabled(pData[playerid][pFaction])) return Error(playerid, "Anda bukan anggota faction aktif.");
+    if (!FactionCore_IsKnown(pData[playerid][pFaction])) return Error(playerid, "Anda bukan anggota faction.");
     if (GetPlayerState(playerid) != PLAYER_STATE_ONFOOT) return Error(playerid, "Anda harus berjalan kaki.");
     if (FactionSupply_FindCarried(playerid) != -1) return Error(playerid, "Anda sudah membawa box Component.");
     foreach (new recoverBoxIndex : FactionBoxIter)
