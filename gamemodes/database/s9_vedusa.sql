@@ -25,98 +25,8 @@ DELIMITER $$
 --
 -- Prosedur
 --
-DROP PROCEDURE IF EXISTS `FactionBankTransfer`$$
-CREATE PROCEDURE `FactionBankTransfer`(
-    IN p_reg_id INT UNSIGNED,
-    IN p_faction_id TINYINT UNSIGNED,
-    IN p_amount BIGINT UNSIGNED,
-    IN p_deposit TINYINT UNSIGNED
-)
-proc: BEGIN
-    DECLARE v_money BIGINT DEFAULT NULL;
-    DECLARE v_balance BIGINT UNSIGNED DEFAULT NULL;
-    DECLARE v_not_found TINYINT UNSIGNED DEFAULT 0;
-    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_not_found = 1;
-    DECLARE EXIT HANDLER FOR SQLEXCEPTION
-    BEGIN
-        ROLLBACK;
-        RESIGNAL;
-    END;
-
-    IF p_reg_id IS NULL OR p_reg_id < 1
-       OR p_faction_id IS NULL OR p_faction_id < 1
-       OR p_amount IS NULL OR p_amount < 1 OR p_amount > 2000000000
-       OR p_deposit IS NULL OR p_deposit NOT IN (0, 1) THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid faction bank transfer arguments';
-    END IF;
-
-    START TRANSACTION;
-
-    SELECT `money` INTO v_money
-    FROM `players`
-    WHERE `reg_id` = p_reg_id
-    FOR UPDATE;
-
-    SELECT `balance` INTO v_balance
-    FROM `faction_finances`
-    WHERE `faction_id` = p_faction_id
-    FOR UPDATE;
-
-    IF v_not_found = 1 OR v_money IS NULL OR v_balance IS NULL THEN
-        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Player or faction finance record not found';
-    END IF;
-
-    IF p_deposit = 1 THEN
-        IF v_money < p_amount THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insufficient player funds';
-        END IF;
-
-        UPDATE `players`
-        SET `money` = `money` - p_amount
-        WHERE `reg_id` = p_reg_id;
-
-        UPDATE `faction_finances`
-        SET `balance` = `balance` + p_amount
-        WHERE `faction_id` = p_faction_id;
-
-        INSERT INTO `faction_transactions`
-            (`faction_id`, `actor_reg_id`, `transaction_type`, `amount`,
-             `balance_before`, `balance_after`, `description`)
-        VALUES
-            (p_faction_id, p_reg_id, 'DEPOSIT', p_amount, v_balance,
-             v_balance + p_amount, 'Deposit melalui Management Locker');
-
-        SET v_money = v_money - p_amount;
-        SET v_balance = v_balance + p_amount;
-    ELSE
-        IF v_balance < p_amount
-           OR v_money > (2147483647 - CAST(p_amount AS SIGNED)) THEN
-            SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Insufficient faction funds or player wallet limit exceeded';
-        END IF;
-
-        UPDATE `players`
-        SET `money` = `money` + p_amount
-        WHERE `reg_id` = p_reg_id;
-
-        UPDATE `faction_finances`
-        SET `balance` = `balance` - p_amount
-        WHERE `faction_id` = p_faction_id;
-
-        INSERT INTO `faction_transactions`
-            (`faction_id`, `actor_reg_id`, `transaction_type`, `amount`,
-             `balance_before`, `balance_after`, `description`)
-        VALUES
-            (p_faction_id, p_reg_id, 'WITHDRAW', p_amount, v_balance,
-             v_balance - p_amount, 'Withdraw melalui Management Locker');
-
-        SET v_money = v_money + p_amount;
-        SET v_balance = v_balance - p_amount;
-    END IF;
-
-    COMMIT;
-    SELECT 1 AS `success`, v_money AS `player_money`,
-           CAST(v_balance AS CHAR) AS `faction_balance`;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `FactionBankTransfer` (IN `p_reg_id` INT UNSIGNED, IN `p_faction_id` TINYINT UNSIGNED, IN `p_amount` BIGINT UNSIGNED, IN `p_deposit` TINYINT UNSIGNED)   proc: BEGIN
+    DECLARE v_money BIGINT DEFAULT NULL$$
 
 DELIMITER ;
 
@@ -885,7 +795,6 @@ CREATE TABLE `faction_vehicles` (
   `model_id` smallint(5) UNSIGNED NOT NULL,
   `color1` smallint(6) NOT NULL DEFAULT -1,
   `color2` smallint(6) NOT NULL DEFAULT -1,
-  `paintjob` tinyint(3) UNSIGNED NOT NULL DEFAULT 3,
   `pos_x` double NOT NULL DEFAULT 0,
   `pos_y` double NOT NULL DEFAULT 0,
   `pos_z` double NOT NULL DEFAULT 0,
@@ -902,39 +811,6 @@ CREATE TABLE `faction_vehicles` (
   `body_cost` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `engine_fixed` tinyint(1) NOT NULL DEFAULT 0,
   `body_fixed` tinyint(1) NOT NULL DEFAULT 0
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
-
---
--- Struktur dari tabel `faction_vehicle_mods`
---
-
-CREATE TABLE `faction_vehicle_mods` (
-  `vehicle_id` bigint(20) UNSIGNED NOT NULL,
-  `slot_id` tinyint(3) UNSIGNED NOT NULL,
-  `component_id` smallint(5) UNSIGNED NOT NULL,
-  PRIMARY KEY (`vehicle_id`, `slot_id`),
-  CONSTRAINT `fk_faction_vehicle_mods_vehicle` FOREIGN KEY (`vehicle_id`) REFERENCES `faction_vehicles` (`vehicle_id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
-
---
--- Struktur dari tabel `faction_vehicle_attachments`
---
-
-CREATE TABLE `faction_vehicle_attachments` (
-  `vehicle_id` bigint(20) UNSIGNED NOT NULL,
-  `slot_id` tinyint(3) UNSIGNED NOT NULL,
-  `model_id` int(10) UNSIGNED NOT NULL,
-  `offset_x` double NOT NULL DEFAULT 0,
-  `offset_y` double NOT NULL DEFAULT 0,
-  `offset_z` double NOT NULL DEFAULT 0,
-  `rotation_x` double NOT NULL DEFAULT 0,
-  `rotation_y` double NOT NULL DEFAULT 0,
-  `rotation_z` double NOT NULL DEFAULT 0,
-  PRIMARY KEY (`vehicle_id`, `slot_id`),
-  CONSTRAINT `fk_faction_vehicle_attachments_vehicle` FOREIGN KEY (`vehicle_id`) REFERENCES `faction_vehicles` (`vehicle_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
