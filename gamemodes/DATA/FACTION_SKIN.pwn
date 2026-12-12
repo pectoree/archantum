@@ -353,7 +353,7 @@ public OnPlayerModelSelectionEx(playerid, response, extraid, modelid)
             return 1;
         return FactionSkin_ShowAdminMenu(playerid, factionid);
     }
-    if (!IsPlayerConnected(playerid) || !FactionCore_IsEnabled(factionid) ||
+    if (!IsPlayerConnected(playerid) || !FactionCore_IsKnown(factionid) ||
         pData[playerid][pFaction] != factionid ||
         GetPVarInt(playerid, "FactionSkinPreviewFaction") != factionid)
         return 1;
