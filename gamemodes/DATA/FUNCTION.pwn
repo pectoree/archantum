@@ -1233,35 +1233,35 @@ function onlineTimer()
 		if(pData[ii][IsLoggedIn] == true /*&& cAFK[ii] == 0*/)
 		{
 			// SISTEM STRES SEDERHANA
-if(pData[ii][pStress] > 0.0)
-{
-    if(IsPlayerWorkingJob(ii))
-        pData[ii][pStress] -= (0.825 / 60.0);
-    else
-        pData[ii][pStress] -= (0.55 / 60.0);
+			if(pData[ii][pStress] > 0.0)
+			{
+				if(IsPlayerWorkingJob(ii))
+					pData[ii][pStress] -= (0.825 / 60.0);
+				else
+					pData[ii][pStress] -= (0.55 / 60.0);
 
-    if(pData[ii][pStress] < 0.0)
-        pData[ii][pStress] = 0.0;
+				if(pData[ii][pStress] < 0.0)
+					pData[ii][pStress] = 0.0;
 }
 
-// Gelombang aktif saat stres mencapai 20 atau kurang.
-// Tetap aktif sampai Medicine atau /sethbe digunakan.
-if(pData[ii][pStressCritical] == 2 && pData[ii][pStress] > 20.0)
-    pData[ii][pStressCritical] = 0;
+			// Gelombang aktif saat stres mencapai 20 atau kurang.
+			// Tetap aktif sampai Medicine atau /sethbe digunakan.
+			if(pData[ii][pStressCritical] == 2 && pData[ii][pStress] > 20.0)
+				pData[ii][pStressCritical] = 0;
 
-if(pData[ii][pStressCritical] != 2 && pData[ii][pStress] <= 20.0)
-    pData[ii][pStressCritical] = 1;
+			if(pData[ii][pStressCritical] != 2 && pData[ii][pStress] <= 20.0)
+				pData[ii][pStressCritical] = 1;
 
-pData[ii][pStressDamageTime] = 0;
-pData[ii][pStressDamageNotify] = 0;
-pData[ii][pStressNotifyTime] = 0;
+			pData[ii][pStressDamageTime] = 0;
+			pData[ii][pStressDamageNotify] = 0;
+			pData[ii][pStressNotifyTime] = 0;
 
-if(pData[ii][pStressCritical] == 1)
-    PlayerTextDrawShow(ii, StressEffectTD[ii]);
-else
-    PlayerTextDrawHide(ii, StressEffectTD[ii]);
+			if(pData[ii][pStressCritical] == 1)
+				PlayerTextDrawShow(ii, StressEffectTD[ii]);
+			else
+				PlayerTextDrawHide(ii, StressEffectTD[ii]);
 
-pData[ii][pPaycheck] ++;
+			pData[ii][pPaycheck] ++;
 			/*if(pData[ii][pPaycheck] >= 3600)
 			{
 				Info(ii, "Waktunya mengambil paycheck!");
