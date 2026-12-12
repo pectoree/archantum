@@ -6,6 +6,7 @@ on:
       - codex/factions
     paths:
       - "gamemodes/**/*.pwn"
+      - "filterscripts/**/*.pwn"
       - "include/**/*.inc"
       - "pawno/include/**/*.inc"
       - ".github/workflows/pawn-compile.yml"
@@ -26,7 +27,7 @@ concurrency:
 
 jobs:
   compile:
-    name: Compile gamemodes/arch.pwn (Pawn 3.10.10)
+    name: Compile gamemode and mapping filterscript (Pawn 3.10.10)
     runs-on: ubuntu-22.04
     timeout-minutes: 10
 
@@ -210,11 +211,18 @@ jobs:
             exit 1
           fi
 
-      - name: Verify AMX output
+      - name: Compile implant_mapping filterscript
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$PAWNCC" filterscripts/implant_mapping.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X134217728 -XD134217728 -o/tmp/archantum-build/implant_mapping.amx
+
+      - name: Verify AMX outputs
         shell: bash
         run: |
           test -s /tmp/archantum-build/arch.amx
-          ls -lh /tmp/archantum-build/arch.amx
+          test -s /tmp/archantum-build/implant_mapping.amx
+          ls -lh /tmp/archantum-build/arch.amx /tmp/archantum-build/implant_mapping.amx
 
       - name: Commit compiled AMX to GitHub
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/codex/factions'
@@ -224,9 +232,10 @@ jobs:
         run: |
           set -euo pipefail
           install -D -m 0644 /tmp/archantum-build/arch.amx gamemodes/arch.amx
+          install -D -m 0644 /tmp/archantum-build/implant_mapping.amx filterscripts/implant_mapping.amx
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f gamemodes/arch.amx
+          git add -f gamemodes/arch.amx filterscripts/implant_mapping.amx
           if git diff --cached --quiet; then
             echo "AMX unchanged; no commit required."
             exit 0
