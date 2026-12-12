@@ -91,8 +91,8 @@ CMD:createsvpoint(playerid, params[])
         Usage(playerid, "Gunakan ID faction terdaftar; tipe kendaraan mengikuti faction_type.");
         return 1;
     }
-    if(!FactionCore_IsEnabled(type))
-        return Error(playerid, "Faction ID tidak ditemukan atau sedang nonaktif.");
+    if(!FactionCore_IsKnown(type))
+        return Error(playerid, "Faction ID tidak ditemukan.");
 	if(svid >= MAX_SVPOINT)
 		return Error(playerid, "Jumlah svpoint dikota sudah terlalu penuh!");
 
@@ -1305,7 +1305,7 @@ public FactionVehicle_DialogResponse(playerid, dialogid, response, listitem, inp
     {
         if (!response) return 1;
         if (listitem < 0 || listitem >= gFactionVehicleMenuCount[playerid]) return 1;
-        if (!FactionCore_IsEnabled(pData[playerid][pFaction])) return Error(playerid, "Faction Anda tidak aktif.");
+        if (!FactionCore_IsEnabled(pData[playerid][pFaction])) return Error(playerid, "Faction tidak ditemukan.");
         return FactionVehicle_Spawn(playerid, gFactionVehicleMenuIndex[playerid][listitem]);
     }
     if (dialogid == DIALOG_FACTION_BROKE_LIST)
@@ -1569,7 +1569,7 @@ CMD:fbrokeunit(playerid, params[])
 {
     #pragma unused params
     new factionid = pData[playerid][pFaction];
-    if (!FactionCore_IsEnabled(factionid)) return Error(playerid, "Anda bukan anggota faction aktif.");
+    if (!FactionCore_IsEnabled(factionid)) return Error(playerid, "Anda bukan anggota faction.");
     if (!FactionRank_HasPermission(playerid, "vehicle.brokeunit")) return Error(playerid, "Rank Anda tidak memiliki permission Broke Unit.");
     if (!FactionVehicle_IsAtGarage(playerid, factionid)) return Error(playerid, "Anda harus berada di Garage faction Anda untuk membuka Broke Unit.");
     return FactionVehicle_ShowBrokeList(playerid, factionid);
