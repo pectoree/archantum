@@ -162,7 +162,7 @@ CMD:deletesvpoint(playerid, params[])
 
 CMD:gotosvpoint(playerid, params[])
 {
-    if(pData[playerid][pAdmin] < 3)
+    if(pData[playerid][pAdmin] < 5)
         return PermissionError(playerid);
 
     new svid;
