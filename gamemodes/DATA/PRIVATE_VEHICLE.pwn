@@ -272,23 +272,7 @@ SetTrunkStatus(vehicleid, status)
     static engine, lights, alarm, doors, bonnet, boot, objective;
     GetVehicleParamsEx(vehicleid, engine, lights, alarm, doors, bonnet, boot, objective);
     return SetVehicleParamsEx(vehicleid, engine, lights, alarm, doors, bonnet, status, objective);
-}
-
-GetVehicleModelByName(const name[])
-{
-	if(IsNumeric(name) && (strval(name) >= 400 && strval(name) <= 611))
-		return strval(name);
-
-	for (new i = 0; i < sizeof(g_arrVehicleNames); i ++)
-	{
-		if(strfind(g_arrVehicleNames[i], name, true) != -1)
-		{
-			return i + 400;
-		}
-	}
-	return 0;
-}
-
+}
 Vehicle_Nearest(playerid, Float:range = 3.5)
 {
 	static
