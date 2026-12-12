@@ -17,7 +17,6 @@
 
 new bool:gFactionCoreLoaded;
 new bool:gFactionExists[MAX_FACTION_ID + 1];
-new bool:gFactionEnabled[MAX_FACTION_ID + 1];
 new gFactionName[MAX_FACTION_ID + 1][MAX_FACTION_NAME];
 new gFactionType[MAX_FACTION_ID + 1][17];
 
@@ -30,7 +29,7 @@ new bool:gFactionCreatePending;
 // Public entry points used by CallLocalFunction from legacy modules.
 forward FactionRank_GetName(factionid, rankid, output[], size);
 forward FactionCore_IsKnown(factionid);
-forward FactionCore_IsEnabled(factionid);
+forward FactionCore_IsKnown(factionid);
 forward FactionCore_GetName(factionid, output[], size);
 forward FactionCore_GetType(factionid, output[], size);
 forward FactionCore_PlayerIsType(playerid, const factionType[]);
@@ -658,7 +657,8 @@ public FactionCore_IsKnown(factionid)
 
 public FactionCore_IsEnabled(factionid)
 {
-    return (FactionCore_IsKnown(factionid) && gFactionEnabled[factionid]);
+    // Compatibility wrapper for legacy modules. Factions are no longer disableable.
+    return FactionCore_IsKnown(factionid);
 }
 
 public FactionCore_GetName(factionid, output[], size)
@@ -687,7 +687,7 @@ public FactionCore_GetType(factionid, output[], size)
 
 stock FactionCore_CanShareType(factionid, ownerFactionid)
 {
-    if (!FactionCore_IsEnabled(factionid) || !FactionCore_IsEnabled(ownerFactionid))
+    if (!FactionCore_IsEnabled(factionid) || !FactionCore_IsKnown(ownerFactionid))
         return 0;
     if (factionid == ownerFactionid)
         return 1;
@@ -698,7 +698,7 @@ stock FactionCore_CanShareType(factionid, ownerFactionid)
 
 public FactionCore_PlayerIsType(playerid, const factionType[])
 {
-    return (FactionCore_IsEnabled(pData[playerid][pFaction]) && FactionCore_IsType(pData[playerid][pFaction], factionType));
+    return (FactionCore_IsKnown(pData[playerid][pFaction]) && FactionCore_IsType(pData[playerid][pFaction], factionType));
 }
 
 stock FactionCore_ClearInvite(playerid)
@@ -730,7 +730,7 @@ stock FactionCore_Load()
 {
     gFactionCoreLoaded = false;
     mysql_tquery(g_SQL,
-        "SELECT `faction_id`, `faction_name`, `faction_type`, `faction_color`, `enabled` FROM `factions` ORDER BY `faction_id` ASC",
+        "SELECT `faction_id`, `faction_name`, `faction_type`, `faction_color` FROM `factions` ORDER BY `faction_id` ASC",
         "FactionCore_OnLoaded");
     return 1;
 }
@@ -741,7 +741,6 @@ function FactionCore_OnLoaded()
     for (new factionid = 0; factionid <= MAX_FACTION_ID; factionid++)
     {
         gFactionExists[factionid] = false;
-        gFactionEnabled[factionid] = false;
         gFactionName[factionid][0] = EOS;
         gFactionType[factionid][0] = EOS;
         gFactionColor[factionid] = 0xFFFFFF;
@@ -749,9 +748,8 @@ function FactionCore_OnLoaded()
 
     for (new row = 0; row < rows; row++)
     {
-        new factionid, enabled, factionColor, factionName[MAX_FACTION_NAME], factionType[17];
+        new factionid, factionColor, factionName[MAX_FACTION_NAME], factionType[17];
         cache_get_value_name_int(row, "faction_id", factionid);
-        cache_get_value_name_int(row, "enabled", enabled);
         cache_get_value_name_int(row, "faction_color", factionColor);
         cache_get_value_name(row, "faction_name", factionName, sizeof(factionName));
 
@@ -761,7 +759,6 @@ function FactionCore_OnLoaded()
         
         cache_get_value_name(row, "faction_type", factionType, sizeof(factionType));
         gFactionExists[factionid] = true;
-        gFactionEnabled[factionid] = (enabled != 0);
         format(gFactionName[factionid], MAX_FACTION_NAME, "%s", factionName);
         format(gFactionType[factionid], 17, "%s", factionType);
         gFactionColor[factionid] = factionColor & 0xFFFFFF;
@@ -959,7 +956,7 @@ function FactionCore_CreateCheck(playerid, const factionType[], const factionNam
 
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO `factions` (`faction_id`, `faction_name`, `faction_type`, `enabled`) VALUES (%d, '%e', '%e', 1)",
+        "INSERT INTO `factions` (`faction_id`, `faction_name`, `faction_type`) VALUES (%d, '%e', '%e')",
         factionid, factionName, factionType);
     mysql_tquery(g_SQL, query, "FactionCore_CreateDone", "iiss", playerid, factionid, factionType, factionName);
     return 1;
