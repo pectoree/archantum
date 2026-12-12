@@ -69,7 +69,8 @@ public OnVehicleDeath(vehicleid, killerid)
 
 //#include <nex-ac>
 
-#include <discord-connector.inc> // Keep Discord bot presence; command processor is unused.
+#include <discord-connector.inc>
+#include <discord-cmd.inc> // Enable !commands and chain the existing DCC_OnMessageCreate callback.
 
 #include <ui_showbar>
 #include <ui_info_tombol>
