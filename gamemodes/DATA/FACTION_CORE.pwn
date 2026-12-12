@@ -330,7 +330,7 @@ function FactionRank_OnPermissionsLoaded()
     printf("[Faction Rank] Loaded rank configuration.");
     for (new playerid = 0; playerid < MAX_PLAYERS; playerid++)
     {
-        if (IsPlayerConnected(playerid) && pData[playerid][pAdmin] >= 4 &&
+        if (IsPlayerConnected(playerid) && pData[playerid][pAdmin] >= 5 &&
             GetPVarInt(playerid, "FactionRankMenuFaction") > 0)
             FactionRank_ShowMenu(playerid, GetPVarInt(playerid, "FactionRankMenuFaction"));
     }
@@ -424,7 +424,7 @@ stock FactionRank_DialogResponse(playerid, dialogid, response, listitem, inputte
     if (dialogid < DIALOG_FACTION_RANK_MAIN || dialogid > DIALOG_FACTION_RANK_DELETE) return 0;
     new factionid = GetPVarInt(playerid, "FactionRankMenuFaction");
     new rankid = GetPVarInt(playerid, "FactionRankMenuRank");
-    if (pData[playerid][pAdmin] < 4 || !FactionCore_IsKnown(factionid) || !FactionRank_RequireLoaded(playerid))
+    if (pData[playerid][pAdmin] < 5 || !FactionCore_IsKnown(factionid) || !FactionRank_RequireLoaded(playerid))
         return 1;
 
     if (dialogid == DIALOG_FACTION_RANK_MAIN)
