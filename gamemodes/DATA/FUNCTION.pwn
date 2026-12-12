@@ -480,7 +480,7 @@ function SafeLogin(playerid)
 	//Filtering Invalid UCP Format Name
 	if(!IsValidUcpName(pData[playerid][pName]))
     {
-        		printf("[CONNECT-DIAG] SafeLogin rejected invalid UCP name: id=%d name='%s'", playerid, pData[playerid][pName]);
+		printf("[CONNECT-DIAG] SafeLogin rejected invalid UCP name: id=%d name='%s'", playerid, pData[playerid][pName]);
         Error(playerid, "Nama tidak sesuai dengan format UCP.");
         Error(playerid, "Penggunaan nama harus mengikuti format UCP.");
         Error(playerid, "Sebagai contoh: Rulay, Kaizo dll.");
