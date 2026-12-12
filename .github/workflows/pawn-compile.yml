@@ -4,14 +4,17 @@ on:
   push:
     branches:
       - codex/factions
+      - codex/connection-test
     paths:
       - "gamemodes/**/*.pwn"
+      - "filterscripts/**/*.pwn"
       - "include/**/*.inc"
       - "pawno/include/**/*.inc"
       - ".github/workflows/pawn-compile.yml"
   pull_request:
     paths:
       - "gamemodes/**/*.pwn"
+      - "filterscripts/**/*.pwn"
       - "include/**/*.inc"
       - "pawno/include/**/*.inc"
       - ".github/workflows/pawn-compile.yml"
@@ -210,23 +213,33 @@ jobs:
             exit 1
           fi
 
+      - name: Compile AntiVPN filterscript
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$PAWNCC" filterscripts/antivpn.pwn -iinclude -ipawno/include -O0 -d0 -S65536 -X134217728 -XD134217728 -o/tmp/archantum-build/antivpn.amx
+          test -s /tmp/archantum-build/antivpn.amx
+          ls -lh /tmp/archantum-build/antivpn.amx
+
       - name: Verify AMX output
         shell: bash
         run: |
           test -s /tmp/archantum-build/arch.amx
-          ls -lh /tmp/archantum-build/arch.amx
+          test -s /tmp/archantum-build/antivpn.amx
+          ls -lh /tmp/archantum-build/arch.amx /tmp/archantum-build/antivpn.amx
 
       - name: Commit compiled AMX to GitHub
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/codex/factions'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/codex/connection-test'
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           install -D -m 0644 /tmp/archantum-build/arch.amx gamemodes/arch.amx
+          install -D -m 0644 /tmp/archantum-build/antivpn.amx filterscripts/antivpn.amx
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f gamemodes/arch.amx
+          git add -f gamemodes/arch.amx filterscripts/antivpn.amx
           if git diff --cached --quiet; then
             echo "AMX unchanged; no commit required."
             exit 0
