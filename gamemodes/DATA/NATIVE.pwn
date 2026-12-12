@@ -380,21 +380,6 @@ IsValidUcpName(const name[])
 	return true;
 }
 
-IsValidName(const name[])
-{
-	new len = strlen(name);
-
-	for(new ch = 0; ch != len; ch++)
-	{
-		switch(name[ch])
-		{
-			case 'A' .. 'Z', 'a' .. 'z', '0' .. '9', ']', '[', '(', ')', '_', '.': continue;
-			default: return false;
-		}
-	}
-	return true;
-}
-
 IsValidPassword(const name[])
 {
 	new len = strlen(name);
@@ -422,12 +407,6 @@ GivePlayerMoneyEx(playerid, cashgiven)
 {
 	pData[playerid][pMoney] += cashgiven;
 	GivePlayerMoney(playerid, cashgiven);
-}
-
-ResetPlayerMoneyEx(playerid)
-{
-	pData[playerid][pMoney] = 0;
-	ResetPlayerMoney(playerid);
 }
 
 //Anti Health and Armour Hack
@@ -712,30 +691,6 @@ SendAdminMessage(color, const str[], {Float,_}:...)
         }
     }
     return 1;
-}
-
-StaffCommandLog(const command[], adminid, player = INVALID_PLAYER_ID, logstr[] = '*')
-{
-	// Set the logging message to be correct
-	new logStrEscaped[128], query[512];
-	if(logstr[0] == '*')
-		logStrEscaped = "*", printf("AdminCommandLog: logstr detected as unnecessary, logStrEscaped = '%s' (must be '*')", logStrEscaped);
-	else
-		mysql_escape_string(logstr, logStrEscaped), printf("AdminCommandLog: logstr detected necessary, escaped from '%s' to '%s'", logstr, logStrEscaped);
-
-	if(player != INVALID_PLAYER_ID)
-	{
-		// The action involves a player, get their name
-		mysql_format(g_SQL, query, sizeof(query), "INSERT INTO logstaff (command,admin,adminid,player,playerid,str,time) VALUES('%s','%s(%s)',%d,'%s',%d,'%s',UNIX_TIMESTAMP())", command, pData[adminid][pName], pData[adminid][pAdminname], pData[adminid][pID], pData[player][pName], pData[player][pID], logStrEscaped);
-	}
-	else
-	{
-		mysql_format(g_SQL, query, sizeof(query), "INSERT INTO logstaff (command,admin,adminid,str,time) VALUES('%s','%s(%s)',%d,'%s',UNIX_TIMESTAMP())", command, pData[adminid][pName], pData[adminid][pAdminname], pData[adminid][pID], logStrEscaped);
-	}
-
-	// Send the query!
-	mysql_tquery(g_SQL, query);
-	return 1;
 }
 
 //----------[ VIP Native ]----------
@@ -1455,15 +1410,6 @@ IsABicycle(vehicleid)
         case 481, 509, 510: return 1;
     }
     return 0;
-}
-
-IsVehicleEmpty(vehicleid)
-{
-        for(new i=0; i<MAX_PLAYERS; i++)
-        {
-                if(IsPlayerInVehicle(i, vehicleid)) return 0;
-        }
-        return 1;
 }
 
 IsABoat(vehicleid)
@@ -2795,18 +2741,6 @@ RandomEx(min, max)
 }
 
 /*
-IsNumeric(const str[])
-{
-    for (new i = 0, l = strlen(str); i != l; i ++)
-    {
-        if(i == 0 && str[0] == '-')
-            continue;
-
-        else if(str[i] < '0' || str[i] > '9')
-            return 0;
-    }
-    return 1;
-}
 */
 
 //Date and Time
@@ -2843,23 +2777,6 @@ ReturnTime()
 
     format(string, sizeof(string), "%02d %s %d, %02d:%02d:%02d", date[0],GetMonth(date[1]), date[2], date[3], date[4], date[5]);
     return string;
-}
-
-IsNumeric(const string[])
-{
-	new
-		len = strlen(string),
-		i;
-
-	if(string[0] == '-') i = 1;
-
-	while(i < len)
-	{
-	    if(!('0' <= string[i++] <= '9'))
-	        return 0;
-	}
-
-	return 1;
 }
 
 //Native Anti Double UCP Login
