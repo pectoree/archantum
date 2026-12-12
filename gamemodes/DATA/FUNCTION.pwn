@@ -3,9 +3,13 @@
 function LoadUcpAccount(playerid, race_check)
 {
 	new rows = cache_num_rows(), query[254], PlayerIP[16];
+	printf("[CONNECT-DIAG] LoadUcpAccount callback: id=%d race=%d current_race=%d rows=%d", playerid, race_check, g_MysqlRaceCheck[playerid], rows);
 	
 	if (race_check != g_MysqlRaceCheck[playerid])
+		{
+		printf("[CONNECT-DIAG] UCP callback rejected by race mismatch: id=%d callback=%d current=%d", playerid, race_check, g_MysqlRaceCheck[playerid]);
 		return KickEx(playerid);
+	}
 
 	SetPlayerPos(playerid, 1094.34, -2037.15, 82.75);
 	InterpolateCameraPos(playerid, 1533.116943, -1367.901367, 332.058013, 628.761047, -1764.393554, 19.677539, 35000);
@@ -469,12 +473,14 @@ function _KickPlayerDelayed(playerid)
 
 function SafeLogin(playerid)
 {
+	printf("[CONNECT-DIAG] SafeLogin executed: id=%d name='%s' valid_ucp=%d", playerid, pData[playerid][pName], IsValidUcpName(pData[playerid][pName]));
 	// Main Menu Features.
 	SetPlayerVirtualWorld(playerid, 0);
 	
 	//Filtering Invalid UCP Format Name
 	if(!IsValidUcpName(pData[playerid][pName]))
     {
+		printf("[CONNECT-DIAG] SafeLogin rejected invalid UCP name: id=%d name='%s'", playerid, pData[playerid][pName]);
         Error(playerid, "Nama tidak sesuai dengan format UCP.");
         Error(playerid, "Penggunaan nama harus mengikuti format UCP.");
         Error(playerid, "Sebagai contoh: Rulay, Kaizo dll.");

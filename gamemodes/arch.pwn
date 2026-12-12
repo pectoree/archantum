@@ -2679,6 +2679,7 @@ public OnPlayerCommandReceived(playerid, cmd[], params[], flags)
 
 public OnPlayerConnect(playerid)
 {
+	printf("[CONNECT-DIAG] OnPlayerConnect entered: playerid=%d", playerid);
 	pemainic++;
 
 	new PlayerIP[16];
@@ -2721,6 +2722,7 @@ public OnPlayerConnect(playerid)
 
 	GetPlayerIp(playerid, PlayerIP, sizeof(PlayerIP));
 	pData[playerid][pIP] = PlayerIP;
+	printf("[CONNECT-DIAG] Player identity received: id=%d name='%s' ip=%s", playerid, pData[playerid][pName], PlayerIP);
 	
 	SetTimerEx("SafeLogin", 1000, 0, "i", playerid);
 
@@ -2751,6 +2753,7 @@ public OnPlayerConnect(playerid)
 
 	new query[256];
 	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM `ucp` WHERE `ucp_name` = '%e' LIMIT 1", pData[playerid][pName]);
+	printf("[CONNECT-DIAG] Dispatching UCP query: id=%d name='%s' race=%d", playerid, pData[playerid][pName], g_MysqlRaceCheck[playerid]);
 	mysql_tquery(g_SQL, query, "LoadUcpAccount", "dd", playerid, g_MysqlRaceCheck[playerid]);
 	SetPlayerColor(playerid, COLOR_WHITE);
 
