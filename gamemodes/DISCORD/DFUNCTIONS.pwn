@@ -6,8 +6,7 @@
 
 //CHANNEL DISCORD
 new DCC_Channel:chucp, DCC_Channel:chunverif;
-new DCC_Channel:infomypos, DCC_Channel:servermt, DCC_Channel:g_Discord_Cs;
-new DCC_Channel:g_Discord_Information, DCC_Channel:g_Discord_JailLogs;
+new DCC_Channel:g_Discord_Information;
 new DCC_Channel:g_discord_code, DCC_Channel:g_Discord_Chat;
 new DCC_Channel:g_Discord_AdminCommands, DCC_Channel:g_Discord_Logs;
 //GUILD DISCORD
@@ -26,13 +25,9 @@ LoadDiscordDCC()
 
 	// CHANNEL ADMIN, STATUS, DAN LOGS
 	g_Discord_AdminCommands = DCC_FindChannelById("1581187044783161515");
-	servermt              = DCC_FindChannelById("1581187044783161515");
-	g_Discord_Cs           = DCC_FindChannelById("1581187044783161515");
 	g_Discord_Chat         = DCC_FindChannelById("1581187044783161515");
 	g_Discord_Information  = DCC_FindChannelById("1581001110225952829");
 	g_Discord_Logs         = DCC_FindChannelById("1581191394725466182");
-	g_Discord_JailLogs     = DCC_FindChannelById("1581191394725466182");
-	infomypos              = DCC_FindChannelById("1581191394725466182");
 
 	// GUILD
 	guildid = DCC_FindGuildById("1580986251073421384");
