@@ -2779,23 +2779,6 @@ ReturnTime()
     return string;
 }
 
-IsNumeric(const string[])
-{
-	new
-		len = strlen(string),
-		i;
-
-	if(string[0] == '-') i = 1;
-
-	while(i < len)
-	{
-	    if(!('0' <= string[i++] <= '9'))
-	        return 0;
-	}
-
-	return 1;
-}
-
 //Native Anti Double UCP Login
 GeStatustUcpLogin(playerid)
 {
