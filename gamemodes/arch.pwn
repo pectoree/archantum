@@ -6472,11 +6472,11 @@ ptask PlayerUpdate[999](playerid)
                     }
                 }            }
         }
-    else
-    {
-        StressSwayTick[playerid] = 0;
-        StressSwayDirection[playerid] = 0;
-    }
+        else
+        {
+            StressSwayTick[playerid] = 0;
+            StressSwayDirection[playerid] = 0;
+        }
     }
     else
     {
