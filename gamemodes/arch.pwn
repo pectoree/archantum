@@ -2746,9 +2746,9 @@ public OnPlayerConnect(playerid)
 	format(tstr, sizeof(tstr), "NULL");
 	PlayerTextDrawSetString(playerid, R22TDON[playerid][9], tstr);
 
-	new query[256];
-	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM `ucp` WHERE `ucp_name` = '%e' LIMIT 1", pData[playerid][pName]);
-	mysql_tquery(g_SQL, query, "LoadUcpAccount", "dd", playerid, g_MysqlRaceCheck[playerid]);
+	/*new query[128];
+	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM ucp WHERE ucp_name = '%s'", pData[playerid][pName]);
+	mysql_tquery(g_SQL, query, "LoadUcpAccount", "dd", playerid, g_MysqlRaceCheck[playerid]);*/
 	SetPlayerColor(playerid, COLOR_WHITE);
 
 	pData[playerid][activitybar] = CreatePlayerProgressBar(playerid, 273.500000, 157.333541, 88.000000, 8.000000, 5930683, 100, 0);
