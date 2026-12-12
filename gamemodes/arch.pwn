@@ -2753,7 +2753,7 @@ public OnPlayerConnect(playerid)
 
 	new query[256];
 	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM `ucp` WHERE `ucp_name` = '%e' LIMIT 1", pData[playerid][pName]);
-		printf("[CONNECT-DIAG] Dispatching UCP query: id=%d name='%s' race=%d", playerid, pData[playerid][pName], g_MysqlRaceCheck[playerid]);
+	printf("[CONNECT-DIAG] Dispatching UCP query: id=%d name='%s' race=%d", playerid, pData[playerid][pName], g_MysqlRaceCheck[playerid]);
 	mysql_tquery(g_SQL, query, "LoadUcpAccount", "dd", playerid, g_MysqlRaceCheck[playerid]);
 	SetPlayerColor(playerid, COLOR_WHITE);
 
