@@ -18,7 +18,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: pawn-compile-${{ github.ref }}
@@ -215,3 +215,21 @@ jobs:
         run: |
           test -s /tmp/archantum-build/arch.amx
           ls -lh /tmp/archantum-build/arch.amx
+
+      - name: Commit compiled AMX to GitHub
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/codex/factions'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          install -D -m 0644 /tmp/archantum-build/arch.amx gamemodes/arch.amx
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f gamemodes/arch.amx
+          if git diff --cached --quiet; then
+            echo "AMX unchanged; no commit required."
+            exit 0
+          fi
+          git commit -m "Build Archantum gamemode AMX"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
