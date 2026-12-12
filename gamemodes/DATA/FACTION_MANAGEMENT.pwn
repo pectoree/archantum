@@ -92,7 +92,7 @@ stock FactionManagement_TryOpen(playerid)
 
 stock FactionManagement_ShowMain(playerid, factionid)
 {
-    if (!FactionCore_IsEnabled(factionid) || pData[playerid][pFaction] != factionid)
+    if (!FactionCore_IsKnown(factionid) || pData[playerid][pFaction] != factionid)
         return Error(playerid, "Anda bukan anggota faction ini.");
     if (gFMPointMinRank[factionid] > 0)
     {
@@ -112,7 +112,7 @@ stock FactionManagement_ShowMain(playerid, factionid)
 stock FactionManagement_ShowItems(playerid, bool:management = false)
 {
     new factionid = GetPVarInt(playerid, "FM_Faction"), query[256];
-    if (!FactionCore_IsEnabled(factionid) || pData[playerid][pFaction] != factionid)
+    if (!FactionCore_IsKnown(factionid) || pData[playerid][pFaction] != factionid)
         return Error(playerid, "Anda bukan anggota faction ini.");
     if (!management && !FactionRank_HasPermission(playerid, "locker.take"))
         return Error(playerid, "Rank Anda tidak memiliki izin mengambil item.");
@@ -270,7 +270,7 @@ stock FactionManagement_BankTransfer(playerid, amount)
 {
     new factionid = GetPVarInt(playerid, "FM_Faction"), regid = pData[playerid][pID], query[512];
     if (amount < 1 || amount > 2000000000) return Error(playerid, "Jumlah harus 1-2000000000.");
-    if (!FactionCore_IsEnabled(factionid) || pData[playerid][pFaction] != factionid || regid < 1)
+    if (!FactionCore_IsKnown(factionid) || pData[playerid][pFaction] != factionid || regid < 1)
         return Error(playerid, "Data faction atau akun tidak valid.");
     new bool:deposit = bool:GetPVarInt(playerid, "FM_BankDeposit");
     if (deposit && !FactionRank_HasPermission(playerid, "bank.deposit"))
@@ -506,7 +506,7 @@ stock FM_DialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if (dialogid < DIALOG_FM_MAIN || dialogid > DIALOG_FM_BANK_HISTORY) return 0;
     new factionid = GetPVarInt(playerid, "FM_Faction"), query[512];
     if (!IsPlayerConnected(playerid) || factionid < 1 || factionid > MAX_FACTION_ID ||
-        pData[playerid][pFaction] != factionid || !FactionCore_IsEnabled(factionid)) return 1;
+        pData[playerid][pFaction] != factionid || !FactionCore_IsKnown(factionid)) return 1;
     if (gFMPointMinRank[factionid] > 0)
     {
         new requiredOrder = FactionRank_GetOrder(factionid, gFMPointMinRank[factionid]);
