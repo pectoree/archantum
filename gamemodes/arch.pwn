@@ -6417,22 +6417,22 @@ ptask PlayerUpdate[999](playerid)
 {
     // Efek kamera saat stres kritis.
     if(pData[playerid][IsLoggedIn] == true && pData[playerid][pSpawned] == 1)
+    {
+        // Gelombang hanya aktif saat status stres terkunci aktif.
+        if(pData[playerid][pStressCritical] == 1)
         {
-        // Gelombang hanya aktif jika status stres terkunci aktif.
-            if(pData[playerid][pStressCritical] == 1)
-        {
-        SetPlayerDrunkLevel(playerid, 15000);
-            }
+            SetPlayerDrunkLevel(playerid, 15000);
+        }
         else if(pData[playerid][pStressCritical] == 2 ||
-            (pData[playerid][pStress] > 20.0 && pData[playerid][pSick] != 1))
+                 (pData[playerid][pStress] > 20.0 && pData[playerid][pSick] != 1))
         {
-    SetPlayerDrunkLevel(playerid, 0);
-}
-        
+            SetPlayerDrunkLevel(playerid, 0);
+        }
+
         // Efek kendaraan oleng saat stres rendah atau kritis.
-            if(pData[playerid][pStressCritical] != 2 &&
-            ((pData[playerid][pStress] > 0.0 &&
-            pData[playerid][pStress] <= 20.0) ||
+        if(pData[playerid][pStressCritical] != 2 &&
+           ((pData[playerid][pStress] > 0.0 &&
+             pData[playerid][pStress] <= 20.0) ||
             pData[playerid][pStressCritical] == 1) &&
            GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
         {
@@ -6472,11 +6472,11 @@ ptask PlayerUpdate[999](playerid)
                     }
                 }            }
         }
-        else
-        {
-            StressSwayTick[playerid] = 0;
-            StressSwayDirection[playerid] = 0;
-        }
+    else
+    {
+        StressSwayTick[playerid] = 0;
+        StressSwayDirection[playerid] = 0;
+    }
     }
     else
     {
