@@ -1,0 +1,58 @@
+name: Inspect Plugin Archive
+
+on:
+  push:
+    branches:
+      - codex/factions
+    paths:
+      - "plugins.zip"
+      - ".github/workflows/plugin-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract and inspect plugin archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s plugins.zip
+          mkdir -p /tmp/plugin-audit
+          unzip -q plugins.zip -d /tmp/plugin-audit
+          echo "===== ARCHIVE CONTENTS ====="
+          find /tmp/plugin-audit -type f -printf '%P | %s bytes\n' | sort
+          echo "===== FILE TYPES ====="
+          while IFS= read -r -d '' f; do
+            file "$f"
+          done < <(find /tmp/plugin-audit -type f -print0)
+          echo "===== ELF DETAILS ====="
+          while IFS= read -r -d '' f; do
+            if file "$f" | grep -q ELF; then
+              echo "--- $f"
+              readelf -h "$f" | grep -E 'Class:|Data:|Machine:'
+              readelf -d "$f" 2>/dev/null | grep -E 'NEEDED|SONAME' || true
+              ldd "$f" 2>&1 || true
+            fi
+          done < <(find /tmp/plugin-audit -type f -print0)
+          echo "===== PLUGIN VERSION STRINGS ====="
+          while IFS= read -r -d '' f; do
+            if file "$f" | grep -q ELF; then
+              echo "--- $f"
+              strings "$f" | grep -iE -m 12 'version|plugin|mysql|streamer|pawn\.cmd|sampvoice|discord|sscanf' || true
+            fi
+          done < <(find /tmp/plugin-audit -type f -print0)
+
+      - name: Upload extracted archive for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: extracted-plugins-audit
+          path: /tmp/plugin-audit/
+          if-no-files-found: error
+          retention-days: 7
