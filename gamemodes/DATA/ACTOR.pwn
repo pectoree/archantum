@@ -1,5 +1,8 @@
 #define MAX_ACTOR 500
 
+forward DeleteActorBusiness(bid);
+forward CreateActorBusiness(bid, skinid, Float:x, Float:y, Float:z, Float:a);
+
 enum E_ACTOR
 {
 	actName[128],
