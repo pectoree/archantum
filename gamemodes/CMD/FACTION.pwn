@@ -365,7 +365,7 @@ CMD:createplate(playerid, params[])
 
 CMD:or(playerid, params[])
 {
-	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
+	if (!FactionCore_IsKnown(pData[playerid][pFaction]))
 		return Error(playerid, "Anda tidak tergabung dalam faction.");
 	if (!FactionRank_HasPermission(playerid, "service.radio"))
 		return Error(playerid, "Rank Anda tidak memiliki permission service.radio.");
@@ -378,8 +378,8 @@ CMD:or(playerid, params[])
 CMD:r(playerid, params[])
 {
 	new text[128], factionName[MAX_FACTION_NAME], bubble[160];
-	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
-		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (!FactionCore_IsKnown(pData[playerid][pFaction]))
+		return Error(playerid, "Anda tidak tergabung dalam faction.");
 	if (!FactionRank_HasPermission(playerid, "service.radio"))
 		return Error(playerid, "Rank Anda tidak memiliki permission service.radio.");
 	if (pData[playerid][pInjured] != 0)
@@ -397,15 +397,15 @@ CMD:r(playerid, params[])
 CMD:od(playerid, params[])
 {
 	new text[128];
-	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
-		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (!FactionCore_IsKnown(pData[playerid][pFaction]))
+		return Error(playerid, "Anda tidak tergabung dalam faction.");
 	if (!FactionRank_HasPermission(playerid, "service.radio"))
 		return Error(playerid, "Rank Anda tidak memiliki permission service.radio.");
 	if (sscanf(params, "s[128]", text))
 		return Usage(playerid, "/od [text]");
 	for (new factionid = 1; factionid <= MAX_FACTION_ID; factionid++)
 	{
-		if (FactionCore_IsEnabled(factionid))
+		if (FactionCore_IsKnown(factionid))
 			SendFactionMessage(factionid, 0xFFD7004A, "** (( %s: %s ))", pData[playerid][pName], text);
 	}
 	return 1;
@@ -413,8 +413,8 @@ CMD:od(playerid, params[])
 CMD:d(playerid, params[])
 {
 	new text[128], factionName[MAX_FACTION_NAME], bubble[160];
-	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
-		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (!FactionCore_IsKnown(pData[playerid][pFaction]))
+		return Error(playerid, "Anda tidak tergabung dalam faction.");
 	if (!FactionRank_HasPermission(playerid, "service.radio"))
 		return Error(playerid, "Rank Anda tidak memiliki permission service.radio.");
 	if (pData[playerid][pInjured] != 0)
@@ -424,7 +424,7 @@ CMD:d(playerid, params[])
 	FactionCore_GetName(pData[playerid][pFaction], factionName, sizeof(factionName));
 	for (new factionid = 1; factionid <= MAX_FACTION_ID; factionid++)
 	{
-		if (FactionCore_IsEnabled(factionid))
+		if (FactionCore_IsKnown(factionid))
 			SendFactionMessage(factionid, 0xFFD7004A, "** [%s Departement] %s(%d) %s: %s", factionName, GetFactionRank(playerid), pData[playerid][pFactionRank], pData[playerid][pName], text);
 	}
 	format(bubble, sizeof(bubble), "[<DEPARTEMENT>] %s", text);
@@ -434,8 +434,8 @@ CMD:d(playerid, params[])
 CMD:m(playerid, params[])
 {
 	new factionName[MAX_FACTION_NAME];
-	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
-		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (!FactionCore_IsKnown(pData[playerid][pFaction]))
+		return Error(playerid, "Anda tidak tergabung dalam faction.");
 	if (!FactionRank_HasPermission(playerid, "service.megaphone"))
 		return Error(playerid, "Rank Anda tidak memiliki permission service.megaphone.");
 	if (isnull(params))
@@ -447,8 +447,8 @@ CMD:m(playerid, params[])
 CMD:gov(playerid, params[])
 {
 	new factionName[MAX_FACTION_NAME], message[1024];
-	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
-		return Error(playerid, "Anda tidak tergabung dalam faction aktif.");
+	if (!FactionCore_IsKnown(pData[playerid][pFaction]))
+		return Error(playerid, "Anda tidak tergabung dalam faction.");
 	if (!FactionRank_HasPermission(playerid, "service.gov"))
 		return Error(playerid, "Rank Anda tidak memiliki permission service.gov.");
 	if (isnull(params))
@@ -529,7 +529,7 @@ CMD:invite(playerid, params[])
 		return Error(playerid, "Player sudah bergabung dengan family.");
 	if (pData[otherid][pFaction] != 0)
 		return Error(playerid, "Player sudah bergabung dengan faction.");
-	if (!FactionCore_IsEnabled(pData[playerid][pFaction]))
+	if (!FactionCore_IsKnown(pData[playerid][pFaction]))
 		return Error(playerid, "Faction tidak ditemukan.");
 	if (pData[otherid][pFacOffer] != -1 && pData[otherid][pFacInviteExpire] > gettime())
 		return Error(playerid, "Player masih memiliki undangan faction yang aktif.");
@@ -585,7 +585,7 @@ CMD:locker(playerid, params[])
 			{
 				ShowPlayerDialog(playerid, DIALOG_LOCKERSACF, DIALOG_STYLE_LIST, "SACF Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing\nUniform", "Proceed", "Cancel");
 			}
-			else if(FactionCore_IsEnabled(pData[playerid][pFaction]) && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
+			else if(FactionCore_IsKnown(pData[playerid][pFaction]) && FactionCore_CanShareType(pData[playerid][pFaction], lData[lid][lType]))
 			{
 				ShowPlayerDialog(playerid, DIALOG_FACTION_SKIN_LOCKER, DIALOG_STYLE_LIST, "Faction Locker", "Uniform", "Pilih", "Tutup");
 			}
