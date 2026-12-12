@@ -94,7 +94,6 @@ DCMD:delcs(user, channel, params[])
 	if(status == false) return 1;
 	if(channel != g_Discord_AdminCommands) return 1;
 
-	if(channel != g_Discord_Cs) return 1;
 
 	new name[MAX_PLAYER_NAME], str[254];
 	if(sscanf(params, "s[24]", name))
@@ -218,6 +217,7 @@ DCMD:restart(user, channel, params[])
 	DCC_SetEmbedFooter(logss, "GLORYPEACE ROLEPLAY", "");
 	DCC_AddEmbedField(logss, "STATUS:", "RESTART SERVER\n@everyone", true);
 	DCC_SendChannelEmbedMessage(g_Discord_Information, logss);
+	DCC_SendChannelMessage(g_Discord_Logs, "[AUDIT] Server restart initiated by an authorized Discord admin.");
 
 	SetTimer("ResPlayerKickALL", 20500, false);
 	return 1;
@@ -229,7 +229,6 @@ DCMD:mt(user, channel, params[])
 	DCC_HasGuildMemberRole(guildid, user, roledeveloper, status);
 	if(status == false) return 1;
 	if(channel != g_Discord_AdminCommands) return 1;
-	if(channel != servermt) return DCC_SendChannelMessage(channel, "`[GLORYPEACE BOT]: You are not part of the dev team`");
 
 	SendRconCommand("hostname GLORYPEACE ROLEPLAY | [MAINTENANCE]");
 	SendRconCommand("password glorypeacerp2023");
@@ -268,6 +267,7 @@ DCMD:mt(user, channel, params[])
 	DCC_SetEmbedFooter(logss, "GLORYPEACE ROLEPLAY", "");
 	DCC_AddEmbedField(logss, "STATUS:", "MAINTENANCE\n@everyone", true);
 	DCC_SendChannelEmbedMessage(g_Discord_Information, logss);
+	DCC_SendChannelMessage(g_Discord_Logs, "[AUDIT] Server maintenance enabled by an authorized Discord admin.");
 
 	DCC_SetBotNickname(guildid, "GLORYPEACE ROLEPLAY [MAINTENANCE]");
 	return 1;
@@ -300,8 +300,6 @@ DCMD:unjail(user, channel, params[])
 	DCC_HasGuildMemberRole(guildid, user, rolerrpteam, status);
 	if(status == false) return 1;
 	if(channel != g_Discord_AdminCommands) return 1;
-	if(channel != g_Discord_JailLogs)
-		return DCC_SendChannelMessage(channel, "`[GLORYPEACE BOT]: You are not part of the admin team`");
 
 	new player[MAX_PLAYER_NAME];
 	if(sscanf(params, "s[24]", player))
