@@ -3,8 +3,6 @@ on:
   push:
     branches:
       - codex/factions
-    paths:
-      - .github/workflows/extract-plugin-archive.yml
 
 permissions:
   contents: write
