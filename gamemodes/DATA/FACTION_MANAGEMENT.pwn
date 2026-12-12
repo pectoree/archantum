@@ -254,7 +254,6 @@ function FM_BankHistoryLoaded(playerid, factionid)
 
 stock FM_BeginBankTransfer(playerid, bool:deposit)
 {
-    new factionid = GetPVarInt(playerid, "FM_Faction");
     if (deposit && !FactionRank_HasPermission(playerid, "bank.deposit"))
         return Error(playerid, "Rank Anda tidak memiliki izin deposit.");
     if (!deposit && !FactionRank_HasPermission(playerid, "bank.withdraw"))
