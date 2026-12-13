@@ -42,6 +42,11 @@ DCMD:binducp(user, channel, params[])
 
 DCMD:addcs(user, channel, params[])
 {
+	new bool:status;
+	DCC_HasGuildMemberRole(guildid, user, rolerrpteam, status);
+	if(status == false)
+		return 1;
+
 
 	if(channel != g_Discord_Cs)
 		return 1;
@@ -82,6 +87,11 @@ DCMD:addcs(user, channel, params[])
 
 DCMD:delcs(user, channel, params[])
 {
+	new bool:status;
+	DCC_HasGuildMemberRole(guildid, user, rolerrpteam, status);
+	if(status == false)
+		return 1;
+
 
 	if(channel != g_Discord_Cs)
 		return 1;
@@ -163,7 +173,7 @@ DCMD:code(user, channel, params[])
 DCMD:restart(user, channel, playerid, params[])
 {
 	new bool:status;
-	DCC_HasGuildMemberRole(guildid, user, roledeveloper, status);
+	DCC_HasGuildMemberRole(guildid, user, rolerrpteam, status);
 	if(status == false)
 		return 1;
 
@@ -207,7 +217,7 @@ DCMD:restart(user, channel, playerid, params[])
 	new DCC_Channel:mt, DCC_Embed:logss;
 	new y, m, d, timestamp[200];
 	getdate(y, m , d);
-	mt = DCC_FindChannelById("1101630354625921084");
+	mt = DCC_FindChannelById("1581001110225952829");
 	format(timestamp, sizeof(timestamp), "%02i%02i%02i", y, m, d);
 	logss = DCC_CreateEmbed("GLORYPEACE ROLEPLAY");
 	DCC_SetEmbedTitle(logss, "GLORYPEACE ROLEPLAY");
@@ -226,7 +236,7 @@ DCMD:restart(user, channel, playerid, params[])
 DCMD:mt(user, channel, playerid, params[])
 {
 	new bool:status;
-	DCC_HasGuildMemberRole(guildid, user, roledeveloper, status);
+	DCC_HasGuildMemberRole(guildid, user, rolerrpteam, status);
 	if(status == false)
 		return 1;
 
@@ -264,7 +274,7 @@ DCMD:mt(user, channel, playerid, params[])
 	new DCC_Channel:mt, DCC_Embed:logss;
 	new y, m, d, timestamp[200];
 	getdate(y, m , d);
-	mt = DCC_FindChannelById("1101630354625921084");
+	mt = DCC_FindChannelById("1581001110225952829");
 	format(timestamp, sizeof(timestamp), "%02i%02i%02i", y, m, d);
 	logss = DCC_CreateEmbed("GLORYPEACE ROLEPLAY");
 	DCC_SetEmbedTitle(logss, "GLORYPEACE ROLEPLAY");
@@ -283,6 +293,11 @@ DCMD:mt(user, channel, playerid, params[])
 
 DCMD:jail(user, channel, params[])
 {
+	new bool:status;
+	DCC_HasGuildMemberRole(guildid, user, rolerrpteam, status);
+	if(status == false)
+		return 1;
+
 	if(channel != g_Discord_JailLogs) return DCC_SendChannelMessage(channel, "`[GLORYPEACEBOT]: Error you are not part of the admin team`");
 	new player[24], datez, tmp[50];
 	if(sscanf(params, "s[24]ds[50]", player, datez, tmp))
@@ -299,6 +314,11 @@ DCMD:jail(user, channel, params[])
 
 DCMD:unjail(user, channel, params[])
 {
+	new bool:status;
+	DCC_HasGuildMemberRole(guildid, user, rolerrpteam, status);
+	if(status == false)
+		return 1;
+
 	if(channel != g_Discord_JailLogs) return DCC_SendChannelMessage(channel, "`[GLORYPEACEBOT]: Error you are not part of the admin team`");
 	new player[24];
 	if(sscanf(params, "s[24]ds[50]", player))
