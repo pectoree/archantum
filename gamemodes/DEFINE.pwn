@@ -6,10 +6,10 @@
 #define SERVER_NAME     "GLORYPEACE"
 
 // MySQL configuration
-#define		MYSQL_HOST 	        "localhost"
-#define		MYSQL_USER 			"root"
-#define		MYSQL_PASSWORD 		""
-#define		MYSQL_DATABASE 		"db7"
+#define		MYSQL_HOST 	        "43.157.223.246"
+#define		MYSQL_USER 			"u9_oAi0VWYk2I"
+#define		MYSQL_PASSWORD 		"dB.q6zW6io.aP2Alg^z+Sqnm"
+#define		MYSQL_DATABASE 		"s9_vedusa"
 
 // how many seconds until it kicks the player for taking too long to login
 #define		SECONDS_TO_LOGIN  60
