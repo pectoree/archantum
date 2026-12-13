@@ -15,30 +15,26 @@ new DCC_Channel:g_discord_code, DCC_Channel:g_Discord_Chat;
 new DCC_Guild:guildid;
 
 //ROLE DISCORD
-new DCC_Role:rolewarga;
 new DCC_Role:rolerrpteam;
-new DCC_Role:roledeveloper;
 
 LoadDiscordDCC()
 {
 	//CHANNEL
-	chucp = DCC_FindChannelById("1285923567657156670");
-	chunverif = DCC_FindChannelById("1105750564580642926");
-	infomypos = DCC_FindChannelById("1058543253596668014");
-	servermt = DCC_FindChannelById("1095723899284639836");
-	g_Discord_Information = DCC_FindChannelById("1101630354625921084");
-	g_discord_code = DCC_FindChannelById("1096246790296186891");
-	g_Discord_Chat = DCC_FindChannelById("1063456940228886569");
-	g_Discord_JailLogs = DCC_FindChannelById("1066609152228589599");
-	g_Discord_Cs = DCC_FindChannelById("1105845816867946626");
+	chucp = DCC_FindChannelById("1581009907719872676");
+	chunverif = DCC_FindChannelById("1581187044783161515");
+	infomypos = DCC_FindChannelById("1581187044783161515");
+	servermt = DCC_FindChannelById("1581187044783161515");
+	g_Discord_Information = DCC_FindChannelById("1581001110225952829");
+	g_discord_code = DCC_FindChannelById("1581187044783161515");
+	g_Discord_Chat = DCC_FindChannelById("1581187044783161515");
+	g_Discord_JailLogs = DCC_FindChannelById("1581187044783161515");
+	g_Discord_Cs = DCC_FindChannelById("1581187044783161515");
 
 	//GUILD
-	guildid = DCC_FindGuildById("917724237626748938");
+	guildid = DCC_FindGuildById("1580986251073421384");
 
 	//ROLE
-	rolewarga = DCC_FindRoleById("917724237660295177");
-	rolerrpteam = DCC_FindRoleById("917724237689683983");
-	roledeveloper = DCC_FindRoleById("1095264212554625084");
+	rolerrpteam = DCC_FindRoleById("1580990001754406932");
 }
 
 function BindUcpCheck(const pname[], const ucpname[], const channelid[])
@@ -100,7 +96,6 @@ function CheckDiscordId(const ucpname[], const userid[])
 		DCC_SendChannelMessage(chucp, str);
 
 		DCC_SetGuildMemberNickname(guildid, DCC_FindUserById(userid), username);
-		DCC_AddGuildMemberRole(guildid, DCC_FindUserById(userid), rolewarga);
 	}
 	else
 	{
