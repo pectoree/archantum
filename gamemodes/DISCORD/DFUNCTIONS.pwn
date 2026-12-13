@@ -128,7 +128,6 @@ function CheckUcpCreate(const ucpname[], const userid[])
 
 
 		DCC_SetGuildMemberNickname(guildid, DCC_FindUserById(userid), ucpname);
-		DCC_AddGuildMemberRole(guildid, DCC_FindUserById(userid), rolewarga);
 
 		DCC_CreatePrivateChannel(DCC_User:user, "UcpEmbedMessage", "ss", ucpname, userid);
 	}
