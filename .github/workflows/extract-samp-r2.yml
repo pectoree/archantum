@@ -1,0 +1,49 @@
+name: Extract SA-MP 0.3.7 R2 archive
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Extract archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="samp037_svr_R2-1-1_win32.zip"
+          destination="samp037_svr_R2-1-1_win32"
+          test -f "$archive"
+          mkdir -p "$destination"
+          python3 - <<'PY'
+          import zipfile
+          archive = "samp037_svr_R2-1-1_win32.zip"
+          destination = "samp037_svr_R2-1-1_win32"
+          with zipfile.ZipFile(archive) as z:
+              bad = z.testzip()
+              if bad:
+                  raise SystemExit(f"Archive CRC failure: {bad}")
+              for item in z.infolist():
+                  name = item.filename.replace("\\\\", "/")
+                  if name.startswith("/") or any(part == ".." for part in name.split("/")):
+                      raise SystemExit(f"Unsafe archive path: {item.filename}")
+              z.extractall(destination)
+          print("Archive extracted and integrity checked.")
+          PY
+      - name: Commit extracted files and remove temporary workflow
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/extract-samp-r2.yml
+          git add samp037_svr_R2-1-1_win32 .github/workflows/extract-samp-r2.yml
+          git commit -m "chore: extract SA-MP 0.3.7 R2 server archive"
+          git push origin HEAD:main
