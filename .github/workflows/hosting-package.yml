@@ -1,0 +1,66 @@
+name: Build SA-MP Hosting ZIP
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/hosting-package.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with Git LFS
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Prepare hosting files
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p package/gamemodes package/filterscripts package/plugins package/scriptfiles
+
+          cp samp-server.exe server.cfg package/
+          cp ./*.dll package/ 2>/dev/null || true
+          cp gamemodes/arch.amx package/gamemodes/
+
+          for name in implant_mapping Buttons voice antivpn; do
+            test -f "filterscripts/${name}.amx"
+            cp "filterscripts/${name}.amx" package/filterscripts/
+          done
+
+          find plugins -maxdepth 1 -type f \( -iname '*.dll' -o -iname '*.dll.dat' \) -exec cp {} package/plugins/ \;
+
+          cp -a scriptfiles/. package/scriptfiles/
+
+          # Remove local-only runtime logs and any accidental account data.
+          find package -type f \( -iname '*.log' -o -iname 'crashinfo.txt' -o -iname 'server_log.txt' \) -delete
+          rm -rf 'package/scriptfiles/[AkunPlayer]'
+
+          # Fail if any Git LFS pointer was packaged instead of its real data.
+          if grep -RIl '^version https://git-lfs.github.com/spec/v1' package; then
+            echo "Git LFS pointer detected in hosting package."
+            exit 1
+          fi
+
+          test -s package/gamemodes/arch.amx
+          test -s package/samp-server.exe
+          test -s package/server.cfg
+
+      - name: Create ZIP
+        run: |
+          cd package
+          zip -qr ../ARCH_COUNTRY_HOSTING.zip .
+
+      - name: Upload hosting ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARCH_COUNTRY_HOSTING
+          path: ARCH_COUNTRY_HOSTING.zip
+          if-no-files-found: error
+          retention-days: 14
