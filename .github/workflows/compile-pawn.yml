@@ -1,0 +1,59 @@
+name: Compile SA-MP Pawn Gamemode
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "gamemodes/**/*.pwn"
+      - "gamemodes/**/*.inc"
+      - "include/**/*.inc"
+      - "pawno/include/**/*.inc"
+      - "pawno/pawncc.exe"
+      - ".github/workflows/compile-pawn.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare build directory
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path build | Out-Null
+
+      - name: Compile gamemode with repository Pawn compiler
+        shell: pwsh
+        run: |
+          $compiler = Resolve-Path ".\pawno\pawncc.exe"
+          $source = Resolve-Path ".\gamemodes\arch.pwn"
+          & $compiler.Path $source.Path "-i$((Resolve-Path '.\include').Path)" "-i$((Resolve-Path '.\pawno\include').Path)" "-o$((Join-Path (Get-Location) 'build\arch.amx'))" 2>&1 | Tee-Object -FilePath "build\compile.log"
+          $compileExit = $LASTEXITCODE
+          if ($compileExit -ne 0) {
+            Write-Error "Pawn compiler exited with code $compileExit."
+            exit $compileExit
+          }
+          if (-not (Test-Path "build\arch.amx") -or (Get-Item "build\arch.amx").Length -eq 0) {
+            Write-Error "Compiler did not produce a non-empty build\arch.amx."
+            exit 1
+          }
+          if (Select-String -Path "build\compile.log" -Pattern "error [0-9]{3}" -Quiet) {
+            Write-Error "Pawn compiler reported one or more errors."
+            exit 1
+          }
+
+      - name: Upload compiled AMX and compiler log
+        uses: actions/upload-artifact@v4
+        with:
+          name: archantum-pawn-build
+          path: |
+            build/arch.amx
+            build/compile.log
+          if-no-files-found: error
+          retention-days: 14
