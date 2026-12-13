@@ -15,7 +15,7 @@ new DCC_Channel:g_discord_code, DCC_Channel:g_Discord_Chat;
 new DCC_Guild:guildid;
 
 //ROLE DISCORD
-new DCC_Role:rolerrpteam;
+new DCC_Role:rolerrpteam, DCC_Role:roleucp;
 
 LoadDiscordDCC()
 {
@@ -35,6 +35,7 @@ LoadDiscordDCC()
 
 	//ROLE
 	rolerrpteam = DCC_FindRoleById("1580990001754406932");
+	roleucp = DCC_FindRoleById("1580995351366738070");
 }
 
 function BindUcpCheck(const pname[], const ucpname[], const channelid[])
@@ -134,12 +135,25 @@ function CheckUcpCreate(const ucpname[], const userid[])
 	return 1;
 }
 
+function UcpCreated(const ucpname[], const userid[])
+{
+	if(cache_affected_rows() > 0)
+	{
+		DCC_AddGuildMemberRole(guildid, DCC_FindUserById(userid), roleucp);
+	}
+	else
+	{
+		printf("[DISCORD UCP] Gagal menyimpan UCP %s ke database; role Discord tidak diberikan.", ucpname);
+	}
+	return 1;
+}
+
 function UcpEmbedMessage(const ucpname[], const userid[])
 {
 	new DCC_Channel:pm = DCC_GetCreatedPrivateChannel(), query[524], pin = RandomEx(11111, 99999);
 
 	mysql_format(g_SQL, query, sizeof(query), "INSERT INTO ucp SET ucp_name = '%s', pin_code = '%d', discordid = '%s', reg_date = CURRENT_TIMESTAMP()", ucpname, pin, userid);
-	mysql_tquery(g_SQL, query);
+	mysql_tquery(g_SQL, query, "UcpCreated", "ss", ucpname, userid);
 
 	new DCC_Embed:embedmsg, str[524];
 	embedmsg = DCC_CreateEmbed(.title="GloryPeace Roleplay (UCP)", .image_url="");
