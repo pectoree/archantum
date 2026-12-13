@@ -1701,7 +1701,7 @@ function restartserver(playerid)
 	new DCC_Channel:mt, DCC_Embed:logss;
 	new y, m, d, timestamp[200];
 	getdate(y, m , d);
-	mt = DCC_FindChannelById("1101630354625921084");
+	mt = DCC_FindChannelById("1581001110225952829");
 	format(timestamp, sizeof(timestamp), "%02i%02i%02i", y, m, d);
 	logss = DCC_CreateEmbed("GLORYPEACE ROLEPLAY");
 	DCC_SetEmbedTitle(logss, "GLORYPEACE");
