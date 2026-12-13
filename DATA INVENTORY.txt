@@ -1,0 +1,14 @@
+1 Tembaga = 120 gram
+1 Emas = 100 gram
+1 besi = 100 gram
+1 berlian = 200 gram
+1 hp = 1 gram
+1 cucian batu = 200 gram
+1 batu = 200 
+1 makanan = 125 gram
+1 minuman = 125 gram
+
+
+MAX INVENTORY 50 KG == 50.000 GRAM
+
+
