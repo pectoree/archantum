@@ -373,11 +373,11 @@ stock PlayerText:HelpDesc_CreateText(playerid, Float:x, Float:y, text[], Float:w
     PlayerTextDrawBackgroundColor(playerid, td, 255);
     PlayerTextDrawFont(playerid, td, 1);
     PlayerTextDrawLetterSize(playerid, td, 0.24, 1.05);
-    PlayerTextDrawColor(playerid, td, 0xFFFFFFFF);
+    PlayerTextDrawColor(playerid, td, 0xF2E8D5FF);
     PlayerTextDrawSetOutline(playerid, td, 1);
     PlayerTextDrawSetProportional(playerid, td, 1);
     PlayerTextDrawUseBox(playerid, td, 1);
-    PlayerTextDrawBoxColor(playerid, td, selectable ? 0xAA303030 : 0xAA202020);
+    PlayerTextDrawBoxColor(playerid, td, selectable ? 0x303030CC : 0x101010EE);
     PlayerTextDrawTextSize(playerid, td, width, height);
     PlayerTextDrawSetSelectable(playerid, td, selectable);
     return td;
@@ -477,17 +477,23 @@ stock HelpDesc_Render(playerid)
     if(HelpDescOpen[playerid]) HelpDesc_Destroy(playerid);
 
     new title[64], body[512], label[128], command[32], description[128];
-    HelpDescTD[playerid][HelpDescHeader] = HelpDesc_CreateText(playerid, 170.0, 104.0, "ARCHANTUM - HELP DESCRIPTION", 300.0, 128.0);
-    HelpDescTD[playerid][HelpDescBody] = HelpDesc_CreateText(playerid, 170.0, 145.0, "", 470.0, 295.0);
-    HelpDescTD[playerid][HelpDescBack] = HelpDesc_CreateText(playerid, 170.0, 355.0, "KEMBALI", 225.0, 377.0, true);
-    HelpDescTD[playerid][HelpDescPrev] = HelpDesc_CreateText(playerid, 240.0, 355.0, "SEBELUMNYA", 295.0, 377.0, true);
-    HelpDescTD[playerid][HelpDescNext] = HelpDesc_CreateText(playerid, 340.0, 355.0, "BERIKUTNYA", 395.0, 377.0, true);
-    HelpDescTD[playerid][HelpDescClose] = HelpDesc_CreateText(playerid, 440.0, 355.0, "TUTUP", 495.0, 377.0, true);
+    // Compact settings-style panel: grey title bar, black body, dark clickable rows.
+    HelpDescTD[playerid][HelpDescHeader] = HelpDesc_CreateText(playerid, 170.0, 104.0, "ARCHANTUM  |  HELP", 470.0, 128.0);
+    PlayerTextDrawBoxColor(playerid, HelpDescTD[playerid][HelpDescHeader], 0x454545EE);
+    PlayerTextDrawLetterSize(playerid, HelpDescTD[playerid][HelpDescHeader], 0.25, 1.15);
+
+    HelpDescTD[playerid][HelpDescBody] = HelpDesc_CreateText(playerid, 170.0, 128.0, "", 470.0, 377.0);
+    PlayerTextDrawBoxColor(playerid, HelpDescTD[playerid][HelpDescBody], 0x050505F2);
+
+    HelpDescTD[playerid][HelpDescBack] = HelpDesc_CreateText(playerid, 170.0, 350.0, "KEMBALI", 240.0, 377.0, true);
+    HelpDescTD[playerid][HelpDescPrev] = HelpDesc_CreateText(playerid, 245.0, 350.0, "SEBELUMNYA", 315.0, 377.0, true);
+    HelpDescTD[playerid][HelpDescNext] = HelpDesc_CreateText(playerid, 320.0, 350.0, "BERIKUTNYA", 390.0, 377.0, true);
+    HelpDescTD[playerid][HelpDescClose] = HelpDesc_CreateText(playerid, 395.0, 350.0, "TUTUP", 465.0, 377.0, true);
 
     for(new i = 0; i < HELP_DESC_ROWS; i++)
     {
         HelpDescRowMap[playerid][i] = -1;
-        HelpDescTD[playerid][HelpDescRows][i] = HelpDesc_CreateText(playerid, 170.0, 150.0 + (float(i) * 27.0), "", 470.0, 172.0 + (float(i) * 27.0), true);
+        HelpDescTD[playerid][HelpDescRows][i] = HelpDesc_CreateText(playerid, 178.0, 145.0 + (float(i) * 27.0), "", 462.0, 169.0 + (float(i) * 27.0), true);
     }
 
     HelpDescOpen[playerid] = true;
@@ -516,7 +522,7 @@ stock HelpDesc_Render(playerid)
             HelpDescMode[playerid] == HELP_DESC_ADMIN ? ("PANDUAN STAFF") : ("PANDUAN PEMAIN"),
             HelpDescPage[playerid] + 1, pageCount > 0 ? pageCount : 1);
         PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescHeader], title);
-        PlayerTextDrawHide(playerid, HelpDescTD[playerid][HelpDescBody]);
+        PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescBody], "");
 
         for(new row = 0; row < HELP_DESC_ROWS; row++)
         {
@@ -568,7 +574,7 @@ stock HelpDesc_Render(playerid)
         if((HelpDescPage[playerid] + 1) * HELP_DESC_ROWS < HelpDesc_GetVisibleCount(playerid))
             PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescNext]);
     }
-    SelectTextDraw(playerid, 0xFFFFFFFF);
+    SelectTextDraw(playerid, 0xD52B2BFF);
     return 1;
 }
 
