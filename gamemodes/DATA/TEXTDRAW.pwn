@@ -1666,16 +1666,17 @@ CreateTextDraw()
 	TextDrawSetShadow(TextDate, 1);
 	TextDrawColor(TextDate,0xFFFFFFFF);
 
-	TextTime = TextDrawCreate(600.000000, 150.000000,"--");
-	TextDrawLetterSize(TextTime,0.270833, 1.150000);
-	TextDrawFont(TextTime , 3);
-	TextDrawTextSize(TextTime, 796.500000, 847.000000);
-	TextDrawSetOutline(TextTime , 1);
+	// Real WIB clock and weather label, positioned left of the Modern HBE.
+	TextTime = TextDrawCreate(515.000000, 421.000000, "--");
+	TextDrawLetterSize(TextTime, 0.160000, 0.900000);
+	TextDrawFont(TextTime, 1);
+	TextDrawTextSize(TextTime, 410.000000, 0.000000);
+	TextDrawSetOutline(TextTime, 1);
 	TextDrawAlignment(TextTime, 3);
-    TextDrawSetProportional(TextTime , 1);
+	TextDrawSetProportional(TextTime, 1);
 	TextDrawBackgroundColor(TextTime, 255);
 	TextDrawSetShadow(TextTime, 1);
-	TextDrawColor(TextTime,0xFFFFFFFF);
+	TextDrawColor(TextTime, 0xFFFFFFFF);
 	
 	//Server Name
 	SOIRP_TXD = TextDrawCreate(25.777742, 421.119964, "~y~Relative ~w~Roleplay");
