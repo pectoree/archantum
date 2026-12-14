@@ -11,8 +11,8 @@ new Text:REALITYTD[4];
 
 new TD_Random_Messages_Intro[ ][ ] =
 {
-	"~b~Archantum ~w~Roleplay",
-	"~w~Archantum ~b~Roleplay"
+	"~b~rchantum",
+	"~w~rchantum"
 };
 
 function TDUpdates()
@@ -2165,7 +2165,7 @@ CreateTextDraw()
 	TextDrawSetProportional(REALITYTD[2], 1);
 	TextDrawSetSelectable(REALITYTD[2], 0);
 
-	REALITYTD[3] = TextDrawCreate(470.000000, 9.000000, "Archantum Roleplay");
+	REALITYTD[3] = TextDrawCreate(470.000000, 9.000000, "rchantum");
 	TextDrawFont(REALITYTD[3], 1);
 	TextDrawLetterSize(REALITYTD[3], 0.266666, 1.400000);
 	TextDrawTextSize(REALITYTD[3], 620.500000, 17.000000);
