@@ -86,7 +86,7 @@ new PlayerText:MVnameTD[MAX_PLAYERS];
 new PlayerText:MVspeedTD[MAX_PLAYERS];
 
 //Textdraw Simple new
-new Text:FivemHBEV2[10];
+new Text:FivemHBEV2[11];
 new PlayerText:FHHealthBar[MAX_PLAYERS];
 new PlayerText:FHArmorBar[MAX_PLAYERS];
 new PlayerText:FHHungerBar[MAX_PLAYERS];
@@ -104,7 +104,7 @@ new PlayerText:FVSpeedStr[MAX_PLAYERS];
 
 CreatePlayerTextDraws(playerid)
 {
-	StressHudBox[playerid] = CreatePlayerTextDraw(playerid, 542.0, 430.0, "ld_drv:blkdot");
+	StressHudBox[playerid] = CreatePlayerTextDraw(playerid, 542.0, 421.0, "ld_drv:blkdot");
 	PlayerTextDrawFont(playerid, StressHudBox[playerid], 4);
 	PlayerTextDrawTextSize(playerid, StressHudBox[playerid], 87.0, 14.0);
 	PlayerTextDrawColor(playerid, StressHudBox[playerid], 0xD69E36FF);
@@ -112,10 +112,10 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawSetOutline(playerid, StressHudBox[playerid], 1);
 	PlayerTextDrawSetShadow(playerid, StressHudBox[playerid], 0);
 	PlayerTextDrawSetSelectable(playerid, StressHudBox[playerid], 0);
-	StressHudSTR[playerid] = CreatePlayerTextDraw(playerid, 610.0, 420.0, "0%");
+	StressHudSTR[playerid] = CreatePlayerTextDraw(playerid, 585.0, 422.0, "0%");
 	PlayerTextDrawFont(playerid, StressHudSTR[playerid], 1);
 	PlayerTextDrawLetterSize(playerid, StressHudSTR[playerid], 0.233333, 1.2);
-	PlayerTextDrawTextSize(playerid, StressHudSTR[playerid], 629.0, 83.5);
+	PlayerTextDrawTextSize(playerid, StressHudSTR[playerid], 400.0, 83.5);
 	PlayerTextDrawAlignment(playerid, StressHudSTR[playerid], 2);
 	PlayerTextDrawColor(playerid, StressHudSTR[playerid], -1);
 	PlayerTextDrawBackgroundColor(playerid, StressHudSTR[playerid], 255);
@@ -134,7 +134,7 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawSetShadow(playerid, StressHudLabel[playerid], 0);
 	PlayerTextDrawSetProportional(playerid, StressHudLabel[playerid], 1);
 	PlayerTextDrawSetSelectable(playerid, StressHudLabel[playerid], 0);
-	StressHudIcon[playerid] = CreatePlayerTextDraw(playerid, 524.0, 431.0, "HUD:radar_LocoSyndicate");
+	StressHudIcon[playerid] = CreatePlayerTextDraw(playerid, 524.0, 422.0, "HUD:radar_LocoSyndicate");
 	PlayerTextDrawFont(playerid, StressHudIcon[playerid], 4);
 	PlayerTextDrawTextSize(playerid, StressHudIcon[playerid], 12.0, 12.0);
 	PlayerTextDrawColor(playerid, StressHudIcon[playerid], -1);
@@ -1494,7 +1494,7 @@ CreateTextDraw()
 	FivemHBEV2[5] = TextDrawCreate(104.000000, 428.000000, "ld_drv:blkdot");
 	TextDrawFont(FivemHBEV2[5], 4);
 	TextDrawLetterSize(FivemHBEV2[5], 0.600000, 2.000000);
-	TextDrawTextSize(FivemHBEV2[5], 31.000000, 1.500000);
+	TextDrawTextSize(FivemHBEV2[5], 46.000000, 1.500000);
 	TextDrawSetOutline(FivemHBEV2[5], 1);
 	TextDrawSetShadow(FivemHBEV2[5], 0);
 	TextDrawAlignment(FivemHBEV2[5], 1);
@@ -1550,7 +1550,7 @@ CreateTextDraw()
 	FivemHBEV2[9] = TextDrawCreate(104.000000, 443.000000, "ld_drv:blkdot");
 	TextDrawFont(FivemHBEV2[9], 4);
 	TextDrawLetterSize(FivemHBEV2[9], 0.600000, 2.000000);
-	TextDrawTextSize(FivemHBEV2[9], 31.000000, 1.500000);
+	TextDrawTextSize(FivemHBEV2[9], 46.000000, 1.500000);
 	TextDrawSetOutline(FivemHBEV2[9], 1);
 	TextDrawSetShadow(FivemHBEV2[9], 0);
 	TextDrawAlignment(FivemHBEV2[9], 1);
@@ -1560,6 +1560,20 @@ CreateTextDraw()
 	TextDrawUseBox(FivemHBEV2[9], 1);
 	TextDrawSetProportional(FivemHBEV2[9], 1);
 	TextDrawSetSelectable(FivemHBEV2[9], 0);
+
+	FivemHBEV2[10] = TextDrawCreate(149.000000, 443.000000, "ld_drv:blkdot");
+	TextDrawFont(FivemHBEV2[10], 4);
+	TextDrawLetterSize(FivemHBEV2[10], 0.600000, 2.000000);
+	TextDrawTextSize(FivemHBEV2[10], 1.000000, -13.500000);
+	TextDrawSetOutline(FivemHBEV2[10], 1);
+	TextDrawSetShadow(FivemHBEV2[10], 0);
+	TextDrawAlignment(FivemHBEV2[10], 1);
+	TextDrawColor(FivemHBEV2[10], -1);
+	TextDrawBackgroundColor(FivemHBEV2[10], 255);
+	TextDrawBoxColor(FivemHBEV2[10], 50);
+	TextDrawUseBox(FivemHBEV2[10], 1);
+	TextDrawSetProportional(FivemHBEV2[10], 1);
+	TextDrawSetSelectable(FivemHBEV2[10], 0);
 
 	///new fivem speedometer vehicle
 	FivemVehicle[0] = TextDrawCreate(156.000000, 408.000000, "FU");
@@ -2430,7 +2444,7 @@ CreateTextDraw()
 	ModernHBE[12] = TextDrawCreate(521.000000, 418.000000, "ld_drv:blkdot");
 	TextDrawFont(ModernHBE[12], 4);
 	TextDrawLetterSize(ModernHBE[12], 0.600000, 2.000000);
-	TextDrawTextSize(ModernHBE[12], 110.000000, 28.000000);
+	TextDrawTextSize(ModernHBE[12], 110.000000, 20.000000);
 	TextDrawSetOutline(ModernHBE[12], 1);
 	TextDrawSetShadow(ModernHBE[12], 0);
 	TextDrawAlignment(ModernHBE[12], 1);
@@ -2441,7 +2455,7 @@ CreateTextDraw()
 	TextDrawSetProportional(ModernHBE[12], 1);
 	TextDrawSetSelectable(ModernHBE[12], 0);
 
-	ModernHBE[13] = TextDrawCreate(542.000000, 430.000000, "ld_drv:blkdot");
+	ModernHBE[13] = TextDrawCreate(542.000000, 421.000000, "ld_drv:blkdot");
 	TextDrawFont(ModernHBE[13], 4);
 	TextDrawLetterSize(ModernHBE[13], 0.600000, 2.000000);
 	TextDrawTextSize(ModernHBE[13], 87.000000, 14.000000);
