@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - codex/stress-system
+      - feature/help-description-mode
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
