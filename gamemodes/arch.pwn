@@ -2918,9 +2918,10 @@ SetPlayerSpawn(playerid)
 				PlayerTextDrawShow(playerid, MpgoldSTR[playerid]);
 				PlayerTextDrawShow(playerid, StressHudBox[playerid]);
 				PlayerTextDrawShow(playerid, StressHudSTR[playerid]);
+				PlayerTextDrawShow(playerid, StressHudLabel[playerid]);
 				PlayerTextDrawShow(playerid, StressHudIcon[playerid]);
 				PlayerTextDrawShow(playerid, MpnameSTR[playerid]);
-				for(new txd; txd < 12; txd++)
+				for(new txd; txd < 14; txd++)
 				{
 					TextDrawShowForPlayer(playerid, ModernHBE[txd]);
 				}
