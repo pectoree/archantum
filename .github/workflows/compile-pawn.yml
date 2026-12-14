@@ -33,7 +33,7 @@ jobs:
         run: |
           $compiler = Resolve-Path ".\pawno\pawncc.exe"
           $source = Resolve-Path ".\gamemodes\arch.pwn"
-          & $compiler.Path $source.Path "-i$((Resolve-Path '.\include').Path)" "-i$((Resolve-Path '.\pawno\include').Path)" "-o$((Join-Path (Get-Location) 'build\arch.amx'))" 2>&1 | Tee-Object -FilePath "build\compile.log"
+          & $compiler.Path $source.Path "-i$((Resolve-Path '.\pawno\include').Path)" "-i$((Resolve-Path '.\include').Path)" "-o$((Join-Path (Get-Location) 'build\arch.amx'))" 2>&1 | Tee-Object -FilePath "build\compile.log"
           $compileExit = $LASTEXITCODE
           if ($compileExit -ne 0) {
             Write-Error "Pawn compiler exited with code $compileExit."
