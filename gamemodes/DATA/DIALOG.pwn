@@ -500,7 +500,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					TextDrawHideForPlayer(playerid, TextDate);
 					TextDrawHideForPlayer(playerid, TextTime);
 
-					for(new txd; txd < 10; txd++)
+					for(new txd; txd < 11; txd++)
 					{
 						TextDrawHideForPlayer(playerid, FivemHBEV2[txd]);
 					}
