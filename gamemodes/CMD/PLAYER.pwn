@@ -336,7 +336,9 @@ CMD:calculate(playerid, params[])
 
 CMD:help(playerid, params[])
 {
-	new str[512], info[512];
+		if(pData[playerid][pHelpType] == 1)
+		return HelpDesc_Show(playerid, HELP_DESC_PLAYER);
+new str[512], info[512];
 	format(str, sizeof(str), "Account Commands\nOther Commands\nVehicle Commands\nJobs Commands\nFaction/Family Commands\nAuto RP Commands\nWorkshop Commands\nVending Commands\nBusiness Commands\nDealer Commands\nHouse Commands\nPrivate Farm Commands\nRobbing Commands\nDonate List\nServer Credits\n");
 	strcat(info, str);
 	ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_LIST, "Archantum Roleplay Help Menu", info, "Select", "Close");
