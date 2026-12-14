@@ -1,5 +1,6 @@
 name: Compile SA-MP Pawn Gamemode
 # Build verification for progressive Stress effects, notices, and effect ownership.
+# Rebuild triggered for the WIB clock conversion.
 
 on:
   workflow_dispatch:
