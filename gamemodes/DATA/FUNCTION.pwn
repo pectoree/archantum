@@ -180,6 +180,7 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_float(0, "armour", pData[playerid][pArmour]);
 	cache_get_value_name_int(0, "hunger", pData[playerid][pHunger]);
 	cache_get_value_name_int(0, "energy", pData[playerid][pEnergy]);
+	cache_get_value_name_int(0, "stress", pData[playerid][pStress]);
 	cache_get_value_name_int(0, "sick", pData[playerid][pSick]);
 	cache_get_value_name_int(0, "hospital", pData[playerid][pHospital]);
 	cache_get_value_name_int(0, "injured", pData[playerid][pInjured]);

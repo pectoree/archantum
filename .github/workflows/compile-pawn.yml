@@ -1,10 +1,12 @@
 name: Compile SA-MP Pawn Gamemode
+# Build verification for progressive Stress effects, notices, and effect ownership.
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+      - codex/stress-system
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"

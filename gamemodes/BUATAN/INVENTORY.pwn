@@ -50,6 +50,7 @@ new const g_aInventoryItems[][e_InventoryItems] =
 	{"Patty Burger", 2703},
 	{"Boombox", 2226},
 	{"Medicine", 1575},
+	{"Antidepressant", 1575},
 	{"Marijuana", 1580},
 	{"Cocaine", 1580},
 	{"Muriatic", 1580},
@@ -469,6 +470,12 @@ function OnPlayerUseItem(playerid, itemid, name[])
 	}
 	else if(!strcmp(name, "Medicine"))
 	{
+		if(pData[playerid][pStress] >= 80)
+		{
+			Stress_SetValue(playerid, 70);
+			ShowNotifError(playerid, "Medicine menurunkan Stress menjadi 70.", 6000);
+		}
+		else ShowNotifError(playerid, "Medicine berhasil digunakan untuk memulihkan kondisi sakit.", 6000);
 		pData[playerid][pSick] = 0;
 		pData[playerid][pSickTime] = 0;
 		SetPlayerDrunkLevel(playerid, 0);
@@ -476,6 +483,17 @@ function OnPlayerUseItem(playerid, itemid, name[])
 		SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
 
 		ApplyAnimation(playerid,"SMOKING","M_smkstnd_loop",2.1,0,0,0,0,0);
+	}
+	else if(!strcmp(name, "Antidepressant"))
+	{
+		if(pData[playerid][pStress] >= 80)
+			return ShowNotifError(playerid, "Antidepressant tidak dapat digunakan saat Stress 80 atau lebih. Gunakan Medicine.", 7000);
+		new newStress = pData[playerid][pStress] - 20;
+		if(newStress < 0) newStress = 0;
+		Stress_SetValue(playerid, newStress);
+		Inventory_Remove(playerid, "Antidepressant", 1);
+		ShowNotifError(playerid, "Antidepressant digunakan. Stress berkurang 20.", 6000);
+		SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil dan menggunakan Antidepressant.", ReturnName(playerid));
 	}
 	else if(!strcmp(name, "Bandage"))
 	{

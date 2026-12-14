@@ -11,7 +11,7 @@ CMD:acmds(playerid)
 	/reports /asks /ans /ar /dr /vmodels /vehname /apv /aveh /gotoveh /getveh /aject /setvw /adamagelogs");
 
 	strcat(line3, "\n\n"WHITE_E"Admin Junior Commands:"LB2_E"\n\
- 	/sethp /setbone /afuel /agl /clearreports /afix /setskin /akill /ann /cd /settime /setweather /gotows\n\
+ 	/sethp /setbone /afuel /agl /clearreports /afix /setskin /akill /ann /cd /settime /setweather /gotows /setstress\n\
     /ojail /owarn /setam /gotoco /gotohouse /gotobisnis /gotodoor /gotolocker /gotogs /banip /unbanip /asalve\n\
     /gotorent /gotows /sendto /frespawnveh /respawnsamd /respawnsana /respawnsapd /respawnsacf /respawnsags");
 
@@ -2839,6 +2839,20 @@ CMD:setgender(playerid, params[])
     return 1;
 }
 
+CMD:setstress(playerid, params[])
+{
+	if(pData[playerid][pAdmin] < 3) return PermissionError(playerid);
+	new otherid, amount;
+	if(sscanf(params, "ud", otherid, amount)) return Usage(playerid, "/setstress [playerid] [stress 0-100]");
+	if(!IsPlayerConnected(otherid) || !pData[otherid][IsLoggedIn]) return ShowNotifStress(playerid, "Player tidak ditemukan atau belum login.", 6000);
+	if(amount < 0 || amount > 100) return ShowNotifStress(playerid, "Stress harus berada di antara 0 sampai 100.", 6000);
+	Stress_SetValue(otherid, amount);
+	ShowNotifStress(playerid, sprintf("Stress %s berhasil diubah menjadi %d.", pData[otherid][pName], amount), 6000);
+	ShowNotifStress(otherid, sprintf("Admin mengatur Stress kamu menjadi %d.", amount), 6000);
+	SendStaffMessage(COLOR_RED, "%s mengatur Stress %s menjadi %d.", pData[playerid][pAdminname], pData[otherid][pName], amount);
+	return 1;
+}
+
 CMD:sethbe(playerid, params[])
 {
 	if(pData[playerid][pAdmin] < 3)
@@ -3782,6 +3796,7 @@ CMD:agive(playerid, params[])
 			Usage(playerid, "/agive [playerid] [name] [ammount]");
 			Names(playerid, "bandage, medicine, snack, sprunk, material, component, repairkit, bomb, marijuana, gps");
 			Names(playerid, "weaponlic, gasfuel, clippistol, clipsg, clipsmg, cocaine, meth, ephedrine, medkit");
+			Names(playerid, "antidepressant");
 			return 1;
 		}
 			
@@ -3806,6 +3821,14 @@ CMD:agive(playerid, params[])
 			pData[otherid][pMedicine] += ammount;
 			Info(playerid, "Anda telah berhasil memberikan medicine kepada %s sejumlah %d.", ReturnName(otherid), ammount);
 			Info(otherid, "Admin %s telah berhasil memberikan medicine kepada anda sejumlah %d.", pData[playerid][pAdminname], ammount);
+			ApplyAnimation(playerid, "DEALER", "shop_pay", 4.0, 0, 0, 0, 0, 0);
+			ApplyAnimation(otherid, "DEALER", "shop_pay", 4.0, 0, 0, 0, 0, 0);
+		}
+		else if(strcmp(name,"antidepressant",true) == 0)
+		{
+			Inventory_Add(otherid, "Antidepressant", 1575, ammount);
+			Info(playerid, "Anda memberikan Antidepressant kepada %s sejumlah %d.", ReturnName(otherid), ammount);
+			Info(otherid, "Admin %s memberikan Antidepressant kepada anda sejumlah %d.", pData[playerid][pAdminname], ammount);
 			ApplyAnimation(playerid, "DEALER", "shop_pay", 4.0, 0, 0, 0, 0, 0);
 			ApplyAnimation(otherid, "DEALER", "shop_pay", 4.0, 0, 0, 0, 0, 0);
 		}

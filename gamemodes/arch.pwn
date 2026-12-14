@@ -290,6 +290,7 @@ enum
 	DIALOG_BUY_MEDICINE,
 	DIALOG_BUY_MEDKIT,
 	DIALOG_BUY_BANDAGE,
+	DIALOG_BUY_ANTIDEPRESSANT,
 	//Bank
 	DIALOG_BANK,
 	DIALOG_BANKDEPOSIT,
@@ -694,6 +695,12 @@ enum E_PLAYERS
 	pHunger,
 	pBladder,
 	pEnergy,
+	pStress,
+	pStressElapsed,
+	pStressCriticalSeconds,
+	pStressEffectSeconds,
+	pStressTimer,
+	bool:pStressDizzyActive,
 	pHungerTime,
 	pEnergyTime,
 	pBladderTime,
@@ -1258,6 +1265,7 @@ main()
 #include "CMD\ALIAS\ALIAS_PRIVATE_VEHICLE.pwn"
 
 #include "DATA\FUNCTION.pwn"
+#include "DATA\STRESS.pwn"
 
 //-----[ Discord Status ]-----	
 function BotStatus()
@@ -2691,6 +2699,7 @@ public OnPlayerConnect(playerid)
 
 public OnPlayerDisconnect(playerid, reason)
 {
+	Stress_StopTimer(playerid);
 	pemainic--;
 
     pData[playerid][pMeatProgres] = 0;
@@ -2883,7 +2892,20 @@ SetPlayerSpawn(playerid)
 			SetPlayerColor(playerid, COLOR_WHITE);
 			if(pData[playerid][pHBEMode] == 1) //simple
 			{
-				for(new txd; txd < 10; txd++)
+				PlayerTextDrawHide(playerid, MthirstBOX[playerid]);
+				PlayerTextDrawHide(playerid, MhungerBOX[playerid]);
+				PlayerTextDrawHide(playerid, MhungerSTR[playerid]);
+				PlayerTextDrawHide(playerid, MthirstSTR[playerid]);
+				PlayerTextDrawHide(playerid, MpidSTR[playerid]);
+				PlayerTextDrawHide(playerid, MpmoneySTR[playerid]);
+				PlayerTextDrawHide(playerid, MpgoldSTR[playerid]);
+				PlayerTextDrawHide(playerid, MpnameSTR[playerid]);
+				PlayerTextDrawHide(playerid, StressHudBox[playerid]);
+				PlayerTextDrawHide(playerid, StressHudSTR[playerid]);
+				PlayerTextDrawHide(playerid, StressHudLabel[playerid]);
+				PlayerTextDrawHide(playerid, StressHudIcon[playerid]);
+				for(new txd; txd < 14; txd++) TextDrawHideForPlayer(playerid, ModernHBE[txd]);
+				for(new txd; txd < 11; txd++)
 				{
 					TextDrawShowForPlayer(playerid, FivemHBEV2[txd]);
 				}
@@ -2895,9 +2917,16 @@ SetPlayerSpawn(playerid)
 				PlayerTextDrawShow(playerid, FHDrinkIcon[playerid]);
 				PlayerTextDrawShow(playerid, FHHealthIcon[playerid]);
 				PlayerTextDrawShow(playerid, FHArmorIcon[playerid]);
+				PlayerTextDrawShow(playerid, FHStressBG[playerid]);
+				PlayerTextDrawShow(playerid, FHStressBar[playerid]);
+				PlayerTextDrawShow(playerid, FHStressIcon[playerid]);
 			}
 			if(pData[playerid][pHBEMode] == 2) //modern
 			{
+				for(new txd; txd < 11; txd++) TextDrawHideForPlayer(playerid, FivemHBEV2[txd]);
+				PlayerTextDrawHide(playerid, FHStressBG[playerid]);
+				PlayerTextDrawHide(playerid, FHStressBar[playerid]);
+				PlayerTextDrawHide(playerid, FHStressIcon[playerid]);
 				PlayerTextDrawShow(playerid, MthirstBOX[playerid]);
 				PlayerTextDrawShow(playerid, MhungerBOX[playerid]);
 				PlayerTextDrawShow(playerid, MhungerSTR[playerid]);
@@ -2905,8 +2934,12 @@ SetPlayerSpawn(playerid)
 				PlayerTextDrawShow(playerid, MpidSTR[playerid]);
 				PlayerTextDrawShow(playerid, MpmoneySTR[playerid]);
 				PlayerTextDrawShow(playerid, MpgoldSTR[playerid]);
+				PlayerTextDrawShow(playerid, StressHudBox[playerid]);
+				PlayerTextDrawShow(playerid, StressHudSTR[playerid]);
+				// Stress percent is centered inside the bar, matching hunger and thirst.
+				PlayerTextDrawShow(playerid, StressHudIcon[playerid]);
 				PlayerTextDrawShow(playerid, MpnameSTR[playerid]);
-				for(new txd; txd < 12; txd++)
+				for(new txd; txd < 14; txd++)
 				{
 					TextDrawShowForPlayer(playerid, ModernHBE[txd]);
 				}
@@ -5873,6 +5906,7 @@ public OnPlayerTakeDamage(playerid, issuerid, Float:amount, weaponid, bodypart)
 
 public OnPlayerUpdate(playerid)
 {
+	Stress_EnsureTimer(playerid);
 	//SAPD Tazer/Taser
 	UpdateTazer(playerid);
 	
@@ -6451,7 +6485,7 @@ ptask PlayerUpdate[999](playerid)
 	
 	if(pData[playerid][pHBEMode] == 1 && pData[playerid][IsLoggedIn] == true)
 	{
-		new Float:hunger, Float:thirst, Float:health, Float:armor;
+		new Float:hunger, Float:thirst, Float:health, Float:armor, Float:stressbar;
 
 		health = pData[playerid][pHealth] * 42.0/100;
 		PlayerTextDrawTextSize(playerid, FHHealthBar[playerid], health, -13.5);
@@ -6468,6 +6502,9 @@ ptask PlayerUpdate[999](playerid)
 		thirst = pData[playerid][pEnergy] * -13.5/100;
 		PlayerTextDrawTextSize(playerid, FHThirstBar[playerid], 14.0, thirst);
 		PlayerTextDrawShow(playerid, FHThirstBar[playerid]);
+		stressbar = pData[playerid][pStress] * -13.5 / 100.0;
+		PlayerTextDrawTextSize(playerid, FHStressBar[playerid], 14.0, stressbar);
+		PlayerTextDrawShow(playerid, FHStressBar[playerid]);
 
 	    if(pData[playerid][pInjured] == 1)
 	    {
@@ -6480,7 +6517,7 @@ ptask PlayerUpdate[999](playerid)
 	}
 	else if(pData[playerid][pHBEMode] == 2 && pData[playerid][IsLoggedIn] == true)
 	{
-		new Float:thirstbox, Float:hungerbox, string[200];
+		new Float:thirstbox, Float:hungerbox, Float:stressbox, string[200];
 		new money = pData[playerid][pMoney];
 
 		thirstbox = pData[playerid][pEnergy] * 87.0/100;
@@ -6490,6 +6527,11 @@ ptask PlayerUpdate[999](playerid)
 	    hungerbox = pData[playerid][pHunger] * 87.0/100;
 	    PlayerTextDrawTextSize(playerid, MhungerBOX[playerid], hungerbox, 14.0);
 	    PlayerTextDrawShow(playerid, MhungerBOX[playerid]);
+	    stressbox = pData[playerid][pStress] * 87.0 / 100.0;
+	    PlayerTextDrawTextSize(playerid, StressHudBox[playerid], stressbox, 14.0);
+	    PlayerTextDrawShow(playerid, StressHudBox[playerid]);
+	    format(string, sizeof(string), "%d%%", pData[playerid][pStress]);
+	    PlayerTextDrawSetString(playerid, StressHudSTR[playerid], string);
 
 	    format(string, sizeof(string), "%s", FormatMoney(money));
 		PlayerTextDrawSetString(playerid, MpmoneySTR[playerid], string);
