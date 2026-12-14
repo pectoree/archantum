@@ -98,7 +98,7 @@ CreateShowRoom()
 	tmpobjid = CreateDynamicObject(18762, 914.156250, -1743.148437, -57.338260, 0.000000, 28.299999, -90.000030, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterial(tmpobjid, 0, 10765, "airportgnd_sfse", "white", 0x00000000);
 	tmpobjid = CreateDynamicObject(2662, 913.630126, -1734.186767, -53.893398, -0.000014, 0.000000, -89.999954, object_world, object_int, -1, 300.00, 300.00); 
-	SetDynamicObjectMaterialText(tmpobjid, 0, "{FFFFFF}GLORYPEACE", 120, "Palatino Linotype", 160, 0, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(tmpobjid, 0, "{FFFFFF}ARCHANTUM", 120, "Palatino Linotype", 160, 0, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2662, 913.630126, -1735.937133, -53.893398, -0.000014, 0.000000, -89.999954, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{FFFFFF}SHOW", 120, "Palatino Linotype", 160, 0, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2662, 913.630126, -1737.247680, -53.893398, -0.000014, 0.000000, -89.999954, object_world, object_int, -1, 300.00, 300.00); 
