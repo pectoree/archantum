@@ -953,7 +953,7 @@ CMD:settings(playerid)
 	    return 1;
 	}
 	
-	new str[1024], hbemode[64], togpm[64], toglog[64], togads[64], togwt[64];
+	new str[1024], hbemode[64], helptype[64], togpm[64], toglog[64], togads[64], togwt[64];
 	if(pData[playerid][pHBEMode] == 1)
 	{
 		hbemode = ""LG_E"Simple";
@@ -966,6 +966,9 @@ CMD:settings(playerid)
 	{
 		hbemode = ""RED_E"Disable";
 	}
+	
+	if(pData[playerid][pHelpType] == 1) helptype = ""LG_E"Description";
+	else helptype = ""LG_E"Simple";
 	
 	if(pData[playerid][pTogPM] == 0)
 	{
@@ -1003,7 +1006,7 @@ CMD:settings(playerid)
 		togwt = ""LG_E"Enable";
 	}
 	
-	format(str, sizeof(str), "Settings\tStatus\n"WHITEP_E"Email:\t"GREY3_E"%s\n"WHITEP_E"Change Password\n"WHITEP_E"HUD HBE Mode:\t%s\n"WHITEP_E"Toggle PM:\t%s\n"WHITEP_E"Toggle Log Server:\t%s\n"WHITEP_E"Toggle Ads:\t%s\n"WHITEP_E"Toggle WT:\t%s",
+	format(str, sizeof(str), "Settings\tStatus\n"WHITEP_E"Email:\t"GREY3_E"%s\n"WHITEP_E"Change Password\n"WHITEP_E"HUD HBE Mode:\t%s\n"WHITEP_E"Type Help:\t%s\n"WHITEP_E"Toggle PM:\t%s\n"WHITEP_E"Toggle Log Server:\t%s\n"WHITEP_E"Toggle Ads:\t%s\n"WHITEP_E"Toggle WT:\t%s",
 	pData[playerid][pEmail], 
 	hbemode, 
 	togpm,
