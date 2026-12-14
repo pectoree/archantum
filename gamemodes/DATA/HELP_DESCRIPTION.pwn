@@ -477,17 +477,17 @@ stock HelpDesc_Render(playerid)
     if(HelpDescOpen[playerid]) HelpDesc_Destroy(playerid);
 
     new title[64], body[512], label[128], command[32], description[128];
-    HelpDescTD[playerid][HelpDescHeader] = HelpDesc_CreateText(playerid, 170.0, 104.0, "ARCHANTUM - HELP DESCRIPTION", 300.0, 24.0);
-    HelpDescTD[playerid][HelpDescBody] = HelpDesc_CreateText(playerid, 170.0, 145.0, "", 300.0, 150.0);
-    HelpDescTD[playerid][HelpDescBack] = HelpDesc_CreateText(playerid, 170.0, 355.0, "KEMBALI", 225.0, 22.0, true);
-    HelpDescTD[playerid][HelpDescPrev] = HelpDesc_CreateText(playerid, 240.0, 355.0, "SEBELUMNYA", 295.0, 22.0, true);
-    HelpDescTD[playerid][HelpDescNext] = HelpDesc_CreateText(playerid, 340.0, 355.0, "BERIKUTNYA", 395.0, 22.0, true);
-    HelpDescTD[playerid][HelpDescClose] = HelpDesc_CreateText(playerid, 440.0, 355.0, "TUTUP", 495.0, 22.0, true);
+    HelpDescTD[playerid][HelpDescHeader] = HelpDesc_CreateText(playerid, 170.0, 104.0, "ARCHANTUM - HELP DESCRIPTION", 300.0, 128.0);
+    HelpDescTD[playerid][HelpDescBody] = HelpDesc_CreateText(playerid, 170.0, 145.0, "", 470.0, 295.0);
+    HelpDescTD[playerid][HelpDescBack] = HelpDesc_CreateText(playerid, 170.0, 355.0, "KEMBALI", 225.0, 377.0, true);
+    HelpDescTD[playerid][HelpDescPrev] = HelpDesc_CreateText(playerid, 240.0, 355.0, "SEBELUMNYA", 295.0, 377.0, true);
+    HelpDescTD[playerid][HelpDescNext] = HelpDesc_CreateText(playerid, 340.0, 355.0, "BERIKUTNYA", 395.0, 377.0, true);
+    HelpDescTD[playerid][HelpDescClose] = HelpDesc_CreateText(playerid, 440.0, 355.0, "TUTUP", 495.0, 377.0, true);
 
     for(new i = 0; i < HELP_DESC_ROWS; i++)
     {
         HelpDescRowMap[playerid][i] = -1;
-        HelpDescTD[playerid][HelpDescRows][i] = HelpDesc_CreateText(playerid, 170.0, 150.0 + (float(i) * 27.0), "", 470.0, 22.0, true);
+        HelpDescTD[playerid][HelpDescRows][i] = HelpDesc_CreateText(playerid, 170.0, 150.0 + (float(i) * 27.0), "", 470.0, 172.0 + (float(i) * 27.0), true);
     }
 
     HelpDescOpen[playerid] = true;
