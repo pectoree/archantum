@@ -12949,6 +12949,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					format(str, sizeof(str), ""WHITE_E"Bandage stock: "GREEN_E"%d ($100/item)\n\n"WHITE_E"Masukan jumlah bandage yang ingin kamu beli:", Apotek);
 					ShowPlayerDialog(playerid, DIALOG_BUY_BANDAGE, DIALOG_STYLE_INPUT, "Apotek Menu (Bandage)", str, "Yes", "No");
 				}
+				case 3:
+				{
+					new str[254];
+					format(str, sizeof(str), ""WHITE_E"Antidepressant stock: "GREEN_E"%d (%s/item)\n\n"WHITE_E"Masukan jumlah Antidepressant yang ingin kamu beli:", Apotek, FormatMoney(ANTIDEPRESSANT_PRICE));
+					ShowPlayerDialog(playerid, DIALOG_BUY_ANTIDEPRESSANT, DIALOG_STYLE_INPUT, "Apotek Menu (Antidepressant)", str, "Yes", "No");
+				}
 			}
 		}
 	}
@@ -13050,6 +13056,34 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 		GivePlayerMoneyEx(playerid, -ammount * 100);
 
 		SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "** %s membeli %d bandage dengan harga %s", ReturnName(playerid), ammount, FormatMoney(100));
+	}
+	if(dialogid == DIALOG_BUY_ANTIDEPRESSANT)
+	{
+		if(!response) return 1;
+		new ammount = strval(inputtext), str[254];
+		if(ammount < 1 || isnull(inputtext))
+		{
+			format(str, sizeof(str), ""RED_E"ERROR:"WHITE_E" Jumlah tidak boleh kosong/dibawah angka 1!\n\n"WHITE_E"Antidepressant stock: "GREEN_E"%d (%s/item)\n\n"WHITE_E"Masukan jumlah Antidepressant yang ingin kamu beli:", Apotek, FormatMoney(ANTIDEPRESSANT_PRICE));
+			ShowPlayerDialog(playerid, DIALOG_BUY_ANTIDEPRESSANT, DIALOG_STYLE_INPUT, "Apotek Menu (Antidepressant)", str, "Yes", "No");
+			return 1;
+		}
+		if(Apotek < ammount)
+		{
+			format(str, sizeof(str), ""RED_E"ERROR:"WHITE_E" Jumlah stock Antidepressant tidak mencukupi.\n\n"WHITE_E"Antidepressant stock: "GREEN_E"%d (%s/item)\n\n"WHITE_E"Masukan jumlah Antidepressant yang ingin kamu beli:", Apotek, FormatMoney(ANTIDEPRESSANT_PRICE));
+			ShowPlayerDialog(playerid, DIALOG_BUY_ANTIDEPRESSANT, DIALOG_STYLE_INPUT, "Apotek Menu (Antidepressant)", str, "Yes", "No");
+			return 1;
+		}
+		if(pData[playerid][pMoney] < ammount * ANTIDEPRESSANT_PRICE)
+		{
+			format(str, sizeof(str), ""RED_E"ERROR:"WHITE_E" Uang kamu tidak mencukupi.\n\n"WHITE_E"Antidepressant stock: "GREEN_E"%d (%s/item)\n\n"WHITE_E"Masukan jumlah Antidepressant yang ingin kamu beli:", Apotek, FormatMoney(ANTIDEPRESSANT_PRICE));
+			ShowPlayerDialog(playerid, DIALOG_BUY_ANTIDEPRESSANT, DIALOG_STYLE_INPUT, "Apotek Menu (Antidepressant)", str, "Yes", "No");
+			return 1;
+		}
+		Inventory_Add(playerid, "Antidepressant", 1575, ammount);
+		Apotek -= ammount;
+		Server_AddMoney(ammount * ANTIDEPRESSANT_PRICE);
+		GivePlayerMoneyEx(playerid, -ammount * ANTIDEPRESSANT_PRICE);
+		SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "** %s membeli %d Antidepressant dengan harga %s", ReturnName(playerid), ammount, FormatMoney(ammount * ANTIDEPRESSANT_PRICE));
 	}
 	if(dialogid == DIALOG_ATM)
 	{
