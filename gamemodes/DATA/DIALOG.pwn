@@ -366,17 +366,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 3:
 				{
-					return callcmd::togpm(playerid);
+					ShowPlayerDialog(playerid, DIALOG_HELPTYPE, DIALOG_STYLE_LIST, "Type Help", "Simple\nDescription", "Pilih", "Tutup");
 				}
 				case 4:
 				{
-					return callcmd::toglog(playerid);
+					return callcmd::togpm(playerid);
 				}
-				case 5:
+				case 6:
 				{
 					return callcmd::togads(playerid);
 				}
-				case 6:
+				case 7:
 				{
 					return callcmd::togwt(playerid);
 				}
@@ -385,9 +385,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 		return 1;
 	}
 	if(dialogid == DIALOG_HELPTYPE)
-{
+	{
 		if(response)
-{
+		{
 			pData[playerid][pHelpType] = listitem;
 			new query[128];
 			mysql_format(g_SQL, query, sizeof(query), "UPDATE players SET helptype=%d WHERE reg_id=%d", pData[playerid][pHelpType], pData[playerid][pID]);
