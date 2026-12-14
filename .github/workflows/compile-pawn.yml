@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - codex/stress-system
+      - codex/real-time-world-system
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
