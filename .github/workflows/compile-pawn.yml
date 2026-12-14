@@ -1,5 +1,5 @@
 name: Compile SA-MP Pawn Gamemode
-# Build verification for the Stress system HUD and notice revisions.
+# Build verification for the Stress HUD alignment and mode-switch fixes.
 
 on:
   workflow_dispatch:
