@@ -1,5 +1,5 @@
 // Server Define
-#define TEXT_GAMEMODE	"Archantum v1.0.8"
+#define TEXT_GAMEMODE	"Archantum Roleplay v1.0.8"
 #define TEXT_WEBURL	""
 #define TEXT_LANGUAGE	"Indonesia"
 #define SERVER_BOT      "ARCHANTUM:RP"
