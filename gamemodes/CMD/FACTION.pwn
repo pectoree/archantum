@@ -1558,7 +1558,7 @@ CMD:revive(playerid, params[])
     pData[otherid][pHospital] = 0;
     pData[otherid][pSick] = 0;
     Stress_SetValue(otherid, 70);
-    ShowNotifError(otherid, "Perawatan SAMD menurunkan Stress menjadi 70.", 6000);
+    ShowNotifStress(otherid, "Perawatan SAMD menurunkan Stress menjadi 70.", 6000);
     pData[otherid][pHead] = 100;
     pData[otherid][pPerut] = 100;
     pData[otherid][pRHand] = 100;
@@ -1615,7 +1615,7 @@ CMD:salve(playerid, params[])
 	pData[otherid][pSick] = 0;
 	pData[otherid][pSickTime] = 0;
 	Stress_SetValue(otherid, 70);
-	ShowNotifError(otherid, "Perawatan SAMD menurunkan Stress menjadi 70.", 6000);
+	ShowNotifStress(otherid, "Perawatan SAMD menurunkan Stress menjadi 70.", 6000);
     ClearAnimations(otherid);
 	SetPlayerDrunkLevel(otherid, 0);
 	ApplyAnimation(otherid, "CARRY", "crry_prtial", 4.1, 0, 0, 0, 0, 0, 1);
@@ -1723,7 +1723,7 @@ CMD:healbone(playerid, params[])
 	pData[otherid][pLFoot] += 60;
 	pData[otherid][pSickTime] = 0;
 	Stress_SetValue(otherid, 70);
-	ShowNotifError(otherid, "Perawatan SAMD menurunkan Stress menjadi 70.", 6000);
+	ShowNotifStress(otherid, "Perawatan SAMD menurunkan Stress menjadi 70.", 6000);
     ClearAnimations(otherid);
 	SetPlayerDrunkLevel(otherid, 0);
 	ApplyAnimation(otherid, "CARRY", "crry_prtial", 4.1, 0, 0, 0, 0, 0, 1);
