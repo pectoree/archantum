@@ -400,7 +400,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					PlayerTextDrawHide(playerid, MpmoneySTR[playerid]);
 					PlayerTextDrawHide(playerid, MpgoldSTR[playerid]);
 					PlayerTextDrawHide(playerid, MpnameSTR[playerid]);
-					for(new txd; txd < 12; txd++)
+					PlayerTextDrawHide(playerid, StressHudBox[playerid]);
+					PlayerTextDrawHide(playerid, StressHudSTR[playerid]);
+					PlayerTextDrawHide(playerid, StressHudLabel[playerid]);
+					PlayerTextDrawHide(playerid, StressHudIcon[playerid]);
+					for(new txd; txd < 14; txd++)
 					{
 						TextDrawHideForPlayer(playerid, ModernHBE[txd]);
 					}
@@ -423,7 +427,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					
 					pData[playerid][pHBEMode] = 1;
 					
-					for(new txd; txd < 10; txd++)
+					for(new txd; txd < 11; txd++)
 					{
 						TextDrawShowForPlayer(playerid, FivemHBEV2[txd]);
 					}
@@ -436,12 +440,19 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					PlayerTextDrawShow(playerid, FHHealthIcon[playerid]);
 					PlayerTextDrawShow(playerid, FHArmorIcon[playerid]);
 
+					PlayerTextDrawShow(playerid, FHStressBG[playerid]);
+
+					PlayerTextDrawShow(playerid, FHStressBar[playerid]);
+
+					PlayerTextDrawShow(playerid, FHStressIcon[playerid]);
+
+
 					TextDrawShowForPlayer(playerid, TextDate);
 					TextDrawShowForPlayer(playerid, TextTime);
 				}
 				case 1:
 				{
-					for(new txd; txd < 10; txd++)
+					for(new txd; txd < 11; txd++)
 					{
 						TextDrawHideForPlayer(playerid, FivemHBEV2[txd]);
 					}
@@ -454,6 +465,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					PlayerTextDrawHide(playerid, FHHealthIcon[playerid]);
 					PlayerTextDrawHide(playerid, FHArmorIcon[playerid]);
 					
+					PlayerTextDrawHide(playerid, FHStressBG[playerid]);
+					
+					PlayerTextDrawHide(playerid, FHStressBar[playerid]);
+					
+					PlayerTextDrawHide(playerid, FHStressIcon[playerid]);
+					
 					pData[playerid][pHBEMode] = 2;
 
 					PlayerTextDrawShow(playerid, MthirstBOX[playerid]);
@@ -464,7 +481,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					PlayerTextDrawShow(playerid, MpmoneySTR[playerid]);
 					PlayerTextDrawShow(playerid, MpgoldSTR[playerid]);
 					PlayerTextDrawShow(playerid, MpnameSTR[playerid]);
-					for(new txd; txd < 12; txd++)
+					PlayerTextDrawShow(playerid, StressHudBox[playerid]);
+					PlayerTextDrawShow(playerid, StressHudSTR[playerid]);
+					PlayerTextDrawShow(playerid, StressHudIcon[playerid]);
+					for(new txd; txd < 14; txd++)
 					{
 						TextDrawShowForPlayer(playerid, ModernHBE[txd]);
 					}
@@ -493,6 +513,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					PlayerTextDrawHide(playerid, FHHealthIcon[playerid]);
 					PlayerTextDrawHide(playerid, FHArmorIcon[playerid]);
 
+					PlayerTextDrawHide(playerid, FHStressBG[playerid]);
+
+					PlayerTextDrawHide(playerid, FHStressBar[playerid]);
+
+					PlayerTextDrawHide(playerid, FHStressIcon[playerid]);
+
+
 					PlayerTextDrawHide(playerid, FVLocationStr[playerid]);
 					PlayerTextDrawHide(playerid, FVFuelStr[playerid]);
 					PlayerTextDrawHide(playerid, FVSpeedStr[playerid]);
@@ -511,7 +538,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					PlayerTextDrawHide(playerid, MpmoneySTR[playerid]);
 					PlayerTextDrawHide(playerid, MpgoldSTR[playerid]);
 					PlayerTextDrawHide(playerid, MpnameSTR[playerid]);
-					for(new txd; txd < 12; txd++)
+					PlayerTextDrawHide(playerid, StressHudBox[playerid]);
+					PlayerTextDrawHide(playerid, StressHudSTR[playerid]);
+					PlayerTextDrawHide(playerid, StressHudLabel[playerid]);
+					PlayerTextDrawHide(playerid, StressHudIcon[playerid]);
+					for(new txd; txd < 14; txd++)
 					{
 						TextDrawHideForPlayer(playerid, ModernHBE[txd]);
 					}
