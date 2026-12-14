@@ -77,6 +77,7 @@ enum
 	DIALOG_SETTINGS,
 	DIALOG_ASETTINGS,
 	DIALOG_HBEMODE,
+	DIALOG_HELPTYPE,
 	DIALOG_CHANGEAGE,
 	DIALOG_DMV,
 	//-----------------------
@@ -821,6 +822,7 @@ enum E_PLAYERS
 	pDraggedBy,
 	pDragTimer,
 	pHBEMode,
+	pHelpType,
 	pHelmetOn,
 	pSeatBelt,
 	pReportTime,
