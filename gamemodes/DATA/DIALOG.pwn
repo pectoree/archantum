@@ -384,6 +384,18 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 		}
 		return 1;
 	}
+	if(dialogid == DIALOG_HELPTYPE)
+{
+		if(response)
+{
+			pData[playerid][pHelpType] = listitem;
+			new query[128];
+			mysql_format(g_SQL, query, sizeof(query), "UPDATE players SET helptype=%d WHERE reg_id=%d", pData[playerid][pHelpType], pData[playerid][pID]);
+			mysql_tquery(g_SQL, query);
+			Info(playerid, "Tampilan Help diubah menjadi %s.", listitem ? ("Description") : ("Simple"));
+		}
+		return 1;
+	}
 	if(dialogid == DIALOG_HBEMODE)
 	{
 		if(response)
