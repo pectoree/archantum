@@ -250,6 +250,7 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "weaponlic", pData[playerid][pWeapLic]);
 	cache_get_value_name_int(0, "weaponlic_time", pData[playerid][pWeapLicTime]);
 	cache_get_value_name_int(0, "hbemode", pData[playerid][pHBEMode]);
+	cache_get_value_name_int(0, "helptype", pData[playerid][pHelpType]);
 	cache_get_value_name_int(0, "togpm", pData[playerid][pTogPM]);
 	cache_get_value_name_int(0, "toglog", pData[playerid][pTogLog]);
 	cache_get_value_name_int(0, "togads", pData[playerid][pTogAds]);
