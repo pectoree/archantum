@@ -2578,52 +2578,161 @@ CMD:ann(playerid, params[])
 	return true;
 }
 
-CMD:settime(playerid, params[])
+stock bool:World_IsNumeric(const value[])
 {
-    if(pData[playerid][pAdmin] < 2)
-        return PermissionError(playerid);
-
-	new time, mstr[128];
-	if(sscanf(params, "d", time))
+	if(value[0] == '\0') return false;
+	for(new i = 0; value[i] != '\0'; i++)
 	{
-		Usage(playerid, "/time <time ID>");
+		if(value[i] < '0' || value[i] > '9') return false;
+	}
+	return true;
+}
+
+stock bool:World_GetTimeValue(const value[], &hour, name[], nameSize)
+{
+	if(World_IsNumeric(value))
+	{
+		hour = strval(value);
+		if(hour < 0 || hour > 23) return false;
+		switch(hour)
+		{
+			case 0: name = "Midnight";
+			case 5: name = "Dawn";
+			case 8: name = "Morning";
+			case 12: name = "Noon";
+			case 15: name = "Afternoon";
+			case 18: name = "Evening";
+			case 22: name = "Night";
+			default: format(name, nameSize, "Hour %02d:00", hour);
+		}
 		return true;
 	}
+	if(!strcmp(value, "midnight", true)) hour = 0;
+	else if(!strcmp(value, "dawn", true)) hour = 5;
+	else if(!strcmp(value, "morning", true)) hour = 8;
+	else if(!strcmp(value, "noon", true)) hour = 12;
+	else if(!strcmp(value, "afternoon", true)) hour = 15;
+	else if(!strcmp(value, "evening", true)) hour = 18;
+	else if(!strcmp(value, "night", true)) hour = 22;
+	else return false;
 
-	SendClientMessageToAllEx(COLOR_RED, "Server: {ffff00}Admin %s(%i) has changed the time to: "YELLOW_E"%d", pData[playerid][pAdminname], playerid, time);
+	format(name, nameSize, "%s", value);
+	return true;
+}
 
-	format(mstr, sizeof(mstr), "~r~Time changed: ~b~%d", time);
-	GameTextForAll(mstr, 3000, 5);
-
-	SetWorldTime(time);
-	WorldTime = time;
-	foreach(new ii : Player)
+stock bool:World_GetWeatherValue(const value[], &weatherid, name[], nameSize)
+{
+	if(World_IsNumeric(value))
 	{
-		SetPlayerTime(ii, time, 0);
+		weatherid = strval(value);
+		if(weatherid < 0 || weatherid > 45) return false;
+		World_GetWeatherName(weatherid, name, nameSize);
+		return true;
 	}
+	if(!strcmp(value, "sunny", true) || !strcmp(value, "clear", true)) weatherid = 0;
+	else if(!strcmp(value, "cloudy", true)) weatherid = 3;
+	else if(!strcmp(value, "rain", true) || !strcmp(value, "rainy", true)) weatherid = 4;
+	else if(!strcmp(value, "fog", true) || !strcmp(value, "foggy", true)) weatherid = 5;
+	else if(!strcmp(value, "storm", true) || !strcmp(value, "stormy", true)) weatherid = 8;
+	else if(!strcmp(value, "overcast", true)) weatherid = 19;
+	else return false;
+
+	World_GetWeatherName(weatherid, name, nameSize);
+	return true;
+}
+
+stock World_GetWeatherName(weatherid, name[], nameSize)
+{
+	switch(weatherid)
+	{
+		case 0: name = "Sunny";
+		case 3: name = "Cloudy";
+		case 4: name = "Rainy";
+		case 5: name = "Foggy";
+		case 8: name = "Stormy";
+		case 19: name = "Overcast";
+		default: format(name, nameSize, "Weather ID %d", weatherid);
+	}
+	return 1;
+}
+
+stock World_ShowAllDialog(const title[], const message[])
+{
+	foreach(new i : Player)
+	{
+		ShowPlayerDialog(i, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, title, message, "Close", "");
+	}
+	return 1;
+}
+
+stock World_ApplyTime(hour, minute = 0)
+{
+	SetWorldTime(hour);
+	WorldTime = hour;
+	foreach(new i : Player) SetPlayerTime(i, hour, minute);
+	return 1;
+}
+
+stock World_ApplyWeather(weatherid)
+{
+	SetWeather(weatherid);
+	WorldWeather = weatherid;
+	SetGVarInt("g_Weather", weatherid);
+	foreach(new i : Player)
+	{
+		SetPlayerWeather(i, weatherid);
+	}
+	return 1;
+}
+
+CMD:settime(playerid, params[])
+{
+	if(pData[playerid][pAdmin] < 2)
+		return PermissionError(playerid);
+
+	new value[32], timeid, timeName[32], message[160];
+	if(sscanf(params, "s[32]", value))
+	{
+		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX,
+			"SET WORLD TIME",
+			"Format: /settime {id/name}\n\nID GTA SA: 0 - 23\nNama preset: midnight, dawn, morning, noon, afternoon, evening, night",
+			"Close", "");
+		return 1;
+	}
+	if(!World_GetTimeValue(value, timeid, timeName, sizeof(timeName)))
+		return Error(playerid, "Waktu tidak valid. Gunakan ID 0-23 atau nama preset pada /settime.");
+
+	World_ApplyTime(timeid);
+	format(message, sizeof(message), "Admin %s mengubah waktu dunia menjadi %02d:00 (%s).", pData[playerid][pAdminname], timeid, timeName);
+	World_ShowAllDialog("WORLD TIME CHANGED", message);
+	format(message, sizeof(message), "~b~WORLD TIME: ~w~%02d:00", timeid);
+	GameTextForAll(message, 3500, 5);
 	return 1;
 }
 
 CMD:setweather(playerid, params[])
 {
-    new weatherid;
+	if(pData[playerid][pAdmin] < 2)
+		return PermissionError(playerid);
 
-    if(pData[playerid][pAdmin] < 2)
-        return PermissionError(playerid);
-
-    if(sscanf(params, "d", weatherid))
-        return Usage(playerid, "/setweather [weather ID]");
-
-    SetWeather(weatherid);
-	WorldWeather = weatherid;
-	foreach(new ii : Player)
+	new value[32], weatherid, weatherName[32], message[160];
+	if(sscanf(params, "s[32]", value))
 	{
-		SetPlayerWeather(ii, weatherid);
+		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX,
+			"SET WORLD WEATHER",
+			"Format: /setweather {id/name}\n\nID GTA SA: 0 - 45\nNama preset: sunny, cloudy, overcast, foggy, rainy, stormy",
+			"Close", "");
+		return 1;
 	}
-    SetGVarInt("g_Weather", weatherid);
-    SendClientMessageToAllEx(COLOR_RED,"Server: {ffff00}%s have changed the weather ID", pData[playerid][pAdminname]);
-    Servers(playerid, "You have changed the weather to ID: %d.", weatherid);
-    return 1;
+	if(!World_GetWeatherValue(value, weatherid, weatherName, sizeof(weatherName)))
+		return Error(playerid, "Cuaca tidak valid. Gunakan ID 0-45 atau nama preset pada /setweather.");
+
+	World_ApplyWeather(weatherid);
+	format(message, sizeof(message), "Admin %s mengubah cuaca dunia menjadi %s (ID %d).", pData[playerid][pAdminname], weatherName, weatherid);
+	World_ShowAllDialog("WORLD WEATHER CHANGED", message);
+	format(message, sizeof(message), "~b~WEATHER: ~w~%s", weatherName);
+	GameTextForAll(message, 3500, 5);
+	return 1;
 }
 
 CMD:gotoco(playerid, params[])
