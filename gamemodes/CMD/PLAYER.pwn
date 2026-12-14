@@ -1837,7 +1837,7 @@ CMD:use(playerid, params[])
         if(isnull(params)) 
 		{
             Usage(playerid, "/use [name]");
-            Names(playerid, "bandage, snack, sprunk, gas, medicine, marijuana, cocaine, meth, tdrug");
+            Names(playerid, "bandage, snack, sprunk, gas, medicine, antidepressant, marijuana, cocaine, meth, tdrug");
             return 1;
         }
 		if(strcmp(params,"bandage",true) == 0) 
@@ -1932,10 +1932,31 @@ CMD:use(playerid, params[])
 			pData[playerid][pSick] = 0;
 			pData[playerid][pSickTime] = 0;
 			SetPlayerDrunkLevel(playerid, 0);
+			if(pData[playerid][pStress] >= 80)
+			{
+				Stress_SetValue(playerid, 70);
+				ShowNotifStress(playerid, "Medicine menurunkan Stress menjadi 70.", 6000);
+			}
 			SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
 			
 			//InfoTD_MSG(playerid, 3000, "Restore +15 Hunger");
 			ApplyAnimation(playerid,"SMOKING","M_smkstnd_loop",2.1,0,0,0,0,0);
+		}
+		else if(strcmp(params,"antidepressant",true) == 0)
+		{
+			if(pData[playerid][pStress] >= 80)
+				return ShowNotifStress(playerid, "Antidepressant hanya dapat digunakan saat Stress di bawah 80.", 6000);
+			if(Inventory_Count(playerid, "Antidepressant") < 1)
+				return ShowNotifStress(playerid, "Kamu tidak memiliki Antidepressant.", 6000);
+
+			new oldStress = pData[playerid][pStress];
+			new newStress = oldStress - 20;
+			if(newStress < 0) newStress = 0;
+			Inventory_Remove(playerid, "Antidepressant", 1);
+			Stress_SetValue(playerid, newStress);
+			ShowNotifStress(playerid, sprintf("Antidepressant menurunkan Stress dari %d menjadi %d.", oldStress, newStress), 6000);
+			SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s menggunakan Antidepressant.", ReturnName(playerid));
+			ApplyAnimation(playerid, "SMOKING", "M_smkstnd_loop", 2.1, 0, 0, 0, 0, 0);
 		}
 		else if(strcmp(params,"marijuana",true) == 0) 
 		{
