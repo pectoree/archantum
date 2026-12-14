@@ -1926,7 +1926,7 @@ CMD:use(playerid, params[])
 		else if(strcmp(params,"medicine",true) == 0) 
 		{
 			if(pData[playerid][pMedicine] < 1)
-				return Error(playerid, "Anda tidak memiliki medicine.");
+				return ShowNotifStress(playerid, "Kamu tidak memiliki Medicine.", 6000);
 			
 			pData[playerid][pMedicine]--;
 			pData[playerid][pSick] = 0;
@@ -1937,6 +1937,7 @@ CMD:use(playerid, params[])
 				Stress_SetValue(playerid, 70);
 				ShowNotifStress(playerid, "Medicine menurunkan Stress menjadi 70.", 6000);
 			}
+			else ShowNotifStress(playerid, "Medicine berhasil digunakan.", 6000);
 			SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
 			
 			//InfoTD_MSG(playerid, 3000, "Restore +15 Hunger");
