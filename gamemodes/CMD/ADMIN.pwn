@@ -2848,7 +2848,7 @@ CMD:setstress(playerid, params[])
 	if(amount < 0 || amount > 100) return ShowNotifStress(playerid, "Stress harus berada di antara 0 sampai 100.", 6000);
 	Stress_SetValue(otherid, amount);
 	ShowNotifStress(playerid, sprintf("Stress %s berhasil diubah menjadi %d.", pData[otherid][pName], amount), 6000);
-	ShowNotifError(otherid, sprintf("Admin mengatur Stress kamu menjadi %d.", amount), 6000);
+	ShowNotifStress(otherid, sprintf("Admin mengatur Stress kamu menjadi %d.", amount), 6000);
 	SendStaffMessage(COLOR_RED, "%s mengatur Stress %s menjadi %d.", pData[playerid][pAdminname], pData[otherid][pName], amount);
 	return 1;
 }
