@@ -53,19 +53,19 @@ public Stress_HideCriticalScreen(playerid)
 stock Stress_ApplyChange(playerid, oldStress)
 {
     new current = pData[playerid][pStress];
-    if(oldStress < 50 && current >= 50) ShowNotifError(playerid, "Stress mulai meningkat. Istirahatlah sejenak.", 6000);
-    if(oldStress < 80 && current >= 80) ShowNotifError(playerid, "Stress tinggi. Kondisi karakter mulai terganggu.", 6000);
+    if(oldStress < 50 && current >= 50) ShowNotifStress(playerid, "Stress mulai meningkat. Istirahatlah sejenak.", 6000);
+    if(oldStress < 80 && current >= 80) ShowNotifStress(playerid, "Stress tinggi. Kondisi karakter mulai terganggu.", 6000);
     if(oldStress <= 80 && current > 80)
     {
         pData[playerid][pStressEffectSeconds] = 0;
-        ShowNotifError(playerid, "Stress melewati 80. Pusing dan gangguan kemudi aktif.", 7000);
+        ShowNotifStress(playerid, "Stress melewati 80. Pusing dan gangguan kemudi aktif.", 7000);
         if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER) Stress_SwerveVehicle(playerid);
         else if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT) { ApplyAnimation(playerid, "PED", "WALK_DRUNK", 4.1, 1, 1, 1, 1, 1, 1); pData[playerid][pStressDizzyActive] = true; }
     }
     if(oldStress < 100 && current >= 100)
     {
         pData[playerid][pStressCriticalSeconds] = 0;
-        ShowNotifError(playerid, "Stress mencapai 100. Kondisi kritis: kesehatan berkurang.", 7000);
+        ShowNotifStress(playerid, "Stress mencapai 100. Kondisi kritis: kesehatan berkurang.", 7000);
         Stress_ShowCriticalScreen(playerid);
     }
     if(current <= 80)
