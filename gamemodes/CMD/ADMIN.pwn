@@ -1,4 +1,4 @@
-CMD:ahelp(playerid, params[])
+CMD:ahelp(playerid)
 {
     return callcmd::acmds(playerid);
 }
