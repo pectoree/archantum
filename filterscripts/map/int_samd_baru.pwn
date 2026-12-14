@@ -141,7 +141,7 @@ Createsamdterbaru()
 	tmpobjid = CreateDynamicObject(2662, 1164.388549, -1324.196166, -33.733287, 0.000000, 0.000000, 270.000000, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{0000FF}HOSPITAL", 120, "Arial Black", 135, 0, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2662, 1164.388549, -1324.146362, -34.343288, 0.000000, 0.000000, 270.000000, object_world, object_int, -1, 300.00, 300.00); 
-	SetDynamicObjectMaterialText(tmpobjid, 0, "{FFFFFF}GPRP", 120, "Arial Black", 125, 1, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(tmpobjid, 0, "{FFFFFF}ARCH", 120, "Arial Black", 125, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2277, 1161.503173, -1325.919311, -35.220100, 0.000000, 90.000000, 90.000000, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterial(tmpobjid, 0, 10765, "airportgnd_sfse", "black64", 0x00000000);
 	SetDynamicObjectMaterial(tmpobjid, 1, 4828, "airport3_las", "gnhotelwall02_128", 0x00000000);
