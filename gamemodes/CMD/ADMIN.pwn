@@ -2578,6 +2578,21 @@ CMD:ann(playerid, params[])
 	return true;
 }
 
+stock World_GetWeatherName(weatherid, name[], nameSize)
+{
+	switch(weatherid)
+	{
+		case 0: format(name, nameSize, "Sunny");
+		case 3: format(name, nameSize, "Cloudy");
+		case 4: format(name, nameSize, "Rainy");
+		case 5: format(name, nameSize, "Foggy");
+		case 8: format(name, nameSize, "Stormy");
+		case 19: format(name, nameSize, "Overcast");
+		default: format(name, nameSize, "Weather ID %d", weatherid);
+	}
+	return 1;
+}
+
 stock bool:World_IsNumeric(const value[])
 {
 	if(value[0] == '\0') return false;
@@ -2596,13 +2611,13 @@ stock bool:World_GetTimeValue(const value[], &hour, name[], nameSize)
 		if(hour < 0 || hour > 23) return false;
 		switch(hour)
 		{
-			case 0: name = "Midnight";
-			case 5: name = "Dawn";
-			case 8: name = "Morning";
-			case 12: name = "Noon";
-			case 15: name = "Afternoon";
-			case 18: name = "Evening";
-			case 22: name = "Night";
+			case 0: format(name, nameSize, "Midnight");
+			case 5: format(name, nameSize, "Dawn");
+			case 8: format(name, nameSize, "Morning");
+			case 12: format(name, nameSize, "Noon");
+			case 15: format(name, nameSize, "Afternoon");
+			case 18: format(name, nameSize, "Evening");
+			case 22: format(name, nameSize, "Night");
 			default: format(name, nameSize, "Hour %02d:00", hour);
 		}
 		return true;
@@ -2639,21 +2654,6 @@ stock bool:World_GetWeatherValue(const value[], &weatherid, name[], nameSize)
 
 	World_GetWeatherName(weatherid, name, nameSize);
 	return true;
-}
-
-stock World_GetWeatherName(weatherid, name[], nameSize)
-{
-	switch(weatherid)
-	{
-		case 0: name = "Sunny";
-		case 3: name = "Cloudy";
-		case 4: name = "Rainy";
-		case 5: name = "Foggy";
-		case 8: name = "Stormy";
-		case 19: name = "Overcast";
-		default: format(name, nameSize, "Weather ID %d", weatherid);
-	}
-	return 1;
 }
 
 stock World_ShowAllDialog(const title[], const message[])
