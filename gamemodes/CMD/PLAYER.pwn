@@ -3313,7 +3313,8 @@ CMD:buy(playerid, params[])
 		Medicine\t"GREEN_E"%s\n\
 		Medkit\t"GREEN_E"%s\n\
 		Bandage\t"GREEN_E"$100\n\
-		", FormatMoney(MedicinePrice), FormatMoney(MedkitPrice));
+		Antidepressant\t"GREEN_E"%s\n\
+		", FormatMoney(MedicinePrice), FormatMoney(MedkitPrice), FormatMoney(ANTIDEPRESSANT_PRICE));
 		ShowPlayerDialog(playerid, DIALOG_APOTEK, DIALOG_STYLE_TABLIST_HEADERS, "Apotek", mstr, "Buy", "Cancel");
 	}
 	//Food and Seed
