@@ -1086,7 +1086,7 @@ function onlineTimer()
 		"July", "August", "September", "October", "November", "December"
 	};
 	World_GetWIBDateTime(years, months, days, hours, minutes);
-	format(datestring, sizeof datestring, "%s%d %s %s%d", ((days < 10) ? ("0") : (""), days, MonthName[months-1], (years < 10) ? ("0") : (""), years);
+	format(datestring, sizeof datestring, "%s%d %s %s%d", ((days < 10) ? ("0") : ("")), days, MonthName[months-1], (years < 10) ? ("0") : (""), years);
 	TextDrawSetString(TextDate, datestring);
 	new weatherLabel[32];
 	World_GetWeatherName(WorldWeather, weatherLabel, sizeof(weatherLabel));
