@@ -139,8 +139,8 @@ DCMD:ucp(user, channel, params[])
 	if(sscanf(params, "s[24]", ucpname)) return DCC_SendChannelMessage(channel, "**```\nUSAGE: !ucp [ucpname]\n```**");
 	if(strlen(ucpname) < 5 || strlen(ucpname) > 20) return DCC_SendChannelMessage(channel, "**```\nERROR: Minimal 5-20 character\n```**");
 	if(!IsValidUcpName(ucpname)) return DCC_SendChannelMessage(channel, "**```\nERROR: Invalid UCP name! Dont use symbol\n```**");
-	if(strfind(params, "_", false) != -1) return DCC_SendChannelMessage(channel, "`[ARCHANTUMBOT:RP]: JANGAN MENGGUNAKAN SIMBOL INI '_'`");
-	if(strfind(params, " ", false) != -1) return DCC_SendChannelMessage(channel, "`[ARCHANTUMBOT:RP]: JANGAN MENGGUNAKAN KARAKTER SPASI`");
+	if(strfind(params, "_", false) != -1) return DCC_SendChannelMessage(channel, "`[ARCHANTUM:RP]: JANGAN MENGGUNAKAN SIMBOL INI '_'`");
+	if(strfind(params, " ", false) != -1) return DCC_SendChannelMessage(channel, "`[ARCHANTUM:RP]: JANGAN MENGGUNAKAN KARAKTER SPASI`");
 
 	new userid[21];
 	DCC_GetUserId(DCC_User:user, userid, sizeof(userid));
@@ -177,7 +177,7 @@ DCMD:restart(user, channel, playerid, params[])
 	if(status == false)
 		return 1;
 
-	if(channel != servermt) return DCC_SendChannelMessage(channel, "`[ARCHANTUMBOT]: Error you are not part of the admin team`");
+	if(channel != servermt) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Error you are not part of the admin team`");
 	SendRconCommand("hostname ARCHANTUM ROLEPLAY");
 	SendRconCommand("password 0");
 	GameTextForAll("Server will restart in 20 seconds", 200, 3);
@@ -240,7 +240,7 @@ DCMD:mt(user, channel, playerid, params[])
 	if(status == false)
 		return 1;
 
-	if(channel != servermt) return DCC_SendChannelMessage(channel, "`[ARCHANTUMBOT]: Error you are not part of the admin team`");
+	if(channel != servermt) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Error you are not part of the admin team`");
 	SendRconCommand("hostname ARCHANTUM ROLEPLAY | [MAINTANANCE]");
 	SendRconCommand("password glorypeacerp2023");
 	SetTimer("PlayerKickALL", 100000, true);
@@ -298,13 +298,13 @@ DCMD:jail(user, channel, params[])
 	if(status == false)
 		return 1;
 
-	if(channel != g_Discord_JailLogs) return DCC_SendChannelMessage(channel, "`[ARCHANTUMBOT]: Error you are not part of the admin team`");
+	if(channel != g_Discord_JailLogs) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Error you are not part of the admin team`");
 	new player[24], datez, tmp[50];
 	if(sscanf(params, "s[24]ds[50]", player, datez, tmp))
 		return DCC_SendChannelMessage(channel, "`USAGE: !jail <name> <time in minutes> <reason>`");
 
-	if(strlen(tmp) > 50) return DCC_SendChannelMessage(channel, "`[ARCHANTUMBOT]: Reason must be shorter than 50 characters.`");
-	if(datez < 1 || datez > 60) return DCC_SendChannelMessage(channel, "`[ARCHANTUMBOT]: Jail time must remain between 1 and 60 minutes`");
+	if(strlen(tmp) > 50) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Reason must be shorter than 50 characters.`");
+	if(datez < 1 || datez > 60) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Jail time must remain between 1 and 60 minutes`");
 	
 	new query[512];
 	mysql_format(g_SQL, query, sizeof(query), "SELECT reg_id FROM players WHERE username='%e'", player);
@@ -319,7 +319,7 @@ DCMD:unjail(user, channel, params[])
 	if(status == false)
 		return 1;
 
-	if(channel != g_Discord_JailLogs) return DCC_SendChannelMessage(channel, "`[ARCHANTUMBOT]: Error you are not part of the admin team`");
+	if(channel != g_Discord_JailLogs) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Error you are not part of the admin team`");
 	new player[24];
 	if(sscanf(params, "s[24]ds[50]", player))
 		return DCC_SendChannelMessage(channel, "`USAGE: !unjail <name>`");
