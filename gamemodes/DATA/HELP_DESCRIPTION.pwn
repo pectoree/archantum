@@ -148,157 +148,21 @@ static const HelpAdminCommands[][32] =
     "/sipdealerall"
 };
 
-// ================================================================
-// ARCHANTUM HELP DESCRIPTION
-// Tampilan bantuan berbasis PlayerTextDraw standar.
-// Tidak mengubah validasi atau permission command yang sebenarnya.
-// ================================================================
-
-#define HELP_DESC_ROWS       (7)
-#define HELP_DESC_PLAYER     (1)
-#define HELP_DESC_ADMIN      (2)
-
-static const HelpPlayerCategories[][] =
+static const HelpAdminLevels[] =
 {
-    "Akun & Identitas",
-    "Umum & Komunikasi",
-    "Kendaraan",
-    "Pekerjaan",
-    "Faksi & Keluarga",
-    "Properti & Bisnis",
-    "Aktivitas & Hiburan"
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 1, 1,
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+    1, 1, 5, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
+    2, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1,
+    1, 1, 1, 1, 1, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+    3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5,
+    5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+    5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 5,
+    5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 5, 6, 6, 6, 6, 6,
+    6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
+    6, 6, 6
 };
-
-static const HelpPlayerCommands[][32] =
-{
-    "/settings", "/email", "/changepass", "/stats", "/savestats",
-    "/newidcard", "/newage", "/newdrivelic", "/newlumberlic", "/newtrucklic", "/newrek",
-    "/help", "/ask", "/answer", "/report", "/admins", "/fonline", "/setfreq", "/licenses", "/showlic",
-    "/pay", "/bank", "/salary", "/dice", "/flipcoin", "/shakehand", "/piss", "/sleep",
-    "/buyveh", "/sellpv", "/buyplate", "/buyinsu", "/claimpv", "/speedlimit", "/eject",
-    "/joinjob", "/jobcenter", "/balkotcenter", "/salary",
-    "/factionhelp", "/gshop",
-    "/myhouse", "/mybis", "/mydealer", "/myvending", "/mypfarm",
-    "/buy", "/givehouse", "/givebisnis", "/givedealer",
-    "/inventory", "/items", "/gps", "/calculate", "/whisper", "/sms"
-};
-
-static const HelpPlayerDescriptions[][128] =
-{
-    "Membuka pengaturan akun, termasuk pilihan tampilan bantuan Simple atau Description.",
-    "Menghubungkan atau mengatur alamat email akun.",
-    "Mengganti kata sandi akun.",
-    "Melihat statistik karakter dan akun.",
-    "Menyimpan statistik karakter secara manual.",
-    "Mengurus pembuatan atau pembaruan kartu identitas karakter.",
-    "Mengatur informasi usia karakter.",
-    "Mengurus lisensi mengemudi.",
-    "Mengurus lisensi pekerjaan penebang kayu.",
-    "Mengurus lisensi kendaraan truk.",
-    "Melihat atau mengurus nomor registrasi karakter.",
-    "Membuka panduan perintah pemain.",
-    "Mengirim pertanyaan kepada staff yang sedang bertugas.",
-    "Menjawab pertanyaan atau permintaan yang masuk sesuai konteks sistem.",
-    "Mengirim laporan kepada staff server.",
-    "Melihat staff yang sedang online.",
-    "Melihat daftar pemain yang sedang online.",
-    "Mengatur frekuensi radio yang dimiliki.",
-    "Melihat lisensi yang dimiliki karakter.",
-    "Menampilkan lisensi karakter kepada pemain lain.",
-    "Mengirim uang tunai kepada pemain lain.",
-    "Mengakses layanan rekening bank.",
-    "Melihat informasi gaji atau pembayaran karakter.",
-    "Memulai permainan dadu.",
-    "Memulai permainan lempar koin.",
-    "Melakukan interaksi jabat tangan dengan pemain lain.",
-    "Melakukan animasi buang air kecil untuk kebutuhan roleplay.",
-    "Melakukan animasi tidur untuk kebutuhan roleplay.",
-    "Membeli kendaraan melalui dealer.",
-    "Menjual kendaraan pribadi sesuai ketentuan sistem.",
-    "Membeli atau mengatur plat nomor kendaraan.",
-    "Membeli asuransi kendaraan.",
-    "Mengambil kendaraan yang sedang berada dalam status asuransi.",
-    "Mengatur batas kecepatan kendaraan.",
-    "Mengeluarkan penumpang dari kendaraan yang dikendarai.",
-    "Bergabung dengan pekerjaan yang tersedia.",
-    "Melihat atau mengakses pusat pekerjaan.",
-    "Mengakses layanan atau menu Balai Kota.",
-    "Melihat informasi pembayaran gaji karakter.",
-    "Membuka panduan command faksi dan keluarga.",
-    "Mengakses toko umum atau menu pembelian yang tersedia.",
-    "Melihat daftar rumah milik karakter.",
-    "Melihat daftar bisnis milik karakter.",
-    "Melihat daftar dealer milik karakter.",
-    "Melihat daftar vending machine milik karakter.",
-    "Melihat daftar private farm milik karakter.",
-    "Membeli barang atau properti pada titik pembelian yang mendukung.",
-    "Memberikan rumah kepada pemain lain sesuai ketentuan.",
-    "Memberikan bisnis kepada pemain lain sesuai ketentuan.",
-    "Memberikan dealer kepada pemain lain sesuai ketentuan.",
-    "Membuka inventaris karakter.",
-    "Melihat daftar barang yang dimiliki.",
-    "Membuka sistem GPS untuk mencari lokasi.",
-    "Menggunakan kalkulator sederhana.",
-    "Mengirim pesan bisik kepada pemain di sekitar.",
-    "Mengirim pesan singkat melalui telepon."
-};
-
-static const HelpPlayerCategory[] =
-{
-    0,0,0,0,0,0,0,0,0,0,0,
-    1,1,1,1,1,1,1,1,1,
-    1,1,1,6,6,1,6,6,
-    2,2,2,2,2,2,2,
-    3,3,3,3,
-    4,5,
-    5,5,5,5,5,
-    5,5,5,5,
-    1,1,1,1,1,1
-};
-
-// Batas level mengikuti guard permission pada source command yang telah diaudit; command tanpa guard khusus memakai kelompok staff lama:
-// 1 Trial Volunteer, 2 Volunteer, 3 Helper, 4 Senior Admin,
-// 5 Management, 6 CEO. Daftar ini hanya untuk informasi Help;
-// command tetap memakai pemeriksaan permission aslinya.
-static const HelpAdminCommands[][32] =
-{
-    "/aduty", "/a", "/h", "/asay", "/togooc", "/o", "/goto", "/gethere",
-    "/freeze", "/unfreeze", "/arevive", "/spec", "/slap", "/caps", "/peject",
-    "/astats", "/ostats", "/acuff", "/auncuff", "/jetpack", "/getip", "/aka",
-    "/akaip", "/jail", "/unjail", "/kick", "/ban", "/unban", "/respawnjobs",
-    "/setbooster", "/asettings", "/reports", "/asks", "/ans", "/ar", "/dr",
-    "/vmodels", "/vehname", "/apv", "/aveh", "/gotoveh", "/getveh", "/aject",
-    "/setvw", "/adamagelogs", "/wl", "/unwl", "/warn", "/unwarn", "/asalve",
-    "/arelease", "/overdosespec",
-    "/sethp", "/setbone", "/afuel", "/agl", "/clearreports", "/afix", "/setskin",
-    "/akill", "/ann", "/cd", "/settime", "/setweather", "/gotows", "/setstress",
-    "/ojail", "/owarn", "/setam", "/gotoco", "/gotohouse", "/gotobisnis",
-    "/gotodoor", "/gotolocker", "/gotogs", "/banip", "/unbanip", "/gotorent",
-    "/sendto", "/frespawnveh", "/respawnsamd", "/respawnsana", "/respawnsapd",
-    "/respawnsacf", "/respawnsags",
-    "/oban", "/banucp", "/areloadweap", "/resetweap", "/sethbe", "/gotodealer",
-    "/gotopark", "/gotoobj", "/gotopfarm", "/gotosignal", "/asignal",
-    "/gotospeedcam", "/gotoven", "/createdoor", "/editdoor", "/gotosvpoint",
-    "/setname", "/setvip", "/setfaction", "/setleader", "/takemoney", "/takegold",
-    "/giveweap", "/veh", "/destroysveh",
-    "/sethelperlevel", "/setadminname", "/setmoney", "/givemoney", "/setbankmoney",
-    "/givebankmoney", "/setjob1", "/setjob2", "/setjobtime", "/setmaterial",
-    "/setcomponent", "/createpv", "/destroypv", "/explode", "/makequiz", "/agive",
-    "/mappinghelp", "/setlevel", "/setgender", "/resetrobbank", "/createsignal",
-    "/editsignal", "/editspeedcam", "/createspeedcam", "/editven", "/fcreate",
-    "/ainv", "/fedit", "/fdelete", "/afkick", "/awskick", "/setstock",
-    "/createnpcfam", "/deletenpcfam", "/createsvpoint", "/deletesvpoint",
-    "/createpayphone", "/editpayphone",
-    "/setadminlevel", "/setgold", "/givegold", "/setprice", "/setpassword",
-    "/createven", "/editven", "/createhouse", "/edithouse", "/createbisnis",
-    "/editbisnis", "/createdealer", "/editdealer", "/setitem", "/itemlist",
-    "/restockalldealer", "/createpfarm", "/editpfarm", "/createrent", "/editrent",
-    "/createws", "/wsdelete", "/wsedit", "/spdealerall", "/spbisnisall",
-    "/sphouseall", "/setjobprice", "/setarmorall", "/sethpall", "/sipbisnisall",
-    "/sipdealerall"
-};
-
-
 
 static const HelpAdminDescriptions[][128] =
 {
