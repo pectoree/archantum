@@ -1,3 +1,8 @@
+CMD:ahelp(playerid, params[])
+{
+    return callcmd::acmds(playerid);
+}
+
 CMD:acmds(playerid)
 {
 	if(pData[playerid][pAdmin] < 1)
