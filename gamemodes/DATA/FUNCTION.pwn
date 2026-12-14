@@ -1041,24 +1041,52 @@ function pCountDown()
 	return 1;
 }
 
+// Convert the host's UTC clock to WIB (UTC+7), including date rollover.
+stock World_GetWIBDateTime(&year, &month, &day, &hour, &minute)
+{
+	new second, daysInMonth;
+	getdate(year, month, day);
+	gettime(hour, minute, second);
+
+	hour += 7;
+	if(hour >= 24)
+	{
+		hour -= 24;
+		day++;
+	}
+
+	switch(month)
+	{
+		case 2: daysInMonth = ((year % 400 == 0 || (year % 4 == 0 && year % 100 != 0)) ? 29 : 28);
+		case 4, 6, 9, 11: daysInMonth = 30;
+		default: daysInMonth = 31;
+	}
+	if(day > daysInMonth)
+	{
+		day = 1;
+		month++;
+		if(month > 12)
+		{
+			month = 1;
+			year++;
+		}
+	}
+	return 1;
+}
+
 //Player Update Time
 function onlineTimer()
-{	
-	//Date and Time Textdraw
+{
+	// Date and time TextDraws use WIB, independent of the host timezone.
 	new datestring[64];
-	new hours,
-	minutes,
-	days,
-	months,
-	years;
+	new hours, minutes, days, months, years;
 	new MonthName[12][] =
 	{
 		"January", "February", "March", "April", "May", "June",
-		"July",	"August", "September", "October", "November", "December"
+		"July", "August", "September", "October", "November", "December"
 	};
-	getdate(years, months, days);
- 	gettime(hours, minutes);
-	format(datestring, sizeof datestring, "%s%d %s %s%d", ((days < 10) ? ("0") : ("")), days, MonthName[months-1], (years < 10) ? ("0") : (""), years);
+	World_GetWIBDateTime(years, months, days, hours, minutes);
+	format(datestring, sizeof datestring, "%s%d %s %s%d", ((days < 10) ? ("0") : (""), days, MonthName[months-1], (years < 10) ? ("0") : (""), years);
 	TextDrawSetString(TextDate, datestring);
 	new weatherLabel[32];
 	World_GetWeatherName(WorldWeather, weatherLabel, sizeof(weatherLabel));
@@ -1067,7 +1095,7 @@ function onlineTimer()
 	format(datestring, sizeof datestring, "%s%d:%s%d", (hours < 10) ? ("0") : (""), hours, (minutes < 10) ? ("0") : (""), minutes);
 	TextDrawSetString(FVTimeStr, datestring);
 
-	// World controller: server host timezone must be Asia/Jakarta (WIB).
+	// World controller uses WIB date/hour, never the host's local clock.
 	if(WorldWeatherYear != years || WorldWeatherMonth != months || WorldWeatherDay != days)
 	{
 		WorldWeatherYear = years;
