@@ -1166,7 +1166,7 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawSetShadow(playerid, ActiveTD[playerid], 0);
 	
 	//HBE Textdraw Modern
-	DPname[playerid] = CreatePlayerTextDraw(playerid, 537.000000, 367.333251, "Pateeer");
+	DPname[playerid] = CreatePlayerTextDraw(playerid, 537.000000, 367.333251, "Pectoree");
 	PlayerTextDrawLetterSize(playerid, DPname[playerid], 0.328999, 1.179998);
 	PlayerTextDrawAlignment(playerid, DPname[playerid], 1);
 	PlayerTextDrawColor(playerid, DPname[playerid], -1);
@@ -2123,7 +2123,7 @@ CreateTextDraw()
 	TextDrawSetProportional(waktu, 1);
 	TextDrawSetSelectable(waktu, 0);
 	//NAME SERVER
-	REALITYTD[0] = TextDrawCreate(458.000000, 3.000000, "G");
+	REALITYTD[0] = TextDrawCreate(458.000000, 3.000000, "A");
 	TextDrawFont(REALITYTD[0], 1);
 	TextDrawLetterSize(REALITYTD[0], 0.654166, 2.699999);
 	TextDrawTextSize(REALITYTD[0], 400.000000, 17.000000);
@@ -2137,7 +2137,7 @@ CreateTextDraw()
 	TextDrawSetProportional(REALITYTD[0], 1);
 	TextDrawSetSelectable(REALITYTD[0], 0);
 
-	REALITYTD[1] = TextDrawCreate(456.000000, 3.000000, "G");
+	REALITYTD[1] = TextDrawCreate(456.000000, 3.000000, "A");
 	TextDrawFont(REALITYTD[1], 1);
 	TextDrawLetterSize(REALITYTD[1], 0.654166, 2.699999);
 	TextDrawTextSize(REALITYTD[1], 400.000000, 17.000000);
@@ -2151,7 +2151,7 @@ CreateTextDraw()
 	TextDrawSetProportional(REALITYTD[1], 1);
 	TextDrawSetSelectable(REALITYTD[1], 0);
 
-	REALITYTD[2] = TextDrawCreate(457.000000, 3.000000, "G");
+	REALITYTD[2] = TextDrawCreate(457.000000, 3.000000, "A");
 	TextDrawFont(REALITYTD[2], 1);
 	TextDrawLetterSize(REALITYTD[2], 0.654166, 2.699999);
 	TextDrawTextSize(REALITYTD[2], 400.000000, 17.000000);
