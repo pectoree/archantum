@@ -8,6 +8,16 @@ on:
       - main
       - codex/stress-system
       - feature/help-description-mode
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "gamemodes/**/*.pwn"
+      - "gamemodes/**/*.inc"
+      - "include/**/*.inc"
+      - "pawno/include/**/*.inc"
+      - "pawno/pawncc.exe"
+      - ".github/workflows/compile-pawn.yml"
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
