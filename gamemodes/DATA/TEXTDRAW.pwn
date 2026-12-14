@@ -11,8 +11,8 @@ new Text:REALITYTD[4];
 
 new TD_Random_Messages_Intro[ ][ ] =
 {
-	"~b~LoryPeace ~w~Roleplay",
-	"~w~LoryPeace ~b~Roleplay"
+	"~b~Archantum ~w~Roleplay",
+	"~w~Archantum ~b~Roleplay"
 };
 
 function TDUpdates()
@@ -520,7 +520,7 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawSetProportional(playerid, R22TDON[playerid][0], 1);
 	PlayerTextDrawSetSelectable(playerid, R22TDON[playerid][0], 0);
 
-	R22TDON[playerid][1] = CreatePlayerTextDraw(playerid, 83.000000, 54.000000, "GLORYPEACE");
+	R22TDON[playerid][1] = CreatePlayerTextDraw(playerid, 83.000000, 54.000000, "ARCHANTUM");
 	PlayerTextDrawFont(playerid, R22TDON[playerid][1], 2);
 	PlayerTextDrawLetterSize(playerid, R22TDON[playerid][1], 0.441666, 2.099999);
 	PlayerTextDrawTextSize(playerid, R22TDON[playerid][1], 400.000000, 17.000000);
@@ -688,7 +688,7 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawSetProportional(playerid, R22TDON[playerid][12], 1);
 	PlayerTextDrawSetSelectable(playerid, R22TDON[playerid][12], 0);
 
-	R22TDON[playerid][13] = CreatePlayerTextDraw(playerid, 26.000000, 275.000000, "SELAMAT DATANG DI GLORYPEACE ROLEPLAY,SILAHKAN KALIAN BEROLEPLAY SEKREATIF MUNGKIN.");
+	R22TDON[playerid][13] = CreatePlayerTextDraw(playerid, 26.000000, 275.000000, "SELAMAT DATANG DI ARCHANTUM ROLEPLAY,SILAHKAN KALIAN BEROLEPLAY SEKREATIF MUNGKIN.");
 	PlayerTextDrawFont(playerid, R22TDON[playerid][13], 1);
 	PlayerTextDrawLetterSize(playerid, R22TDON[playerid][13], 0.170833, 1.650000);
 	PlayerTextDrawTextSize(playerid, R22TDON[playerid][13], 154.500000, 412.500000);
@@ -2165,7 +2165,7 @@ CreateTextDraw()
 	TextDrawSetProportional(REALITYTD[2], 1);
 	TextDrawSetSelectable(REALITYTD[2], 0);
 
-	REALITYTD[3] = TextDrawCreate(470.000000, 9.000000, "loryPeace Roleplay");
+	REALITYTD[3] = TextDrawCreate(470.000000, 9.000000, "Archantum Roleplay");
 	TextDrawFont(REALITYTD[3], 1);
 	TextDrawLetterSize(REALITYTD[3], 0.266666, 1.400000);
 	TextDrawTextSize(REALITYTD[3], 620.500000, 17.000000);
