@@ -373,6 +373,7 @@ function OnPlayerRegister(playerid)
 	pData[playerid][pInt] = 0;
 	pData[playerid][pWorld] = 0;
 	pData[playerid][pGender] = 0;
+	pData[playerid][pHelpType] = 0;
 	
 	format(pData[playerid][pAdminname], MAX_PLAYER_NAME, "None");
 	format(pData[playerid][pEmail], 40, "None");
