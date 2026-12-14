@@ -156,7 +156,7 @@ function UcpEmbedMessage(const ucpname[], const userid[])
 	mysql_tquery(g_SQL, query, "UcpCreated", "ss", ucpname, userid);
 
 	new DCC_Embed:embedmsg, str[524];
-	embedmsg = DCC_CreateEmbed(.title="GloryPeace Roleplay (UCP)", .image_url="");
+	embedmsg = DCC_CreateEmbed(.title="Archantum Roleplay (UCP)", .image_url="");
 
 	format(str, sizeof(str), "```\nHalo %s!\nUCP kamu berhasil terverifikasi,\nGunakan PIN dibawah ini untuk login ke dalam game\n```", ucpname);
 	DCC_SetEmbedDescription(embedmsg, str);
@@ -240,7 +240,7 @@ function Ucpcode(const discordid[])
 	mysql_tquery(g_SQL, query);
 
 	new DCC_Embed:embedmsg, str[524];
-	embedmsg = DCC_CreateEmbed(.title="GloryPeace Roleplay (UCP)", .image_url="");
+	embedmsg = DCC_CreateEmbed(.title="Archantum Roleplay (UCP)", .image_url="");
 
 	format(str, sizeof(str), "```\nHalo %s!\nUCP kamu berhasil meriset kode,\nGunakan PIN dibawah ini untuk login ke dalam game\n```", ucpname);
 	DCC_SetEmbedDescription(embedmsg, str);
@@ -296,7 +296,7 @@ function JailPlayerDiscord(NameToJail[], jailReason[], jailTime)
 	if(cache_num_rows() < 1)
 	{
 		new msgError[256];
-		format(msgError, sizeof(msgError), "[GLORYPEACE BOT]: Account '%s' does not exist.", NameToJail);
+		format(msgError, sizeof(msgError), "[ARCHANTUM BOT]: Account '%s' does not exist.", NameToJail);
 		return DCC_SendChannelMessage(g_Discord_JailLogs, msgError);
 	}
 	else
@@ -320,7 +320,7 @@ function UnJailPlayerDiscord(NameToJail[], jailReason[], jailTime)
 	if(cache_num_rows() < 1)
 	{
 		new msgError[256];
-		format(msgError, sizeof(msgError), "[GLORYPEACE BOT]: Account '%s' does not exist.", NameToJail);
+		format(msgError, sizeof(msgError), "[ARCHANTUM BOT]: Account '%s' does not exist.", NameToJail);
 		return DCC_SendChannelMessage(g_Discord_JailLogs, msgError);
 	}
 	else
