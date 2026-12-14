@@ -95,8 +95,8 @@ stock Stress_ApplyChange(playerid, oldStress)
     {
         pData[playerid][pStressEffectSeconds] = 0;
         ShowNotifStress(playerid, "Stress melewati 80. Pusing dan gangguan kemudi aktif.", 7000);
+        Stress_ApplyScreenWave(playerid);
         if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER) Stress_SwerveVehicle(playerid);
-        else if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT) { ApplyAnimation(playerid, "PED", "WALK_DRUNK", 4.1, 1, 1, 1, 1, 1, 1); pData[playerid][pStressDizzyActive] = true; }
     }
     if(oldStress < 100 && current >= 100)
     {
@@ -107,7 +107,7 @@ stock Stress_ApplyChange(playerid, oldStress)
     if(current <= 80)
     {
         pData[playerid][pStressEffectSeconds] = 0;
-        if(pData[playerid][pStressDizzyActive]) { ClearAnimations(playerid, 1); StopLoopingAnim(playerid); pData[playerid][pStressDizzyActive] = false; }
+        Stress_ApplyScreenWave(playerid);
         PlayerTextDrawHide(playerid, StressRedScreen[playerid]);
     }
     if(current < 100) pData[playerid][pStressCriticalSeconds] = 0;
@@ -159,6 +159,7 @@ public Stress_Tick(playerid)
             new Float:health;
             GetPlayerHealth(playerid, health);
             SetPlayerHealthEx(playerid, health - 2.0);
+            ShowNotifStress(playerid, "Stress kritis: kesehatan berkurang 2 HP.", 5000);
             Stress_ShowCriticalScreen(playerid);
             pData[playerid][pStressCriticalSeconds] = 0;
         }
