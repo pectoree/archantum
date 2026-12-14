@@ -29,14 +29,50 @@ stock Stress_SwerveVehicle(playerid)
     if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER) return 0;
     new vehicleid = GetPlayerVehicleID(playerid);
     if(!IsValidVehicle(vehicleid)) return 0;
+
+    new stress = pData[playerid][pStress];
+    if(stress <= 80) return 0;
+
     new Float:vx, Float:vy, Float:vz, Float:angle;
     GetVehicleVelocity(vehicleid, vx, vy, vz);
     if((vx * vx) + (vy * vy) < 0.01) return 0;
     GetVehicleZAngle(vehicleid, angle);
-    new Float:direction = (random(2) == 0) ? (0.28) : (-0.28);
-    vx += floatsin(angle, degrees) * direction;
-    vy -= floatcos(angle, degrees) * direction;
+
+    // Gangguan kemudi meningkat bertahap mengikuti tingkat Stress.
+    new turns = 1;
+    if(stress >= 90) turns = 2;
+    if(stress >= 98) turns = 3;
+
+    new Float:strength = 0.20 + (float(stress - 80) * 0.025);
+    for(new turn; turn < turns; turn++)
+    {
+        new Float:direction = (random(2) == 0) ? strength : -strength;
+        vx += floatsin(angle, degrees) * direction;
+        vy -= floatcos(angle, degrees) * direction;
+    }
     SetVehicleVelocity(vehicleid, vx, vy, vz);
+    return 1;
+}
+stock Stress_ApplyScreenWave(playerid)
+{
+    new stress = pData[playerid][pStress];
+    if(stress <= 80)
+    {
+        if(pData[playerid][pStressDizzyActive])
+        {
+            // Jangan menghapus efek sakit/mabuk lain yang memakai level lebih tinggi.
+            if(GetPlayerDrunkLevel(playerid) <= 6000) SetPlayerDrunkLevel(playerid, 0);
+            pData[playerid][pStressDizzyActive] = false;
+        }
+        return 0;
+    }
+
+    // Intensitas gelombang layar bertambah seiring naiknya Stress.
+    new waveLevel = 2000 + ((stress - 80) * 200);
+    if(waveLevel > 6000) waveLevel = 6000;
+    if(GetPlayerDrunkLevel(playerid) <= 6000 || pData[playerid][pStressDizzyActive])
+        SetPlayerDrunkLevel(playerid, waveLevel);
+    pData[playerid][pStressDizzyActive] = true;
     return 1;
 }
 stock Stress_ShowCriticalScreen(playerid)
@@ -111,11 +147,10 @@ public Stress_Tick(playerid)
     if(pData[playerid][pStress] > 80)
     {
         pData[playerid][pStressEffectSeconds]++;
+        Stress_ApplyScreenWave(playerid);
         if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER) Stress_SwerveVehicle(playerid);
-        else if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && pData[playerid][pStressEffectSeconds] % 5 == 0) { ApplyAnimation(playerid, "PED", "WALK_DRUNK", 4.1, 1, 1, 1, 1, 1, 1); pData[playerid][pStressDizzyActive] = true; }
-        else if(GetPlayerState(playerid) == PLAYER_STATE_PASSENGER && pData[playerid][pStressEffectSeconds] % 5 == 0) SetPlayerDrunkLevel(playerid, 2000);
     }
-    if(pData[playerid][pStress] <= 80 && GetPlayerState(playerid) == PLAYER_STATE_PASSENGER && GetPlayerDrunkLevel(playerid) <= 2000) SetPlayerDrunkLevel(playerid, 0);
+    else Stress_ApplyScreenWave(playerid);
     if(pData[playerid][pStress] >= 100)
     {
         pData[playerid][pStressCriticalSeconds]++;
