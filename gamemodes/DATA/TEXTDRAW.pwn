@@ -2441,7 +2441,7 @@ CreateTextDraw()
 	TextDrawSetProportional(ModernHBE[12], 1);
 	TextDrawSetSelectable(ModernHBE[12], 0);
 
-	ModernHBE[13] = TextDrawCreate(542.000000, 450.000000, "ld_drv:blkdot");
+	ModernHBE[13] = TextDrawCreate(542.000000, 430.000000, "ld_drv:blkdot");
 	TextDrawFont(ModernHBE[13], 4);
 	TextDrawLetterSize(ModernHBE[13], 0.600000, 2.000000);
 	TextDrawTextSize(ModernHBE[13], 87.000000, 14.000000);
