@@ -2680,7 +2680,11 @@ stock World_ApplyWeather(weatherid)
 	SetGVarInt("g_Weather", weatherid);
 	foreach(new i : Player)
 	{
-		SetPlayerWeather(i, weatherid);
+		// Keep the existing indoor weather override; only refresh outdoor players.
+		if(pData[i][pInDoor] == -1 && pData[i][pInHouse] == -1 && pData[i][pInBiz] == -1)
+		{
+			SetPlayerWeather(i, weatherid);
+		}
 	}
 	return 1;
 }
