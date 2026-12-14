@@ -113,7 +113,9 @@ public Stress_Tick(playerid)
         pData[playerid][pStressEffectSeconds]++;
         if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER) Stress_SwerveVehicle(playerid);
         else if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && pData[playerid][pStressEffectSeconds] % 5 == 0) { ApplyAnimation(playerid, "PED", "WALK_DRUNK", 4.1, 1, 1, 1, 1, 1, 1); pData[playerid][pStressDizzyActive] = true; }
+        else if(GetPlayerState(playerid) == PLAYER_STATE_PASSENGER && pData[playerid][pStressEffectSeconds] % 5 == 0) SetPlayerDrunkLevel(playerid, 2000);
     }
+    if(pData[playerid][pStress] <= 80 && GetPlayerState(playerid) == PLAYER_STATE_PASSENGER && GetPlayerDrunkLevel(playerid) <= 2000) SetPlayerDrunkLevel(playerid, 0);
     if(pData[playerid][pStress] >= 100)
     {
         pData[playerid][pStressCriticalSeconds]++;
