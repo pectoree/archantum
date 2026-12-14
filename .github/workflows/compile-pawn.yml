@@ -1,5 +1,5 @@
 name: Compile SA-MP Pawn Gamemode
-# Build verification for progressive Stress screen wave, vehicle swerve, and notices.
+# Build verification for progressive Stress effects, notices, and effect ownership.
 
 on:
   workflow_dispatch:
