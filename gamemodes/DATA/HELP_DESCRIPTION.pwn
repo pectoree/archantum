@@ -106,7 +106,7 @@ static const HelpPlayerCategory[] =
     1,1,1,1,1,1
 };
 
-// Batas level diisi berdasarkan pemeriksaan akses command pada source yang telah diaudit:
+// Batas level mengikuti guard permission pada source command yang telah diaudit; command tanpa guard khusus memakai kelompok staff lama:
 // 1 Trial Volunteer, 2 Volunteer, 3 Helper, 4 Senior Admin,
 // 5 Management, 6 CEO. Daftar ini hanya untuk informasi Help;
 // command tetap memakai pemeriksaan permission aslinya.
