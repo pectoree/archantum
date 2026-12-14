@@ -2839,6 +2839,20 @@ CMD:setgender(playerid, params[])
     return 1;
 }
 
+CMD:setstress(playerid, params[])
+{
+	if(pData[playerid][pAdmin] < 3) return PermissionError(playerid);
+	new otherid, amount;
+	if(sscanf(params, "ud", otherid, amount)) return Usage(playerid, "/setstress [playerid] [stress 0-100]");
+	if(!IsPlayerConnected(otherid) || !pData[otherid][IsLoggedIn]) return ShowNotifError(playerid, "Player tidak ditemukan atau belum login.", 6000);
+	if(amount < 0 || amount > 100) return ShowNotifError(playerid, "Stress harus berada di antara 0 sampai 100.", 6000);
+	Stress_SetValue(otherid, amount);
+	ShowNotifError(playerid, sprintf("Stress %s berhasil diubah menjadi %d.", pData[otherid][pName], amount), 6000);
+	ShowNotifError(otherid, sprintf("Admin mengatur Stress kamu menjadi %d.", amount), 6000);
+	SendStaffMessage(COLOR_RED, "%s mengatur Stress %s menjadi %d.", pData[playerid][pAdminname], pData[otherid][pName], amount);
+	return 1;
+}
+
 CMD:sethbe(playerid, params[])
 {
 	if(pData[playerid][pAdmin] < 3)
