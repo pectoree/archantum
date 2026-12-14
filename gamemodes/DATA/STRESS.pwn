@@ -3,7 +3,7 @@
 // STRESS SYSTEM - Archantum RP
 // 1 point / 10800 weighted seconds: 3 hours normal, 2 hours while working.
 // ============================================================================
-#define STRESS_POINT_SECONDS 21600
+#define STRESS_POINT_SECONDS 216
 stock Stress_EnsureTimer(playerid)
 {
     if(!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn] || !pData[playerid][pSpawned]) return 0;
