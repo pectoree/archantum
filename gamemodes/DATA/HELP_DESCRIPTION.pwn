@@ -8,7 +8,7 @@
 #define HELP_DESC_PLAYER     (1)
 #define HELP_DESC_ADMIN      (2)
 
-static const HelpPlayerCategories[7][] =
+static const HelpPlayerCategories[][] =
 {
     "Akun & Identitas",
     "Umum & Komunikasi",
