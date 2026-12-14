@@ -3,10 +3,10 @@ CMD:acmds(playerid)
 	if(pData[playerid][pAdmin] < 1)
 		return PermissionError(playerid);
 
-	
 	if(pData[playerid][pHelpType] == 1)
 		return HelpDesc_Show(playerid, HELP_DESC_ADMIN);
-new line3[2480];
+
+	new line3[2480];
 	strcat(line3, ""WHITE_E"Moderator/Admin Commands:"LB2_E"\n\
  	/aduty /a /h /asay /togooc /o /goto /gethere /freeze /unfreeze /arevive /spec /slap\n\
  	/caps /peject /astats /ostats /acuff /auncuff /jetpack /getip /aka /akaip /jail /unjail\n\
