@@ -1183,6 +1183,7 @@ main()
 #include "DATA\PRIVATE_VEHICLE.pwn"
 #include "DATA\ACTOR.pwn"
 #include "BUATAN\VEHICLE_TOYS.pwn"
+#include "DATA\HELP_DESCRIPTION.pwn"
 #include "DATA\TEXTDRAWCLICK.pwn"
 #include "DATA\STREAMER.pwn"
 #include "DATA\SAPD_BARRICADE.pwn"
