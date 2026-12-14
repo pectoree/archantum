@@ -1,5 +1,5 @@
 name: Compile SA-MP Pawn Gamemode
-# Build verification for progressive Stress effects, notices, and effect ownership.
+# Build verification for the Help Description feature and existing gamemode.
 
 on:
   workflow_dispatch:
@@ -8,9 +8,6 @@ on:
       - main
       - codex/stress-system
       - feature/help-description-mode
-  pull_request:
-    branches:
-      - main
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
@@ -18,6 +15,9 @@ on:
       - "pawno/include/**/*.inc"
       - "pawno/pawncc.exe"
       - ".github/workflows/compile-pawn.yml"
+  pull_request:
+    branches:
+      - main
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
