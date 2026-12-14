@@ -2892,7 +2892,20 @@ SetPlayerSpawn(playerid)
 			SetPlayerColor(playerid, COLOR_WHITE);
 			if(pData[playerid][pHBEMode] == 1) //simple
 			{
-				for(new txd; txd < 10; txd++)
+				PlayerTextDrawHide(playerid, MthirstBOX[playerid]);
+				PlayerTextDrawHide(playerid, MhungerBOX[playerid]);
+				PlayerTextDrawHide(playerid, MhungerSTR[playerid]);
+				PlayerTextDrawHide(playerid, MthirstSTR[playerid]);
+				PlayerTextDrawHide(playerid, MpidSTR[playerid]);
+				PlayerTextDrawHide(playerid, MpmoneySTR[playerid]);
+				PlayerTextDrawHide(playerid, MpgoldSTR[playerid]);
+				PlayerTextDrawHide(playerid, MpnameSTR[playerid]);
+				PlayerTextDrawHide(playerid, StressHudBox[playerid]);
+				PlayerTextDrawHide(playerid, StressHudSTR[playerid]);
+				PlayerTextDrawHide(playerid, StressHudLabel[playerid]);
+				PlayerTextDrawHide(playerid, StressHudIcon[playerid]);
+				for(new txd; txd < 14; txd++) TextDrawHideForPlayer(playerid, ModernHBE[txd]);
+				for(new txd; txd < 11; txd++)
 				{
 					TextDrawShowForPlayer(playerid, FivemHBEV2[txd]);
 				}
@@ -2910,6 +2923,10 @@ SetPlayerSpawn(playerid)
 			}
 			if(pData[playerid][pHBEMode] == 2) //modern
 			{
+				for(new txd; txd < 11; txd++) TextDrawHideForPlayer(playerid, FivemHBEV2[txd]);
+				PlayerTextDrawHide(playerid, FHStressBG[playerid]);
+				PlayerTextDrawHide(playerid, FHStressBar[playerid]);
+				PlayerTextDrawHide(playerid, FHStressIcon[playerid]);
 				PlayerTextDrawShow(playerid, MthirstBOX[playerid]);
 				PlayerTextDrawShow(playerid, MhungerBOX[playerid]);
 				PlayerTextDrawShow(playerid, MhungerSTR[playerid]);
@@ -2919,7 +2936,7 @@ SetPlayerSpawn(playerid)
 				PlayerTextDrawShow(playerid, MpgoldSTR[playerid]);
 				PlayerTextDrawShow(playerid, StressHudBox[playerid]);
 				PlayerTextDrawShow(playerid, StressHudSTR[playerid]);
-				PlayerTextDrawShow(playerid, StressHudLabel[playerid]);
+				// Stress percent is centered inside the bar, matching hunger and thirst.
 				PlayerTextDrawShow(playerid, StressHudIcon[playerid]);
 				PlayerTextDrawShow(playerid, MpnameSTR[playerid]);
 				for(new txd; txd < 14; txd++)
