@@ -70,8 +70,9 @@ stock Stress_ApplyScreenWave(playerid)
     // Intensitas gelombang layar bertambah seiring naiknya Stress.
     new waveLevel = 2000 + ((stress - 80) * 200);
     if(waveLevel > 6000) waveLevel = 6000;
-    if(GetPlayerDrunkLevel(playerid) <= 6000 || pData[playerid][pStressDizzyActive])
-        SetPlayerDrunkLevel(playerid, waveLevel);
+    // Level di atas 6000 dipakai sistem lain (mis. sakit); jangan ditimpa Stress.
+    if(GetPlayerDrunkLevel(playerid) > 6000) return 0;
+    SetPlayerDrunkLevel(playerid, waveLevel);
     pData[playerid][pStressDizzyActive] = true;
     return 1;
 }
