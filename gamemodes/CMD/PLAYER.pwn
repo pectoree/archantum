@@ -1010,8 +1010,9 @@ CMD:settings(playerid)
 	}
 	
 	format(str, sizeof(str), "Settings\tStatus\n"WHITEP_E"Email:\t"GREY3_E"%s\n"WHITEP_E"Change Password\n"WHITEP_E"HUD HBE Mode:\t%s\n"WHITEP_E"Type Help:\t%s\n"WHITEP_E"Toggle PM:\t%s\n"WHITEP_E"Toggle Log Server:\t%s\n"WHITEP_E"Toggle Ads:\t%s\n"WHITEP_E"Toggle WT:\t%s",
-	pData[playerid][pEmail], 
-	hbemode, 
+	pData[playerid][pEmail],
+	hbemode,
+	helptype,
 	togpm,
 	toglog,
 	togads,
