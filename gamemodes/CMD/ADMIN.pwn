@@ -2656,7 +2656,7 @@ stock bool:World_GetWeatherValue(const value[], &weatherid, name[], nameSize)
 	return true;
 }
 
-stock World_ShowAllDialog(const title[], const message[])
+stock World_ShowAllDialog(title[], message[])
 {
 	foreach(new i : Player)
 	{
