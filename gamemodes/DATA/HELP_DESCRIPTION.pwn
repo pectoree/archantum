@@ -362,7 +362,7 @@ new HelpDescPage[MAX_PLAYERS];
 new HelpDescRowMap[MAX_PLAYERS][HELP_DESC_ROWS];
 new HelpDescVisibleRows[MAX_PLAYERS];
 
-stock PlayerText:HelpDesc_CreateText(playerid, Float:x, Float:y, const text[], Float:width, Float:height, bool:selectable = false)
+stock PlayerText:HelpDesc_CreateText(playerid, Float:x, Float:y, text[], Float:width, Float:height, bool:selectable = false)
 {
     new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, text);
     PlayerTextDrawBackgroundColor(playerid, td, 255);
