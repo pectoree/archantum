@@ -1,4 +1,5 @@
 name: Compile SA-MP Pawn Gamemode
+# Build verification for the Stress system updates.
 
 on:
   workflow_dispatch:
