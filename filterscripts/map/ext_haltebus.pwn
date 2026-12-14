@@ -15,7 +15,7 @@ CreateHalteBus()
 	tmpobjid = CreateDynamicObject(2661, 1212.471679, -1298.678222, 14.426173, 0.000000, 0.000000, 180.000000, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}HALTE BUS", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1212.471679, -1298.678222, 14.156169, 0.000000, 0.000000, 180.000000, object_world, object_int, -1, 300.00, 300.00); 
-	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}GLORYPEACE", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}ARCHANTUM", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1211.551513, -1303.528198, 14.396171, 0.000000, 0.000000, 360.000000, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}BUS", 130, "Arial Black", 95, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1211.551513, -1303.528198, 14.246172, 0.000000, 0.000000, 360.000000, object_world, object_int, -1, 300.00, 300.00); 
@@ -29,7 +29,7 @@ CreateHalteBus()
 	tmpobjid = CreateDynamicObject(2661, 791.078002, -1347.886352, 14.417817, -0.000000, 0.000000, -0.000015, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}HALTE BUS", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 791.078002, -1347.886352, 14.147813, -0.000000, 0.000000, -0.000015, object_world, object_int, -1, 300.00, 300.00); 
-	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}GLORYPEACE", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}ARCHANTUM", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 791.998168, -1343.036376, 14.387816, 0.000000, 0.000000, 179.999893, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}BUS", 130, "Arial Black", 95, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 791.998168, -1343.036376, 14.237816, 0.000000, 0.000000, 179.999893, object_world, object_int, -1, 300.00, 300.00); 
@@ -43,7 +43,7 @@ CreateHalteBus()
 	tmpobjid = CreateDynamicObject(2661, 1291.169799, -1679.365478, 14.387815, -0.000000, 0.000000, -0.000015, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}HALTE BUS", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1291.169799, -1679.365478, 14.117812, -0.000000, 0.000000, -0.000015, object_world, object_int, -1, 300.00, 300.00); 
-	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}GLORYPEACE", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}ARCHANTUM", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1292.089965, -1674.515502, 14.357814, 0.000000, 0.000000, 179.999893, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}BUS", 130, "Arial Black", 95, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1292.089965, -1674.515502, 14.207815, 0.000000, 0.000000, 179.999893, object_world, object_int, -1, 300.00, 300.00); 
@@ -57,7 +57,7 @@ CreateHalteBus()
 	tmpobjid = CreateDynamicObject(2661, 1395.249145, -1748.839965, 14.437814, 0.000000, -0.000007, 179.999954, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}HALTE BUS", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1395.249145, -1748.839965, 14.167811, 0.000000, -0.000007, 179.999954, object_world, object_int, -1, 300.00, 300.00); 
-	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}GLORYPEACE", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}ARCHANTUM", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1394.328979, -1753.689941, 14.407814, -0.000000, 0.000007, -0.000000, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}BUS", 130, "Arial Black", 95, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1394.328979, -1753.689941, 14.257814, -0.000000, 0.000007, -0.000000, object_world, object_int, -1, 300.00, 300.00); 
@@ -71,7 +71,7 @@ CreateHalteBus()
 	tmpobjid = CreateDynamicObject(2661, 1695.702392, -1610.145507, 14.437817, 0.000000, -0.000007, 179.999954, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}HALTE BUS", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1695.702392, -1610.145507, 14.167814, 0.000000, -0.000007, 179.999954, object_world, object_int, -1, 300.00, 300.00); 
-	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}GLORYPEACE", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}ARCHANTUM", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1694.782226, -1614.995483, 14.407816, -0.000000, 0.000007, -0.000000, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}BUS", 130, "Arial Black", 95, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1694.782226, -1614.995483, 14.257817, -0.000000, 0.000007, -0.000000, object_world, object_int, -1, 300.00, 300.00); 
@@ -85,7 +85,7 @@ CreateHalteBus()
 	tmpobjid = CreateDynamicObject(2661, 1935.312988, -1736.286132, 14.437814, -0.000000, 0.000000, -0.000015, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}HALTE BUS", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1935.312988, -1736.286132, 14.167811, -0.000000, 0.000000, -0.000015, object_world, object_int, -1, 300.00, 300.00); 
-	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}GLORYPEACE", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}ARCHANTUM", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1936.233154, -1731.436157, 14.407814, 0.000000, 0.000000, 179.999893, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}BUS", 130, "Arial Black", 95, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1936.233154, -1731.436157, 14.257814, 0.000000, 0.000000, 179.999893, object_world, object_int, -1, 300.00, 300.00); 
@@ -99,7 +99,7 @@ CreateHalteBus()
 	tmpobjid = CreateDynamicObject(2661, 2080.144042, -1773.686401, 14.387815, -0.000000, 0.000000, -13.900004, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}HALTE BUS", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 2080.144042, -1773.686401, 14.117812, -0.000000, 0.000000, -13.900004, object_world, object_int, -1, 300.00, 300.00); 
-	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}GLORYPEACE", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}ARCHANTUM", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 2082.202148, -1769.199462, 14.357814, 0.000000, 0.000000, 166.099914, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}BUS", 130, "Arial Black", 95, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 2082.202148, -1769.199462, 14.207815, 0.000000, 0.000000, 166.099914, object_world, object_int, -1, 300.00, 300.00); 
@@ -113,7 +113,7 @@ CreateHalteBus()
 	tmpobjid = CreateDynamicObject(2661, 1827.888671, -1823.352539, 14.489068, 0.000000, -0.000007, 179.999954, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}HALTE BUS", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1827.888671, -1823.352539, 14.219064, 0.000000, -0.000007, 179.999954, object_world, object_int, -1, 300.00, 300.00); 
-	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}GLORYPEACE", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}ARCHANTUM", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1826.968505, -1828.202514, 14.459067, -0.000000, 0.000007, -0.000000, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}BUS", 130, "Arial Black", 95, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1826.968505, -1828.202514, 14.309067, -0.000000, 0.000007, -0.000000, object_world, object_int, -1, 300.00, 300.00); 
@@ -127,7 +127,7 @@ CreateHalteBus()
 	tmpobjid = CreateDynamicObject(2661, 1732.384643, -1590.630004, 14.399928, 0.000000, -0.000007, -101.300041, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}HALTE BUS", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1732.384643, -1590.630004, 14.129924, 0.000000, -0.000007, -101.300041, object_world, object_int, -1, 300.00, 300.00); 
-	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}GLORYPEACE", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(tmpobjid, 0, "{0E81DB}ARCHANTUM", 120, "Arial Black", 100, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1736.960205, -1592.482666, 14.369927, 0.000000, 0.000007, 78.699913, object_world, object_int, -1, 300.00, 300.00); 
 	SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}BUS", 130, "Arial Black", 95, 1, 0x00000000, 0x00000000, 1);
 	tmpobjid = CreateDynamicObject(2661, 1736.960205, -1592.482666, 14.219927, 0.000000, 0.000007, 78.699913, object_world, object_int, -1, 300.00, 300.00); 

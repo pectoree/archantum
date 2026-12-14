@@ -35,9 +35,9 @@ CMD:acmds(playerid)
 	/restockalldealer /createpfarm /editpfarm /createrent /editrent /createws /wsdelete /wsedit\n\
 	/spdealerall /spbisnisall /sphouseall /restockalldealer /setjobprice /setarmorall /sethpall /sipbisnisall /sipdealerall");
 
-	strcat(line3, "\n"BLUE_E"GloryPeace:RP "WHITE_E"- Anti-Cheat is actived.\n\
+	strcat(line3, "\n"BLUE_E"Archantum:RP "WHITE_E"- Anti-Cheat is actived.\n\
 	"PINK_E"NOTE: All admin commands log is saved in database! | Abuse Commands? Kick And Demote Premanent!.");
-	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"GloryPeace:RP"YELLOW_E"Staff Commands", line3, "OK","");
+	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"Archantum:RP"YELLOW_E"Staff Commands", line3, "OK","");
 	return true;
 }
 
@@ -288,9 +288,9 @@ CMD:hcmds(playerid)
 	strcat(line3, "\n\n"WHITE_E"Head Helper Commands:"LB2_E"\n\
 	/respawnsapd /respawnsags /respawnsamd /respawnsana /respawnjobs\n");
  	
-	strcat(line3, "\n"BLUE_E"GloryPeace:RP "WHITE_E"- Anti-Cheat is actived.\n\
+	strcat(line3, "\n"BLUE_E"Archantum:RP "WHITE_E"- Anti-Cheat is actived.\n\
 	"PINK_E"NOTE: All admin commands log is saved in database! | Abuse Commands? Kick And Demote Premanent!.");
-	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"GloryPeace:RP"YELLOW_E"Staff Commands", line3, "OK","");
+	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"Archantum:RP"YELLOW_E"Staff Commands", line3, "OK","");
 	return true;
 }
 

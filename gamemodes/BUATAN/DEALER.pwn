@@ -1137,7 +1137,7 @@ CMD:mydealer(playerid)
 		else format(_tmpstring, sizeof(_tmpstring), ""LB_E"%d.\t{FFFF2A}%s  {ffffff}(%s)\n", itt, drData[deid][dName], GetLocation(drData[deid][dVehX], drData[deid][dVehY], drData[deid][dVehZ]));
 		strcat(CMDSString, _tmpstring);
 	}
-	ShowPlayerDialog(playerid, DIALOG_MY_DEALER, DIALOG_STYLE_LIST, "{FF0000}GloryPeace {0000FF}Dealer", CMDSString, "Select", "Cancel");
+	ShowPlayerDialog(playerid, DIALOG_MY_DEALER, DIALOG_STYLE_LIST, "{FF0000}Archantum {0000FF}Dealer", CMDSString, "Select", "Cancel");
 	return 1;
 }
 

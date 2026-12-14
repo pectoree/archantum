@@ -100,13 +100,13 @@ function CheckBan(playerid)
 			if(banTime_Int == 0)
 			{
 				new lstr[512];
-				format(lstr, sizeof(lstr), "{FF0000}You are banned from this server!\n\n"LB2_E"Ban Info:\n{FF0000}UCP Name/Character Name: {778899}%s\n{FF0000}IP: {778899}%s\n{FF0000}Admin: {778899}%s\n{FF0000}Ban Date: {778899}%s\n{FF0000}Ban Reason: {778899}%s\n{FF0000}Ban Time: {778899}Permanent\n\n{FFFFFF}Merasa tidak bersalah terkena banned? Appeal di Discord GloryPeace Roleplay", BannedName, PlayerIP, PlayerName, ReturnDate(banDate), Reason);
+				format(lstr, sizeof(lstr), "{FF0000}You are banned from this server!\n\n"LB2_E"Ban Info:\n{FF0000}UCP Name/Character Name: {778899}%s\n{FF0000}IP: {778899}%s\n{FF0000}Admin: {778899}%s\n{FF0000}Ban Date: {778899}%s\n{FF0000}Ban Reason: {778899}%s\n{FF0000}Ban Time: {778899}Permanent\n\n{FFFFFF}Merasa tidak bersalah terkena banned? Appeal di Discord Archantum Roleplay", BannedName, PlayerIP, PlayerName, ReturnDate(banDate), Reason);
 				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"BANNED", lstr, "Exit", "");
 			}
 			else
 			{
 				new lstr[512];
-				format(lstr, sizeof(lstr), "{FF0000}You are banned from this server!\n\n"LB2_E"Ban Info:\n{FF0000}UCP Name/Character Name: {778899}%s\n{FF0000}IP: {778899}%s\n{FF0000}Admin: {778899}%s\n{FF0000}Ban Date: {778899}%s\n{FF0000}Ban Reason: {778899}%s\n{FF0000}Ban Time: {778899}%s\n\n{FFFFFF}Merasa tidak bersalah terkena banned? Appeal di Discord GloryPeace Roleplay ", BannedName, PlayerIP, PlayerName, ReturnDate(banDate), Reason, ReturnTimelapse(gettime(), banTime_Int));
+				format(lstr, sizeof(lstr), "{FF0000}You are banned from this server!\n\n"LB2_E"Ban Info:\n{FF0000}UCP Name/Character Name: {778899}%s\n{FF0000}IP: {778899}%s\n{FF0000}Admin: {778899}%s\n{FF0000}Ban Date: {778899}%s\n{FF0000}Ban Reason: {778899}%s\n{FF0000}Ban Time: {778899}%s\n\n{FFFFFF}Merasa tidak bersalah terkena banned? Appeal di Discord Archantum Roleplay ", BannedName, PlayerIP, PlayerName, ReturnDate(banDate), Reason, ReturnTimelapse(gettime(), banTime_Int));
 				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"BANNED", lstr, "Exit", "");
 			}
 			KickEx(playerid);
@@ -332,7 +332,7 @@ function AssignPlayerData(playerid)
 		CancelSelectTextDraw(playerid);
 	}           
 
-	Servers(playerid, "Hallo "LB_E"%s"WHITE_E"! Welcome back to GloryPeace Roleplay", ReturnName(playerid));
+	Servers(playerid, "Hallo "LB_E"%s"WHITE_E"! Welcome back to Archantum Roleplay", ReturnName(playerid));
 	Servers(playerid, "Last login: "YELLOW_E"%s", pData[playerid][pLastLogin]);
 	Servers(playerid, "Successfully loaded your characters database in "RED_E"%dms", GetPlayerPing(playerid));
 	Servers(playerid, "Don't Forget to Follow Server Rules!");
@@ -1665,7 +1665,7 @@ function cookingsacf(playerid, type)
 
 function restartserver(playerid)
 {
-	SendRconCommand("hostname GLORYPEACE ROLEPLAY");
+	SendRconCommand("hostname ARCHANTUM ROLEPLAY");
 	SendRconCommand("password 0");
 	GameTextForAll("Server will restart in 10 seconds", 200, 3);
 	foreach(new i : Player)
@@ -1703,13 +1703,13 @@ function restartserver(playerid)
 	getdate(y, m , d);
 	mt = DCC_FindChannelById("1581001110225952829");
 	format(timestamp, sizeof(timestamp), "%02i%02i%02i", y, m, d);
-	logss = DCC_CreateEmbed("GLORYPEACE ROLEPLAY");
-	DCC_SetEmbedTitle(logss, "GLORYPEACE");
+	logss = DCC_CreateEmbed("ARCHANTUM ROLEPLAY");
+	DCC_SetEmbedTitle(logss, "ARCHANTUM");
 	DCC_SetEmbedTimestamp(logss, timestamp);
 	DCC_SetEmbedColor(logss, 0xff0000);
 	DCC_SetEmbedImage(logss, "");
 	DCC_SetEmbedThumbnail(logss, "");
-	DCC_SetEmbedFooter(logss, "GLORYPEACE", "");
+	DCC_SetEmbedFooter(logss, "ARCHANTUM", "");
 	new stroi[5000];
 	format(stroi, sizeof(stroi), "RESTART SERVER");
 	format(stroi, sizeof(stroi), "@everyone");

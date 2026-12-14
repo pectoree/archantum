@@ -12,7 +12,7 @@ DCMD:help(user, channel, params[])
 		return 1;
 
 	new str[1024];
-	strcat(str,  "**:robot: GLORYPEACE BOT COMMAND:\n_```");
+	strcat(str,  "**:robot: ARCHANTUM BOT COMMAND:\n_```");
 	strcat(str, "\n!binducp - for bind character to ucp account (Admin Command)");
 	strcat(str, "\n!addcs - for add character story account player (Admin Command)");
 	strcat(str, "\n!delcs - for delete character story account player (Admin Command)");
@@ -69,7 +69,7 @@ DCMD:addcs(user, channel, params[])
 				if(!strcmp(name, pData[i][pName]))
 				{
 					pData[i][pCharStory] = 1;
-					Servers(i, "GloryPeace BOT telah mengset character story pada akunmu");
+					Servers(i, "Archantum BOT telah mengset character story pada akunmu");
 				}
 			}
 		}
@@ -114,7 +114,7 @@ DCMD:delcs(user, channel, params[])
 				if(!strcmp(name, pData[i][pName]))
 				{
 					pData[i][pCharStory] = 0;
-					Servers(i, "GloryPeace BOT telah menghapus character story pada akunmu");
+					Servers(i, "Archantum BOT telah menghapus character story pada akunmu");
 				}
 			}
 		}
@@ -139,8 +139,8 @@ DCMD:ucp(user, channel, params[])
 	if(sscanf(params, "s[24]", ucpname)) return DCC_SendChannelMessage(channel, "**```\nUSAGE: !ucp [ucpname]\n```**");
 	if(strlen(ucpname) < 5 || strlen(ucpname) > 20) return DCC_SendChannelMessage(channel, "**```\nERROR: Minimal 5-20 character\n```**");
 	if(!IsValidUcpName(ucpname)) return DCC_SendChannelMessage(channel, "**```\nERROR: Invalid UCP name! Dont use symbol\n```**");
-	if(strfind(params, "_", false) != -1) return DCC_SendChannelMessage(channel, "`[GLORYPEACEBOT:RP]: JANGAN MENGGUNAKAN SIMBOL INI '_'`");
-	if(strfind(params, " ", false) != -1) return DCC_SendChannelMessage(channel, "`[GLORYPEACEBOT:RP]: JANGAN MENGGUNAKAN KARAKTER SPASI`");
+	if(strfind(params, "_", false) != -1) return DCC_SendChannelMessage(channel, "`[ARCHANTUM:RP]: JANGAN MENGGUNAKAN SIMBOL INI '_'`");
+	if(strfind(params, " ", false) != -1) return DCC_SendChannelMessage(channel, "`[ARCHANTUM:RP]: JANGAN MENGGUNAKAN KARAKTER SPASI`");
 
 	new userid[21];
 	DCC_GetUserId(DCC_User:user, userid, sizeof(userid));
@@ -177,8 +177,8 @@ DCMD:restart(user, channel, playerid, params[])
 	if(status == false)
 		return 1;
 
-	if(channel != servermt) return DCC_SendChannelMessage(channel, "`[GLORYPEACEBOT]: Error you are not part of the admin team`");
-	SendRconCommand("hostname GLORYPEACE ROLEPLAY");
+	if(channel != servermt) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Error you are not part of the admin team`");
+	SendRconCommand("hostname ARCHANTUM ROLEPLAY");
 	SendRconCommand("password 0");
 	GameTextForAll("Server will restart in 20 seconds", 200, 3);
 	SetTimer("ResPlayerKickALL", 200, true);
@@ -219,13 +219,13 @@ DCMD:restart(user, channel, playerid, params[])
 	getdate(y, m , d);
 	mt = DCC_FindChannelById("1581001110225952829");
 	format(timestamp, sizeof(timestamp), "%02i%02i%02i", y, m, d);
-	logss = DCC_CreateEmbed("GLORYPEACE ROLEPLAY");
-	DCC_SetEmbedTitle(logss, "GLORYPEACE ROLEPLAY");
+	logss = DCC_CreateEmbed("ARCHANTUM ROLEPLAY");
+	DCC_SetEmbedTitle(logss, "ARCHANTUM ROLEPLAY");
 	DCC_SetEmbedTimestamp(logss, timestamp);
 	DCC_SetEmbedColor(logss, 0xff0000);
 	DCC_SetEmbedImage(logss, "");
 	DCC_SetEmbedThumbnail(logss, "");
-	DCC_SetEmbedFooter(logss, "GLORYPEACE ROLEPLAY", "");
+	DCC_SetEmbedFooter(logss, "ARCHANTUM ROLEPLAY", "");
 	new stroi[5000];
 	format(stroi, sizeof(stroi), "RESTART SERVER\n@everyone");
 	DCC_AddEmbedField(logss, "SERVER STATUS:", stroi, true);
@@ -240,8 +240,8 @@ DCMD:mt(user, channel, playerid, params[])
 	if(status == false)
 		return 1;
 
-	if(channel != servermt) return DCC_SendChannelMessage(channel, "`[GLORYPEACEBOT]: Error you are not part of the admin team`");
-	SendRconCommand("hostname GLORYPEACE ROLEPLAY | [MAINTANANCE]");
+	if(channel != servermt) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Error you are not part of the admin team`");
+	SendRconCommand("hostname ARCHANTUM ROLEPLAY | [MAINTANANCE]");
 	SendRconCommand("password glorypeacerp2023");
 	SetTimer("PlayerKickALL", 100000, true);
 	DCC_SendChannelMessage(channel, "Successfully kicked all the players in Server");
@@ -276,18 +276,18 @@ DCMD:mt(user, channel, playerid, params[])
 	getdate(y, m , d);
 	mt = DCC_FindChannelById("1581001110225952829");
 	format(timestamp, sizeof(timestamp), "%02i%02i%02i", y, m, d);
-	logss = DCC_CreateEmbed("GLORYPEACE ROLEPLAY");
-	DCC_SetEmbedTitle(logss, "GLORYPEACE ROLEPLAY");
+	logss = DCC_CreateEmbed("ARCHANTUM ROLEPLAY");
+	DCC_SetEmbedTitle(logss, "ARCHANTUM ROLEPLAY");
 	DCC_SetEmbedTimestamp(logss, timestamp);
 	DCC_SetEmbedColor(logss, 0xff0000);
 	DCC_SetEmbedImage(logss, "");
 	DCC_SetEmbedThumbnail(logss, "");
-	DCC_SetEmbedFooter(logss, "GLORYPEACE ROLEPLAY", "");
+	DCC_SetEmbedFooter(logss, "ARCHANTUM ROLEPLAY", "");
 	new stroi[5000];
 	format(stroi, sizeof(stroi), "SERVER MAINTENANCE\n@everyone");
 	DCC_AddEmbedField(logss, "SERVER STATUS:", stroi, true);
 	DCC_SendChannelEmbedMessage(mt, logss);
-	DCC_SetBotNickname(guildid, "GLORYPEACE ROLEPLAY [MAINTENANCE]");
+	DCC_SetBotNickname(guildid, "ARCHANTUM ROLEPLAY [MAINTENANCE]");
 	return 1;
 }
 
@@ -298,13 +298,13 @@ DCMD:jail(user, channel, params[])
 	if(status == false)
 		return 1;
 
-	if(channel != g_Discord_JailLogs) return DCC_SendChannelMessage(channel, "`[GLORYPEACEBOT]: Error you are not part of the admin team`");
+	if(channel != g_Discord_JailLogs) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Error you are not part of the admin team`");
 	new player[24], datez, tmp[50];
 	if(sscanf(params, "s[24]ds[50]", player, datez, tmp))
 		return DCC_SendChannelMessage(channel, "`USAGE: !jail <name> <time in minutes> <reason>`");
 
-	if(strlen(tmp) > 50) return DCC_SendChannelMessage(channel, "`[GLORYPEACEBOT]: Reason must be shorter than 50 characters.`");
-	if(datez < 1 || datez > 60) return DCC_SendChannelMessage(channel, "`[GLORYPEACEBOT]: Jail time must remain between 1 and 60 minutes`");
+	if(strlen(tmp) > 50) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Reason must be shorter than 50 characters.`");
+	if(datez < 1 || datez > 60) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Jail time must remain between 1 and 60 minutes`");
 	
 	new query[512];
 	mysql_format(g_SQL, query, sizeof(query), "SELECT reg_id FROM players WHERE username='%e'", player);
@@ -319,7 +319,7 @@ DCMD:unjail(user, channel, params[])
 	if(status == false)
 		return 1;
 
-	if(channel != g_Discord_JailLogs) return DCC_SendChannelMessage(channel, "`[GLORYPEACEBOT]: Error you are not part of the admin team`");
+	if(channel != g_Discord_JailLogs) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Error you are not part of the admin team`");
 	new player[24];
 	if(sscanf(params, "s[24]ds[50]", player))
 		return DCC_SendChannelMessage(channel, "`USAGE: !unjail <name>`");

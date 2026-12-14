@@ -339,7 +339,7 @@ CMD:help(playerid, params[])
 	new str[512], info[512];
 	format(str, sizeof(str), "Account Commands\nOther Commands\nVehicle Commands\nJobs Commands\nFaction/Family Commands\nAuto RP Commands\nWorkshop Commands\nVending Commands\nBusiness Commands\nDealer Commands\nHouse Commands\nPrivate Farm Commands\nRobbing Commands\nDonate List\nServer Credits\n");
 	strcat(info, str);
-	ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_LIST, "GloryPeace Roleplay Help Menu", info, "Select", "Close");
+	ShowPlayerDialog(playerid, DIALOG_HELP, DIALOG_STYLE_LIST, "Archantum Roleplay Help Menu", info, "Select", "Close");
 	return 1;
 }
 
@@ -363,19 +363,19 @@ CMD:credits(playerid)
 	strcat(line3, ""LB_E"Owner/Developer: "YELLOW_E"R22/RULAY, Gimzz & Arthur\n");
 	strcat(line3, ""LB_E"Assistant Manager: "YELLOW_E"-\n");
 	strcat(line3, ""LB_E"Handle Administrator: "YELLOW_E"-\n");
-	strcat(line3, ""LB_E"Handle Family: "YELLOW_E"- GLORYPEACE TEAM\n");
+	strcat(line3, ""LB_E"Handle Family: "YELLOW_E"- ARCHANTUM TEAM\n");
 	strcat(line3, ""LB_E"Mapper: "YELLOW_E"-\n");
-	format(line2, sizeof(line2), ""LB_E"Server Support: "YELLOW_E"%s & All GloryPeace Team\n\n\
-	"GREEN_E"Terima kasih telah bergabung dengan kami! Copyright © 01/JANUARI/2023 | GloryPeace Roleplay");
+	format(line2, sizeof(line2), ""LB_E"Server Support: "YELLOW_E"%s & All Archantum Team\n\n\
+	"GREEN_E"Terima kasih telah bergabung dengan kami! Copyright © 01/JANUARI/2023 | Archantum Roleplay");
 	format(line1, sizeof(line1), "%s%s", line3, line2);
-   	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"GloryPeace Roleplay "WHITE_E"Server Credits", line1, "OK", "");
+   	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"Archantum Roleplay "WHITE_E"Server Credits", line1, "OK", "");
 	return 1;
 }
 
 CMD:donate(playerid)
 {
     new line3[3500];
-    strcat(line3, ""RED_E"...:::... "DOOM_"Donate List GloryPeace Roleplay "RED_E"...:::...\n\n");
+    strcat(line3, ""RED_E"...:::... "DOOM_"Donate List Archantum Roleplay "RED_E"...:::...\n\n");
 
 	strcat(line3, ""RED_E"..::.. "DOOM_"VIP PLAYER "RED_E"..::..\n\n");
     strcat(line3, ""DOOM_"1. VIP Regular(2 Weeks) >> "RED_E"300 Gold\n");
@@ -406,7 +406,7 @@ CMD:donate(playerid)
     strcat(line3, ""RED_E"..::.. "WHITE_E"NOTE "RED_E"..::..\n");
     strcat(line3, ""WHITE_E"Note: "RED_E"Pembayaran Via Dana/Gopay/LinkAja/Ovo/ShopeePay/Pulsa Telkomsel!\n\n");
  	strcat(line3, ""WHITE_E"CMD GOLDSHOP: "RED_E"Gunakan CMD /gshop untuk melihat beberapa list yg disediakan!\n\n");
-	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"GloryPeace Roleplay"WHITE_E"DONATE LIST", line3, "Okay", "");
+	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"Archantum Roleplay"WHITE_E"DONATE LIST", line3, "Okay", "");
 	return 1;
 }
 
@@ -634,7 +634,7 @@ CMD:time(playerid)
 	}
 	
 	format(line2, sizeof(line2), ""WHITE_E"Paycheck Time: "YELLOW_E"%d remaining\n"WHITE_E"Delay Job: "RED_E"%d Detik\n"WHITE_E"Delay Side Job: "RED_E"%d Detik\n"WHITE_E"Plant Time(Farmer): "RED_E"%d Detik\n"WHITE_E"Arrest Time: "RED_E"%d Detik\n"WHITE_E"Jail Time: "RED_E"%d Detik\n", paycheck, pData[playerid][pJobTime], pData[playerid][pSideJobTime], pData[playerid][pPlantTime], pData[playerid][pArrestTime], pData[playerid][pJailTime]);
-   	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"GloryPeace:RP"WHITE_E"Time", line2, "Oke", "");
+   	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"Archantum:RP"WHITE_E"Time", line2, "Oke", "");
 	return 1;
 }
 
@@ -3833,9 +3833,9 @@ CMD:fonline(playerid, params[])
 
 CMD:buyveh(playerid, params[])
 {
-	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 907.71, -1735.62, -55.57)) return Error(playerid, "Anda harus berada di showroom kendaraan GloryPeace!");
+	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 907.71, -1735.62, -55.57)) return Error(playerid, "Anda harus berada di showroom kendaraan Archantum!");
 	{
-		ShowPlayerDialog(playerid, DIALOG_BUY_VEHICLE, DIALOG_STYLE_LIST, "DEALER KENDARAAN - {004BFF}GloryPeace", "BELI KENDARAAN\nRENTAL KENDARAAN", "Select", "Cancel");
+		ShowPlayerDialog(playerid, DIALOG_BUY_VEHICLE, DIALOG_STYLE_LIST, "DEALER KENDARAAN - {004BFF}Archantum", "BELI KENDARAAN\nRENTAL KENDARAAN", "Select", "Cancel");
 	} 
 	return 1;
 }

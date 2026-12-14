@@ -1,9 +1,9 @@
 // Server Define
-#define TEXT_GAMEMODE	"GloryPeace v1.0.8"
+#define TEXT_GAMEMODE	"Archantum Roleplay v1.0.8"
 #define TEXT_WEBURL	""
 #define TEXT_LANGUAGE	"Indonesia"
-#define SERVER_BOT      "GLORYPEACE:RP"
-#define SERVER_NAME     "GLORYPEACE"
+#define SERVER_BOT      "ARCHANTUM:RP"
+#define SERVER_NAME     "ARCHANTUM"
 
 // MySQL configuration
 #define		MYSQL_HOST 	        "43.157.223.246"

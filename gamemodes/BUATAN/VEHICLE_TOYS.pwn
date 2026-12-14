@@ -338,7 +338,7 @@ CMD:buyvtoys(playerid, params[])
 				}
 				else strcat(string, ""dot"Slot 4 "RED_E"(Used)\n");
 
-				ShowPlayerDialog(playerid, DIALOG_VTOYBUY, DIALOG_STYLE_LIST, ""RED_E"GloryPeace "WHITE_E"Vehicle Toys", string, "Select", "Cancel");
+				ShowPlayerDialog(playerid, DIALOG_VTOYBUY, DIALOG_STYLE_LIST, ""RED_E"Archantum "WHITE_E"Vehicle Toys", string, "Select", "Cancel");
 			}
 			else return Error(playerid, "Kendaraan ini bukan milikmu!");
 		}

@@ -414,7 +414,7 @@ CMD:mypfarm(playerid)
 		else format(_tmpstring, sizeof(_tmpstring), ""LB_E"%d.\t{FFFF2A}%s  {ffffff}(ID: %d)\n", itt, GetLocation(pfData[pfid][pfX], pfData[pfid][pfY], pfData[pfid][pfZ]), pfid);
 		strcat(CMDSString, _tmpstring);
 	}
-	ShowPlayerDialog(playerid, DIALOG_MY_PFARM, DIALOG_STYLE_LIST, "{FF0000}GloryPeace {0000FF}Private Farm", CMDSString, "Select", "Cancel");
+	ShowPlayerDialog(playerid, DIALOG_MY_PFARM, DIALOG_STYLE_LIST, "{FF0000}Archantum {0000FF}Private Farm", CMDSString, "Select", "Cancel");
 	return 1;
 }
 

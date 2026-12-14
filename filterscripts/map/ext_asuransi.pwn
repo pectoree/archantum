@@ -17,7 +17,7 @@ extasuransi()
 	SetDynamicObjectMaterialText(insuoff, 0, "{000000} Vehicle", 130, "Ariel", 100, 1, 0x00000000, 0x00000000, 1);
 	insuoff = CreateDynamicObject(19482,1508.066,-2157.237,16.975,0.000,0.000,-89.599,-1,-1,-1,300.000,300.000);
 	SetDynamicObjectMaterial(insuoff, 0, 10101, "2notherbuildsfe", "ferry_build14", 0x00000000);
-	SetDynamicObjectMaterialText(insuoff, 0, "{000000} GLORYPEACE", 130, "Ariel", 85, 1, 0x00000000, 0x00000000, 1);
+	SetDynamicObjectMaterialText(insuoff, 0, "{000000} ARCHANTUM", 130, "Ariel", 85, 1, 0x00000000, 0x00000000, 1);
 	insuoff = CreateDynamicObject(19482,1508.066,-2157.237,16.255,0.000,0.000,-89.599,-1,-1,-1,300.000,300.000);
 	SetDynamicObjectMaterial(insuoff, 0, 10101, "2notherbuildsfe", "ferry_build14", 0x00000000);
 	SetDynamicObjectMaterialText(insuoff, 0, "{000000} ", 130, "Ariel", 85, 1, 0x00000000, 0x00000000, 1);

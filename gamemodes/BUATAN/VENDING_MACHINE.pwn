@@ -546,7 +546,7 @@ CMD:myvending(playerid)
 		else format(_tmpstring, sizeof(_tmpstring), ""LB_E"%d.\t{FFFF2A}%s (ID: %d)\n", itt, GetLocation(vmData[venid][venX], vmData[venid][venY], vmData[venid][venZ]), venid);
 		strcat(CMDSString, _tmpstring);
 	}
-	ShowPlayerDialog(playerid, DIALOG_MY_VENDING, DIALOG_STYLE_LIST, "{FF0000}GloryPeace{0000FF}Vending", CMDSString, "Select", "Cancel");
+	ShowPlayerDialog(playerid, DIALOG_MY_VENDING, DIALOG_STYLE_LIST, "{FF0000}Archantum{0000FF}Vending", CMDSString, "Select", "Cancel");
 	return 1;
 }
 

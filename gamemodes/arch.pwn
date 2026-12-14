@@ -1263,7 +1263,7 @@ main()
 function BotStatus()
 {
     new statuz[256];
-    format(statuz, sizeof(statuz), "%d/%d Players [ #GPRP ] GLORYPEACE ROLEPLAY", Iter_Count(Player), GetMaxPlayers());
+    format(statuz, sizeof(statuz), "%d/%d Players [ #ARCH ] ARCHANTUM ROLEPLAY", Iter_Count(Player), GetMaxPlayers());
 	DCC_SetBotActivity(statuz);
 }
 
@@ -1878,13 +1878,13 @@ public OnGameModeInit()
 	new y, m, d, timestamp[200];
 	getdate(y, m , d);
 	format(timestamp, sizeof(timestamp), "%02i%02i%02i", y, m, d);
-	logss = DCC_CreateEmbed("GLORYPEACE ROLEPLAY");
-	DCC_SetEmbedTitle(logss, "GLORYPEACE ROLEPLAY");
+	logss = DCC_CreateEmbed("ARCHANTUM ROLEPLAY");
+	DCC_SetEmbedTitle(logss, "ARCHANTUM ROLEPLAY");
 	DCC_SetEmbedTimestamp(logss, timestamp);
 	DCC_SetEmbedColor(logss, 0xff0000);
 	DCC_SetEmbedImage(logss, "https://media.discordapp.net/attachments/1103652799159468042/1104419905887023176/20230505_074117.png");
 	DCC_SetEmbedThumbnail(logss, "https://media.discordapp.net/attachments/1103652799159468042/1104419905887023176/20230505_074117.png");
-	DCC_SetEmbedFooter(logss, "GLORYPEACE ROLEPLAY", "");
+	DCC_SetEmbedFooter(logss, "ARCHANTUM ROLEPLAY", "");
 	new stroi[5000];
 	format(stroi, sizeof(stroi), "SERVER MENGGUDARA\n@everyone");
 	DCC_AddEmbedField(logss, "SERVER STATUS:", stroi, true);
