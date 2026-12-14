@@ -55,13 +55,14 @@ new PlayerText:km_stats[MAX_PLAYERS];
 new PlayerText:R22TDON[MAX_PLAYERS][16];
 
 //TEXTDRAW MODERN BY GIMZZ
-new Text:ModernHBE[12];
+new Text:ModernHBE[14];
 new PlayerText:MthirstBOX[MAX_PLAYERS];
 new PlayerText:MhungerBOX[MAX_PLAYERS];
 new PlayerText:MhungerSTR[MAX_PLAYERS];
 new PlayerText:MthirstSTR[MAX_PLAYERS];
 new PlayerText:StressHudBox[MAX_PLAYERS];
 new PlayerText:StressHudSTR[MAX_PLAYERS];
+new PlayerText:StressHudLabel[MAX_PLAYERS];
 new PlayerText:StressHudIcon[MAX_PLAYERS];
 new PlayerText:FHStressBar[MAX_PLAYERS];
 new PlayerText:FHStressIcon[MAX_PLAYERS];
@@ -102,18 +103,18 @@ new PlayerText:FVSpeedStr[MAX_PLAYERS];
 
 CreatePlayerTextDraws(playerid)
 {
-	StressHudBox[playerid] = CreatePlayerTextDraw(playerid, 542.0, 441.0, "ld_drv:blkdot");
+	StressHudBox[playerid] = CreatePlayerTextDraw(playerid, 542.0, 450.0, "ld_drv:blkdot");
 	PlayerTextDrawFont(playerid, StressHudBox[playerid], 4);
 	PlayerTextDrawTextSize(playerid, StressHudBox[playerid], 87.0, 14.0);
-	PlayerTextDrawColor(playerid, StressHudBox[playerid], 0xC0392BFF);
+	PlayerTextDrawColor(playerid, StressHudBox[playerid], 0xD69E36FF);
 	PlayerTextDrawBackgroundColor(playerid, StressHudBox[playerid], 255);
 	PlayerTextDrawSetOutline(playerid, StressHudBox[playerid], 1);
 	PlayerTextDrawSetShadow(playerid, StressHudBox[playerid], 0);
 	PlayerTextDrawSetSelectable(playerid, StressHudBox[playerid], 0);
-	StressHudSTR[playerid] = CreatePlayerTextDraw(playerid, 585.0, 442.0, "0%");
+	StressHudSTR[playerid] = CreatePlayerTextDraw(playerid, 610.0, 440.0, "0%");
 	PlayerTextDrawFont(playerid, StressHudSTR[playerid], 1);
 	PlayerTextDrawLetterSize(playerid, StressHudSTR[playerid], 0.233333, 1.2);
-	PlayerTextDrawTextSize(playerid, StressHudSTR[playerid], 400.0, 83.5);
+	PlayerTextDrawTextSize(playerid, StressHudSTR[playerid], 629.0, 83.5);
 	PlayerTextDrawAlignment(playerid, StressHudSTR[playerid], 2);
 	PlayerTextDrawColor(playerid, StressHudSTR[playerid], -1);
 	PlayerTextDrawBackgroundColor(playerid, StressHudSTR[playerid], 255);
@@ -121,9 +122,20 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawSetShadow(playerid, StressHudSTR[playerid], 0);
 	PlayerTextDrawSetProportional(playerid, StressHudSTR[playerid], 1);
 	PlayerTextDrawSetSelectable(playerid, StressHudSTR[playerid], 0);
-	StressHudIcon[playerid] = CreatePlayerTextDraw(playerid, 530.0, 443.0, "HUD:radar_skull");
+	StressHudLabel[playerid] = CreatePlayerTextDraw(playerid, 542.0, 439.0, "STRESS");
+	PlayerTextDrawFont(playerid, StressHudLabel[playerid], 1);
+	PlayerTextDrawLetterSize(playerid, StressHudLabel[playerid], 0.16, 0.75);
+	PlayerTextDrawTextSize(playerid, StressHudLabel[playerid], 600.0, 17.0);
+	PlayerTextDrawAlignment(playerid, StressHudLabel[playerid], 1);
+	PlayerTextDrawColor(playerid, StressHudLabel[playerid], -1);
+	PlayerTextDrawBackgroundColor(playerid, StressHudLabel[playerid], 255);
+	PlayerTextDrawSetOutline(playerid, StressHudLabel[playerid], 0);
+	PlayerTextDrawSetShadow(playerid, StressHudLabel[playerid], 0);
+	PlayerTextDrawSetProportional(playerid, StressHudLabel[playerid], 1);
+	PlayerTextDrawSetSelectable(playerid, StressHudLabel[playerid], 0);
+	StressHudIcon[playerid] = CreatePlayerTextDraw(playerid, 524.0, 451.0, "HUD:radar_LocoSyndicate");
 	PlayerTextDrawFont(playerid, StressHudIcon[playerid], 4);
-	PlayerTextDrawTextSize(playerid, StressHudIcon[playerid], 10.0, 10.0);
+	PlayerTextDrawTextSize(playerid, StressHudIcon[playerid], 12.0, 12.0);
 	PlayerTextDrawColor(playerid, StressHudIcon[playerid], -1);
 	PlayerTextDrawSetOutline(playerid, StressHudIcon[playerid], 0);
 	PlayerTextDrawSetShadow(playerid, StressHudIcon[playerid], 0);
@@ -131,12 +143,12 @@ CreatePlayerTextDraws(playerid)
 	FHStressBar[playerid] = CreatePlayerTextDraw(playerid, 135.0, 443.0, "ld_drv:blkdot");
 	PlayerTextDrawFont(playerid, FHStressBar[playerid], 4);
 	PlayerTextDrawTextSize(playerid, FHStressBar[playerid], 14.0, -13.5);
-	PlayerTextDrawColor(playerid, FHStressBar[playerid], 0xC0392BFF);
+	PlayerTextDrawColor(playerid, FHStressBar[playerid], 0xD69E36FF);
 	PlayerTextDrawBackgroundColor(playerid, FHStressBar[playerid], 255);
 	PlayerTextDrawSetOutline(playerid, FHStressBar[playerid], 1);
 	PlayerTextDrawSetShadow(playerid, FHStressBar[playerid], 0);
 	PlayerTextDrawSetSelectable(playerid, FHStressBar[playerid], 0);
-	FHStressIcon[playerid] = CreatePlayerTextDraw(playerid, 138.0, 432.0, "HUD:radar_skull");
+	FHStressIcon[playerid] = CreatePlayerTextDraw(playerid, 138.0, 432.0, "HUD:radar_LocoSyndicate");
 	PlayerTextDrawFont(playerid, FHStressIcon[playerid], 4);
 	PlayerTextDrawTextSize(playerid, FHStressIcon[playerid], 8.5, 8.0);
 	PlayerTextDrawColor(playerid, FHStressIcon[playerid], -1);
@@ -2400,6 +2412,34 @@ CreateTextDraw()
 	TextDrawUseBox(ModernHBE[11], 1);
 	TextDrawSetProportional(ModernHBE[11], 1);
 	TextDrawSetSelectable(ModernHBE[11], 0);
+
+	ModernHBE[12] = TextDrawCreate(521.000000, 438.000000, "ld_drv:blkdot");
+	TextDrawFont(ModernHBE[12], 4);
+	TextDrawLetterSize(ModernHBE[12], 0.600000, 2.000000);
+	TextDrawTextSize(ModernHBE[12], 110.000000, 28.000000);
+	TextDrawSetOutline(ModernHBE[12], 1);
+	TextDrawSetShadow(ModernHBE[12], 0);
+	TextDrawAlignment(ModernHBE[12], 1);
+	TextDrawColor(ModernHBE[12], -1094795570);
+	TextDrawBackgroundColor(ModernHBE[12], 255);
+	TextDrawBoxColor(ModernHBE[12], 50);
+	TextDrawUseBox(ModernHBE[12], 1);
+	TextDrawSetProportional(ModernHBE[12], 1);
+	TextDrawSetSelectable(ModernHBE[12], 0);
+
+	ModernHBE[13] = TextDrawCreate(542.000000, 450.000000, "ld_drv:blkdot");
+	TextDrawFont(ModernHBE[13], 4);
+	TextDrawLetterSize(ModernHBE[13], 0.600000, 2.000000);
+	TextDrawTextSize(ModernHBE[13], 87.000000, 14.000000);
+	TextDrawSetOutline(ModernHBE[13], 1);
+	TextDrawSetShadow(ModernHBE[13], 0);
+	TextDrawAlignment(ModernHBE[13], 1);
+	TextDrawColor(ModernHBE[13], 1296911750);
+	TextDrawBackgroundColor(ModernHBE[13], 255);
+	TextDrawBoxColor(ModernHBE[13], 50);
+	TextDrawUseBox(ModernHBE[13], 1);
+	TextDrawSetProportional(ModernHBE[13], 1);
+	TextDrawSetSelectable(ModernHBE[13], 0);
 
 //Speedometer modern
 	MVehicleSpd[0] = TextDrawCreate(429.000000, 417.000000, "ld_drv:blkdot");
