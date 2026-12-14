@@ -1,3 +1,4 @@
+#define ANTIDEPRESSANT_PRICE 400 // Harga tetap Apotek per item
 // Server Define
 #define TEXT_GAMEMODE	"Archantum Roleplay v1.0.8"
 #define TEXT_WEBURL	""
