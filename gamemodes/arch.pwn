@@ -580,7 +580,13 @@ new up_days,
 	up_minutes,
 	up_seconds,
 	WorldTime = 10,
-	WorldWeather = 24;
+	WorldWeather = 24,
+	WorldLastSyncHour = -1,
+	WorldWeatherChangesToday,
+	WorldWeatherLastChangeHour = -10,
+	WorldWeatherDay = -1,
+	WorldWeatherMonth = -1,
+	WorldWeatherYear = -1;
 
 //Model Selection 
 new MaleSkins = mS_INVALID_LISTID,
