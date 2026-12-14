@@ -693,8 +693,21 @@ public notifinfo(playerid)
 	PlayerTextDrawHide(playerid, NotifBgTD[playerid][8]);
 	PlayerTextDrawHide(playerid, NotifBgTD[playerid][9]);
 	PlayerTextDrawHide(playerid, InfoTextTD[playerid]);
+	// Restore the default blue accent after a Stress notice.
+	PlayerTextDrawColor(playerid, NotifBgTD[playerid][6], 1687547391);
+	PlayerTextDrawColor(playerid, NotifBgTD[playerid][7], 1687547391);
+	PlayerTextDrawSetString(playerid, NotifBgTD[playerid][8], "i");
 
 	return 1;
+}
+
+ShowNotifStress(playerid, text[], time)
+{
+	// Same compact Notice layout as Info, never the Error layout or its X icon.
+	PlayerTextDrawColor(playerid, NotifBgTD[playerid][6], 0xD69E36FF);
+	PlayerTextDrawColor(playerid, NotifBgTD[playerid][7], 0xD69E36FF);
+	PlayerTextDrawSetString(playerid, NotifBgTD[playerid][8], "!");
+	return ShowNotifInfo(playerid, text, time);
 }
 
 ShowNotifError(playerid, text[], time)
