@@ -2904,6 +2904,7 @@ SetPlayerSpawn(playerid)
 				PlayerTextDrawShow(playerid, FHDrinkIcon[playerid]);
 				PlayerTextDrawShow(playerid, FHHealthIcon[playerid]);
 				PlayerTextDrawShow(playerid, FHArmorIcon[playerid]);
+				PlayerTextDrawShow(playerid, FHStressBG[playerid]);
 				PlayerTextDrawShow(playerid, FHStressBar[playerid]);
 				PlayerTextDrawShow(playerid, FHStressIcon[playerid]);
 			}
