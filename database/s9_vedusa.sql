@@ -1227,6 +1227,7 @@ CREATE TABLE `players` (
   `armour` float NOT NULL DEFAULT 0,
   `hunger` smallint(5) NOT NULL DEFAULT 100,
   `energy` smallint(5) NOT NULL DEFAULT 100,
+  `stress` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
   `sick` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `hospital` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `injured` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
