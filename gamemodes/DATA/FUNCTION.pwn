@@ -1065,6 +1065,37 @@ function onlineTimer()
 	format(datestring, sizeof datestring, "%s%d:%s%d", (hours < 10) ? ("0") : (""), hours, (minutes < 10) ? ("0") : (""), minutes);
 	TextDrawSetString(FVTimeStr, datestring);
 
+	// World controller: server host timezone must be Asia/Jakarta (WIB).
+	if(WorldWeatherYear != years || WorldWeatherMonth != months || WorldWeatherDay != days)
+	{
+		WorldWeatherYear = years;
+		WorldWeatherMonth = months;
+		WorldWeatherDay = days;
+		WorldWeatherChangesToday = 0;
+		WorldWeatherLastChangeHour = -10;
+	}
+	if(WorldLastSyncHour != hours)
+	{
+		new bool:firstWorldSync = (WorldLastSyncHour == -1);
+		WorldLastSyncHour = hours;
+		World_ApplyTime(hours, minutes);
+
+		// Randomized automatic weather changes: maximum 3 per WIB day.
+		if(!firstWorldSync && WorldWeatherChangesToday < 3 &&
+			((hours - WorldWeatherLastChangeHour + 24) % 24) >= 4 &&
+			RandomEx(0, 100) < 15)
+		{
+			new nextWeather = RandomEx(0, 45), weatherName[32], weatherMessage[128];
+			if(nextWeather == WorldWeather) nextWeather = (nextWeather + 1) % 46;
+			World_ApplyWeather(nextWeather);
+			WorldWeatherChangesToday++;
+			WorldWeatherLastChangeHour = hours;
+			World_GetWeatherName(nextWeather, weatherName, sizeof(weatherName));
+			format(weatherMessage, sizeof(weatherMessage), "Cuaca dunia berubah otomatis menjadi %s (ID %d).", weatherName, nextWeather);
+			World_ShowAllDialog("WEATHER UPDATE", weatherMessage);
+		}
+	}
+
     /*foreach (new i : Player) 
 	{
 		SetPlayerTime(i, hours, minutes);
@@ -1082,21 +1113,9 @@ function onlineTimer()
 	    {
 	        up_minutes = 0, up_hours ++;
 	        if(up_hours == 24) up_hours = 0, up_days ++;
-			new tstr[128], rand = RandomEx(0, 20);
+			new tstr[128];
 			format(tstr, sizeof(tstr), ""BLUE_E"UPTIME: "WHITE_E"The server has been online for %s.", Uptime());
 			SendClientMessageToAll(COLOR_WHITE, tstr);
-			if(hours > 18)
-			{
-				SetWorldTime(0);
-				WorldTime = 0;
-			}
-			else
-			{
-				SetWorldTime(hours);
-				WorldTime = hours;
-			}
-			SetWeather(rand);
-			WorldWeather = rand;
 
 			// Sync Server
 			mysql_tquery(g_SQL, "OPTIMIZE TABLE `bisnis`,`houses`,`toys`,`vehicle`");
