@@ -372,6 +372,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				{
 					return callcmd::togpm(playerid);
 				}
+				case 5:
+				{
+					return callcmd::toglog(playerid);
+				}
 				case 6:
 				{
 					return callcmd::togads(playerid);
