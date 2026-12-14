@@ -310,7 +310,7 @@ extsacf()
     SetDynamicObjectMaterial(tmpobjid, 0, 14650, "ab_trukstpc", "sa_wood08_128", 0x00000000);
     tmpobjid = CreateDynamicObject(19482, 335.099426, -1828.509155, 5.215607, 0.000000, 0.000000, -0.699998, object_world, object_int, -1, 500.00, 500.00);
     SetDynamicObjectMaterial(tmpobjid, 0, 10101, "2notherbuildsfe", "ferry_build14", 0x00000000);
-    SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}GLORYPEACE LOUNGE", 130, "Calibri", 50, 0, 0x00000000, 0x00000000, 0);
+    SetDynamicObjectMaterialText(tmpobjid, 0, "{000000}ARCHANTUM LOUNGE", 130, "Calibri", 50, 0, 0x00000000, 0x00000000, 0);
     tmpobjid = CreateDynamicObject(19482, 335.104187, -1828.119140, 4.735604, 0.000000, 0.000000, -0.699998, object_world, object_int, -1, 500.00, 500.00);
     SetDynamicObjectMaterial(tmpobjid, 0, 10101, "2notherbuildsfe", "ferry_build14", 0x00000000);
     SetDynamicObjectMaterialText(tmpobjid, 0, "{FFFFFF} LIVE MUSIC", 140, "Calibri", 40, 0, 0x00000000, 0x00000000, 0);
@@ -432,7 +432,7 @@ extsacf()
     SetDynamicObjectMaterialText(tmpobjid, 0, "{FFDE62} LOUNGE", 90, "Calibri", 80, 0, 0x00000000, 0x00000000, 0);
     tmpobjid = CreateDynamicObject(19482, 329.151824, -1819.357666, 10.750679, 0.000000, 0.000000, 90.000000, object_world, object_int, -1, 500.00, 500.00);
     SetDynamicObjectMaterial(tmpobjid, 0, 10101, "2notherbuildsfe", "ferry_build14", 0x00000000);
-    SetDynamicObjectMaterialText(tmpobjid, 0, "{000000} GLORYPEACE", 130, "Calibri", 80, 0, 0x00000000, 0x00000000, 0);
+    SetDynamicObjectMaterialText(tmpobjid, 0, "{000000} ARCHANTUM", 130, "Calibri", 80, 0, 0x00000000, 0x00000000, 0);
     tmpobjid = CreateDynamicObject(640, 326.211120, -1818.617065, 3.936758, 0.000000, 0.000000, 90.000000, object_world, object_int, -1, 500.00, 500.00);
     SetDynamicObjectMaterial(tmpobjid, 1, 17958, "burnsalpha", "plantb256", 0x00000000);
     tmpobjid = CreateDynamicObject(640, 322.781127, -1818.617065, 3.936758, 0.000000, 0.000000, 90.000000, object_world, object_int, -1, 500.00, 500.00);
