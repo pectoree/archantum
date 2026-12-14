@@ -1062,7 +1062,7 @@ function onlineTimer()
 	TextDrawSetString(TextDate, datestring);
 	new weatherLabel[32];
 	World_GetWeatherName(WorldWeather, weatherLabel, sizeof(weatherLabel));
-	format(datestring, sizeof datestring, "[ %02d:00 | %s ]", WorldTime, weatherLabel);
+	format(datestring, sizeof datestring, "[ %02d:%02d | %s ]", hours, minutes, weatherLabel);
 	TextDrawSetString(TextTime, datestring);
 	format(datestring, sizeof datestring, "%s%d:%s%d", (hours < 10) ? ("0") : (""), hours, (minutes < 10) ? ("0") : (""), minutes);
 	TextDrawSetString(FVTimeStr, datestring);
