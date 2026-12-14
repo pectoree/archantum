@@ -14,7 +14,7 @@ on:
       - ".github/workflows/compile-pawn.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   compile:
@@ -31,21 +31,34 @@ jobs:
       - name: Compile gamemode with repository Pawn compiler
         shell: pwsh
         run: |
-          $compiler = Resolve-Path ".\pawno\pawncc.exe"
-          $source = Resolve-Path ".\gamemodes\arch.pwn"
-          & $compiler.Path $source.Path "-i$((Resolve-Path '.\pawno\include').Path)" "-i$((Resolve-Path '.\include').Path)" "-o$((Join-Path (Get-Location) 'build\arch.amx'))" 2>&1 | Tee-Object -FilePath "build\compile.log"
+          $compiler = Resolve-Path ".\\pawno\\pawncc.exe"
+          $source = Resolve-Path ".\\gamemodes\\arch.pwn"
+          & $compiler.Path $source.Path "-i$((Resolve-Path '.\\pawno\\include').Path)" "-i$((Resolve-Path '.\\include').Path)" "-o$((Join-Path (Get-Location) 'build\\arch.amx'))" 2>&1 | Tee-Object -FilePath "build\\compile.log"
           $compileExit = $LASTEXITCODE
           if ($compileExit -ne 0) {
             Write-Error "Pawn compiler exited with code $compileExit."
             exit $compileExit
           }
-          if (-not (Test-Path "build\arch.amx") -or (Get-Item "build\arch.amx").Length -eq 0) {
-            Write-Error "Compiler did not produce a non-empty build\arch.amx."
+          if (-not (Test-Path "build\\arch.amx") -or (Get-Item "build\\arch.amx").Length -eq 0) {
+            Write-Error "Compiler did not produce a non-empty build\\arch.amx."
             exit 1
           }
-          if (Select-String -Path "build\compile.log" -Pattern "error [0-9]{3}" -Quiet) {
+          if (Select-String -Path "build\\compile.log" -Pattern "error [0-9]{3}" -Quiet) {
             Write-Error "Pawn compiler reported one or more errors."
             exit 1
+          }
+
+      - name: Publish AMX to gamemodes
+        shell: pwsh
+        run: |
+          Copy-Item "build\\arch.amx" "gamemodes\\arch.amx" -Force
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "gamemodes/arch.amx"
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "Build: update gamemodes/arch.amx"
+            git push
           }
 
       - name: Upload compiled AMX and compiler log
