@@ -551,12 +551,12 @@ CMD:health(playerid, params[])
 	else
 	{
 		leveldrug = "{00ff00}NOT USER";
-	}
-	if(pData[playerid][pSick] == 1)
-		sickstatus = "{ff4d4d}Sakit";
-	else
-		sickstatus = "{00ff00}Sehat";
+if(pData[playerid][pSick] == 1)
+	sickstatus = "{ff4d4d}Sakit";
+else
+	sickstatus = "{00ff00}Sehat";
 
+	}
 	format(hstring, sizeof(hstring),"[Bagian Tubuh]\tKondisi\n{ffffff}Kepala\t{7fffd4}%d.0%\n{ffffff}Perut\t{7fffd4}%d.0%\n{ffffff}Tangan Kanan\t{7fffd4}%d.0%\n{ffffff}Tangan Kiri\t{7fffd4}%d.0%\n",hh,hp,htk,htka);
 	strcat(info, hstring);
     format(hstring, sizeof(hstring),"{ffffff}Kaki Kanan\t{7fffd4}%d.0%\n{ffffff}Kaki Kiri\t{7fffd4}%d.0%\n{ffffff}Status Urine :\t%s\n{ffffff}Status Kesehatan :\t%s\n",hkk,hkka,leveldrug,sickstatus);
