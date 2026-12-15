@@ -1628,6 +1628,9 @@ CMD:salve(playerid, params[])
 	pData[otherid][pBladder] += 20;
 	pData[otherid][pSick] = 0;
 	pData[otherid][pSickTime] = 0;
+	PlayerTextDrawHide(otherid, HospitalSickIcon[otherid]);
+	pData[otherid][pSickIconShown] = false;
+	PlayerTextDrawHide(otherid, StressRedScreen[otherid]);
 	Stress_SetValue(otherid, 70);
 	ShowNotifStress(otherid, "Perawatan SAMD menurunkan Stress menjadi 70.", 6000);
     ClearAnimations(otherid);
