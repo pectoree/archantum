@@ -207,12 +207,12 @@ function FishTime(playerid)
     {
         new junk = RandomEx(0, 3);
         Fish_AddJunk(playerid, junk);
-        Info(playerid, "Anda mendapatkan sampah: %s (jumlah: %d).", FishJunkName[junk], FishPlayerJunk[playerid][junk]);
+        SendClientMessageEx(playerid, COLOR_GREEN, "Anda mendapatkan sampah: %s (jumlah: %d).", FishJunkName[junk], FishPlayerJunk[playerid][junk]);
         return 1;
     }
     if(roll <= 20)
     {
-        Info(playerid, "Umpan dimakan ikan, tetapi anda tidak mendapatkan tangkapan.");
+        SendClientMessageEx(playerid, COLOR_GREEN, "Umpan dimakan ikan, tetapi anda tidak mendapatkan tangkapan.");
         return 1;
     }
 
@@ -227,7 +227,7 @@ function FishTime(playerid)
     new weight = RandomEx(FishSpeciesMin[species], FishSpeciesMax[species]);
     Fish_AddCatch(playerid, species, weight);
     new total = Fish_GetPlayerWeight(playerid);
-    Info(playerid, "Anda mendapatkan %s seberat %d kg. Total ikan: %d/500 kg.",
+    SendClientMessageEx(playerid, COLOR_GREEN, "Anda mendapatkan %s seberat %d kg. Total ikan: %d/500 kg.",
         FishSpeciesName[species], weight, total);
     if(total > 500)
         Error(playerid, "Berat ikan melebihi 500 kg. Anda tidak dapat memancing lagi sampai beban dikurangi.");
@@ -332,7 +332,7 @@ CMD:sellfish(playerid, params[])
         Inventory_Remove(playerid, "Ikan", legacyFish);
 
     GivePlayerMoneyEx(playerid, pay);
-    Info(playerid, "Anda menjual %d kg ikan dengan total uang "GREEN_E"%s", fishKg, FormatMoney(pay));
+    SendClientMessageEx(playerid, COLOR_GREEN, "Anda menjual %d kg ikan dengan total uang "GREEN_E"%s", fishKg, FormatMoney(pay));
     Food += fishKg;
     Server_MinMoney(pay);
     pData[playerid][pFish] = 0;
