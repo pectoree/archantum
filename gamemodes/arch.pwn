@@ -6637,7 +6637,7 @@ ptask PlayerUpdate[999](playerid)
         ApplyAnimation(playerid, "SWEET", "Sweet_injuredloop", 4.1, 1, 0, 0, 0, 0, 1);
         SetPlayerHealthEx(playerid, 100);
     }
-	if(pData[playerid][pInjured] == 0 && pData[playerid][pGender] != 0) //Pengurangan Data
+	if(pData[playerid][pInjured] == 0) //Pengurangan Data - independent of character gender
 	{
 		new currentTime = gettime();
 
