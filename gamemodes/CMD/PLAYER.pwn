@@ -1943,6 +1943,16 @@ CMD:use(playerid, params[])
 			pData[playerid][pMedicine]--;
 			pData[playerid][pSick] = 0;
 			pData[playerid][pSickTime] = 0;
+			// Medicine restores minimum HBE so the sickness timer cannot reactivate it immediately.
+			if(pData[playerid][pHunger] < 10) pData[playerid][pHunger] = 10;
+			if(pData[playerid][pEnergy] < 10) pData[playerid][pEnergy] = 10;
+			pData[playerid][pHungerTime] = gettime();
+			pData[playerid][pEnergyTime] = gettime();
+			if(pData[playerid][pSickIconShown])
+			{
+				PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
+				pData[playerid][pSickIconShown] = false;
+			}
 			ClearAnimations(playerid);
 			StopLoopingAnim(playerid);
 			SetPlayerDrunkLevel(playerid, 0);
@@ -1952,6 +1962,7 @@ CMD:use(playerid, params[])
 				ShowNotifStress(playerid, "Medicine menurunkan Stress menjadi 70.", 6000);
 			}
 			else ShowNotifStress(playerid, "Medicine berhasil digunakan.", 6000);
+			UpdatePlayerData(playerid);
 			SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
 			
 			//InfoTD_MSG(playerid, 3000, "Restore +15 Hunger");
