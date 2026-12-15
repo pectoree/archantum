@@ -997,6 +997,7 @@ CMD:arevive(playerid, params[])
     SetPlayerHealthEx(otherid, 100.0);
     SendStaffMessage(COLOR_RED, "Staff %s have revived player %s.", pData[playerid][pAdminname], ReturnName(otherid));
     Info(otherid, "Staff %s has revived your character.", pData[playerid][pAdminname]);
+    UpdatePlayerData(otherid);
     return 1;
 }
 
