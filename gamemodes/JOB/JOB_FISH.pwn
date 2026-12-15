@@ -125,6 +125,16 @@ function FishTime(playerid)
     return 1;
 }
 
+stock Fish_IsOnWatercraft(playerid)
+{
+    if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER && GetPlayerState(playerid) != PLAYER_STATE_PASSENGER)
+        return 0;
+    new vehicleid = GetPlayerVehicleID(playerid);
+    if(!vehicleid || !IsABoat(vehicleid))
+        return 0;
+    return 1;
+}
+
 CMD:fish(playerid,params[])
 {
 	if(pData[playerid][pFishTool] > 0)
@@ -133,6 +143,8 @@ CMD:fish(playerid,params[])
 	    {
 	        if(IsAtFishPlace(playerid))
 	        {
+	            if(IsPlayerInWater(playerid) && !Fish_IsOnWatercraft(playerid))
+	                return Error(playerid, "Anda tidak dapat memancing sambil berenang. Gunakan perahu.");
 				if(pData[playerid][pInFish] == 0)
 				{
 					if(Fish_GetPlayerWeight(playerid) > 500)
