@@ -446,7 +446,7 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawSetProportional(playerid, MpnameSTR[playerid], 1);
 	PlayerTextDrawSetSelectable(playerid, MpnameSTR[playerid], 0);
 
-	HospitalSickIcon[playerid] = CreatePlayerTextDraw(playerid, 542.0, 335.0, "HUD:radar_hospital");
+	HospitalSickIcon[playerid] = CreatePlayerTextDraw(playerid, 542.0, 382.0, "HUD:radar_hospital");
 	PlayerTextDrawFont(playerid, HospitalSickIcon[playerid], 4);
 	PlayerTextDrawTextSize(playerid, HospitalSickIcon[playerid], 12.0, 12.0);
 	PlayerTextDrawColor(playerid, HospitalSickIcon[playerid], -1);
