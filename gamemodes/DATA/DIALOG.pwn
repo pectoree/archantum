@@ -3,6 +3,25 @@
 //----------[ Dialog Login Register]----------
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(dialogid == DIALOG_HELP_DESC_CATEGORY)
+    {
+        if(!response) return 1;
+        HelpDescDialogCategory[playerid] = listitem;
+        if(HelpDescDialogMode[playerid] == HELP_DESC_ADMIN) HelpDescDialogCategory[playerid] = listitem + 1;
+        return HelpDesc_ShowCommands(playerid);
+    }
+    if(dialogid == DIALOG_HELP_DESC_COMMAND)
+    {
+        if(!response) return HelpDesc_Show(playerid, HelpDescDialogMode[playerid]);
+        if(listitem < 0 || listitem >= HelpDescDialogCount[playerid]) return 1;
+        return HelpDesc_ShowDetail(playerid, HelpDescDialogMap[playerid][listitem]);
+    }
+    if(dialogid == DIALOG_HELP_DESC_DETAIL)
+    {
+        if(response) return HelpDesc_ShowCommands(playerid);
+        return 1;
+    }
+
 	printf("[OnDialogResponse]: %s(%d) has used dialog id: %d Listitem: %d", pData[playerid][pName], playerid, dialogid, listitem);
 	if(dialogid == UCP_LOGIN)
     {
