@@ -1,21 +1,7 @@
 // Archantum Fish Center - persistent multi-location foundation.
 // Runtime fish deposit/withdraw is integrated in the next Fishing layer.
-#define MAX_FISH_CENTERS 128
 #define FISH_CENTER_DEFAULT_CAPACITY (GetMaxPlayers() * 5000)
 
-enum E_FISH_CENTER
-{
-    fcId,
-    fcCapacity,
-    fcInterior,
-    fcWorld,
-    Float:fcX,
-    Float:fcY,
-    Float:fcZ,
-    fcPickup
-};
-new FishCenterData[MAX_FISH_CENTERS][E_FISH_CENTER];
-new FishCenterCount;
 new FishCenterPendingId[MAX_PLAYERS];
 new FishCenterPendingCenterId[MAX_PLAYERS];
 new FishCenterPendingWeight[MAX_PLAYERS];
@@ -37,60 +23,6 @@ stock FishCenter_GetPlayerWeight(playerid)
     return total;
 }
 
-stock FishCenter_FindSlot()
-{
-    for(new i = 0; i < MAX_FISH_CENTERS; i++)
-        if(FishCenterData[i][fcId] == 0) return i;
-    return -1;
-}
-
-stock FishCenter_FindById(centerid)
-{
-    for(new i = 0; i < MAX_FISH_CENTERS; i++)
-        if(FishCenterData[i][fcId] == centerid) return i;
-    return -1;
-}
-
-stock FishCenter_RefreshGPS()
-{
-    // The GPS command reads this same persisted location cache.
-    // Streamed markers are intentionally omitted; no arbitrary map icon is created.
-    return 1;
-}
-
-forward FishCenter_Load();
-public FishCenter_Load()
-{
-    new rows = cache_num_rows();
-    FishCenterCount = 0;
-    for(new i = 0; i < MAX_FISH_CENTERS; i++)
-    {
-        FishCenterData[i][fcId] = 0;
-        FishCenterData[i][fcPickup] = -1;
-    }
-    for(new row = 0; row < rows && row < MAX_FISH_CENTERS; row++)
-    {
-        new slot = FishCenter_FindSlot();
-        if(slot == -1) break;
-        cache_get_value_name_int(row, "id", FishCenterData[slot][fcId]);
-        cache_get_value_name_int(row, "capacity_kg", FishCenterData[slot][fcCapacity]);
-        cache_get_value_name_int(row, "interior", FishCenterData[slot][fcInterior]);
-        cache_get_value_name_int(row, "virtual_world", FishCenterData[slot][fcWorld]);
-        cache_get_value_name_float(row, "pos_x", FishCenterData[slot][fcX]);
-        cache_get_value_name_float(row, "pos_y", FishCenterData[slot][fcY]);
-        cache_get_value_name_float(row, "pos_z", FishCenterData[slot][fcZ]);
-        FishCenterCount++;
-    }
-    FishCenter_RefreshGPS();
-    return 1;
-}
-
-stock FishCenter_Reload()
-{
-    mysql_tquery(g_SQL, "SELECT id, capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world FROM fish_centers ORDER BY id ASC", "FishCenter_Load");
-    return 1;
-}
-
 forward FishCenter_CleanupExpired();
 public FishCenter_CleanupExpired()
 {
@@ -103,7 +35,7 @@ public FishCenter_CleanupExpired()
 
 hook OnGameModeInit()
 {
-    FishCenter_Reload();
+
     FishCenter_CleanupExpired();
     SetTimer("FishCenter_CleanupExpired", 60000, true);
     return 1;
@@ -131,7 +63,7 @@ public FishCenter_OnCreated(playerid, capacity)
 {
     if(IsPlayerConnected(playerid))
         Info(playerid, "Fish Center berhasil dibuat dengan kapasitas %d kg. Data lokasi tersimpan di database.", capacity);
-    FishCenter_Reload();
+
     return 1;
 }
 
@@ -169,7 +101,7 @@ public FishCenter_OnEdited(playerid, centerid)
     if(!IsPlayerConnected(playerid)) return 1;
     if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan atau tidak ada perubahan.");
     Info(playerid, "Data Fish Center #%d berhasil diperbarui.", centerid);
-    FishCenter_Reload();
+
     return 1;
 }
 
@@ -192,7 +124,7 @@ public FishCenter_OnDeleted(playerid, centerid)
     if(!IsPlayerConnected(playerid)) return 1;
     if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan.");
     Info(playerid, "Fish Center #%d dan data depositnya dihapus.", centerid);
-    FishCenter_Reload();
+
     return 1;
 }
 
@@ -390,7 +322,8 @@ CMD:fcinfo(playerid, params[])
 forward FishCenter_OnInfo(playerid, centerid);
 public FishCenter_OnInfo(playerid, centerid)
 {
-    if(!IsPlayerConnected(playerid) || !cache_num_rows()) return 1;
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(!cache_num_rows()) return Error(playerid, "Fish Center tidak ditemukan.");
     new capacity, used, players, deposits, expirySeconds;
     cache_get_value_name_int(0, "capacity_kg", capacity);
     cache_get_value_name_int(0, "used_kg", used);
