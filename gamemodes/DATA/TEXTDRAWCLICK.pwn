@@ -1,7 +1,5 @@
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
-    if(HelpDesc_HandleClick(playerid, playertextid)) return 1;
-
     //TD MASUK
     if(playertextid == R22TDON[playerid][14])     // Tombol Input PIN UCP (Textdraw Verifikasi Akun UCP)
     {
