@@ -993,7 +993,7 @@ enum E_PLAYERS
 	pRehab,
 	pRehabTime,
 	EditingSIGNAL,
-	pNerfHP,
+	bool:pSickIconShown,
 	//ROB ATM
 	pRobAtmBar,
 	pRobAtmProgres,
@@ -6460,20 +6460,6 @@ ptask PlayerUpdate[999](playerid)
 	//Player Update Online Data
 	//GetPlayerHealth(playerid, pData[playerid][pHealth]);
     //GetPlayerArmour(playerid, pData[playerid][pArmour]);
-	if(pData[playerid][pSpawned] == 1 && pData[playerid][IsLoggedIn] == true)
-    {
-	    if(pData[playerid][pInjured] == 0 || pData[playerid][pHospital] == 0 || pData[playerid][pJail] == 0)
-		{
-			if(pData[playerid][pHunger] <= 5 || pData[playerid][pEnergy] <= 5)
-			{
-				if(pData[playerid][pNerfHP] != 1)
-				{
-					pData[playerid][pNerfHP] = 1;
-					SetTimerEx("NerfHpEnegyHunger", 300000, 0, "i", playerid);
-				}
-			}
-		}
-	}
 
 	if(pData[playerid][pJail] <= 0)
 	{
@@ -6495,6 +6481,20 @@ ptask PlayerUpdate[999](playerid)
 		}
 	}
 	
+	if(pData[playerid][pHBEMode] == 2 && pData[playerid][IsLoggedIn] == true && pData[playerid][pSick] == 1)
+	{
+		if(!pData[playerid][pSickIconShown])
+		{
+			PlayerTextDrawShow(playerid, HospitalSickIcon[playerid]);
+			pData[playerid][pSickIconShown] = true;
+		}
+	}
+	else if(pData[playerid][pSickIconShown])
+	{
+		PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
+		pData[playerid][pSickIconShown] = false;
+	}
+
 	if(pData[playerid][pHBEMode] == 1 && pData[playerid][IsLoggedIn] == true)
 	{
 		new Float:hunger, Float:thirst, Float:health, Float:armor, Float:stressbar;
@@ -6641,52 +6641,51 @@ ptask PlayerUpdate[999](playerid)
     }
 	if(pData[playerid][pInjured] == 0 && pData[playerid][pGender] != 0) //Pengurangan Data
 	{
-		if(++ pData[playerid][pHungerTime] >= 150)
-        {
-            if(pData[playerid][pHunger] > 0)
-            {
-                pData[playerid][pHunger]--;
-            }
-            else if(pData[playerid][pHunger] <= 0)
-            {
-                //SetPlayerHealth(playerid, health - 10);
-          		//SetPlayerDrunkLevel(playerid, 8000);
-          		pData[playerid][pSick] = 1;
-            }
-            pData[playerid][pHungerTime] = 0;
-        }
-        if(++ pData[playerid][pEnergyTime] >= 120)
-        {
-            if(pData[playerid][pEnergy] > 0)
-            {
-                pData[playerid][pEnergy]--;
-            }
-            else if(pData[playerid][pEnergy] <= 0)
-            {
-                //SetPlayerHealth(playerid, health - 10);
-          		//SetPlayerDrunkLevel(playerid, 8000);
-          		pData[playerid][pSick] = 1;
-            }
-            pData[playerid][pEnergyTime] = 0;
-        }
+		new currentTime = gettime();
+
+		if(pData[playerid][pHungerTime] <= 0)
+			pData[playerid][pHungerTime] = currentTime;
+		else if(currentTime - pData[playerid][pHungerTime] >= 150)
+		{
+			if(pData[playerid][pHunger] > 0)
+				pData[playerid][pHunger]--;
+			pData[playerid][pHungerTime] = currentTime;
+		}
+
+		if(pData[playerid][pEnergyTime] <= 0)
+			pData[playerid][pEnergyTime] = currentTime;
+		else if(currentTime - pData[playerid][pEnergyTime] >= 120)
+		{
+			if(pData[playerid][pEnergy] > 0)
+				pData[playerid][pEnergy]--;
+			pData[playerid][pEnergyTime] = currentTime;
+		}
+
+		// Hunger or thirst reaching zero immediately activates the sick state.
+		if((pData[playerid][pHunger] <= 0 || pData[playerid][pEnergy] <= 0) && pData[playerid][pSick] == 0)
+		{
+			pData[playerid][pSick] = 1;
+			pData[playerid][pSickTime] = currentTime;
+			Info(playerid, "Kamu jatuh sakit karena lapar atau haus. Gunakan Medicine untuk sembuh.");
+		}
+
 		if(pData[playerid][pSick] == 1)
 		{
-			if(++ pData[playerid][pSickTime] >= 200)
+			if(pData[playerid][pSickTime] <= 0)
+				pData[playerid][pSickTime] = currentTime;
+			else if(currentTime - pData[playerid][pSickTime] >= 200)
 			{
-				if(pData[playerid][pSick] >= 1)
-				{
-					new Float:hp;
-					GetPlayerHealth(playerid, hp);
-					SetPlayerHealthEx(playerid, hp - 3);
-					SetPlayerDrunkLevel(playerid, 8000);
-					ApplyAnimation(playerid,"CRACK","crckdeth2",4.1,0,1,1,1,1,1);
-					Info(playerid, "Sepertinya anda sakit, segeralah pergi ke dokter/gunakan medicine agar darahmu tidak berkurang.");
-					pData[playerid][pSickTime] = 0;
-				}
+				new Float:hp;
+				GetPlayerHealth(playerid, hp);
+				SetPlayerHealthEx(playerid, hp - 3);
+				SetPlayerDrunkLevel(playerid, 8000);
+				ApplyAnimation(playerid, "CRACK", "crckdeth2", 4.1, 0, 1, 1, 1, 1, 1);
+				Info(playerid, "Kondisi sakit mengurangi 3 HP. Gunakan Medicine untuk sembuh.");
+				pData[playerid][pSickTime] = currentTime;
 			}
 		}
 	}
-	
+
 	//Jail Player
 	if(pData[playerid][pJail] > 0)
 	{
