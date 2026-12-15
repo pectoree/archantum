@@ -6664,6 +6664,7 @@ ptask PlayerUpdate[999](playerid)
 		{
 			pData[playerid][pSick] = 1;
 			pData[playerid][pSickTime] = currentTime;
+			SetPlayerDrunkLevel(playerid, 8000);
 			Info(playerid, "Kamu jatuh sakit karena lapar atau haus. Gunakan Medicine untuk sembuh.");
 		}
 
