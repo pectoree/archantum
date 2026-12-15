@@ -6314,18 +6314,6 @@ ptask PlayerVehicleUpdate[200](playerid)
 	return 1;
 }
 
-// Saat sakit, input sprint dialihkan ke animasi berjalan agar player tetap dapat berjalan normal.
-public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
-{
-	#pragma unused oldkeys
-	if(!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn] || pData[playerid][pSick] == 0) return 1;
-	if(!IsPlayerInAnyVehicle(playerid) && (newkeys & KEY_SPRINT))
-	{
-		ApplyAnimation(playerid, "PED", "WALK_player", 4.1, 1, 1, 1, 1, 0, 1);
-	}
-	return 1;
-}
-
 stock GetKecepatanPlayer(playerid)
 {
     new Float: x, Float: y, Float: z;
