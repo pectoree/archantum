@@ -367,18 +367,19 @@ new HelpDescPage[MAX_PLAYERS];
 new HelpDescRowMap[MAX_PLAYERS][HELP_DESC_ROWS];
 new HelpDescVisibleRows[MAX_PLAYERS];
 
-stock PlayerText:HelpDesc_CreateText(playerid, Float:x, Float:y, text[], Float:width, Float:height, bool:selectable = false)
+stock PlayerText:HelpDesc_CreateText(playerid, Float:x, Float:y, text[], Float:right, Float:bottom, bool:selectable = false)
 {
     new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, text);
+    PlayerTextDrawAlignment(playerid, td, 1);
     PlayerTextDrawBackgroundColor(playerid, td, 255);
     PlayerTextDrawFont(playerid, td, 1);
-    PlayerTextDrawLetterSize(playerid, td, 0.24, 1.05);
-    PlayerTextDrawColor(playerid, td, 0xF2E8D5FF);
+    PlayerTextDrawLetterSize(playerid, td, 0.22, 1.0);
+    PlayerTextDrawColor(playerid, td, 0xF0E6D2FF);
     PlayerTextDrawSetOutline(playerid, td, 1);
     PlayerTextDrawSetProportional(playerid, td, 1);
     PlayerTextDrawUseBox(playerid, td, 1);
-    PlayerTextDrawBoxColor(playerid, td, selectable ? 0x303030CC : 0x101010EE);
-    PlayerTextDrawTextSize(playerid, td, width, height);
+    PlayerTextDrawBoxColor(playerid, td, selectable ? 0x252525FF : 0x080808F2);
+    PlayerTextDrawTextSize(playerid, td, right, bottom);
     PlayerTextDrawSetSelectable(playerid, td, selectable);
     return td;
 }
@@ -477,23 +478,32 @@ stock HelpDesc_Render(playerid)
     if(HelpDescOpen[playerid]) HelpDesc_Destroy(playerid);
 
     new title[64], body[512], label[128], command[32], description[128];
-    // Compact settings-style panel: grey title bar, black body, dark clickable rows.
-    HelpDescTD[playerid][HelpDescHeader] = HelpDesc_CreateText(playerid, 170.0, 104.0, "ARCHANTUM  |  HELP", 470.0, 128.0);
-    PlayerTextDrawBoxColor(playerid, HelpDescTD[playerid][HelpDescHeader], 0x454545EE);
-    PlayerTextDrawLetterSize(playerid, HelpDescTD[playerid][HelpDescHeader], 0.25, 1.15);
 
-    HelpDescTD[playerid][HelpDescBody] = HelpDesc_CreateText(playerid, 170.0, 128.0, "", 470.0, 377.0);
+    // Panel mengikuti ukuran menu Settings pada resolusi virtual 640x448.
+    // Background memakai satu spasi agar kotak TextDraw benar-benar dirender.
+    HelpDescTD[playerid][HelpDescHeader] = HelpDesc_CreateText(playerid, 264.0, 62.0, "ARCHANTUM  |  HELP", 407.0, 81.0);
+    PlayerTextDrawLetterSize(playerid, HelpDescTD[playerid][HelpDescHeader], 0.23, 1.0);
+    PlayerTextDrawBoxColor(playerid, HelpDescTD[playerid][HelpDescHeader], 0x454545FF);
+
+    HelpDescTD[playerid][HelpDescBody] = HelpDesc_CreateText(playerid, 264.0, 81.0, " ", 407.0, 395.0);
     PlayerTextDrawBoxColor(playerid, HelpDescTD[playerid][HelpDescBody], 0x050505F2);
+    PlayerTextDrawColor(playerid, HelpDescTD[playerid][HelpDescBody], 0x050505F2);
 
-    HelpDescTD[playerid][HelpDescBack] = HelpDesc_CreateText(playerid, 170.0, 350.0, "KEMBALI", 240.0, 377.0, true);
-    HelpDescTD[playerid][HelpDescPrev] = HelpDesc_CreateText(playerid, 245.0, 350.0, "SEBELUMNYA", 315.0, 377.0, true);
-    HelpDescTD[playerid][HelpDescNext] = HelpDesc_CreateText(playerid, 320.0, 350.0, "BERIKUTNYA", 390.0, 377.0, true);
-    HelpDescTD[playerid][HelpDescClose] = HelpDesc_CreateText(playerid, 395.0, 350.0, "TUTUP", 465.0, 377.0, true);
+    // Tombol halaman berada di sisi kanan header; tombol utama hanya Back dan Close.
+    HelpDescTD[playerid][HelpDescBack] = HelpDesc_CreateText(playerid, 264.0, 362.0, "Kembali", 333.0, 389.0, true);
+    HelpDescTD[playerid][HelpDescClose] = HelpDesc_CreateText(playerid, 338.0, 362.0, "Tutup", 407.0, 389.0, true);
+    HelpDescTD[playerid][HelpDescPrev] = HelpDesc_CreateText(playerid, 376.0, 64.0, "<", 390.0, 80.0, true);
+    HelpDescTD[playerid][HelpDescNext] = HelpDesc_CreateText(playerid, 392.0, 64.0, ">", 406.0, 80.0, true);
 
     for(new i = 0; i < HELP_DESC_ROWS; i++)
     {
         HelpDescRowMap[playerid][i] = -1;
-        HelpDescTD[playerid][HelpDescRows][i] = HelpDesc_CreateText(playerid, 178.0, 145.0 + (float(i) * 27.0), "", 462.0, 169.0 + (float(i) * 27.0), true);
+        HelpDescTD[playerid][HelpDescRows][i] = HelpDesc_CreateText(
+            playerid, 270.0, 99.0 + (float(i) * 35.0), " ",
+            401.0, 126.0 + (float(i) * 35.0), true
+        );
+        PlayerTextDrawLetterSize(playerid, HelpDescTD[playerid][HelpDescRows][i], 0.22, 1.0);
+        PlayerTextDrawBoxColor(playerid, HelpDescTD[playerid][HelpDescRows][i], 0x171717FF);
     }
 
     HelpDescOpen[playerid] = true;
@@ -505,11 +515,13 @@ stock HelpDesc_Render(playerid)
             HelpDesc_GetPlayerItem(HelpDescSelected[playerid], command, sizeof(command), description, sizeof(description));
         else
             HelpDesc_GetAdminItem(HelpDescSelected[playerid], command, sizeof(command), description, sizeof(description));
-        format(title, sizeof(title), "INFORMASI COMMAND %s", command);
+
+        format(title, sizeof(title), "DETAIL COMMAND");
         format(body, sizeof(body), "%s\n\n%s", command, description);
         PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescHeader], title);
         PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescBody], body);
-        PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescBody]);
+        PlayerTextDrawColor(playerid, HelpDescTD[playerid][HelpDescBody], 0xF0E6D2FF);
+        PlayerTextDrawLetterSize(playerid, HelpDescTD[playerid][HelpDescBody], 0.24, 1.2);
         PlayerTextDrawHide(playerid, HelpDescTD[playerid][HelpDescPrev]);
         PlayerTextDrawHide(playerid, HelpDescTD[playerid][HelpDescNext]);
     }
@@ -518,11 +530,22 @@ stock HelpDesc_Render(playerid)
         new total = HelpDesc_GetVisibleCount(playerid);
         new start = HelpDescPage[playerid] * HELP_DESC_ROWS;
         new pageCount = (total + HELP_DESC_ROWS - 1) / HELP_DESC_ROWS;
-        format(title, sizeof(title), "%s - HALAMAN %d/%d",
-            HelpDescMode[playerid] == HELP_DESC_ADMIN ? ("PANDUAN STAFF") : ("PANDUAN PEMAIN"),
-            HelpDescPage[playerid] + 1, pageCount > 0 ? pageCount : 1);
+
+        if(HelpDescCategory[playerid] == -1)
+            format(title, sizeof(title), "%s", HelpDescMode[playerid] == HELP_DESC_ADMIN ? ("PANDUAN STAFF") : ("PANDUAN PEMAIN"));
+        else if(HelpDescMode[playerid] == HELP_DESC_ADMIN)
+        {
+            new roleName[32];
+            HelpDesc_AdminRoleName(HelpDescCategory[playerid], roleName, sizeof(roleName));
+            format(title, sizeof(title), "%s", roleName);
+        }
+        else
+            format(title, sizeof(title), "%s", HelpPlayerCategories[HelpDescCategory[playerid]]);
+
         PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescHeader], title);
-        PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescBody], "");
+        PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescBody], " ");
+        PlayerTextDrawColor(playerid, HelpDescTD[playerid][HelpDescBody], 0x050505F2);
+        PlayerTextDrawLetterSize(playerid, HelpDescTD[playerid][HelpDescBody], 0.22, 1.0);
 
         for(new row = 0; row < HELP_DESC_ROWS; row++)
         {
@@ -535,12 +558,12 @@ stock HelpDesc_Render(playerid)
                 {
                     new roleName[32];
                     HelpDesc_AdminRoleName(ordinal + 1, roleName, sizeof(roleName));
-                    format(label, sizeof(label), "%d. %s", ordinal + 1, roleName);
+                    format(label, sizeof(label), "%s", roleName);
                     HelpDescRowMap[playerid][row] = ordinal + 1;
                 }
                 else
                 {
-                    format(label, sizeof(label), "%d. %s", ordinal + 1, HelpPlayerCategories[ordinal]);
+                    format(label, sizeof(label), "%s", HelpPlayerCategories[ordinal]);
                     HelpDescRowMap[playerid][row] = ordinal;
                 }
             }
@@ -563,6 +586,7 @@ stock HelpDesc_Render(playerid)
         if(start + HELP_DESC_ROWS >= total) PlayerTextDrawHide(playerid, HelpDescTD[playerid][HelpDescNext]);
     }
 
+    PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescBody]);
     PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescHeader]);
     PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescBack]);
     PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescClose]);
