@@ -3000,13 +3000,22 @@ CMD:sethbe(playerid, params[])
 	pData[otherid][pHunger] = jumlah;
 	pData[otherid][pEnergy] = jumlah;
 	pData[otherid][pBladder] = jumlah;
-	if(jumlah == 0)
+	if(jumlah <= 0)
 	{
 		pData[otherid][pSick] = 1;
 		if(pData[otherid][pSickTime] <= 0) pData[otherid][pSickTime] = gettime();
 		SetPlayerDrunkLevel(otherid, 8000);
 	}
-	else if(pData[otherid][pSick] == 0) SetPlayerDrunkLevel(otherid, 0);
+	else
+	{
+		pData[otherid][pSick] = 0;
+		pData[otherid][pSickTime] = 0;
+		SetPlayerDrunkLevel(otherid, 0);
+		PlayerTextDrawHide(otherid, HospitalSickIcon[otherid]);
+		pData[otherid][pSickIconShown] = false;
+		PlayerTextDrawHide(otherid, StressRedScreen[otherid]);
+		TextDrawHideForPlayer(otherid, Text:RedScreen);
+	}
 	SendStaffMessage(COLOR_RED, "%s telah men set jumlah hbe player %s", pData[playerid][pAdminname], pData[otherid][pName]);
 	Servers(otherid, "Admin %s telah men set HBE anda", pData[playerid][pAdminname]);
 	return 1;
