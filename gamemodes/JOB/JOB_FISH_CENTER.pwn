@@ -20,6 +20,8 @@ new FishCenterPendingId[MAX_PLAYERS];
 new FishCenterPendingCenterId[MAX_PLAYERS];
 new FishCenterPendingWeight[MAX_PLAYERS];
 new FishCenterPendingName[MAX_PLAYERS][MAX_PLAYER_NAME];
+new FishCenterPageIds[MAX_PLAYERS][10];
+new FishCenterPage[MAX_PLAYERS];
 
 stock FishCenter_PlayerHasStock(playerid)
 {
@@ -403,25 +405,53 @@ public FishCenter_OnInfoDeposits(playerid)
 
 CMD:fishcenter(playerid, params[])
 {
-    new text[2048], line[160], Float:distance, Float:nearest = 999999.0, nearestid = -1;
-    for(new i = 0; i < MAX_FISH_CENTERS; i++)
+    new page = 1;
+    if(!isnull(params) && sscanf(params, "d", page))
+        return Usage(playerid, "/fishcenter [halaman]");
+    if(page < 1) page = 1;
+    FishCenterPage[playerid] = page;
+
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT id, capacity_kg, pos_x, pos_y, pos_z FROM fish_centers ORDER BY id ASC LIMIT 10 OFFSET %d",
+        (page - 1) * 10);
+    mysql_tquery(g_SQL, query, "FishCenter_OnGPSPage", "dd", playerid, page);
+    return 1;
+}
+
+forward FishCenter_OnGPSPage(playerid, page);
+public FishCenter_OnGPSPage(playerid, page)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new rows = cache_num_rows();
+    if(!rows) return Error(playerid, "Tidak ada Fish Center pada halaman ini.");
+    new text[1024], line[128], centerid, capacity;
+    for(new i = 0; i < 10; i++) FishCenterPageIds[playerid][i] = 0;
+    for(new row = 0; row < rows && row < 10; row++)
     {
-        if(FishCenterData[i][fcId] == 0) continue;
-        format(line, sizeof(line), "#%d | Kapasitas %d kg | X: %.1f Y: %.1f Z: %.1f\n",
-            FishCenterData[i][fcId], FishCenterData[i][fcCapacity],
-            FishCenterData[i][fcX], FishCenterData[i][fcY], FishCenterData[i][fcZ]);
+        cache_get_value_name_int(row, "id", centerid);
+        cache_get_value_name_int(row, "capacity_kg", capacity);
+        FishCenterPageIds[playerid][row] = centerid;
+        format(line, sizeof(line), "#%d | Kapasitas %d kg\n", centerid, capacity);
         strcat(text, line);
-        distance = GetPlayerDistanceFromPoint(playerid, FishCenterData[i][fcX], FishCenterData[i][fcY], FishCenterData[i][fcZ]);
-        if(FishCenterData[i][fcInterior] == GetPlayerInterior(playerid) &&
-           FishCenterData[i][fcWorld] == GetPlayerVirtualWorld(playerid) && distance < nearest)
-        {
-            nearest = distance;
-            nearestid = i;
-        }
     }
-    if(!FishCenterCount) return Error(playerid, "Belum ada Fish Center yang tersedia.");
-    ShowPlayerDialog(playerid, 0x7F31, DIALOG_STYLE_LIST, "Fish Center - GPS", text, "GPS Terdekat", "Tutup");
-    SetPVarInt(playerid, "FishCenterNearestSlot", nearestid);
+    format(line, sizeof(line), "\nHalaman %d. Gunakan /fishcenter %d untuk halaman berikutnya.", page, page + 1);
+    strcat(text, line);
+    ShowPlayerDialog(playerid, 0x7F31, DIALOG_STYLE_LIST, "Fish Center - Pilih GPS", text, "Arahkan", "Tutup");
+    return 1;
+}
+
+forward FishCenter_OnGPSSelected(playerid, centerid);
+public FishCenter_OnGPSSelected(playerid, centerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(!cache_num_rows()) return Error(playerid, "Lokasi Fish Center tidak ditemukan.");
+    new Float:x, Float:y, Float:z;
+    cache_get_value_name_float(0, "pos_x", x);
+    cache_get_value_name_float(0, "pos_y", y);
+    cache_get_value_name_float(0, "pos_z", z);
+    SetPlayerCheckpoint(playerid, x, y, z, 4.0);
+    Info(playerid, "GPS diarahkan ke Fish Center #%d.", centerid);
     return 1;
 }
 
@@ -429,10 +459,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     if(dialogid != 0x7F31) return 0;
     if(!response) return 1;
-    new slot = GetPVarInt(playerid, "FishCenterNearestSlot");
-    if(slot < 0 || slot >= MAX_FISH_CENTERS || FishCenterData[slot][fcId] == 0)
-        return Error(playerid, "Lokasi Fish Center tidak tersedia.");
-    SetPlayerCheckpoint(playerid, FishCenterData[slot][fcX], FishCenterData[slot][fcY], FishCenterData[slot][fcZ], 4.0);
-    Info(playerid, "GPS diarahkan ke Fish Center #%d.", FishCenterData[slot][fcId]);
+    if(listitem < 0 || listitem >= 10) return 1;
+    new centerid = FishCenterPageIds[playerid][listitem];
+    if(centerid < 1) return Error(playerid, "Fish Center tidak tersedia pada halaman ini.");
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT pos_x, pos_y, pos_z FROM fish_centers WHERE id=%d", centerid);
+    mysql_tquery(g_SQL, query, "FishCenter_OnGPSSelected", "dd", playerid, centerid);
     return 1;
 }
