@@ -1556,7 +1556,6 @@ CMD:revive(playerid, params[])
     pData[playerid][pMedkit] -= 1;
     pData[otherid][pInjured] = 0;
     pData[otherid][pHospital] = 0;
-    pData[otherid][pSick] = 0;
     Stress_SetValue(otherid, 70);
     ShowNotifStress(otherid, "Perawatan SAMD menurunkan Stress menjadi 70.", 6000);
     pData[otherid][pHead] = 100;
