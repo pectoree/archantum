@@ -1027,6 +1027,13 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 	new
 		weaponid = GetPlayerWeapon(playerid);
 
+	// Saat sakit, tekan sprint hanya menghasilkan animasi berjalan biasa.
+	if(IsPlayerConnected(playerid) && pData[playerid][IsLoggedIn] && pData[playerid][pSick] == 1 &&
+		GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (newkeys & KEY_SPRINT))
+	{
+		ApplyAnimation(playerid, "PED", "WALK_player", 4.1, 1, 1, 1, 1, 0, 1);
+	}
+
 	if(GetPlayerState(playerid) != PLAYER_STATE_SPECTATING && GetPlayerState(playerid) != PLAYER_STATE_SPAWNED && GetPlayerState(playerid) != PLAYER_STATE_WASTED)
 	{
 		if(!Callback_GetFlag(playerid, e_bHoldKey))
