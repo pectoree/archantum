@@ -529,7 +529,6 @@ stock HelpDesc_Render(playerid)
     {
         new total = HelpDesc_GetVisibleCount(playerid);
         new start = HelpDescPage[playerid] * HELP_DESC_ROWS;
-        new pageCount = (total + HELP_DESC_ROWS - 1) / HELP_DESC_ROWS;
 
         if(HelpDescCategory[playerid] == -1)
             format(title, sizeof(title), "%s", HelpDescMode[playerid] == HELP_DESC_ADMIN ? ("PANDUAN STAFF") : ("PANDUAN PEMAIN"));
