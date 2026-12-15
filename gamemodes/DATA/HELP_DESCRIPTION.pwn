@@ -353,6 +353,34 @@ new HelpDescDialogMode[MAX_PLAYERS];
 new HelpDescDialogMap[MAX_PLAYERS][200];
 new HelpDescDialogCount[MAX_PLAYERS];
 
+
+stock HelpDesc_AdminRoleName(level, output[], size)
+{
+    switch(level)
+    {
+        case 1: format(output, size, "Trial Volunteer");
+        case 2: format(output, size, "Volunteer");
+        case 3: format(output, size, "Helper");
+        case 4: format(output, size, "Senior Admin");
+        case 5: format(output, size, "Management");
+        case 6: format(output, size, "CEO");
+        default: format(output, size, "Staff");
+    }
+    return 1;
+}
+stock HelpDesc_GetPlayerItem(index, command[], commandSize, description[], descriptionSize)
+{
+    format(command, commandSize, "%s", HelpPlayerCommands[index]);
+    format(description, descriptionSize, "%s", HelpPlayerDescriptions[index]);
+    return 1;
+}
+stock HelpDesc_GetAdminItem(index, command[], commandSize, description[], descriptionSize)
+{
+    format(command, commandSize, "%s", HelpAdminCommands[index]);
+    format(description, descriptionSize, "%s", HelpAdminDescriptions[index]);
+    return 1;
+}
+
 stock HelpDesc_Show(playerid, mode)
 {
     if(mode == HELP_DESC_ADMIN && pData[playerid][pAdmin] < 1) return PermissionError(playerid);
