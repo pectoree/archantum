@@ -1517,6 +1517,7 @@ public OnGameModeInit()
 	mysql_global_options(DUPLICATE_CONNECTIONS, true);
 	new MySQLOpt: fish_option_id = mysql_init_options();
 	mysql_set_option(fish_option_id, AUTO_RECONNECT, true);
+	mysql_set_option(fish_option_id, POOL_SIZE, 0);
 	g_FishSQL = mysql_connect(MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE, fish_option_id);
 	mysql_global_options(DUPLICATE_CONNECTIONS, false);
 	if(g_FishSQL == MYSQL_INVALID_HANDLE || mysql_errno(g_FishSQL) != 0)
