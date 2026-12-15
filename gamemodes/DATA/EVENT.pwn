@@ -449,7 +449,6 @@ new IsAtEvent[MAX_PLAYERS];
 
             pData[playerid][pInjured] = 0;
             pData[playerid][pHospital] = 0;
-            pData[playerid][pSick] = 0;
             IsAtEvent[playerid] = 0;
 
             pData[playerid][pPosX] = LastposX[playerid];
