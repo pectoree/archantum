@@ -128,80 +128,148 @@ public FishCenter_OnDeleted(playerid, centerid)
     return 1;
 }
 
-// Deposit all carried fish in one transactional multi-statement query.
-// The Fish Center row is locked before checking capacity, serializing deposits per center.
-CMD:fcdeposit(playerid, params[])
+// Fish Center transactions use a dedicated mysql_tquery connection and one SQL statement per step.
+// This keeps transaction statements ordered and lets OnQueryError safely enqueue ROLLBACK.
+new bool:FishCenterTransactionBusy;
+new FishCenterTransactionPlayer = INVALID_PLAYER_ID;
+new FishCenterTransactionDbId;
+new FishCenterTransactionError;
+
+#define FC_TX_ERROR_NONE       (0)
+#define FC_TX_ERROR_DEPOSIT    (1)
+#define FC_TX_ERROR_WITHDRAW   (2)
+#define FC_TX_ERROR_DATABASE   (3)
+
+stock FishCenter_TransactionStart(playerid, playerdbid, errorcode)
 {
-    if(!FishPlayerStockLoaded[playerid])
-        return Error(playerid, "Data ikan masih dimuat.");
-    if(FishCenterPlayerBusy[playerid])
-        return Error(playerid, "Transaksi Fish Center sebelumnya masih diproses.");
-    if(pData[playerid][pInFish] != 0)
-        return Error(playerid, "Selesaikan aktivitas memancing sebelum menyetorkan ikan.");
-
-    new centerid;
-    if(sscanf(params, "d", centerid)) return Usage(playerid, "/fcdeposit [fishcenter_id]");
-    if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
-
-    new weight = FishCenter_GetPlayerWeight(playerid);
-    if(weight < 1 || !FishCenter_PlayerHasStock(playerid))
-        return Error(playerid, "Anda tidak memiliki ikan untuk disetorkan.");
-
+    FishCenterTransactionBusy = true;
+    FishCenterTransactionPlayer = playerid;
+    FishCenterTransactionDbId = playerdbid;
+    FishCenterTransactionError = errorcode;
     FishCenterPlayerBusy[playerid] = true;
-    FishCenterPendingId[playerid] = centerid;
-    FishCenterPendingCenterId[playerid] = centerid;
-    FishCenterPendingWeight[playerid] = weight;
-    FishCenterPendingPlayerDbId[playerid] = pData[playerid][pID];
-    format(FishCenterPendingName[playerid], MAX_PLAYER_NAME, "%s", pData[playerid][pName]);
-
-    new query[2048];
-    mysql_format(g_SQL, query, sizeof(query),
-        "START TRANSACTION; "
-        "SELECT id FROM fish_centers WHERE id=%d FOR UPDATE; "
-        "SET @fc_deposit_id=0; "
-        "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) "
-        "SELECT c.id, %d, '%e', SUM(s.total_weight), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 "
-        "FROM fish_centers c INNER JOIN fish_player_stock s ON s.player_id=%d "
-        "WHERE c.id=%d AND "
-        "COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d "
-        "WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0) + "
-        "COALESCE(SUM(s.total_weight),0) <= c.capacity_kg GROUP BY c.id; "
-        "SET @fc_inserted=ROW_COUNT(); "
-        "SET @fc_deposit_id=IF(@fc_inserted>0,LAST_INSERT_ID(),0); "
-        "INSERT INTO fish_center_deposit_items (deposit_id, species_key, quantity, total_weight) "
-        "SELECT @fc_deposit_id, species_key, quantity, total_weight FROM fish_player_stock "
-        "WHERE player_id=%d AND @fc_deposit_id>0; "
-        "SET @fc_item_count=ROW_COUNT(); "
-        "DELETE FROM fish_player_stock WHERE player_id=%d AND @fc_deposit_id>0 AND @fc_item_count>0; "
-        "SET @fc_stock_removed=ROW_COUNT(); "
-        "DELETE FROM fish_center_deposits WHERE id=@fc_deposit_id AND @fc_item_count=0; "
-        "COMMIT; "
-        "SELECT @fc_deposit_id AS deposit_id, @fc_item_count AS item_count, "
-        "@fc_stock_removed AS stock_removed;",
-        centerid, pData[playerid][pID], FishCenterPendingName[playerid],
-        pData[playerid][pID], centerid, pData[playerid][pID], pData[playerid][pID]);
-    mysql_tquery(g_SQL, query, "FishCenter_OnDepositTransaction", "dd",
-        playerid, pData[playerid][pID]);
+    FishCenterPendingPlayerDbId[playerid] = playerdbid;
+    mysql_tquery(g_FishSQL, "START TRANSACTION", "FishCenter_OnTransactionStarted", "dd", playerid, playerdbid);
     return 1;
 }
 
-forward FishCenter_OnDepositTransaction(playerid, playerdbid);
-public FishCenter_OnDepositTransaction(playerid, playerdbid)
+stock FishCenter_TransactionAbort(playerid, playerdbid, errorcode)
 {
-    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
-       FishCenterPendingPlayerDbId[playerid] != playerdbid) return 1;
+    FishCenterTransactionError = errorcode;
+    mysql_tquery(g_FishSQL, "ROLLBACK", "FishCenter_OnRollback", "dd", playerid, playerdbid);
+    return 1;
+}
 
-    new depositid, itemcount, stockremoved;
-    if(cache_num_rows())
+stock FishCenter_TransactionIsCurrent(playerid, playerdbid)
+{
+    return FishCenterTransactionBusy &&
+        FishCenterTransactionPlayer == playerid &&
+        FishCenterTransactionDbId == playerdbid;
+}
+
+stock FishCenter_TransactionRelease(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 0;
+    FishCenterTransactionBusy = false;
+    FishCenterTransactionPlayer = INVALID_PLAYER_ID;
+    FishCenterTransactionDbId = 0;
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        FishCenterPlayerBusy[playerid] = false;
+    return 1;
+}
+
+forward FishCenter_OnTransactionStarted(playerid, playerdbid);
+public FishCenter_OnTransactionStarted(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(FishCenterTransactionError == FC_TX_ERROR_DEPOSIT)
     {
-        cache_get_value_name_int(0, "deposit_id", depositid);
-        cache_get_value_name_int(0, "item_count", itemcount);
-        cache_get_value_name_int(0, "stock_removed", stockremoved);
+        new query[160];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "SELECT id FROM fish_centers WHERE id=%d FOR UPDATE",
+            FishCenterPendingCenterId[playerid]);
+        mysql_tquery(g_FishSQL, query, "FishCenter_OnDepositCenterLocked", "dd", playerid, playerdbid);
     }
-    FishCenterPlayerBusy[playerid] = false;
+    else
+    {
+        new query[256];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "SELECT @fc_deposit_id:=id FROM fish_center_deposits WHERE id=%d AND player_id=%d AND expires_at>UNIX_TIMESTAMP() FOR UPDATE",
+            FishCenterPendingId[playerid], playerdbid);
+        mysql_tquery(g_FishSQL, query, "FishCenter_OnWithdrawDepositLocked", "dd", playerid, playerdbid);
+    }
+    return 1;
+}
 
-    if(depositid < 1 || itemcount < 1 || stockremoved < 1)
-        return Error(playerid, "Setoran dibatalkan: Fish Center tidak ditemukan, kapasitas penuh, atau stok berubah.");
+forward FishCenter_OnDepositCenterLocked(playerid, playerdbid);
+public FishCenter_OnDepositCenterLocked(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(!cache_num_rows())
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
+
+    new query[1024];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) "
+        "SELECT c.id, %d, '%e', SUM(s.total_weight), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 "
+        "FROM fish_centers c INNER JOIN fish_player_stock s ON s.player_id=%d "
+        "WHERE c.id=%d GROUP BY c.id "
+        "HAVING COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d "
+        "WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=c.capacity_kg",
+        playerdbid, FishCenterPendingName[playerid], playerdbid,
+        FishCenterPendingCenterId[playerid]);
+    mysql_tquery(g_FishSQL, query, "FishCenter_OnDepositHeaderCreated", "dd", playerid, playerdbid);
+    return 1;
+}
+
+forward FishCenter_OnDepositHeaderCreated(playerid, playerdbid);
+public FishCenter_OnDepositHeaderCreated(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(cache_affected_rows() < 1)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
+
+    FishCenterPendingId[playerid] = cache_insert_id();
+    if(FishCenterPendingId[playerid] < 1)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
+
+    new query[512];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "INSERT INTO fish_center_deposit_items (deposit_id, species_key, quantity, total_weight) "
+        "SELECT %d, species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d",
+        FishCenterPendingId[playerid], playerdbid);
+    mysql_tquery(g_FishSQL, query, "FishCenter_OnDepositItemsCreated", "dd", playerid, playerdbid);
+    return 1;
+}
+
+forward FishCenter_OnDepositItemsCreated(playerid, playerdbid);
+public FishCenter_OnDepositItemsCreated(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(cache_affected_rows() < 1)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
+
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "DELETE FROM fish_player_stock WHERE player_id=%d", playerdbid);
+    mysql_tquery(g_FishSQL, query, "FishCenter_OnDepositStockRemoved", "dd", playerid, playerdbid);
+    return 1;
+}
+
+forward FishCenter_OnDepositStockRemoved(playerid, playerdbid);
+public FishCenter_OnDepositStockRemoved(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(cache_affected_rows() < 1)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
+    mysql_tquery(g_FishSQL, "COMMIT", "FishCenter_OnDepositCommitted", "dd", playerid, playerdbid);
+    return 1;
+}
+
+forward FishCenter_OnDepositCommitted(playerid, playerdbid);
+public FishCenter_OnDepositCommitted(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionRelease(playerid, playerdbid)) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
 
     for(new i = 0; i < 10; i++)
     {
@@ -213,68 +281,108 @@ public FishCenter_OnDepositTransaction(playerid, playerdbid)
     return 1;
 }
 
-// Withdraw only an unexpired deposit owned by the requesting character.
-// The deposit row is locked so two simultaneous withdrawals cannot duplicate stock.
+forward FishCenter_OnWithdrawDepositLocked(playerid, playerdbid);
+public FishCenter_OnWithdrawDepositLocked(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(!cache_num_rows())
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
+
+    new query[512];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) "
+        "SELECT %d, species_key, quantity, total_weight FROM fish_center_deposit_items WHERE deposit_id=%d "
+        "ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
+        playerdbid, FishCenterPendingId[playerid]);
+    mysql_tquery(g_FishSQL, query, "FishCenter_OnWithdrawStockRestored", "dd", playerid, playerdbid);
+    return 1;
+}
+
+forward FishCenter_OnWithdrawStockRestored(playerid, playerdbid);
+public FishCenter_OnWithdrawStockRestored(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(cache_affected_rows() < 1)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
+
+    new query[384];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "DELETE d, i FROM fish_center_deposits d LEFT JOIN fish_center_deposit_items i ON i.deposit_id=d.id "
+        "WHERE d.id=%d AND d.player_id=%d AND d.expires_at>UNIX_TIMESTAMP()",
+        FishCenterPendingId[playerid], playerdbid);
+    mysql_tquery(g_FishSQL, query, "FishCenter_OnWithdrawDepositRemoved", "dd", playerid, playerdbid);
+    return 1;
+}
+
+forward FishCenter_OnWithdrawDepositRemoved(playerid, playerdbid);
+public FishCenter_OnWithdrawDepositRemoved(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(cache_affected_rows() < 1)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
+    mysql_tquery(g_FishSQL, "COMMIT", "FishCenter_OnWithdrawCommitted", "dd", playerid, playerdbid);
+    return 1;
+}
+
+forward FishCenter_OnWithdrawCommitted(playerid, playerdbid);
+public FishCenter_OnWithdrawCommitted(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionRelease(playerid, playerdbid)) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
+    Fish_LoadPlayerStock(playerid);
+    Info(playerid, "Deposit Fish Center berhasil ditarik. Stok ikan sedang diperbarui.");
+    return 1;
+}
+
+forward FishCenter_OnRollback(playerid, playerdbid);
+public FishCenter_OnRollback(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionRelease(playerid, playerdbid)) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
+    if(FishCenterTransactionError == FC_TX_ERROR_DEPOSIT)
+        return Error(playerid, "Setoran dibatalkan: Fish Center tidak ditemukan, kapasitas penuh, atau stok berubah.");
+    if(FishCenterTransactionError == FC_TX_ERROR_WITHDRAW)
+        return Error(playerid, "Penarikan dibatalkan: deposit tidak ditemukan, kedaluwarsa, atau stok berubah.");
+    return Error(playerid, "Transaksi Fish Center gagal dan telah dibatalkan.");
+}
+
+CMD:fcdeposit(playerid, params[])
+{
+    if(!FishPlayerStockLoaded[playerid])
+        return Error(playerid, "Data ikan masih dimuat.");
+    if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy)
+        return Error(playerid, "Transaksi Fish Center sedang diproses.");
+    if(pData[playerid][pInFish] != 0)
+        return Error(playerid, "Selesaikan aktivitas memancing sebelum menyetorkan ikan.");
+
+    new centerid;
+    if(sscanf(params, "d", centerid)) return Usage(playerid, "/fcdeposit [fishcenter_id]");
+    if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
+
+    new weight = FishCenter_GetPlayerWeight(playerid);
+    if(weight < 1 || !FishCenter_PlayerHasStock(playerid))
+        return Error(playerid, "Anda tidak memiliki ikan untuk disetorkan.");
+
+    FishCenterPendingCenterId[playerid] = centerid;
+    FishCenterPendingWeight[playerid] = weight;
+    format(FishCenterPendingName[playerid], MAX_PLAYER_NAME, "%s", pData[playerid][pName]);
+    FishCenter_TransactionStart(playerid, pData[playerid][pID], FC_TX_ERROR_DEPOSIT);
+    return 1;
+}
+
 CMD:fcwithdraw(playerid, params[])
 {
     if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan masih dimuat.");
-    if(FishCenterPlayerBusy[playerid])
-        return Error(playerid, "Transaksi Fish Center sebelumnya masih diproses.");
+    if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy)
+        return Error(playerid, "Transaksi Fish Center sedang diproses.");
 
     new depositid;
     if(sscanf(params, "d", depositid)) return Usage(playerid, "/fcwithdraw [deposit_id]");
     if(depositid < 1) return Error(playerid, "ID deposit tidak valid.");
 
-    FishCenterPlayerBusy[playerid] = true;
     FishCenterPendingId[playerid] = depositid;
-    FishCenterPendingPlayerDbId[playerid] = pData[playerid][pID];
-
-    new query[1536];
-    mysql_format(g_SQL, query, sizeof(query),
-        "START TRANSACTION; "
-        "SET @fc_deposit_id=0; "
-        "SELECT id INTO @fc_deposit_id FROM fish_center_deposits "
-        "WHERE id=%d AND player_id=%d AND expires_at>UNIX_TIMESTAMP() FOR UPDATE; "
-        "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) "
-        "SELECT %d, species_key, quantity, total_weight FROM fish_center_deposit_items "
-        "WHERE deposit_id=@fc_deposit_id AND @fc_deposit_id>0 "
-        "ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), "
-        "total_weight=total_weight+VALUES(total_weight); "
-        "SET @fc_restored=ROW_COUNT(); "
-        "DELETE d, i FROM fish_center_deposits d "
-        "LEFT JOIN fish_center_deposit_items i ON i.deposit_id=d.id "
-        "WHERE d.id=@fc_deposit_id AND d.player_id=%d AND @fc_restored>0; "
-        "SET @fc_deleted=ROW_COUNT(); "
-        "COMMIT; "
-        "SELECT @fc_deposit_id AS deposit_id, @fc_restored AS restored_rows, "
-        "@fc_deleted AS deleted_rows;",
-        depositid, pData[playerid][pID], pData[playerid][pID], pData[playerid][pID]);
-    mysql_tquery(g_SQL, query, "FishCenter_OnWithdrawTransaction", "dd",
-        playerid, pData[playerid][pID]);
-    return 1;
-}
-
-forward FishCenter_OnWithdrawTransaction(playerid, playerdbid);
-public FishCenter_OnWithdrawTransaction(playerid, playerdbid)
-{
-    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
-       FishCenterPendingPlayerDbId[playerid] != playerdbid) return 1;
-
-    new depositid, restoredrows, deletedrows;
-    if(cache_num_rows())
-    {
-        cache_get_value_name_int(0, "deposit_id", depositid);
-        cache_get_value_name_int(0, "restored_rows", restoredrows);
-        cache_get_value_name_int(0, "deleted_rows", deletedrows);
-    }
-    FishCenterPlayerBusy[playerid] = false;
-
-    if(depositid < 1 || restoredrows < 1 || deletedrows < 1)
-        return Error(playerid, "Penarikan gagal: deposit tidak ditemukan, kedaluwarsa, atau bukan milik Anda.");
-
-    Fish_LoadPlayerStock(playerid);
-    Info(playerid, "Deposit Fish Center berhasil ditarik. Stok ikan sedang diperbarui.");
+    FishCenter_TransactionStart(playerid, pData[playerid][pID], FC_TX_ERROR_WITHDRAW);
     return 1;
 }
 
