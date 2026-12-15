@@ -347,336 +347,82 @@ static const HelpAdminDescriptions[][128] =
     "Mengatur seluruh dealer secara massal."
 };
 
-enum E_HELP_DESC_TD
-{
-    PlayerText:HelpDescHeader,
-    PlayerText:HelpDescBody,
-    PlayerText:HelpDescRows[HELP_DESC_ROWS],
-    PlayerText:HelpDescBack,
-    PlayerText:HelpDescPrev,
-    PlayerText:HelpDescNext,
-    PlayerText:HelpDescClose
-};
 
-new HelpDescTD[MAX_PLAYERS][E_HELP_DESC_TD];
-new bool:HelpDescOpen[MAX_PLAYERS];
-new HelpDescMode[MAX_PLAYERS];
-new HelpDescCategory[MAX_PLAYERS];
-new HelpDescSelected[MAX_PLAYERS];
-new HelpDescPage[MAX_PLAYERS];
-new HelpDescRowMap[MAX_PLAYERS][HELP_DESC_ROWS];
-new HelpDescVisibleRows[MAX_PLAYERS];
-
-stock PlayerText:HelpDesc_CreateText(playerid, Float:x, Float:y, text[], Float:right, Float:bottom, bool:selectable = false)
-{
-    new PlayerText:td = CreatePlayerTextDraw(playerid, x, y, text);
-    PlayerTextDrawAlignment(playerid, td, 1);
-    PlayerTextDrawBackgroundColor(playerid, td, 255);
-    PlayerTextDrawFont(playerid, td, 1);
-    PlayerTextDrawLetterSize(playerid, td, 0.22, 1.0);
-    PlayerTextDrawColor(playerid, td, 0xF0E6D2FF);
-    PlayerTextDrawSetOutline(playerid, td, 1);
-    PlayerTextDrawSetProportional(playerid, td, 1);
-    PlayerTextDrawUseBox(playerid, td, 1);
-    PlayerTextDrawBoxColor(playerid, td, selectable ? 0x252525FF : 0x080808F2);
-    // TextSize adalah lebar/tinggi relatif dari titik awal TextDraw, bukan koordinat kanan/bawah layar.
-    PlayerTextDrawTextSize(playerid, td, right - x, bottom - y);
-    PlayerTextDrawSetSelectable(playerid, td, selectable);
-    return td;
-}
-
-stock HelpDesc_Destroy(playerid)
-{
-    if(!HelpDescOpen[playerid]) return 0;
-    PlayerTextDrawDestroy(playerid, HelpDescTD[playerid][HelpDescHeader]);
-    PlayerTextDrawDestroy(playerid, HelpDescTD[playerid][HelpDescBody]);
-    for(new i = 0; i < HELP_DESC_ROWS; i++)
-        PlayerTextDrawDestroy(playerid, HelpDescTD[playerid][HelpDescRows][i]);
-    PlayerTextDrawDestroy(playerid, HelpDescTD[playerid][HelpDescBack]);
-    PlayerTextDrawDestroy(playerid, HelpDescTD[playerid][HelpDescPrev]);
-    PlayerTextDrawDestroy(playerid, HelpDescTD[playerid][HelpDescNext]);
-    PlayerTextDrawDestroy(playerid, HelpDescTD[playerid][HelpDescClose]);
-    HelpDescOpen[playerid] = false;
-    return 1;
-}
-
-stock HelpDesc_AdminRoleName(level, output[], size)
-{
-    switch(level)
-    {
-        case 1: format(output, size, "Trial Volunteer");
-        case 2: format(output, size, "Volunteer");
-        case 3: format(output, size, "Helper");
-        case 4: format(output, size, "Senior Admin");
-        case 5: format(output, size, "Management");
-        case 6: format(output, size, "CEO");
-    }
-    return 1;
-}
-
-stock HelpDesc_GetPlayerItem(index, command[], commandSize, description[], descriptionSize)
-{
-    format(command, commandSize, "%s", HelpPlayerCommands[index]);
-    format(description, descriptionSize, "%s", HelpPlayerDescriptions[index]);
-    return 1;
-}
-
-stock HelpDesc_GetAdminItem(index, command[], commandSize, description[], descriptionSize)
-{
-    format(command, commandSize, "%s", HelpAdminCommands[index]);
-    format(description, descriptionSize, "%s", HelpAdminDescriptions[index]);
-    return 1;
-}
-
-stock HelpDesc_GetVisibleCount(playerid)
-{
-    new count = 0;
-    if(HelpDescCategory[playerid] == -1)
-    {
-        if(HelpDescMode[playerid] == HELP_DESC_ADMIN)
-            return pData[playerid][pAdmin];
-        return sizeof(HelpPlayerCategories);
-    }
-    if(HelpDescSelected[playerid] != -1) return 0;
-
-    if(HelpDescMode[playerid] == HELP_DESC_PLAYER)
-    {
-        for(new i = 0; i < sizeof(HelpPlayerCommands); i++)
-            if(HelpPlayerCategory[i] == HelpDescCategory[playerid]) count++;
-    }
-    else
-    {
-        for(new i = 0; i < sizeof(HelpAdminCommands); i++)
-            if(HelpAdminLevels[i] <= HelpDescCategory[playerid]) count++;
-    }
-    return count;
-}
-
-stock HelpDesc_GetVisibleItem(playerid, ordinal)
-{
-    new count = 0;
-    if(HelpDescMode[playerid] == HELP_DESC_PLAYER)
-    {
-        for(new i = 0; i < sizeof(HelpPlayerCommands); i++)
-        {
-            if(HelpPlayerCategory[i] != HelpDescCategory[playerid]) continue;
-            if(count++ == ordinal) return i;
-        }
-    }
-    else
-    {
-        for(new i = 0; i < sizeof(HelpAdminCommands); i++)
-        {
-            if(HelpAdminLevels[i] > HelpDescCategory[playerid]) continue;
-            if(count++ == ordinal) return i;
-        }
-    }
-    return -1;
-}
-
-stock HelpDesc_Render(playerid)
-{
-    if(HelpDescOpen[playerid]) HelpDesc_Destroy(playerid);
-
-    new title[64], body[512], label[128], command[32], description[128];
-
-    // Panel mengikuti ukuran menu Settings pada resolusi virtual 640x448.
-    // Background memakai satu spasi agar kotak TextDraw benar-benar dirender.
-    HelpDescTD[playerid][HelpDescHeader] = HelpDesc_CreateText(playerid, 264.0, 62.0, "ARCHANTUM  |  HELP", 407.0, 81.0);
-    PlayerTextDrawLetterSize(playerid, HelpDescTD[playerid][HelpDescHeader], 0.23, 1.0);
-    PlayerTextDrawBoxColor(playerid, HelpDescTD[playerid][HelpDescHeader], 0x454545FF);
-
-    HelpDescTD[playerid][HelpDescBody] = HelpDesc_CreateText(playerid, 264.0, 81.0, " ", 407.0, 395.0);
-    PlayerTextDrawBoxColor(playerid, HelpDescTD[playerid][HelpDescBody], 0x050505F2);
-    PlayerTextDrawColor(playerid, HelpDescTD[playerid][HelpDescBody], 0x050505F2);
-
-    // Tombol halaman berada di sisi kanan header; tombol utama hanya Back dan Close.
-    HelpDescTD[playerid][HelpDescBack] = HelpDesc_CreateText(playerid, 264.0, 362.0, "Kembali", 333.0, 389.0, true);
-    HelpDescTD[playerid][HelpDescClose] = HelpDesc_CreateText(playerid, 338.0, 362.0, "Tutup", 407.0, 389.0, true);
-    HelpDescTD[playerid][HelpDescPrev] = HelpDesc_CreateText(playerid, 376.0, 64.0, "<", 390.0, 80.0, true);
-    HelpDescTD[playerid][HelpDescNext] = HelpDesc_CreateText(playerid, 392.0, 64.0, ">", 406.0, 80.0, true);
-
-    for(new i = 0; i < HELP_DESC_ROWS; i++)
-    {
-        HelpDescRowMap[playerid][i] = -1;
-        HelpDescTD[playerid][HelpDescRows][i] = HelpDesc_CreateText(
-            playerid, 270.0, 99.0 + (float(i) * 35.0), " ",
-            401.0, 126.0 + (float(i) * 35.0), true
-        );
-        PlayerTextDrawLetterSize(playerid, HelpDescTD[playerid][HelpDescRows][i], 0.22, 1.0);
-        PlayerTextDrawBoxColor(playerid, HelpDescTD[playerid][HelpDescRows][i], 0x171717FF);
-    }
-
-    HelpDescOpen[playerid] = true;
-    HelpDescVisibleRows[playerid] = 0;
-
-    if(HelpDescSelected[playerid] != -1)
-    {
-        if(HelpDescMode[playerid] == HELP_DESC_PLAYER)
-            HelpDesc_GetPlayerItem(HelpDescSelected[playerid], command, sizeof(command), description, sizeof(description));
-        else
-            HelpDesc_GetAdminItem(HelpDescSelected[playerid], command, sizeof(command), description, sizeof(description));
-
-        format(title, sizeof(title), "DETAIL COMMAND");
-        format(body, sizeof(body), "%s\n\n%s", command, description);
-        PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescHeader], title);
-        PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescBody], body);
-        PlayerTextDrawColor(playerid, HelpDescTD[playerid][HelpDescBody], 0xF0E6D2FF);
-        PlayerTextDrawLetterSize(playerid, HelpDescTD[playerid][HelpDescBody], 0.24, 1.2);
-        PlayerTextDrawHide(playerid, HelpDescTD[playerid][HelpDescPrev]);
-        PlayerTextDrawHide(playerid, HelpDescTD[playerid][HelpDescNext]);
-    }
-    else
-    {
-        new total = HelpDesc_GetVisibleCount(playerid);
-        new start = HelpDescPage[playerid] * HELP_DESC_ROWS;
-
-        if(HelpDescCategory[playerid] == -1)
-            format(title, sizeof(title), "%s", HelpDescMode[playerid] == HELP_DESC_ADMIN ? ("PANDUAN STAFF") : ("PANDUAN PEMAIN"));
-        else if(HelpDescMode[playerid] == HELP_DESC_ADMIN)
-        {
-            new roleName[32];
-            HelpDesc_AdminRoleName(HelpDescCategory[playerid], roleName, sizeof(roleName));
-            format(title, sizeof(title), "%s", roleName);
-        }
-        else
-            format(title, sizeof(title), "%s", HelpPlayerCategories[HelpDescCategory[playerid]]);
-
-        PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescHeader], title);
-        PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescBody], " ");
-        PlayerTextDrawColor(playerid, HelpDescTD[playerid][HelpDescBody], 0x050505F2);
-        PlayerTextDrawLetterSize(playerid, HelpDescTD[playerid][HelpDescBody], 0.22, 1.0);
-
-        for(new row = 0; row < HELP_DESC_ROWS; row++)
-        {
-            new ordinal = start + row;
-            if(ordinal >= total) break;
-
-            if(HelpDescCategory[playerid] == -1)
-            {
-                if(HelpDescMode[playerid] == HELP_DESC_ADMIN)
-                {
-                    new roleName[32];
-                    HelpDesc_AdminRoleName(ordinal + 1, roleName, sizeof(roleName));
-                    format(label, sizeof(label), "%s", roleName);
-                    HelpDescRowMap[playerid][row] = ordinal + 1;
-                }
-                else
-                {
-                    format(label, sizeof(label), "%s", HelpPlayerCategories[ordinal]);
-                    HelpDescRowMap[playerid][row] = ordinal;
-                }
-            }
-            else
-            {
-                new item = HelpDesc_GetVisibleItem(playerid, ordinal);
-                if(item == -1) continue;
-                if(HelpDescMode[playerid] == HELP_DESC_PLAYER)
-                    HelpDesc_GetPlayerItem(item, command, sizeof(command), description, sizeof(description));
-                else
-                    HelpDesc_GetAdminItem(item, command, sizeof(command), description, sizeof(description));
-                format(label, sizeof(label), "%s", command);
-                HelpDescRowMap[playerid][row] = item;
-            }
-            PlayerTextDrawSetString(playerid, HelpDescTD[playerid][HelpDescRows][row], label);
-            PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescRows][row]);
-            HelpDescVisibleRows[playerid]++;
-        }
-        if(HelpDescPage[playerid] <= 0) PlayerTextDrawHide(playerid, HelpDescTD[playerid][HelpDescPrev]);
-        if(start + HELP_DESC_ROWS >= total) PlayerTextDrawHide(playerid, HelpDescTD[playerid][HelpDescNext]);
-    }
-
-    PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescBody]);
-    PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescHeader]);
-    PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescBack]);
-    PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescClose]);
-    if(HelpDescSelected[playerid] == -1)
-    {
-        for(new i = 0; i < HelpDescVisibleRows[playerid]; i++)
-            PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescRows][i]);
-        if(HelpDescPage[playerid] > 0) PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescPrev]);
-        if((HelpDescPage[playerid] + 1) * HELP_DESC_ROWS < HelpDesc_GetVisibleCount(playerid))
-            PlayerTextDrawShow(playerid, HelpDescTD[playerid][HelpDescNext]);
-    }
-    SelectTextDraw(playerid, 0xD52B2BFF);
-    return 1;
-}
+#define DIALOG_HELP_DESC_CATEGORY (62000)
+#define DIALOG_HELP_DESC_COMMAND  (62001)
+#define DIALOG_HELP_DESC_DETAIL   (62002)
+new HelpDescDialogCategory[MAX_PLAYERS];
+new HelpDescDialogMode[MAX_PLAYERS];
+new HelpDescDialogMap[MAX_PLAYERS][200];
+new HelpDescDialogCount[MAX_PLAYERS];
 
 stock HelpDesc_Show(playerid, mode)
 {
-    if(mode == HELP_DESC_ADMIN && pData[playerid][pAdmin] < 1)
-        return PermissionError(playerid);
-    if(mode == HELP_DESC_PLAYER && !pData[playerid][IsLoggedIn])
-        return Error(playerid, "Kamu harus login untuk membuka Help.");
-
-    if(HelpDescOpen[playerid]) HelpDesc_Destroy(playerid);
-    HelpDescMode[playerid] = mode;
-    HelpDescCategory[playerid] = -1;
-    HelpDescSelected[playerid] = -1;
-    HelpDescPage[playerid] = 0;
-    return HelpDesc_Render(playerid);
-}
-
-stock HelpDesc_HandleClick(playerid, PlayerText:clickedid)
-{
-    if(!HelpDescOpen[playerid]) return 0;
-
-    if(clickedid == HelpDescTD[playerid][HelpDescClose])
+    if(mode == HELP_DESC_ADMIN && pData[playerid][pAdmin] < 1) return PermissionError(playerid);
+    if(mode == HELP_DESC_PLAYER && !pData[playerid][IsLoggedIn]) return Error(playerid, "Kamu harus login untuk membuka Help.");
+    HelpDescDialogMode[playerid] = mode;
+    HelpDescDialogCategory[playerid] = -1;
+    new list[1024];
+    if(mode == HELP_DESC_PLAYER)
     {
-        HelpDesc_Destroy(playerid);
-        CancelSelectTextDraw(playerid);
-        return 1;
+        for(new i = 0; i < sizeof(HelpPlayerCategories); i++) format(list, sizeof(list), "%s%s\n", list, HelpPlayerCategories[i]);
+        ShowPlayerDialog(playerid, DIALOG_HELP_DESC_CATEGORY, DIALOG_STYLE_LIST, "Archantum | Help", list, "Pilih", "Tutup");
     }
-    if(clickedid == HelpDescTD[playerid][HelpDescBack])
+    else
     {
-        if(HelpDescSelected[playerid] != -1)
-            HelpDesc_SelectedReset(playerid);
-        else if(HelpDescCategory[playerid] != -1)
+        for(new i = 1; i <= pData[playerid][pAdmin] && i <= 6; i++)
         {
-            HelpDescCategory[playerid] = -1;
-            HelpDescPage[playerid] = 0;
+            new roleName[32];
+            HelpDesc_AdminRoleName(i, roleName, sizeof(roleName));
+            format(list, sizeof(list), "%s%s\n", list, roleName);
         }
-        else
-        {
-            HelpDesc_Destroy(playerid);
-            CancelSelectTextDraw(playerid);
-            return 1;
-        }
-        HelpDesc_Render(playerid);
-        return 1;
+        ShowPlayerDialog(playerid, DIALOG_HELP_DESC_CATEGORY, DIALOG_STYLE_LIST, "Archantum | Admin Help", list, "Pilih", "Tutup");
     }
-    if(clickedid == HelpDescTD[playerid][HelpDescPrev])
-    {
-        if(HelpDescPage[playerid] > 0) HelpDescPage[playerid]--;
-        HelpDesc_Render(playerid);
-        return 1;
-    }
-    if(clickedid == HelpDescTD[playerid][HelpDescNext])
-    {
-        HelpDescPage[playerid]++;
-        HelpDesc_Render(playerid);
-        return 1;
-    }
-    for(new row = 0; row < HELP_DESC_ROWS; row++)
-    {
-        if(clickedid != HelpDescTD[playerid][HelpDescRows][row]) continue;
-        new item = HelpDescRowMap[playerid][row];
-        if(item == -1) return 1;
-
-        if(HelpDescCategory[playerid] == -1)
-            HelpDescCategory[playerid] = item;
-        else
-            HelpDescSelected[playerid] = item;
-
-        HelpDescPage[playerid] = 0;
-        HelpDesc_Render(playerid);
-        return 1;
-    }
-    return 0;
-}
-
-stock HelpDesc_SelectedReset(playerid)
-{
-    HelpDescSelected[playerid] = -1;
     return 1;
+}
+stock HelpDesc_ShowCommands(playerid)
+{
+    new list[4096], command[32], description[128], row = 0;
+    strcat(list, "Command\tKeterangan\n");
+    if(HelpDescDialogMode[playerid] == HELP_DESC_PLAYER)
+    {
+        for(new i = 0; i < sizeof(HelpPlayerCommands); i++)
+        {
+            if(HelpPlayerCategory[i] != HelpDescDialogCategory[playerid]) continue;
+            HelpDesc_GetPlayerItem(i, command, sizeof(command), description, sizeof(description));
+            format(list, sizeof(list), "%s{FFFFFF}%s\t{C8C8C8}%s\n", list, command, description);
+            HelpDescDialogMap[playerid][row++] = i;
+        }
+    }
+    else
+    {
+        for(new i = 0; i < sizeof(HelpAdminCommands); i++)
+        {
+            if(HelpAdminLevels[i] > HelpDescDialogCategory[playerid]) continue;
+            HelpDesc_GetAdminItem(i, command, sizeof(command), description, sizeof(description));
+            format(list, sizeof(list), "%s{FFFFFF}%s\t{C8C8C8}%s\n", list, command, description);
+            HelpDescDialogMap[playerid][row++] = i;
+        }
+    }
+    HelpDescDialogCount[playerid] = row;
+    if(row == 0) return ShowPlayerDialog(playerid, DIALOG_HELP_DESC_CATEGORY, DIALOG_STYLE_LIST, "Archantum | Help", "Tidak ada command pada kategori ini.", "Kembali", "Tutup");
+    return ShowPlayerDialog(playerid, DIALOG_HELP_DESC_COMMAND, DIALOG_STYLE_TABLIST_HEADERS, "Archantum | Daftar Command", list, "Detail", "Kembali");
+}
+stock HelpDesc_ShowDetail(playerid, item)
+{
+    new command[32], description[128], body[256], title[64];
+    if(HelpDescDialogMode[playerid] == HELP_DESC_PLAYER)
+        HelpDesc_GetPlayerItem(item, command, sizeof(command), description, sizeof(description));
+    else
+    {
+        HelpDesc_GetAdminItem(item, command, sizeof(command), description, sizeof(description));
+        new roleName[32];
+        HelpDesc_AdminRoleName(HelpAdminLevels[item], roleName, sizeof(roleName));
+        format(body, sizeof(body), "Command: %s\nLevel akses: %s\n\n%s", command, roleName, description);
+        format(title, sizeof(title), "Help | %s", command);
+        return ShowPlayerDialog(playerid, DIALOG_HELP_DESC_DETAIL, DIALOG_STYLE_MSGBOX, title, body, "Kembali", "Tutup");
+    }
+    format(body, sizeof(body), "Command: %s\n\nKeterangan:\n%s", command, description);
+    format(title, sizeof(title), "Help | %s", command);
+    return ShowPlayerDialog(playerid, DIALOG_HELP_DESC_DETAIL, DIALOG_STYLE_MSGBOX, title, body, "Kembali", "Tutup");
 }
