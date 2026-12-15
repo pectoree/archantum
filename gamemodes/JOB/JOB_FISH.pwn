@@ -91,6 +91,8 @@ stock Fish_GetPlayerWeight(playerid)
     new total;
     for(new i = 0; i < sizeof(FishSpeciesName); i++)
         total += FishPlayerWeight[playerid][i];
+    // Keep legacy generic fish inventory usable during transition.
+    total += Inventory_Count(playerid, "Ikan");
     return total;
 }
 
@@ -243,6 +245,8 @@ stock Fish_IsOnWatercraft(playerid)
 
 CMD:fish(playerid,params[])
 {
+    if(!FishPlayerStockLoaded[playerid])
+        return Error(playerid, "Data ikan sedang dimuat. Coba beberapa saat lagi.");
 	if(pData[playerid][pFishTool] > 0)
 	{
 	    if(pData[playerid][pWorm] > 0)
@@ -300,6 +304,8 @@ CMD:fish(playerid,params[])
 
 CMD:sellfish(playerid, params[])
 {
+    if(!FishPlayerStockLoaded[playerid])
+        return Error(playerid, "Data ikan sedang dimuat. Coba beberapa saat lagi.");
     if(!IsPlayerInRangeOfPoint(playerid, 3.0, 359.63, -2032.09, 7.83))
         return Error(playerid, "You're not near a food & farmer warehouse.");
 
@@ -316,6 +322,9 @@ CMD:sellfish(playerid, params[])
     new query[192];
     mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_player_stock WHERE player_id=%d", pData[playerid][pID]);
     mysql_tquery(g_SQL, query);
+    new legacyFish = Inventory_Count(playerid, "Ikan");
+    if(legacyFish > 0)
+        Inventory_Remove(playerid, "Ikan", legacyFish);
 
     GivePlayerMoneyEx(playerid, pay);
     Info(playerid, "Anda menjual %d kg ikan dengan total uang "GREEN_E"%s", fishKg, FormatMoney(pay));
