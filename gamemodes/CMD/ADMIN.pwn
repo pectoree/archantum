@@ -164,12 +164,10 @@ CMD:asalve(playerid, params[])
 	pData[otherid][pHunger] += 50;
 	pData[otherid][pEnergy] += 50;
 	pData[otherid][pBladder] += 50;
-	pData[otherid][pSick] = 0;
-	pData[otherid][pSickTime] = 0;
     ClearAnimations(otherid);
     ApplyAnimation(otherid, "CARRY", "crry_prtial", 4.1, 0, 0, 0, 0, 0, 1);
 	SetPlayerDrunkLevel(otherid, 0);
-	Info(otherid, "Admin %s telah menyembuhkan penyakitmu", pData[playerid][pAdminname]);
+	Info(otherid, "Admin %s telah memulihkan kondisi fisikmu. Gunakan Medicine untuk menyembuhkan status sakit.", pData[playerid][pAdminname]);
 	SendStaffMessage(COLOR_RED, "Admin %s telah menyembuhkan penyakit %s", pData[playerid][pAdminname], ReturnName(otherid));
 	return 1;
 }
