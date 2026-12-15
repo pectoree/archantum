@@ -1477,19 +1477,22 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
 		return 1;
 	}
 	if(strcmp(callback, "FishCenter_OnTransactionStarted", true) &&
-	   strcmp(callback, "FishCenter_OnDepositCenterLocked", true) &&
-	   strcmp(callback, "FishCenter_OnDepositHeaderCreated", true) &&
-	   strcmp(callback, "FishCenter_OnDepositItemsCreated", true) &&
-	   strcmp(callback, "FishCenter_OnDepositStockRemoved", true) &&
+	   strcmp(callback, "FishCenter_OnDepositLocked", true) &&
+	   strcmp(callback, "FC_OnDepositHeader", true) &&
+	   strcmp(callback, "FC_OnDepositItems", true) &&
+	   strcmp(callback, "FC_OnDepositStock", true) &&
 	   strcmp(callback, "FishCenter_OnDepositCommitted", true) &&
-	   strcmp(callback, "FishCenter_OnWithdrawDepositLocked", true) &&
-	   strcmp(callback, "FishCenter_OnWithdrawStockRestored", true) &&
-	   strcmp(callback, "FishCenter_OnWithdrawDepositRemoved", true) &&
+	   strcmp(callback, "FC_OnWithdrawLock", true) &&
+	   strcmp(callback, "FC_OnWithdrawStock", true) &&
+	   strcmp(callback, "FC_OnWithdrawRemove", true) &&
 	   strcmp(callback, "FishCenter_OnWithdrawCommitted", true)) return 1;
 
 	FishCenterTransactionError = FC_TX_ERROR_DATABASE;
-	mysql_tquery(g_FishSQL, "ROLLBACK", "FishCenter_OnRollback", "dd",
-		FishCenterTransactionPlayer, FishCenterTransactionDbId);
+	if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishCenter_OnRollback", "dd",
+		FishCenterTransactionPlayer, FishCenterTransactionDbId))
+	{
+		print("[FISH CENTER] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
+	}
 	return 1;
 }
 
