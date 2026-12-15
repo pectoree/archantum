@@ -71,14 +71,22 @@ stock FishCenter_Reload()
     return 1;
 }
 
-hook OnGameModeInit()
+forward FishCenter_CleanupExpired();
+public FishCenter_CleanupExpired()
 {
-    FishCenter_Reload();
-    // Expiration is timestamp-based, so offline players and server downtime
-    // do not pause the 24-hour storage period.
+    // Run child cleanup first; the deposit header is removed only after its items.
+    // UNIX_TIMESTAMP keeps the deadline advancing while players are offline.
     mysql_tquery(g_SQL,
         "DELETE i FROM fish_center_deposit_items i INNER JOIN fish_center_deposits d ON d.id = i.deposit_id WHERE d.expires_at <= UNIX_TIMESTAMP()");
     mysql_tquery(g_SQL, "DELETE FROM fish_center_deposits WHERE expires_at <= UNIX_TIMESTAMP()");
+    return 1;
+}
+
+hook OnGameModeInit()
+{
+    FishCenter_Reload();
+    FishCenter_CleanupExpired();
+    SetTimer("FishCenter_CleanupExpired", 60000, true);
     return 1;
 }
 
