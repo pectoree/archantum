@@ -1556,6 +1556,20 @@ CMD:revive(playerid, params[])
     pData[playerid][pMedkit] -= 1;
     pData[otherid][pInjured] = 0;
     pData[otherid][pHospital] = 0;
+    pData[otherid][pSick] = 0;
+    pData[otherid][pSickTime] = 0;
+    if(pData[otherid][pHunger] < 20) pData[otherid][pHunger] = 20;
+    if(pData[otherid][pEnergy] < 20) pData[otherid][pEnergy] = 20;
+    pData[otherid][pHungerTime] = gettime();
+    pData[otherid][pEnergyTime] = gettime();
+    pData[otherid][pRedScreen] = 0;
+    TextDrawHideForPlayer(otherid, Text:RedScreen);
+    SetPlayerDrunkLevel(otherid, 0);
+    if(pData[otherid][pSickIconShown])
+    {
+        PlayerTextDrawHide(otherid, HospitalSickIcon[otherid]);
+        pData[otherid][pSickIconShown] = false;
+    }
     Stress_SetValue(otherid, 70);
     ShowNotifStress(otherid, "Perawatan SAMD menurunkan Stress menjadi 70.", 6000);
     pData[otherid][pHead] = 100;
