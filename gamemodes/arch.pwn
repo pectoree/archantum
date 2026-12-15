@@ -6676,7 +6676,7 @@ ptask PlayerUpdate[999](playerid)
 			// Interrupt sprint attempts with a short stumble while the player keeps sprint held.
 			new sickKeys, sickUpDown, sickLeftRight;
 			GetPlayerKeys(playerid, sickKeys, sickUpDown, sickLeftRight);
-			if((sickKeys & KEY_SPRINT) && GetPVarInt(playerid, "SickSprintBlock") <= currentTime)
+			if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (sickKeys & KEY_SPRINT) && GetPVarInt(playerid, "SickSprintBlock") <= currentTime)
 			{
 				ApplyAnimation(playerid, "PED", "FALL_front", 4.1, 0, 1, 1, 0, 900, 1);
 				SetPVarInt(playerid, "SickSprintBlock", currentTime + 2);
