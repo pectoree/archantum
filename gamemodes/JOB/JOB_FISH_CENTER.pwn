@@ -365,6 +365,27 @@ public FishCenter_OnInfo(playerid, centerid)
     Info(playerid, "Fish Center #%d | Stok %d/%d kg | Sisa %d kg | Pemilik deposit: %d | Deposit aktif: %d",
         centerid, used, capacity, capacity-used, players, deposits);
     if(expiry > 0) Info(playerid, "Deposit terdekat kedaluwarsa dalam %d menit.", (expiry-gettime())/60);
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT player_name, total_weight, expires_at FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() ORDER BY expires_at ASC",
+        centerid);
+    mysql_tquery(g_SQL, query, "FishCenter_OnInfoDeposits", "d", playerid);
+    return 1;
+}
+
+forward FishCenter_OnInfoDeposits(playerid);
+public FishCenter_OnInfoDeposits(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(!cache_num_rows()) return Info(playerid, "Belum ada pemain yang menitipkan ikan di Fish Center ini.");
+    new name[MAX_PLAYER_NAME], weight, expiry;
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        cache_get_value_name(row, "player_name", name);
+        cache_get_value_name_int(row, "total_weight", weight);
+        cache_get_value_name_int(row, "expires_at", expiry);
+        Info(playerid, "%s | %d kg | tersisa %d menit", name, weight, (expiry-gettime())/60);
+    }
     return 1;
 }
 
