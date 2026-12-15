@@ -278,7 +278,7 @@ CMD:fish(playerid,params[])
         return Error(playerid, "Transaksi Fish Center sedang diproses.");
     if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan sedang dimuat. Coba beberapa saat lagi.");
-	if(pData[playerid][pFishTool] > 0)
+	if(Inventory_Count(playerid, "Fishing Tool") > 0)
 	{
 	    if(pData[playerid][pWorm] > 0)
 	    {
