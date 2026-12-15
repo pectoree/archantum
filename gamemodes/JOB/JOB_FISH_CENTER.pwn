@@ -16,7 +16,6 @@ enum E_FISH_CENTER
 };
 new FishCenterData[MAX_FISH_CENTERS][E_FISH_CENTER];
 new FishCenterCount;
-new bool:FishCenterPlayerBusy[MAX_PLAYERS];
 new FishCenterPendingId[MAX_PLAYERS];
 new FishCenterPendingWeight[MAX_PLAYERS];
 new FishCenterPendingName[MAX_PLAYERS][MAX_PLAYER_NAME];
