@@ -107,8 +107,8 @@ static const HelpPlayerCategory[] =
 };
 
 // Batas level mengikuti guard permission pada source command yang telah diaudit; command tanpa guard khusus memakai kelompok staff lama:
-// 1 Trial Volunteer, 2 Volunteer, 3 Helper, 4 Senior Admin,
-// 5 Management, 6 CEO. Daftar ini hanya untuk informasi Help;
+// 1 Helper, 2 Junior Admin, 3 Senior Admin, 4 Exclusive,
+// 5 Management, 6 Founder/Developer. Daftar ini hanya untuk informasi Help;
 // command tetap memakai pemeriksaan permission aslinya.
 static const HelpAdminCommands[][32] =
 {
@@ -358,12 +358,12 @@ stock HelpDesc_AdminRoleName(level, output[], size)
 {
     switch(level)
     {
-        case 1: format(output, size, "Trial Volunteer");
-        case 2: format(output, size, "Volunteer");
-        case 3: format(output, size, "Helper");
-        case 4: format(output, size, "Senior Admin");
+        case 1: format(output, size, "Helper");
+        case 2: format(output, size, "Junior Admin");
+        case 3: format(output, size, "Senior Admin");
+        case 4: format(output, size, "Exclusive");
         case 5: format(output, size, "Management");
-        case 6: format(output, size, "CEO");
+        case 6: format(output, size, "Founder/Developer");
         default: format(output, size, "Staff");
     }
     return 1;
@@ -423,7 +423,7 @@ stock HelpDesc_ShowCommands(playerid)
     {
         for(new i = 0; i < sizeof(HelpAdminCommands); i++)
         {
-            if(HelpAdminLevels[i] > HelpDescDialogCategory[playerid]) continue;
+            if(HelpAdminLevels[i] != HelpDescDialogCategory[playerid]) continue;
             HelpDesc_GetAdminItem(i, command, sizeof(command), description, sizeof(description));
             format(list, sizeof(list), "%s{FFFFFF}%s\t{C8C8C8}%s\n", list, command, description);
             HelpDescDialogMap[playerid][row++] = i;

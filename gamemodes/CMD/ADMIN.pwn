@@ -12,32 +12,32 @@ CMD:acmds(playerid)
 		return HelpDesc_Show(playerid, HELP_DESC_ADMIN);
 
 	new line3[2480];
-	strcat(line3, ""WHITE_E"Moderator/Admin Commands:"LB2_E"\n\
+	strcat(line3, ""WHITE_E"Helper Commands:"LB2_E"\n\
  	/aduty /a /h /asay /togooc /o /goto /gethere /freeze /unfreeze /arevive /spec /slap\n\
  	/caps /peject /astats /ostats /acuff /auncuff /jetpack /getip /aka /akaip /jail /unjail\n\
 	/kick /ban /unban /respawnjobs /setbooster /asettings\n\
 	/reports /asks /ans /ar /dr /vmodels /vehname /apv /aveh /gotoveh /getveh /aject /setvw /adamagelogs");
 
-	strcat(line3, "\n\n"WHITE_E"Admin Junior Commands:"LB2_E"\n\
+	strcat(line3, "\n\n"WHITE_E"Junior Admin Commands:"LB2_E"\n\
  	/sethp /setbone /afuel /agl /clearreports /afix /setskin /akill /ann /cd /settime /setweather /gotows /setstress\n\
     /ojail /owarn /setam /gotoco /gotohouse /gotobisnis /gotodoor /gotolocker /gotogs /banip /unbanip /asalve\n\
     /gotorent /gotows /sendto /frespawnveh /respawnsamd /respawnsana /respawnsapd /respawnsacf /respawnsags");
 
-	strcat(line3, "\n\n"WHITE_E"Admin Commands:"LB2_E"\n\
+	strcat(line3, "\n\n"WHITE_E"Senior Admin Commands:"LB2_E"\n\
 	/oban /banucp /areloadweap /resetweap /sethbe /gotodealer /gotopark /gotoobj /gotopfarm /gotosignal\n\
  	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint");
 
-	strcat(line3, ""WHITE_E"\n\nHead Admin Commands:"LB2_E"\n\
+	strcat(line3, ""WHITE_E"\n\nExclusive Commands:"LB2_E"\n\
 	/setname /setvip /setfaction /setleader /takemoney /takegold /giveweap\n\
 	/veh /destroysveh");
 
-	strcat(line3, "\n\n"WHITE_E"Executive Admin Commands:"LB2_E"\n\
+	strcat(line3, "\n\n"WHITE_E"Management Commands:"LB2_E"\n\
 	/sethelperlevel /setadminname /setmoney /givemoney /setbankmoney /givebankmoney /setjob1 /setjob2 /setjobtime\n\
 	/setmaterial /setcomponent /createpv /destroypv /explode /makequiz /agive /mappinghelp /setlevel /setgender\n\
 	/mappinghelp /resetrobbank /createsignal /editsignal /editspeedcam /createspeedcam /editven /fcreate /ainv\n\
 	/fedit /fdelete /afkick /awskick /setstock /createnpcfam /deletenpcfam /createsvpoint /deletesvpoint /createpayphone /editpayphone");
 
-	strcat(line3,"\n\n"WHITE_E"Developer/CEO:"LB2_E"\n\
+	strcat(line3,"\n\n"WHITE_E"Founder/Developer Commands:"LB2_E"\n\
 	/setadminlevel /setgold /givegold /setstock /setprice /setpassword /createven /editven\n\
 	/createhouse /edithouse /createbisnis /editbisnis /createdealer /editdealer /setitem(inventory) /itemlist(inventory)\n\
 	/restockalldealer /createpfarm /editpfarm /createrent /editrent /createws /wsdelete /wsedit\n\
@@ -2586,52 +2586,165 @@ CMD:ann(playerid, params[])
 	return true;
 }
 
-CMD:settime(playerid, params[])
+stock World_GetWeatherName(weatherid, name[], nameSize)
 {
-    if(pData[playerid][pAdmin] < 2)
-        return PermissionError(playerid);
-
-	new time, mstr[128];
-	if(sscanf(params, "d", time))
+	switch(weatherid)
 	{
-		Usage(playerid, "/time <time ID>");
+		case 0: format(name, nameSize, "Sunny");
+		case 3: format(name, nameSize, "Cloudy");
+		case 4: format(name, nameSize, "Rainy");
+		case 5: format(name, nameSize, "Foggy");
+		case 8: format(name, nameSize, "Stormy");
+		case 19: format(name, nameSize, "Overcast");
+		default: format(name, nameSize, "Weather ID %d", weatherid);
+	}
+	return 1;
+}
+
+stock bool:World_IsNumeric(const value[])
+{
+	if(value[0] == '\0') return false;
+	for(new i = 0; value[i] != '\0'; i++)
+	{
+		if(value[i] < '0' || value[i] > '9') return false;
+	}
+	return true;
+}
+
+stock bool:World_GetTimeValue(const value[], &hour, name[], nameSize)
+{
+	if(World_IsNumeric(value))
+	{
+		hour = strval(value);
+		if(hour < 0 || hour > 23) return false;
+		switch(hour)
+		{
+			case 0: format(name, nameSize, "Midnight");
+			case 5: format(name, nameSize, "Dawn");
+			case 8: format(name, nameSize, "Morning");
+			case 12: format(name, nameSize, "Noon");
+			case 15: format(name, nameSize, "Afternoon");
+			case 18: format(name, nameSize, "Evening");
+			case 22: format(name, nameSize, "Night");
+			default: format(name, nameSize, "Hour %02d:00", hour);
+		}
 		return true;
 	}
+	if(!strcmp(value, "midnight", true)) hour = 0;
+	else if(!strcmp(value, "dawn", true)) hour = 5;
+	else if(!strcmp(value, "morning", true)) hour = 8;
+	else if(!strcmp(value, "noon", true)) hour = 12;
+	else if(!strcmp(value, "afternoon", true)) hour = 15;
+	else if(!strcmp(value, "evening", true)) hour = 18;
+	else if(!strcmp(value, "night", true)) hour = 22;
+	else return false;
 
-	SendClientMessageToAllEx(COLOR_RED, "Server: {ffff00}Admin %s(%i) has changed the time to: "YELLOW_E"%d", pData[playerid][pAdminname], playerid, time);
+	format(name, nameSize, "%s", value);
+	return true;
+}
 
-	format(mstr, sizeof(mstr), "~r~Time changed: ~b~%d", time);
-	GameTextForAll(mstr, 3000, 5);
-
-	SetWorldTime(time);
-	WorldTime = time;
-	foreach(new ii : Player)
+stock bool:World_GetWeatherValue(const value[], &weatherid, name[], nameSize)
+{
+	if(World_IsNumeric(value))
 	{
-		SetPlayerTime(ii, time, 0);
+		weatherid = strval(value);
+		if(weatherid < 0 || weatherid > 45) return false;
+		World_GetWeatherName(weatherid, name, nameSize);
+		return true;
 	}
+	if(!strcmp(value, "sunny", true) || !strcmp(value, "clear", true)) weatherid = 0;
+	else if(!strcmp(value, "cloudy", true)) weatherid = 3;
+	else if(!strcmp(value, "rain", true) || !strcmp(value, "rainy", true)) weatherid = 4;
+	else if(!strcmp(value, "fog", true) || !strcmp(value, "foggy", true)) weatherid = 5;
+	else if(!strcmp(value, "storm", true) || !strcmp(value, "stormy", true)) weatherid = 8;
+	else if(!strcmp(value, "overcast", true)) weatherid = 19;
+	else return false;
+
+	World_GetWeatherName(weatherid, name, nameSize);
+	return true;
+}
+
+stock World_ShowAllDialog(title[], message[])
+{
+	foreach(new i : Player)
+	{
+		ShowPlayerDialog(i, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, title, message, "Close", "");
+	}
+	return 1;
+}
+
+stock World_ApplyTime(hour, minute = 0)
+{
+	SetWorldTime(hour);
+	WorldTime = hour;
+	foreach(new i : Player) SetPlayerTime(i, hour, minute);
+	return 1;
+}
+
+stock World_ApplyWeather(weatherid)
+{
+	SetWeather(weatherid);
+	WorldWeather = weatherid;
+	SetGVarInt("g_Weather", weatherid);
+	foreach(new i : Player)
+	{
+		// Keep the existing indoor weather override; only refresh outdoor players.
+		if(pData[i][pInDoor] == -1 && pData[i][pInHouse] == -1 && pData[i][pInBiz] == -1)
+		{
+			SetPlayerWeather(i, weatherid);
+		}
+	}
+	return 1;
+}
+
+CMD:settime(playerid, params[])
+{
+	if(pData[playerid][pAdmin] < 2)
+		return PermissionError(playerid);
+
+	new value[32], timeid, timeName[32], message[160];
+	if(sscanf(params, "s[32]", value))
+	{
+		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX,
+			"SET WORLD TIME",
+			"Format: /settime {id/name}\n\nID GTA SA: 0 - 23\nNama preset: midnight, dawn, morning, noon, afternoon, evening, night",
+			"Close", "");
+		return 1;
+	}
+	if(!World_GetTimeValue(value, timeid, timeName, sizeof(timeName)))
+		return Error(playerid, "Waktu tidak valid. Gunakan ID 0-23 atau nama preset pada /settime.");
+
+	World_ApplyTime(timeid);
+	format(message, sizeof(message), "Admin %s mengubah waktu dunia menjadi %02d:00 (%s).", pData[playerid][pAdminname], timeid, timeName);
+	World_ShowAllDialog("WORLD TIME CHANGED", message);
+	format(message, sizeof(message), "~b~WORLD TIME: ~w~%02d:00", timeid);
+	GameTextForAll(message, 3500, 5);
 	return 1;
 }
 
 CMD:setweather(playerid, params[])
 {
-    new weatherid;
+	if(pData[playerid][pAdmin] < 2)
+		return PermissionError(playerid);
 
-    if(pData[playerid][pAdmin] < 2)
-        return PermissionError(playerid);
-
-    if(sscanf(params, "d", weatherid))
-        return Usage(playerid, "/setweather [weather ID]");
-
-    SetWeather(weatherid);
-	WorldWeather = weatherid;
-	foreach(new ii : Player)
+	new value[32], weatherid, weatherName[32], message[160];
+	if(sscanf(params, "s[32]", value))
 	{
-		SetPlayerWeather(ii, weatherid);
+		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX,
+			"SET WORLD WEATHER",
+			"Format: /setweather {id/name}\n\nID GTA SA: 0 - 45\nNama preset: sunny, cloudy, overcast, foggy, rainy, stormy",
+			"Close", "");
+		return 1;
 	}
-    SetGVarInt("g_Weather", weatherid);
-    SendClientMessageToAllEx(COLOR_RED,"Server: {ffff00}%s have changed the weather ID", pData[playerid][pAdminname]);
-    Servers(playerid, "You have changed the weather to ID: %d.", weatherid);
-    return 1;
+	if(!World_GetWeatherValue(value, weatherid, weatherName, sizeof(weatherName)))
+		return Error(playerid, "Cuaca tidak valid. Gunakan ID 0-45 atau nama preset pada /setweather.");
+
+	World_ApplyWeather(weatherid);
+	format(message, sizeof(message), "Admin %s mengubah cuaca dunia menjadi %s (ID %d).", pData[playerid][pAdminname], weatherName, weatherid);
+	World_ShowAllDialog("WORLD WEATHER CHANGED", message);
+	format(message, sizeof(message), "~b~WEATHER: ~w~%s", weatherName);
+	GameTextForAll(message, 3500, 5);
+	return 1;
 }
 
 CMD:gotoco(playerid, params[])
