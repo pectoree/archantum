@@ -168,7 +168,7 @@ CMD:asalve(playerid, params[])
     ApplyAnimation(otherid, "CARRY", "crry_prtial", 4.1, 0, 0, 0, 0, 0, 1);
 	SetPlayerDrunkLevel(otherid, 0);
 	Info(otherid, "Admin %s telah memulihkan kondisi fisikmu. Gunakan Medicine untuk menyembuhkan status sakit.", pData[playerid][pAdminname]);
-	SendStaffMessage(COLOR_RED, "Admin %s telah menyembuhkan penyakit %s", pData[playerid][pAdminname], ReturnName(otherid));
+	SendStaffMessage(COLOR_RED, "Admin %s telah memberi perawatan fisik kepada %s; Medicine tetap diperlukan untuk menyembuhkan status sakit.", pData[playerid][pAdminname], ReturnName(otherid));
 	return 1;
 }
 
@@ -967,7 +967,6 @@ CMD:arevive(playerid, params[])
 
     pData[otherid][pInjured] = 0;
     pData[otherid][pHospital] = 0;
-    pData[otherid][pSick] = 0;
     pData[otherid][pHead] = 100;
     pData[otherid][pPerut] = 100;
     pData[otherid][pRHand] = 100;
@@ -2987,8 +2986,7 @@ CMD:sethbe(playerid, params[])
 	pData[otherid][pHunger] = jumlah;
 	pData[otherid][pEnergy] = jumlah;
 	pData[otherid][pBladder] = jumlah;
-	pData[otherid][pSick] = 0;
-	SetPlayerDrunkLevel(playerid, 0);
+	SetPlayerDrunkLevel(otherid, 0);
 	SendStaffMessage(COLOR_RED, "%s telah men set jumlah hbe player %s", pData[playerid][pAdminname], pData[otherid][pName]);
 	Servers(otherid, "Admin %s telah men set HBE anda", pData[playerid][pAdminname]);
 	return 1;
