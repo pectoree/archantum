@@ -74,11 +74,10 @@ stock FishCenter_Reload()
 forward FishCenter_CleanupExpired();
 public FishCenter_CleanupExpired()
 {
-    // Run child cleanup first; the deposit header is removed only after its items.
-    // UNIX_TIMESTAMP keeps the deadline advancing while players are offline.
+    // Delete parent and child rows in one statement to avoid a race between
+    // asynchronous queries. UNIX_TIMESTAMP advances while owners are offline.
     mysql_tquery(g_SQL,
-        "DELETE i FROM fish_center_deposit_items i INNER JOIN fish_center_deposits d ON d.id = i.deposit_id WHERE d.expires_at <= UNIX_TIMESTAMP()");
-    mysql_tquery(g_SQL, "DELETE FROM fish_center_deposits WHERE expires_at <= UNIX_TIMESTAMP()");
+        "DELETE d, i FROM fish_center_deposits AS d LEFT JOIN fish_center_deposit_items AS i ON i.deposit_id = d.id WHERE d.expires_at <= UNIX_TIMESTAMP()");
     return 1;
 }
 
