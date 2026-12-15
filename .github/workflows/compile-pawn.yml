@@ -1,4 +1,5 @@
 name: Compile SA-MP Pawn Gamemode
+# Integration compile verification for Help ranks and Real-Time World System.
 # Build verification for the Help Description feature and existing gamemode.
 
 on:
