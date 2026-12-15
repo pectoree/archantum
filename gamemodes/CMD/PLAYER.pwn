@@ -528,7 +528,7 @@ CMD:health(playerid, params[])
 	if(IsAtEvent[playerid] == 1)
 		return Error(playerid, "Anda sedang mengikuti event & tidak bisa melakukan ini");
 
-	new hstring[512], info[512];
+	new hstring[512], info[512], sickstatus[32];
 	new hh = pData[playerid][pHead];
 	new hp = pData[playerid][pPerut];
 	new htk = pData[playerid][pRHand];
@@ -552,9 +552,14 @@ CMD:health(playerid, params[])
 	{
 		leveldrug = "{00ff00}NOT USER";
 	}
+	if(pData[playerid][pSick] == 1)
+		sickstatus = "{ff4d4d}Sakit";
+	else
+		sickstatus = "{00ff00}Sehat";
+
 	format(hstring, sizeof(hstring),"[Bagian Tubuh]\tKondisi\n{ffffff}Kepala\t{7fffd4}%d.0%\n{ffffff}Perut\t{7fffd4}%d.0%\n{ffffff}Tangan Kanan\t{7fffd4}%d.0%\n{ffffff}Tangan Kiri\t{7fffd4}%d.0%\n",hh,hp,htk,htka);
 	strcat(info, hstring);
-    format(hstring, sizeof(hstring),"{ffffff}Kaki Kanan\t{7fffd4}%d.0%\n{ffffff}Kaki Kiri\t{7fffd4}%d.0%\n{ffffff}Status Urine :\t%s\n",hkk,hkka,leveldrug);
+    format(hstring, sizeof(hstring),"{ffffff}Kaki Kanan\t{7fffd4}%d.0%\n{ffffff}Kaki Kiri\t{7fffd4}%d.0%\n{ffffff}Status Urine :\t%s\n{ffffff}Status Kesehatan :\t%s\n",hkk,hkka,leveldrug,sickstatus);
     strcat(info, hstring);
 	ShowPlayerDialog(playerid, DIALOG_HEALTH, DIALOG_STYLE_TABLIST_HEADERS,"Health Condition",info,"Oke","");
     return 1;
@@ -1938,6 +1943,8 @@ CMD:use(playerid, params[])
 			pData[playerid][pMedicine]--;
 			pData[playerid][pSick] = 0;
 			pData[playerid][pSickTime] = 0;
+			ClearAnimations(playerid);
+			StopLoopingAnim(playerid);
 			SetPlayerDrunkLevel(playerid, 0);
 			if(pData[playerid][pStress] >= 80)
 			{

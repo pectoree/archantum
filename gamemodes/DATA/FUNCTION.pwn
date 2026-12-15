@@ -1531,29 +1531,6 @@ function SetVehicleToUnfreeze(playerid, vehicleid, Float:x, Float:y, Float:z, Fl
     return 1;
 }
 
-//NERF DARAH KETIKA VALUE LAPAR ATAU HAUS DIBAWAH 5
-function NerfHpEnegyHunger(playerid)
-{
-	if(pData[playerid][pSpawned] == 1 && pData[playerid][IsLoggedIn] == true)
-	{
-		if(pData[playerid][pInjured] == 0 || pData[playerid][pHospital] == 0 || pData[playerid][pJail] == 0)
-		{
-			if(pData[playerid][pHunger] <= 5 || pData[playerid][pEnergy] <= 5)
-			{
-				if(pData[playerid][pNerfHP] != 0)
-				{
-					new Float:health;
-					pData[playerid][pNerfHP] = 0;
-					GetPlayerHealth(playerid, Float:health);
-					SetPlayerHealthEx(playerid, health - 3);
-					Info(playerid, "Kamu harus makan dan minum agar darahmu tidak berkurang!");
-				}
-			}
-		}
-	}
-	return 1;
-}
-
 function ShowRedScreen(playerid)
 {
 	if(pData[playerid][pRedScreen] <= 8)
