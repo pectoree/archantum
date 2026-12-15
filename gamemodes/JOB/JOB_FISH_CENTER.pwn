@@ -154,10 +154,8 @@ CMD:deletefc(playerid, params[])
     if(sscanf(params, "d", centerid)) return Usage(playerid, "/deletefc [id]");
     if(FishCenter_FindById(centerid) == -1) return Error(playerid, "Fish Center ID tidak ditemukan.");
     mysql_format(g_SQL, query, sizeof(query),
-        "DELETE i, d FROM fish_center_deposits d LEFT JOIN fish_center_deposit_items i ON i.deposit_id=d.id WHERE d.center_id=%d",
+        "DELETE c, d, i FROM fish_centers AS c LEFT JOIN fish_center_deposits AS d ON d.center_id=c.id LEFT JOIN fish_center_deposit_items AS i ON i.deposit_id=d.id WHERE c.id=%d",
         centerid);
-    mysql_tquery(g_SQL, query);
-    mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_centers WHERE id=%d", centerid);
     mysql_tquery(g_SQL, query);
     Info(playerid, "Fish Center #%d dan data depositnya dihapus.", centerid);
     FishCenter_Reload();
