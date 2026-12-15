@@ -199,7 +199,7 @@ public FishCenter_OnTransactionStarted(playerid, playerdbid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "SELECT id FROM fish_center_deposits WHERE id=%d AND player_id=%d AND expires_at>UNIX_TIMESTAMP() FOR UPDATE",
             FishCenterPendingId[playerid], playerdbid);
-        mysql_tquery(g_FishSQL, query, "FishCenter_OnWithdrawDepositLocked", "dd", playerid, playerdbid);
+        mysql_tquery(g_FishSQL, query, "FC_OnWithdrawLock", "dd", playerid, playerdbid);
     }
     return 1;
 }
@@ -216,12 +216,12 @@ public FishCenter_OnDepositLocked(playerid, playerdbid)
         "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) SELECT c.id, %d, '%e', SUM(s.total_weight), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 FROM fish_centers c INNER JOIN fish_player_stock s ON s.player_id=%d WHERE c.id=%d GROUP BY c.id HAVING COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=c.capacity_kg",
         playerdbid, FishCenterPendingName[playerid], playerdbid,
         FishCenterPendingCenterId[playerid]);
-    mysql_tquery(g_FishSQL, query, "FishCenter_OnDepositHeaderCreated", "dd", playerid, playerdbid);
+    mysql_tquery(g_FishSQL, query, "FC_OnDepositHeader", "dd", playerid, playerdbid);
     return 1;
 }
 
-forward FishCenter_OnDepositHeaderCreated(playerid, playerdbid);
-public FishCenter_OnDepositHeaderCreated(playerid, playerdbid)
+forward FC_OnDepositHeader(playerid, playerdbid);
+public FC_OnDepositHeader(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
     if(cache_affected_rows() < 1)
@@ -232,16 +232,13 @@ public FishCenter_OnDepositHeaderCreated(playerid, playerdbid)
         return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
 
     new query[512];
-    mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO fish_center_deposit_items (deposit_id, species_key, quantity, total_weight) "
-        "SELECT %d, species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d",
-        FishCenterPendingId[playerid], playerdbid);
-    mysql_tquery(g_FishSQL, query, "FishCenter_OnDepositItemsCreated", "dd", playerid, playerdbid);
+    mysql_format(g_FishSQL, query, sizeof(query), "INSERT INTO fish_center_deposit_items (deposit_id, species_key, quantity, total_weight) SELECT %d, species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d", FishCenterPendingId[playerid], playerdbid);
+    mysql_tquery(g_FishSQL, query, "FC_OnDepositItems", "dd", playerid, playerdbid);
     return 1;
 }
 
-forward FishCenter_OnDepositItemsCreated(playerid, playerdbid);
-public FishCenter_OnDepositItemsCreated(playerid, playerdbid)
+forward FC_OnDepositItems(playerid, playerdbid);
+public FC_OnDepositItems(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
     if(cache_affected_rows() < 1)
@@ -250,12 +247,12 @@ public FishCenter_OnDepositItemsCreated(playerid, playerdbid)
     new query[192];
     mysql_format(g_FishSQL, query, sizeof(query),
         "DELETE FROM fish_player_stock WHERE player_id=%d", playerdbid);
-    mysql_tquery(g_FishSQL, query, "FishCenter_OnDepositStockRemoved", "dd", playerid, playerdbid);
+    mysql_tquery(g_FishSQL, query, "FC_OnDepositStock", "dd", playerid, playerdbid);
     return 1;
 }
 
-forward FishCenter_OnDepositStockRemoved(playerid, playerdbid);
-public FishCenter_OnDepositStockRemoved(playerid, playerdbid)
+forward FC_OnDepositStock(playerid, playerdbid);
+public FC_OnDepositStock(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
     if(cache_affected_rows() < 1)
@@ -280,8 +277,8 @@ public FishCenter_OnDepositCommitted(playerid, playerdbid)
     return 1;
 }
 
-forward FishCenter_OnWithdrawDepositLocked(playerid, playerdbid);
-public FishCenter_OnWithdrawDepositLocked(playerid, playerdbid)
+forward FC_OnWithdrawLock(playerid, playerdbid);
+public FC_OnWithdrawLock(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
     if(!cache_num_rows())
@@ -293,12 +290,12 @@ public FishCenter_OnWithdrawDepositLocked(playerid, playerdbid)
         "SELECT %d, species_key, quantity, total_weight FROM fish_center_deposit_items WHERE deposit_id=%d "
         "ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
         playerdbid, FishCenterPendingId[playerid]);
-    mysql_tquery(g_FishSQL, query, "FishCenter_OnWithdrawStockRestored", "dd", playerid, playerdbid);
+    mysql_tquery(g_FishSQL, query, "FC_OnWithdrawStock", "dd", playerid, playerdbid);
     return 1;
 }
 
-forward FishCenter_OnWithdrawStockRestored(playerid, playerdbid);
-public FishCenter_OnWithdrawStockRestored(playerid, playerdbid)
+forward FC_OnWithdrawStock(playerid, playerdbid);
+public FC_OnWithdrawStock(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
     if(cache_affected_rows() < 1)
@@ -309,12 +306,12 @@ public FishCenter_OnWithdrawStockRestored(playerid, playerdbid)
         "DELETE d, i FROM fish_center_deposits d LEFT JOIN fish_center_deposit_items i ON i.deposit_id=d.id "
         "WHERE d.id=%d AND d.player_id=%d AND d.expires_at>UNIX_TIMESTAMP()",
         FishCenterPendingId[playerid], playerdbid);
-    mysql_tquery(g_FishSQL, query, "FishCenter_OnWithdrawDepositRemoved", "dd", playerid, playerdbid);
+    mysql_tquery(g_FishSQL, query, "FC_OnWithdrawRemove", "dd", playerid, playerdbid);
     return 1;
 }
 
-forward FishCenter_OnWithdrawDepositRemoved(playerid, playerdbid);
-public FishCenter_OnWithdrawDepositRemoved(playerid, playerdbid)
+forward FC_OnWithdrawRemove(playerid, playerdbid);
+public FC_OnWithdrawRemove(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
     if(cache_affected_rows() < 1)
@@ -403,8 +400,8 @@ CMD:fcinfo(playerid, params[])
     return 1;
 }
 
-forward FishCenter_OnSendClientMessageEx(playerid, COLOR_GREEN, centerid);
-public FishCenter_OnSendClientMessageEx(playerid, COLOR_GREEN, centerid)
+forward FishCenter_OnInfo(playerid, centerid);
+public FishCenter_OnInfo(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     if(!cache_num_rows()) return Error(playerid, "Fish Center tidak ditemukan.");
