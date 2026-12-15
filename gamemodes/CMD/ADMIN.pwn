@@ -12,13 +12,13 @@ CMD:acmds(playerid)
 		return HelpDesc_Show(playerid, HELP_DESC_ADMIN);
 
 	new line3[2480];
-	strcat(line3, ""WHITE_E"Moderator/Admin Commands:"LB2_E"\n\
+	strcat(line3, ""WHITE_E"Helper Commands:"LB2_E"\n\
  	/aduty /a /h /asay /togooc /o /goto /gethere /freeze /unfreeze /arevive /spec /slap\n\
  	/caps /peject /astats /ostats /acuff /auncuff /jetpack /getip /aka /akaip /jail /unjail\n\
 	/kick /ban /unban /respawnjobs /setbooster /asettings\n\
 	/reports /asks /ans /ar /dr /vmodels /vehname /apv /aveh /gotoveh /getveh /aject /setvw /adamagelogs");
 
-	strcat(line3, "\n\n"WHITE_E"Admin Junior Commands:"LB2_E"\n\
+	strcat(line3, "\n\n"WHITE_E"Junior Senior Admin Commands:"LB2_E"\n\
  	/sethp /setbone /afuel /agl /clearreports /afix /setskin /akill /ann /cd /settime /setweather /gotows /setstress\n\
     /ojail /owarn /setam /gotoco /gotohouse /gotobisnis /gotodoor /gotolocker /gotogs /banip /unbanip /asalve\n\
     /gotorent /gotows /sendto /frespawnveh /respawnsamd /respawnsana /respawnsapd /respawnsacf /respawnsags");
@@ -27,17 +27,17 @@ CMD:acmds(playerid)
 	/oban /banucp /areloadweap /resetweap /sethbe /gotodealer /gotopark /gotoobj /gotopfarm /gotosignal\n\
  	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint");
 
-	strcat(line3, ""WHITE_E"\n\nHead Admin Commands:"LB2_E"\n\
+	strcat(line3, ""WHITE_E"\n\nExclusive Commands:"LB2_E"\n\
 	/setname /setvip /setfaction /setleader /takemoney /takegold /giveweap\n\
 	/veh /destroysveh");
 
-	strcat(line3, "\n\n"WHITE_E"Executive Admin Commands:"LB2_E"\n\
+	strcat(line3, "\n\n"WHITE_E"Management Commands:"LB2_E"\n\
 	/sethelperlevel /setadminname /setmoney /givemoney /setbankmoney /givebankmoney /setjob1 /setjob2 /setjobtime\n\
 	/setmaterial /setcomponent /createpv /destroypv /explode /makequiz /agive /mappinghelp /setlevel /setgender\n\
 	/mappinghelp /resetrobbank /createsignal /editsignal /editspeedcam /createspeedcam /editven /fcreate /ainv\n\
 	/fedit /fdelete /afkick /awskick /setstock /createnpcfam /deletenpcfam /createsvpoint /deletesvpoint /createpayphone /editpayphone");
 
-	strcat(line3,"\n\n"WHITE_E"Developer/CEO:"LB2_E"\n\
+	strcat(line3,"\n\n"WHITE_E"Founder/Developer Commands:"LB2_E"\n\
 	/setadminlevel /setgold /givegold /setstock /setprice /setpassword /createven /editven\n\
 	/createhouse /edithouse /createbisnis /editbisnis /createdealer /editdealer /setitem(inventory) /itemlist(inventory)\n\
 	/restockalldealer /createpfarm /editpfarm /createrent /editrent /createws /wsdelete /wsedit\n\
