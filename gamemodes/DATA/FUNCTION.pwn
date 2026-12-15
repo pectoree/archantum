@@ -1043,29 +1043,90 @@ function pCountDown()
 	return 1;
 }
 
+// Convert the host's UTC clock to WIB (UTC+7), including date rollover.
+stock World_GetWIBDateTime(&year, &month, &day, &hour, &minute)
+{
+	new second, daysInMonth;
+	getdate(year, month, day);
+	gettime(hour, minute, second);
+
+	hour += 7;
+	if(hour >= 24)
+	{
+		hour -= 24;
+		day++;
+	}
+
+	switch(month)
+	{
+		case 2: daysInMonth = ((year % 400 == 0 || (year % 4 == 0 && year % 100 != 0)) ? 29 : 28);
+		case 4, 6, 9, 11: daysInMonth = 30;
+		default: daysInMonth = 31;
+	}
+	if(day > daysInMonth)
+	{
+		day = 1;
+		month++;
+		if(month > 12)
+		{
+			month = 1;
+			year++;
+		}
+	}
+	return 1;
+}
+
 //Player Update Time
 function onlineTimer()
-{	
-	//Date and Time Textdraw
+{
+	// Date and time TextDraws use WIB, independent of the host timezone.
 	new datestring[64];
-	new hours,
-	minutes,
-	days,
-	months,
-	years;
+	new hours, minutes, days, months, years;
 	new MonthName[12][] =
 	{
 		"January", "February", "March", "April", "May", "June",
-		"July",	"August", "September", "October", "November", "December"
+		"July", "August", "September", "October", "November", "December"
 	};
-	getdate(years, months, days);
- 	gettime(hours, minutes);
+	World_GetWIBDateTime(years, months, days, hours, minutes);
 	format(datestring, sizeof datestring, "%s%d %s %s%d", ((days < 10) ? ("0") : ("")), days, MonthName[months-1], (years < 10) ? ("0") : (""), years);
 	TextDrawSetString(TextDate, datestring);
-	format(datestring, sizeof datestring, "[ %s%d:%s%d ]", (hours < 10) ? ("0") : (""), hours, (minutes < 10) ? ("0") : (""), minutes);
+	new weatherLabel[32];
+	World_GetWeatherName(WorldWeather, weatherLabel, sizeof(weatherLabel));
+	format(datestring, sizeof datestring, "[ %02d:%02d | %s ]", hours, minutes, weatherLabel);
 	TextDrawSetString(TextTime, datestring);
 	format(datestring, sizeof datestring, "%s%d:%s%d", (hours < 10) ? ("0") : (""), hours, (minutes < 10) ? ("0") : (""), minutes);
 	TextDrawSetString(FVTimeStr, datestring);
+
+	// World controller uses WIB date/hour, never the host's local clock.
+	if(WorldWeatherYear != years || WorldWeatherMonth != months || WorldWeatherDay != days)
+	{
+		WorldWeatherYear = years;
+		WorldWeatherMonth = months;
+		WorldWeatherDay = days;
+		WorldWeatherChangesToday = 0;
+		WorldWeatherLastChangeHour = -10;
+	}
+	if(WorldLastSyncHour != hours)
+	{
+		new bool:firstWorldSync = (WorldLastSyncHour == -1);
+		WorldLastSyncHour = hours;
+		World_ApplyTime(hours, minutes);
+
+		// Randomized automatic weather changes: maximum 3 per WIB day.
+		if(!firstWorldSync && WorldWeatherChangesToday < 3 &&
+			((hours - WorldWeatherLastChangeHour + 24) % 24) >= 4 &&
+			RandomEx(0, 100) < 15)
+		{
+			new nextWeather = RandomEx(0, 45), weatherName[32], weatherMessage[128];
+			if(nextWeather == WorldWeather) nextWeather = (nextWeather + 1) % 46;
+			World_ApplyWeather(nextWeather);
+			WorldWeatherChangesToday++;
+			WorldWeatherLastChangeHour = hours;
+			World_GetWeatherName(nextWeather, weatherName, sizeof(weatherName));
+			format(weatherMessage, sizeof(weatherMessage), "Cuaca dunia berubah otomatis menjadi %s (ID %d).", weatherName, nextWeather);
+			World_ShowAllDialog("WEATHER UPDATE", weatherMessage);
+		}
+	}
 
     /*foreach (new i : Player) 
 	{
@@ -1084,21 +1145,9 @@ function onlineTimer()
 	    {
 	        up_minutes = 0, up_hours ++;
 	        if(up_hours == 24) up_hours = 0, up_days ++;
-			new tstr[128], rand = RandomEx(0, 20);
+			new tstr[128];
 			format(tstr, sizeof(tstr), ""BLUE_E"UPTIME: "WHITE_E"The server has been online for %s.", Uptime());
 			SendClientMessageToAll(COLOR_WHITE, tstr);
-			if(hours > 18)
-			{
-				SetWorldTime(0);
-				WorldTime = 0;
-			}
-			else
-			{
-				SetWorldTime(hours);
-				WorldTime = hours;
-			}
-			SetWeather(rand);
-			WorldWeather = rand;
 
 			// Sync Server
 			mysql_tquery(g_SQL, "OPTIMIZE TABLE `bisnis`,`houses`,`toys`,`vehicle`");

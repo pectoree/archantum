@@ -8,6 +8,7 @@ on:
       - main
       - codex/stress-system
       - feature/help-description-mode
+      - codex/real-time-world-system
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
