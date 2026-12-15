@@ -381,6 +381,8 @@ CMD:fcwithdraw(playerid, params[])
 {
     if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan masih dimuat.");
+    if(g_FishSQL == MYSQL_INVALID_HANDLE)
+        return Error(playerid, "Koneksi transaksi Fish Center belum tersedia.");
     if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy)
         return Error(playerid, "Transaksi Fish Center sedang diproses.");
 
