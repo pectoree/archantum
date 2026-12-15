@@ -1570,6 +1570,7 @@ CMD:revive(playerid, params[])
         PlayerTextDrawHide(otherid, HospitalSickIcon[otherid]);
         pData[otherid][pSickIconShown] = false;
     }
+    PlayerTextDrawHide(otherid, StressRedScreen[otherid]);
     Stress_SetValue(otherid, 70);
     ShowNotifStress(otherid, "Perawatan SAMD menurunkan Stress menjadi 70.", 6000);
     pData[otherid][pHead] = 100;
