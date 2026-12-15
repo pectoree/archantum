@@ -2737,7 +2737,6 @@ public OnPlayerDisconnect(playerid, reason)
 
             pData[playerid][pInjured] = 0;
             pData[playerid][pHospital] = 0;
-            pData[playerid][pSick] = 0;
             IsAtEvent[playerid] = 0;
 
             pData[playerid][pPosX] = LastposX[playerid];
@@ -6591,7 +6590,6 @@ ptask PlayerUpdate[999](playerid)
 			pData[playerid][pHunger] = 50;
 			pData[playerid][pEnergy] = 50;
 			SetPlayerHealthEx(playerid, 50);
-			pData[playerid][pSick] = 0;
 			GivePlayerMoneyEx(playerid, -50);
 			SetPlayerHealthEx(playerid, 70);
 
