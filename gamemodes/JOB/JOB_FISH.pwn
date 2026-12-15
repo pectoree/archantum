@@ -108,7 +108,7 @@ function FishTime(playerid)
     }
 
     new species = RandomEx(0, sizeof(FishSpeciesName) - 1);
-    if(!IsPlayerInWater(playerid) && FishSpeciesMax[species] > 100)
+    if(!IsPlayerInWater(playerid) && FishSpeciesMax[species] >= 100)
     {
         // At the fixed land fishing spot, only species below 100 kg are eligible.
         do { species = RandomEx(0, sizeof(FishSpeciesName) - 1); }
@@ -117,7 +117,7 @@ function FishTime(playerid)
 
     new weight = RandomEx(FishSpeciesMin[species], FishSpeciesMax[species]);
     Inventory_Add(playerid, FishSpeciesName[species], 19630, weight);
-    new total = Fish_GetPlayerWeight();
+    new total = Fish_GetPlayerWeight(playerid);
     Info(playerid, "Anda mendapatkan %s seberat %d kg. Total ikan: %d/500 kg.",
         FishSpeciesName[species], weight, total);
     if(total > 500)
