@@ -2986,7 +2986,7 @@ CMD:sethbe(playerid, params[])
 	pData[otherid][pHunger] = jumlah;
 	pData[otherid][pEnergy] = jumlah;
 	pData[otherid][pBladder] = jumlah;
-	SetPlayerDrunkLevel(otherid, 0);
+	SetPlayerDrunkLevel(playerid, 0);
 	SendStaffMessage(COLOR_RED, "%s telah men set jumlah hbe player %s", pData[playerid][pAdminname], pData[otherid][pName]);
 	Servers(otherid, "Admin %s telah men set HBE anda", pData[playerid][pAdminname]);
 	return 1;
