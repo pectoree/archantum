@@ -453,6 +453,7 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawSetOutline(playerid, HospitalSickIcon[playerid], 0);
 	PlayerTextDrawSetShadow(playerid, HospitalSickIcon[playerid], 0);
 	PlayerTextDrawSetSelectable(playerid, HospitalSickIcon[playerid], 0);
+	pData[playerid][pSickIconShown] = false;
 
 //speedometer modern
 	MVhealthTD[playerid] = CreatePlayerTextDraw(playerid, 431.000000, 420.000000, "ld_drv:blkdot");
