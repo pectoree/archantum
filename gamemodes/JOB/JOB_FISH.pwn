@@ -99,6 +99,7 @@ stock Fish_GetPlayerWeight(playerid)
 
 new FishStockLoadToken[MAX_PLAYERS];
 new FishStockPendingWrites;
+new bool:FishCenterTransactionBusy;
 
 stock Fish_LoadPlayerStock(playerid)
 {
