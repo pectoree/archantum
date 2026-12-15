@@ -446,13 +446,14 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawSetProportional(playerid, MpnameSTR[playerid], 1);
 	PlayerTextDrawSetSelectable(playerid, MpnameSTR[playerid], 0);
 
-	HospitalSickIcon[playerid] = CreatePlayerTextDraw(playerid, 542.0, 335.0, "HUD:radar_hospital");
+	HospitalSickIcon[playerid] = CreatePlayerTextDraw(playerid, 508.0, 379.0, "HUD:radar_hostpital");
 	PlayerTextDrawFont(playerid, HospitalSickIcon[playerid], 4);
 	PlayerTextDrawTextSize(playerid, HospitalSickIcon[playerid], 12.0, 12.0);
 	PlayerTextDrawColor(playerid, HospitalSickIcon[playerid], -1);
 	PlayerTextDrawSetOutline(playerid, HospitalSickIcon[playerid], 0);
 	PlayerTextDrawSetShadow(playerid, HospitalSickIcon[playerid], 0);
 	PlayerTextDrawSetSelectable(playerid, HospitalSickIcon[playerid], 0);
+	pData[playerid][pSickIconShown] = false;
 
 //speedometer modern
 	MVhealthTD[playerid] = CreatePlayerTextDraw(playerid, 431.000000, 420.000000, "ld_drv:blkdot");
@@ -2689,4 +2690,5 @@ CreateTextDraw()
 	TextDrawUseBox(MVehicleSpd[14], 0);
 	TextDrawSetProportional(MVehicleSpd[14], 1);
 	TextDrawSetSelectable(MVehicleSpd[14], 0);
+
 }

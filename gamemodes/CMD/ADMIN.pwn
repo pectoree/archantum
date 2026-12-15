@@ -2975,20 +2975,34 @@ CMD:sethbe(playerid, params[])
 {
 	if(pData[playerid][pAdmin] < 3)
         return PermissionError(playerid);
-	
+
 	new jumlah, otherid;
 	if(sscanf(params, "ud", otherid, jumlah))
         return Usage(playerid, "/sethbe [playerid id/name] <jumlah>");
-	
-	if(!IsPlayerConnected(otherid))
-        return Error(playerid, "Player belum masuk!");
-		
+
+	if(!IsPlayerConnected(otherid) || !pData[otherid][IsLoggedIn])
+        return Error(playerid, "Player belum masuk atau belum login!");
+	if(jumlah < 0 || jumlah > 100)
+        return Error(playerid, "Jumlah HBE harus 0 sampai 100.");
+
 	pData[otherid][pHunger] = jumlah;
 	pData[otherid][pEnergy] = jumlah;
 	pData[otherid][pBladder] = jumlah;
-	SetPlayerDrunkLevel(playerid, 0);
-	SendStaffMessage(COLOR_RED, "%s telah men set jumlah hbe player %s", pData[playerid][pAdminname], pData[otherid][pName]);
-	Servers(otherid, "Admin %s telah men set HBE anda", pData[playerid][pAdminname]);
+
+	// HBE 0 langsung mengaktifkan kondisi sakit pada target, bukan admin.
+	if(jumlah == 0)
+	{
+		new currentTime = gettime();
+		pData[otherid][pSick] = 1;
+		pData[otherid][pSickTime] = currentTime - 200;
+		SetPVarInt(otherid, "SickCoughTime", currentTime);
+		SetPVarInt(otherid, "SickCoughAnimUntil", 0);
+		SetPVarInt(otherid, "SickSprintBlock", 0);
+		SetPlayerDrunkLevel(otherid, 8000);
+		Info(otherid, "Kondisi sakit aktif karena HBE mencapai 0. Gunakan Medicine untuk pulih.");
+	}
+	SendStaffMessage(COLOR_RED, "%s telah men set jumlah HBE player %s menjadi %d", pData[playerid][pAdminname], pData[otherid][pName], jumlah);
+	Servers(otherid, "Admin %s telah men set HBE anda menjadi %d", pData[playerid][pAdminname], jumlah);
 	return 1;
 }
 
