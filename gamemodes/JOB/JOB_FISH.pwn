@@ -85,6 +85,7 @@ new FishPlayerQuantity[MAX_PLAYERS][10];
 new FishPlayerWeight[MAX_PLAYERS][10];
 new FishPlayerJunk[MAX_PLAYERS][4];
 new bool:FishPlayerStockLoaded[MAX_PLAYERS];
+new bool:FishCenterPlayerBusy[MAX_PLAYERS];
 
 stock Fish_GetPlayerWeight(playerid)
 {
