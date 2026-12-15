@@ -138,11 +138,10 @@ public FishCenter_OnCreated(playerid, capacity)
 CMD:editfc(playerid, params[])
 {
     if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
-    new centerid, action[16], amount, slot, query[384];
+    new centerid, action[16], amount, query[384];
     if(sscanf(params, "ds[16]D(0)", centerid, action, amount))
         return Usage(playerid, "/editfc [id] [location/capacity] [amount]");
-    slot = FishCenter_FindById(centerid);
-    if(slot == -1) return Error(playerid, "Fish Center ID tidak ditemukan.");
+    if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
 
     if(!strcmp(action, "location", true))
     {
@@ -151,18 +150,25 @@ CMD:editfc(playerid, params[])
         mysql_format(g_SQL, query, sizeof(query),
             "UPDATE fish_centers SET pos_x=%f, pos_y=%f, pos_z=%f, interior=%d, virtual_world=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d",
             x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), centerid);
-        mysql_tquery(g_SQL, query);
-        Info(playerid, "Lokasi Fish Center #%d diperbarui.", centerid);
+        mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dd", playerid, centerid);
     }
     else if(!strcmp(action, "capacity", true))
     {
         if(amount < 1) return Error(playerid, "Kapasitas minimal 1 kg.");
         mysql_format(g_SQL, query, sizeof(query),
             "UPDATE fish_centers SET capacity_kg=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d", amount, centerid);
-        mysql_tquery(g_SQL, query);
-        Info(playerid, "Kapasitas Fish Center #%d diperbarui menjadi %d kg.", centerid, amount);
+        mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dd", playerid, centerid);
     }
     else return Usage(playerid, "/editfc [id] [location/capacity] [amount]");
+    return 1;
+}
+
+forward FishCenter_OnEdited(playerid, centerid);
+public FishCenter_OnEdited(playerid, centerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan atau tidak ada perubahan.");
+    Info(playerid, "Data Fish Center #%d berhasil diperbarui.", centerid);
     FishCenter_Reload();
     return 1;
 }
@@ -172,11 +178,19 @@ CMD:deletefc(playerid, params[])
     if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
     new centerid, query[256];
     if(sscanf(params, "d", centerid)) return Usage(playerid, "/deletefc [id]");
-    if(FishCenter_FindById(centerid) == -1) return Error(playerid, "Fish Center ID tidak ditemukan.");
+    if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
     mysql_format(g_SQL, query, sizeof(query),
         "DELETE c, d, i FROM fish_centers AS c LEFT JOIN fish_center_deposits AS d ON d.center_id=c.id LEFT JOIN fish_center_deposit_items AS i ON i.deposit_id=d.id WHERE c.id=%d",
         centerid);
-    mysql_tquery(g_SQL, query);
+    mysql_tquery(g_SQL, query, "FishCenter_OnDeleted", "dd", playerid, centerid);
+    return 1;
+}
+
+forward FishCenter_OnDeleted(playerid, centerid);
+public FishCenter_OnDeleted(playerid, centerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan.");
     Info(playerid, "Fish Center #%d dan data depositnya dihapus.", centerid);
     FishCenter_Reload();
     return 1;
@@ -194,12 +208,7 @@ CMD:fcdeposit(playerid, params[])
 
     new centerid;
     if(sscanf(params, "d", centerid)) return Usage(playerid, "/fcdeposit [fishcenter_id]");
-    new slot = FishCenter_FindById(centerid);
-    if(slot == -1) return Error(playerid, "Fish Center tidak ditemukan.");
-    if(GetPlayerInterior(playerid) != FishCenterData[slot][fcInterior] ||
-       GetPlayerVirtualWorld(playerid) != FishCenterData[slot][fcWorld] ||
-       !IsPlayerInRangeOfPoint(playerid, 5.0, FishCenterData[slot][fcX], FishCenterData[slot][fcY], FishCenterData[slot][fcZ]))
-        return Error(playerid, "Anda harus berada di dekat Fish Center tersebut.");
+    if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
 
     new weight = FishCenter_GetPlayerWeight(playerid);
     if(weight < 1) return Error(playerid, "Anda tidak memiliki ikan untuk disetorkan.");
@@ -212,7 +221,7 @@ CMD:fcdeposit(playerid, params[])
 
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT capacity_kg, COALESCE((SELECT SUM(total_weight) FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP()),0) AS used_kg FROM fish_centers WHERE id=%d",
+        "SELECT capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world, COALESCE((SELECT SUM(total_weight) FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP()),0) AS used_kg FROM fish_centers WHERE id=%d",
         centerid, centerid);
     mysql_tquery(g_SQL, query, "FishCenter_OnDepositCapacity", "d", playerid);
     return 1;
@@ -227,9 +236,21 @@ public FishCenter_OnDepositCapacity(playerid)
         FishCenterPlayerBusy[playerid] = false;
         return Error(playerid, "Fish Center tidak ditemukan di database.");
     }
-    new capacity, used;
+    new capacity, used, interior, world;
+    new Float:x, Float:y, Float:z;
     cache_get_value_name_int(0, "capacity_kg", capacity);
     cache_get_value_name_int(0, "used_kg", used);
+    cache_get_value_name_int(0, "interior", interior);
+    cache_get_value_name_int(0, "virtual_world", world);
+    cache_get_value_name_float(0, "pos_x", x);
+    cache_get_value_name_float(0, "pos_y", y);
+    cache_get_value_name_float(0, "pos_z", z);
+    if(GetPlayerInterior(playerid) != interior || GetPlayerVirtualWorld(playerid) != world ||
+       !IsPlayerInRangeOfPoint(playerid, 5.0, x, y, z))
+    {
+        FishCenterPlayerBusy[playerid] = false;
+        return Error(playerid, "Anda harus berada di dekat Fish Center tersebut.");
+    }
     new weight = FishCenterPendingWeight[playerid];
     if(used + weight > capacity)
     {
@@ -358,7 +379,7 @@ CMD:fcinfo(playerid, params[])
 {
     new centerid, query[256];
     if(sscanf(params, "d", centerid)) return Usage(playerid, "/fcinfo [fishcenter_id]");
-    if(FishCenter_FindById(centerid) == -1) return Error(playerid, "Fish Center tidak ditemukan.");
+    if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT c.capacity_kg, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count, COUNT(d.id) AS deposit_count, MIN(d.expires_at - UNIX_TIMESTAMP()) AS next_expiry_seconds FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() WHERE c.id=%d GROUP BY c.id",
         centerid);
