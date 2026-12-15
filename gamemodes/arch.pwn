@@ -6664,6 +6664,7 @@ ptask PlayerUpdate[999](playerid)
 		{
 			pData[playerid][pSick] = 1;
 			pData[playerid][pSickTime] = currentTime;
+			SetPVarInt(playerid, "SickCoughTime", currentTime);
 			Info(playerid, "Kamu jatuh sakit karena lapar atau haus. Gunakan Medicine untuk sembuh.");
 		}
 
@@ -6671,6 +6672,32 @@ ptask PlayerUpdate[999](playerid)
 		{
 			// Kondisi sakit membatasi sprint; Medicine akan menghapus efek ini.
 			SetPlayerDrunkLevel(playerid, 8000);
+
+			// Interrupt sprint attempts with a short stumble while the player keeps sprint held.
+			new sickKeys, sickUpDown, sickLeftRight;
+			GetPlayerKeys(playerid, sickKeys, sickUpDown, sickLeftRight);
+			if((sickKeys & KEY_SPRINT) && GetPVarInt(playerid, "SickSprintBlock") <= currentTime)
+			{
+				ApplyAnimation(playerid, "PED", "FALL_front", 4.1, 0, 1, 1, 0, 900, 1);
+				SetPVarInt(playerid, "SickSprintBlock", currentTime + 2);
+			}
+
+			// Batuk satu kali setiap 180 detik selama status sakit aktif.
+			new coughTime = GetPVarInt(playerid, "SickCoughTime");
+			if(coughTime <= 0)
+			{
+				SetPVarInt(playerid, "SickCoughTime", currentTime);
+			}
+			else if(currentTime - coughTime >= 180 && GetPVarInt(playerid, "SickCoughAnimUntil") <= currentTime)
+			{
+				if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
+				{
+					ApplyAnimation(playerid, "PED", "IDLE_tired", 4.1, 0, 0, 0, 0, 2500, 1);
+					SendNearbyMessage(playerid, 15.0, COLOR_PURPLE, "* %s terbatuk.", ReturnName(playerid));
+				}
+				SetPVarInt(playerid, "SickCoughTime", currentTime);
+				SetPVarInt(playerid, "SickCoughAnimUntil", currentTime + 3);
+			}
 			if(pData[playerid][pSickTime] <= 0)
 				pData[playerid][pSickTime] = currentTime;
 			else if(currentTime - pData[playerid][pSickTime] >= 200)
@@ -6680,8 +6707,8 @@ ptask PlayerUpdate[999](playerid)
 				if(hp > 0.0)
 				{
 					SetPlayerHealthEx(playerid, hp - 3.0);
-					PlayerTextDrawShow(playerid, StressRedScreen[playerid]);
-					SetTimerEx("Stress_HideCriticalScreen", 650, false, "i", playerid);
+					PlayerTextDrawShow(playerid, SickDamageFlash[playerid]);
+					SetTimerEx("Sick_HideDamageFlash", 900, false, "i", playerid);
 					ShowNotifStress(playerid, "Kondisi sakit mengurangi 3 HP. Gunakan Medicine untuk sembuh.", 5000);
 				}
 				pData[playerid][pSickTime] = currentTime;
@@ -6832,5 +6859,12 @@ ptask PlayerUpdate[999](playerid)
 			}
 		}
 	}
+	return 1;
+}
+
+forward Sick_HideDamageFlash(playerid);
+public Sick_HideDamageFlash(playerid)
+{
+	if(IsPlayerConnected(playerid)) PlayerTextDrawHide(playerid, SickDamageFlash[playerid]);
 	return 1;
 }
