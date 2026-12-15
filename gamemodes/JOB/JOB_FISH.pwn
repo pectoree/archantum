@@ -97,28 +97,36 @@ stock Fish_GetPlayerWeight(playerid)
     return total;
 }
 
+new FishStockLoadToken[MAX_PLAYERS];
+new FishStockPendingWrites;
+
 stock Fish_LoadPlayerStock(playerid)
 {
     FishPlayerStockLoaded[playerid] = false;
+    FishStockLoadToken[playerid]++;
+    new playerdbid = pData[playerid][pID], token = FishStockLoadToken[playerid];
     for(new i = 0; i < 10; i++)
     {
         FishPlayerQuantity[playerid][i] = 0;
         FishPlayerWeight[playerid][i] = 0;
     }
     for(new j = 0; j < 4; j++) FishPlayerJunk[playerid][j] = 0;
+    if(playerdbid < 1) return 0;
 
     new query[192];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d",
-        pData[playerid][pID]);
-    mysql_tquery(g_SQL, query, "Fish_OnPlayerStockLoaded", "d", playerid);
+        playerdbid);
+    if(!mysql_tquery(g_SQL, query, "Fish_OnPlayerStockLoaded", "ddd", playerid, playerdbid, token))
+        return 0;
     return 1;
 }
 
-forward Fish_OnPlayerStockLoaded(playerid);
-public Fish_OnPlayerStockLoaded(playerid)
+forward Fish_OnPlayerStockLoaded(playerid, playerdbid, token);
+public Fish_OnPlayerStockLoaded(playerid, playerdbid, token)
 {
-    if(!IsPlayerConnected(playerid)) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
+        FishStockLoadToken[playerid] != token) return 1;
     new key[32];
     for(new row = 0; row < cache_num_rows(); row++)
     {
@@ -134,24 +142,24 @@ public Fish_OnPlayerStockLoaded(playerid)
         }
     }
     FishPlayerStockLoaded[playerid] = true;
-    Fish_LoadPlayerJunk(playerid);
+    Fish_LoadPlayerJunk(playerid, playerdbid, token);
     return 1;
 }
 
-stock Fish_LoadPlayerJunk(playerid)
+stock Fish_LoadPlayerJunk(playerid, playerdbid, token)
 {
     new query[160];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT junk_key, quantity FROM fish_player_junk WHERE player_id=%d",
-        pData[playerid][pID]);
-    mysql_tquery(g_SQL, query, "Fish_OnPlayerJunkLoaded", "d", playerid);
+        "SELECT junk_key, quantity FROM fish_player_junk WHERE player_id=%d", playerdbid);
+    mysql_tquery(g_SQL, query, "Fish_OnPlayerJunkLoaded", "ddd", playerid, playerdbid, token);
     return 1;
 }
 
-forward Fish_OnPlayerJunkLoaded(playerid);
-public Fish_OnPlayerJunkLoaded(playerid)
+forward Fish_OnPlayerJunkLoaded(playerid, playerdbid, token);
+public Fish_OnPlayerJunkLoaded(playerid, playerdbid, token)
 {
-    if(!IsPlayerConnected(playerid)) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
+        FishStockLoadToken[playerid] != token) return 1;
     new key[32];
     for(new row = 0; row < cache_num_rows(); row++)
     {
@@ -173,11 +181,28 @@ stock Fish_AddCatch(playerid, species, weight)
     FishPlayerQuantity[playerid][species]++;
     FishPlayerWeight[playerid][species] += weight;
 
-    new query[256];
+    new playerdbid = pData[playerid][pID], query[256];
     mysql_format(g_SQL, query, sizeof(query),
         "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', 1, %d) ON DUPLICATE KEY UPDATE quantity=quantity+1, total_weight=total_weight+VALUES(total_weight)",
-        pData[playerid][pID], FishSpeciesKey[species], weight);
-    mysql_tquery(g_SQL, query);
+        playerdbid, FishSpeciesKey[species], weight);
+    FishStockPendingWrites++;
+    if(!mysql_tquery(g_SQL, query, "Fish_OnCatchSaved", "dd", playerid, playerdbid))
+    {
+        FishStockPendingWrites--;
+        FishPlayerQuantity[playerid][species]--;
+        FishPlayerWeight[playerid][species] -= weight;
+        Error(playerid, "Gagal menyimpan hasil tangkapan. Silakan coba memancing kembali.");
+        return 0;
+    }
+    return 1;
+}
+
+forward Fish_OnCatchSaved(playerid, playerdbid);
+public Fish_OnCatchSaved(playerid, playerdbid)
+{
+    if(FishStockPendingWrites > 0) FishStockPendingWrites--;
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        return 1;
     return 1;
 }
 
@@ -246,6 +271,8 @@ stock Fish_IsOnWatercraft(playerid)
 
 CMD:fish(playerid,params[])
 {
+    if(FishCenterTransactionBusy)
+        return Error(playerid, "Transaksi Fish Center sedang diproses. Memancing ditahan sementara.");
     if(FishCenterPlayerBusy[playerid])
         return Error(playerid, "Transaksi Fish Center sedang diproses.");
     if(!FishPlayerStockLoaded[playerid])
@@ -307,6 +334,8 @@ CMD:fish(playerid,params[])
 
 CMD:sellfish(playerid, params[])
 {
+    if(FishCenterTransactionBusy)
+        return Error(playerid, "Transaksi Fish Center sedang diproses. Penjualan ikan ditahan sementara.");
     if(FishCenterPlayerBusy[playerid])
         return Error(playerid, "Transaksi Fish Center sedang diproses.");
     if(!FishPlayerStockLoaded[playerid])
