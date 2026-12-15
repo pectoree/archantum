@@ -1427,6 +1427,14 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawFont(playerid, SPvehengine[playerid], 1);
 	PlayerTextDrawSetProportional(playerid, SPvehengine[playerid], 1);
 	PlayerTextDrawSetShadow(playerid, SPvehengine[playerid], 0);
+	// Sickness damage flash is created last so it renders above the HUD.
+	SickDamageFlash[playerid] = CreatePlayerTextDraw(playerid, -3.0, -3.0, "ld_bum:blkdot");
+	PlayerTextDrawFont(playerid, SickDamageFlash[playerid], 4);
+	PlayerTextDrawTextSize(playerid, SickDamageFlash[playerid], 650.0, 500.0);
+	PlayerTextDrawColor(playerid, SickDamageFlash[playerid], 0xFF0000B0);
+	PlayerTextDrawSetOutline(playerid, SickDamageFlash[playerid], 0);
+	PlayerTextDrawSetShadow(playerid, SickDamageFlash[playerid], 0);
+	PlayerTextDrawSetSelectable(playerid, SickDamageFlash[playerid], 0);
 }
 
 CreateTextDraw()
@@ -2692,12 +2700,4 @@ CreateTextDraw()
 	TextDrawSetProportional(MVehicleSpd[14], 1);
 	TextDrawSetSelectable(MVehicleSpd[14], 0);
 
-	// Sickness damage flash is created last so it renders above the HUD.
-	SickDamageFlash[playerid] = CreatePlayerTextDraw(playerid, -3.0, -3.0, "ld_bum:blkdot");
-	PlayerTextDrawFont(playerid, SickDamageFlash[playerid], 4);
-	PlayerTextDrawTextSize(playerid, SickDamageFlash[playerid], 650.0, 500.0);
-	PlayerTextDrawColor(playerid, SickDamageFlash[playerid], 0xFF0000B0);
-	PlayerTextDrawSetOutline(playerid, SickDamageFlash[playerid], 0);
-	PlayerTextDrawSetShadow(playerid, SickDamageFlash[playerid], 0);
-	PlayerTextDrawSetSelectable(playerid, SickDamageFlash[playerid], 0);
 }
