@@ -1,6 +1,6 @@
 // ================================================================
 // ARCHANTUM HELP DESCRIPTION
-// Tampilan bantuan berbasis PlayerTextDraw standar.
+// Tampilan bantuan menggunakan dialog native SA-MP.
 // Tidak mengubah validasi atau permission command yang sebenarnya.
 // ================================================================
 
@@ -451,5 +451,3 @@ stock HelpDesc_ShowDetail(playerid, item)
     format(title, sizeof(title), "Help | %s", command);
     return ShowPlayerDialog(playerid, DIALOG_HELP_DESC_DETAIL, DIALOG_STYLE_MSGBOX, title, body, "Kembali", "Tutup");
 }
-
-stock HelpDesc_HandleClick(playerid, PlayerText:clickedid) { return 0; }
