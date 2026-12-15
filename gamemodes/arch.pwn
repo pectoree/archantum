@@ -6707,8 +6707,6 @@ ptask PlayerUpdate[999](playerid)
 				if(hp > 0.0)
 				{
 					SetPlayerHealthEx(playerid, hp - 3.0);
-					PlayerTextDrawShow(playerid, SickDamageFlash[playerid]);
-					SetTimerEx("Sick_HideDamageFlash", 900, false, "i", playerid);
 					ShowNotifStress(playerid, "Kondisi sakit mengurangi 3 HP. Gunakan Medicine untuk sembuh.", 5000);
 				}
 				pData[playerid][pSickTime] = currentTime;
@@ -6862,9 +6860,3 @@ ptask PlayerUpdate[999](playerid)
 	return 1;
 }
 
-forward Sick_HideDamageFlash(playerid);
-public Sick_HideDamageFlash(playerid)
-{
-	if(IsPlayerConnected(playerid)) PlayerTextDrawHide(playerid, SickDamageFlash[playerid]);
-	return 1;
-}
