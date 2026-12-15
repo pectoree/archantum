@@ -967,6 +967,20 @@ CMD:arevive(playerid, params[])
 
     pData[otherid][pInjured] = 0;
     pData[otherid][pHospital] = 0;
+    pData[otherid][pSick] = 0;
+    pData[otherid][pSickTime] = 0;
+    if(pData[otherid][pHunger] < 20) pData[otherid][pHunger] = 20;
+    if(pData[otherid][pEnergy] < 20) pData[otherid][pEnergy] = 20;
+    pData[otherid][pHungerTime] = gettime();
+    pData[otherid][pEnergyTime] = gettime();
+    pData[otherid][pRedScreen] = 0;
+    TextDrawHideForPlayer(otherid, Text:RedScreen);
+    SetPlayerDrunkLevel(otherid, 0);
+    if(pData[otherid][pSickIconShown])
+    {
+        PlayerTextDrawHide(otherid, HospitalSickIcon[otherid]);
+        pData[otherid][pSickIconShown] = false;
+    }
     pData[otherid][pHead] = 100;
     pData[otherid][pPerut] = 100;
     pData[otherid][pRHand] = 100;
