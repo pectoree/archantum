@@ -11,6 +11,7 @@ on:
       - feature/help-description-mode
       - codex/real-time-world-system
       - fix/sickness-revive-and-hbe
+      - feature/fishing-fishcenter-system
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
