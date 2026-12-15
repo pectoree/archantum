@@ -6692,7 +6692,7 @@ ptask PlayerUpdate[999](playerid)
 			{
 				if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
 				{
-					ApplyAnimation(playerid, "PED", "IDLE_tired", 4.1, 0, 0, 0, 0, 2500, 1);
+					ApplyAnimation(playerid, "PED", "gas_cwr", 4.1, 0, 0, 0, 0, 1400, 1);
 					SendNearbyMessage(playerid, 15.0, COLOR_PURPLE, "* %s terbatuk.", ReturnName(playerid));
 				}
 				SetPVarInt(playerid, "SickCoughTime", currentTime);
