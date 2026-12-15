@@ -6034,6 +6034,11 @@ task VehicleUpdate[40000]()
 				new query[128];
 				mysql_format(g_SQL, query, sizeof(query), "DELETE FROM vehicle WHERE id = '%d'", pvData[ii][cID]);
 				mysql_tquery(g_SQL, query);
+                // Rental fish cargo is temporary and must not survive rental expiry.
+                mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", pvData[ii][cID]);
+                mysql_tquery(g_SQL, query);
+                mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d", pvData[ii][cID]);
+                mysql_tquery(g_SQL, query);
 
 				MySQL_ResetVehicleToys(ii);
 				if(IsValidVehicle(pvData[ii][cVeh])) 
