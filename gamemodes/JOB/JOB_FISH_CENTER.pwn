@@ -298,10 +298,7 @@ public FC_OnWithdrawStock(playerid, playerdbid)
         return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
 
     new query[384];
-    mysql_format(g_FishSQL, query, sizeof(query),
-        "DELETE d, i FROM fish_center_deposits d LEFT JOIN fish_center_deposit_items i ON i.deposit_id=d.id "
-        "WHERE d.id=%d AND d.player_id=%d AND d.expires_at>UNIX_TIMESTAMP()",
-        FishCenterPendingId[playerid], playerdbid);
+    mysql_format(g_FishSQL, query, sizeof(query), "DELETE d, i FROM fish_center_deposits d LEFT JOIN fish_center_deposit_items i ON i.deposit_id=d.id WHERE d.id=%d AND d.player_id=%d AND d.expires_at>UNIX_TIMESTAMP()", FishCenterPendingId[playerid], playerdbid);
     mysql_tquery(g_FishSQL, query, "FC_OnWithdrawRemove", "dd", playerid, playerdbid);
     return 1;
 }
