@@ -981,6 +981,7 @@ CMD:arevive(playerid, params[])
         PlayerTextDrawHide(otherid, HospitalSickIcon[otherid]);
         pData[otherid][pSickIconShown] = false;
     }
+    PlayerTextDrawHide(otherid, StressRedScreen[otherid]);
     pData[otherid][pHead] = 100;
     pData[otherid][pPerut] = 100;
     pData[otherid][pRHand] = 100;
