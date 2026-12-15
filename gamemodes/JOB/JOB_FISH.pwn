@@ -64,130 +64,65 @@ IsAtFishPlace(playerid)
 	return 0;
 }
 
+// Fishing species data. Inventory quantity represents kilograms for each species.
+static const FishSpeciesName[10][24] =
+{
+    "Ikan Kembung", "Ikan Baronang", "Ikan Ekor Kuning", "Ikan Tongkol",
+    "Ikan Kakap Merah", "Ikan Kerapu", "Ikan Barakuda", "Ikan GT",
+    "Ikan Tuna", "Ikan Marlin Biru"
+};
+static const FishSpeciesMin[10] = {1, 2, 4, 8, 16, 32, 50, 100, 170, 300};
+static const FishSpeciesMax[10] = {2, 4, 8, 16, 32, 50, 100, 170, 300, 700};
+
+stock Fish_GetPlayerWeight(playerid)
+{
+    new total;
+    for(new i = 0; i < sizeof(FishSpeciesName); i++)
+        total += Inventory_Count(playerid, FishSpeciesName[i]);
+    return total;
+}
+
 function FishTime(playerid)
 {
-	if(IsPlayerConnected(playerid) && pData[playerid][pInFish] == 1)
-	{
-	    new rand = RandomEx(1,12);
-	    new weight = RandomEx(1,4);
-	    if(rand == 1)
-	    {
-	        ShowNotifInfo(playerid, "Anda mendapatkan sebuah sampah dan langsung membuangannya.", 10000);
-	        pData[playerid][pWorm] -= 1;
-	        pData[playerid][pInFish] = 0;
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-			return 1;
-		}
-		else if(rand == 2)
-		{
-		    Info(playerid, "Anda mendapatkan ikan tuna seberat %d kg!", weight);
-		    pData[playerid][pWorm] -= 1;
-	        pData[playerid][pInFish] = 0;
-			Inventory_Add(playerid, "Ikan", 19630, weight);
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-			return 1;
-		}
-		else if(rand == 3)
-		{
-		    Info(playerid, "Anda mendapatkan ikan tongkol seberat %d kg!", weight);
-		    pData[playerid][pWorm] -= 1;
-	        pData[playerid][pInFish] = 0;
-			Inventory_Add(playerid, "Ikan", 19630, weight);
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-			return 1;
-		}
-		else if(rand == 4)
-		{
-		    Info(playerid, "Anda mendapatkan ikan kakap seberat %d kg!", weight);
-		    pData[playerid][pWorm] -= 1;
-	        pData[playerid][pInFish] = 0;
-			Inventory_Add(playerid, "Ikan", 19630, weight);
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-			return 1;
-		}
-		else if(rand == 5)
-		{
-		    Info(playerid, "Anda mendapatkan ikan kembung seberat %d kg!", weight);
-		    pData[playerid][pWorm] -= 1;
-	        pData[playerid][pInFish] = 0;
-			Inventory_Add(playerid, "Ikan", 19630, weight);
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-			return 1;
-		}
-		else if(rand == 6)
-		{
-		    Info(playerid, "Anda mendapatkan ikan makarel seberat %d kg!", weight);
-		    pData[playerid][pWorm] -= 1;
-	        pData[playerid][pInFish] = 0;
-			Inventory_Add(playerid, "Ikan", 19630, weight);
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-			return 1;
-		}
-		else if(rand == 7)
-		{
-		    Info(playerid, "Anda mendapatkan ikan tenggiri seberat %d kg!", weight);
-		    pData[playerid][pWorm] -= 1;
-	        pData[playerid][pInFish] = 0;
-			Inventory_Add(playerid, "Ikan", 19630, weight);
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-			return 1;
-		}
-		else if(rand == 8)
-		{
-		    Info(playerid, "Anda mendapatkan ikan blue marlin seberat %d kg!", weight);
-		    pData[playerid][pWorm] -= 1;
-	        pData[playerid][pInFish] = 0;
-			Inventory_Add(playerid, "Ikan", 19630, weight);
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-			return 1;
-		}
-		else if(rand == 9)
-		{
-		    Info(playerid, "Anda mendapatkan ikan sail fish seberat %d kg!", weight);
-		    pData[playerid][pWorm] -= 1;
-	        pData[playerid][pInFish] = 0;
-			Inventory_Add(playerid, "Ikan", 19630, weight);
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-			return 1;
-		}
-		else if(rand == 10)
-		{
-		    Info(playerid, "Anda tidak mendapatkan apapun.");
-		    pData[playerid][pWorm] -= 1;
-	        pData[playerid][pInFish] = 0;
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-		    return 1;
-		}
-		else if(rand == 11)
-		{
-		    Info(playerid, "Ikan yang sangat besar! tetapi pancingan anda terputus dan rusak.");
-		    pData[playerid][pWorm] -= 1;
-	        pData[playerid][pInFish] = 0;
-			pData[playerid][pFishTool]--;
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-		    return 1;
-		}
-		else
-		{
-		    Info(playerid, "Anda tidak mendapatkan apapun.");
-	        pData[playerid][pInFish] = 0;
-	        TogglePlayerControllable(playerid, 1);
-	        RemovePlayerAttachedObject(playerid, 9);
-		    return 1;
-		}
-	}
-	return 0;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pInFish] != 1)
+        return 0;
+
+    new roll = RandomEx(1, 100);
+    pData[playerid][pWorm]--;
+    pData[playerid][pInFish] = 0;
+    TogglePlayerControllable(playerid, 1);
+    RemovePlayerAttachedObject(playerid, 9);
+
+    if(roll <= 12)
+    {
+        new junk = RandomEx(0, 3);
+        static const JunkNames[4][16] = {"Empty Bottle", "Iron Rust", "Plastic", "Branch"};
+        Inventory_Add(playerid, JunkNames[junk], 1264, 1);
+        Info(playerid, "Anda mendapatkan sampah: %s.", JunkNames[junk]);
+        return 1;
+    }
+    if(roll <= 20)
+    {
+        Info(playerid, "Umpan dimakan ikan, tetapi anda tidak mendapatkan tangkapan.");
+        return 1;
+    }
+
+    new species = RandomEx(0, sizeof(FishSpeciesName) - 1);
+    if(!IsPlayerInWater(playerid) && FishSpeciesMax[species] > 100)
+    {
+        // At the fixed land fishing spot, only species below 100 kg are eligible.
+        do { species = RandomEx(0, sizeof(FishSpeciesName) - 1); }
+        while(FishSpeciesMax[species] > 100);
+    }
+
+    new weight = RandomEx(FishSpeciesMin[species], FishSpeciesMax[species]);
+    Inventory_Add(playerid, FishSpeciesName[species], 19630, weight);
+    new total = Fish_GetPlayerWeight();
+    Info(playerid, "Anda mendapatkan %s seberat %d kg. Total ikan: %d/500 kg.",
+        FishSpeciesName[species], weight, total);
+    if(total > 500)
+        Error(playerid, "Berat ikan melebihi 500 kg. Anda tidak dapat memancing lagi sampai beban dikurangi.");
+    return 1;
 }
 
 CMD:fish(playerid,params[])
@@ -200,14 +135,14 @@ CMD:fish(playerid,params[])
 	        {
 				if(pData[playerid][pInFish] == 0)
 				{
-					if(pData[playerid][pFish] >= 20)
+					if(Fish_GetPlayerWeight(playerid) > 500)
 					{
 					    /*SendClientMessage(playerid,COLOR_YELLOW,"*[JOB] You have enough fishes and you are tiered of fishing.");
 					    SendClientMessage(playerid,COLOR_YELLOW,"*[JOB] You can sell your fishes at lighthouse");
 						AlreadyFished[playerid] = 1;
 						//SetPlayerCheckpoint(playerid, 2766.6602,-2575.1614,3.0000,3.0);
 						SetTimerEx("StopFish", 1000*60*10, 0, "i",playerid);*/
-						Error(playerid, "Inventory ikan anda sudah penuh, anda dapat menjualnya terlebih dahulu.");
+						Error(playerid, "Berat ikan anda melebihi 500 kg. Kurangi beban ikan sebelum memancing kembali.");
 					}
 					else
 					{
