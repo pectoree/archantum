@@ -245,6 +245,8 @@ stock Fish_IsOnWatercraft(playerid)
 
 CMD:fish(playerid,params[])
 {
+    if(FishCenterPlayerBusy[playerid])
+        return Error(playerid, "Transaksi Fish Center sedang diproses.");
     if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan sedang dimuat. Coba beberapa saat lagi.");
 	if(pData[playerid][pFishTool] > 0)
@@ -304,6 +306,8 @@ CMD:fish(playerid,params[])
 
 CMD:sellfish(playerid, params[])
 {
+    if(FishCenterPlayerBusy[playerid])
+        return Error(playerid, "Transaksi Fish Center sedang diproses.");
     if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan sedang dimuat. Coba beberapa saat lagi.");
     if(!IsPlayerInRangeOfPoint(playerid, 3.0, 359.63, -2032.09, 7.83))
