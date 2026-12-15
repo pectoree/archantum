@@ -285,11 +285,7 @@ public FC_OnWithdrawLock(playerid, playerdbid)
         return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
 
     new query[512];
-    mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) "
-        "SELECT %d, species_key, quantity, total_weight FROM fish_center_deposit_items WHERE deposit_id=%d "
-        "ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
-        playerdbid, FishCenterPendingId[playerid]);
+    mysql_format(g_FishSQL, query, sizeof(query), "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) SELECT %d, species_key, quantity, total_weight FROM fish_center_deposit_items WHERE deposit_id=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)", playerdbid, FishCenterPendingId[playerid]);
     mysql_tquery(g_FishSQL, query, "FC_OnWithdrawStock", "dd", playerid, playerdbid);
     return 1;
 }
