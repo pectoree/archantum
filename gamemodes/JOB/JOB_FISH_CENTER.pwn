@@ -62,7 +62,7 @@ forward FishCenter_OnCreated(playerid, capacity);
 public FishCenter_OnCreated(playerid, capacity)
 {
     if(IsPlayerConnected(playerid))
-        Info(playerid, "Fish Center berhasil dibuat dengan kapasitas %d kg. Data lokasi tersimpan di database.", capacity);
+        SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center berhasil dibuat dengan kapasitas %d kg. Data lokasi tersimpan di database.", capacity);
 
     return 1;
 }
@@ -100,7 +100,7 @@ public FishCenter_OnEdited(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan atau tidak ada perubahan.");
-    Info(playerid, "Data Fish Center #%d berhasil diperbarui.", centerid);
+    SendClientMessageEx(playerid, COLOR_GREEN, "Data Fish Center #%d berhasil diperbarui.", centerid);
 
     return 1;
 }
@@ -123,7 +123,7 @@ public FishCenter_OnDeleted(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan.");
-    Info(playerid, "Fish Center #%d dan data depositnya dihapus.", centerid);
+    SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center #%d dan data depositnya dihapus.", centerid);
 
     return 1;
 }
@@ -191,7 +191,7 @@ public FishCenter_OnTransactionStarted(playerid, playerdbid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "SELECT id FROM fish_centers WHERE id=%d FOR UPDATE",
             FishCenterPendingCenterId[playerid]);
-        mysql_tquery(g_FishSQL, query, "FishCenter_OnDepositCenterLocked", "dd", playerid, playerdbid);
+        mysql_tquery(g_FishSQL, query, "FishCenter_OnDepositLocked", "dd", playerid, playerdbid);
     }
     else
     {
@@ -204,8 +204,8 @@ public FishCenter_OnTransactionStarted(playerid, playerdbid)
     return 1;
 }
 
-forward FishCenter_OnDepositCenterLocked(playerid, playerdbid);
-public FishCenter_OnDepositCenterLocked(playerid, playerdbid)
+forward FishCenter_OnDepositLocked(playerid, playerdbid);
+public FishCenter_OnDepositLocked(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
     if(!cache_num_rows())
@@ -213,12 +213,7 @@ public FishCenter_OnDepositCenterLocked(playerid, playerdbid)
 
     new query[1024];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) "
-        "SELECT c.id, %d, '%e', SUM(s.total_weight), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 "
-        "FROM fish_centers c INNER JOIN fish_player_stock s ON s.player_id=%d "
-        "WHERE c.id=%d GROUP BY c.id "
-        "HAVING COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d "
-        "WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=c.capacity_kg",
+        "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) SELECT c.id, %d, '%e', SUM(s.total_weight), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 FROM fish_centers c INNER JOIN fish_player_stock s ON s.player_id=%d WHERE c.id=%d GROUP BY c.id HAVING COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=c.capacity_kg",
         playerdbid, FishCenterPendingName[playerid], playerdbid,
         FishCenterPendingCenterId[playerid]);
     mysql_tquery(g_FishSQL, query, "FishCenter_OnDepositHeaderCreated", "dd", playerid, playerdbid);
@@ -280,7 +275,7 @@ public FishCenter_OnDepositCommitted(playerid, playerdbid)
         FishPlayerQuantity[playerid][i] = 0;
         FishPlayerWeight[playerid][i] = 0;
     }
-    Info(playerid, "Berhasil menyetorkan %d kg ikan ke Fish Center #%d. Berlaku 24 jam.",
+    SendClientMessageEx(playerid, COLOR_GREEN, "Berhasil menyetorkan %d kg ikan ke Fish Center #%d. Berlaku 24 jam.",
         FishCenterPendingWeight[playerid], FishCenterPendingCenterId[playerid]);
     return 1;
 }
@@ -334,7 +329,7 @@ public FishCenter_OnWithdrawCommitted(playerid, playerdbid)
     if(!FishCenter_TransactionRelease(playerid, playerdbid)) return 1;
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
     Fish_LoadPlayerStock(playerid);
-    Info(playerid, "Deposit Fish Center berhasil ditarik. Stok ikan sedang diperbarui.");
+    SendClientMessageEx(playerid, COLOR_GREEN, "Deposit Fish Center berhasil ditarik. Stok ikan sedang diperbarui.");
     return 1;
 }
 
@@ -408,8 +403,8 @@ CMD:fcinfo(playerid, params[])
     return 1;
 }
 
-forward FishCenter_OnInfo(playerid, centerid);
-public FishCenter_OnInfo(playerid, centerid)
+forward FishCenter_OnSendClientMessageEx(playerid, COLOR_GREEN, centerid);
+public FishCenter_OnSendClientMessageEx(playerid, COLOR_GREEN, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     if(!cache_num_rows()) return Error(playerid, "Fish Center tidak ditemukan.");
@@ -419,9 +414,9 @@ public FishCenter_OnInfo(playerid, centerid)
     cache_get_value_name_int(0, "player_count", players);
     cache_get_value_name_int(0, "deposit_count", deposits);
     cache_get_value_name_int(0, "next_expiry_seconds", expirySeconds);
-    Info(playerid, "Fish Center #%d | Stok %d/%d kg | Sisa %d kg | Pemilik deposit: %d | Deposit aktif: %d",
+    SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center #%d | Stok %d/%d kg | Sisa %d kg | Pemilik deposit: %d | Deposit aktif: %d",
         centerid, used, capacity, capacity-used, players, deposits);
-    if(expirySeconds > 0) Info(playerid, "Deposit terdekat kedaluwarsa dalam %d menit.", expirySeconds/60);
+    if(expirySeconds > 0) SendClientMessageEx(playerid, COLOR_GREEN, "Deposit terdekat kedaluwarsa dalam %d menit.", expirySeconds/60);
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT player_name, total_weight, (expires_at - UNIX_TIMESTAMP()) AS remaining_seconds FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() ORDER BY expires_at ASC",
@@ -434,14 +429,14 @@ forward FishCenter_OnInfoDeposits(playerid);
 public FishCenter_OnInfoDeposits(playerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
-    if(!cache_num_rows()) return Info(playerid, "Belum ada pemain yang menitipkan ikan di Fish Center ini.");
+    if(!cache_num_rows()) return SendClientMessageEx(playerid, COLOR_GREEN, "Belum ada pemain yang menitipkan ikan di Fish Center ini.");
     new name[MAX_PLAYER_NAME], weight, remainingSeconds;
     for(new row = 0; row < cache_num_rows(); row++)
     {
         cache_get_value_name(row, "player_name", name);
         cache_get_value_name_int(row, "total_weight", weight);
         cache_get_value_name_int(row, "remaining_seconds", remainingSeconds);
-        Info(playerid, "%s | %d kg | tersisa %d menit", name, weight, remainingSeconds/60);
+        SendClientMessageEx(playerid, COLOR_GREEN, "%s | %d kg | tersisa %d menit", name, weight, remainingSeconds/60);
     }
     return 1;
 }
@@ -494,7 +489,7 @@ public FishCenter_OnGPSSelected(playerid, centerid)
     cache_get_value_name_float(0, "pos_y", y);
     cache_get_value_name_float(0, "pos_z", z);
     SetPlayerCheckpoint(playerid, x, y, z, 4.0);
-    Info(playerid, "GPS diarahkan ke Fish Center #%d.", centerid);
+    SendClientMessageEx(playerid, COLOR_GREEN, "GPS diarahkan ke Fish Center #%d.", centerid);
     return 1;
 }
 
