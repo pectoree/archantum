@@ -6314,6 +6314,18 @@ ptask PlayerVehicleUpdate[200](playerid)
 	return 1;
 }
 
+// Saat sakit, input sprint dialihkan ke animasi berjalan agar player tetap dapat berjalan normal.
+public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
+{
+	#pragma unused oldkeys
+	if(!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn] || pData[playerid][pSick] == 0) return 1;
+	if(!IsPlayerInAnyVehicle(playerid) && (newkeys & KEY_SPRINT))
+	{
+		ApplyAnimation(playerid, "PED", "WALK_player", 4.1, 1, 1, 1, 1, 0, 1);
+	}
+	return 1;
+}
+
 stock GetKecepatanPlayer(playerid)
 {
     new Float: x, Float: y, Float: z;
@@ -6669,16 +6681,21 @@ ptask PlayerUpdate[999](playerid)
 
 		if(pData[playerid][pSick] == 1)
 		{
+			// Kondisi sakit membatasi sprint; Medicine akan menghapus efek ini.
+			SetPlayerDrunkLevel(playerid, 8000);
 			if(pData[playerid][pSickTime] <= 0)
 				pData[playerid][pSickTime] = currentTime;
 			else if(currentTime - pData[playerid][pSickTime] >= 200)
 			{
 				new Float:hp;
 				GetPlayerHealth(playerid, hp);
-				SetPlayerHealthEx(playerid, hp - 3);
-				SetPlayerDrunkLevel(playerid, 8000);
-				ApplyAnimation(playerid, "CRACK", "crckdeth2", 4.1, 0, 1, 1, 1, 1, 1);
-				Info(playerid, "Kondisi sakit mengurangi 3 HP. Gunakan Medicine untuk sembuh.");
+				if(hp > 0.0)
+				{
+					SetPlayerHealthEx(playerid, hp - 3.0);
+					PlayerTextDrawShow(playerid, StressRedScreen[playerid]);
+					SetTimerEx("Stress_HideCriticalScreen", 650, false, "i", playerid);
+					ShowNotifStress(playerid, "Kondisi sakit mengurangi 3 HP. Gunakan Medicine untuk sembuh.", 5000);
+				}
 				pData[playerid][pSickTime] = currentTime;
 			}
 		}
