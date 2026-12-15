@@ -967,6 +967,21 @@ CMD:arevive(playerid, params[])
 
     pData[otherid][pInjured] = 0;
     pData[otherid][pHospital] = 0;
+    pData[otherid][pSick] = 0;
+    pData[otherid][pSickTime] = 0;
+    if(pData[otherid][pHunger] < 20) pData[otherid][pHunger] = 20;
+    if(pData[otherid][pEnergy] < 20) pData[otherid][pEnergy] = 20;
+    pData[otherid][pHungerTime] = gettime();
+    pData[otherid][pEnergyTime] = gettime();
+    pData[otherid][pRedScreen] = 0;
+    TextDrawHideForPlayer(otherid, Text:RedScreen);
+    SetPlayerDrunkLevel(otherid, 0);
+    if(pData[otherid][pSickIconShown])
+    {
+        PlayerTextDrawHide(otherid, HospitalSickIcon[otherid]);
+        pData[otherid][pSickIconShown] = false;
+    }
+    PlayerTextDrawHide(otherid, StressRedScreen[otherid]);
     pData[otherid][pHead] = 100;
     pData[otherid][pPerut] = 100;
     pData[otherid][pRHand] = 100;
@@ -2986,7 +3001,22 @@ CMD:sethbe(playerid, params[])
 	pData[otherid][pHunger] = jumlah;
 	pData[otherid][pEnergy] = jumlah;
 	pData[otherid][pBladder] = jumlah;
-	SetPlayerDrunkLevel(playerid, 0);
+	if(jumlah <= 0)
+	{
+		pData[otherid][pSick] = 1;
+		if(pData[otherid][pSickTime] <= 0) pData[otherid][pSickTime] = gettime();
+		SetPlayerDrunkLevel(otherid, 8000);
+	}
+	else
+	{
+		pData[otherid][pSick] = 0;
+		pData[otherid][pSickTime] = 0;
+		SetPlayerDrunkLevel(otherid, 0);
+		PlayerTextDrawHide(otherid, HospitalSickIcon[otherid]);
+		pData[otherid][pSickIconShown] = false;
+		PlayerTextDrawHide(otherid, StressRedScreen[otherid]);
+		TextDrawHideForPlayer(otherid, Text:RedScreen);
+	}
 	SendStaffMessage(COLOR_RED, "%s telah men set jumlah hbe player %s", pData[playerid][pAdminname], pData[otherid][pName]);
 	Servers(otherid, "Admin %s telah men set HBE anda", pData[playerid][pAdminname]);
 	return 1;

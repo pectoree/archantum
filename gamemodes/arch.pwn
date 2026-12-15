@@ -5048,8 +5048,20 @@ public JobForklift(playerid)
 	GameTextForPlayer(playerid, "~w~SELESAI!", 5000, 3);
 }
 
+forward Sick_HideRedScreen(playerid);
+public Sick_HideRedScreen(playerid)
+{
+	if(IsPlayerConnected(playerid))
+		PlayerTextDrawHide(playerid, StressRedScreen[playerid]);
+	return 1;
+}
+
 public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
+	if(pData[playerid][pSick] == 1 && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (newkeys & KEY_SPRINT))
+	{
+		ApplyAnimation(playerid, "PED", "FALL_front", 4.1, 0, 1, 1, 0, 900, 1);
+	}
 	if(GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (newkeys & KEY_NO))
 	{
 	    if(pData[playerid][CarryingLumber])
@@ -6493,6 +6505,13 @@ ptask PlayerUpdate[999](playerid)
 		PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
 		pData[playerid][pSickIconShown] = false;
 	}
+	if(pData[playerid][pSickIconShown])
+	{
+		if(gettime() % 2 == 0)
+			PlayerTextDrawShow(playerid, HospitalSickIcon[playerid]);
+		else
+			PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
+	}
 
 	if(pData[playerid][pHBEMode] == 1 && pData[playerid][IsLoggedIn] == true)
 	{
@@ -6637,7 +6656,7 @@ ptask PlayerUpdate[999](playerid)
         ApplyAnimation(playerid, "SWEET", "Sweet_injuredloop", 4.1, 1, 0, 0, 0, 0, 1);
         SetPlayerHealthEx(playerid, 100);
     }
-	if(pData[playerid][pInjured] == 0 && pData[playerid][pGender] != 0) //Pengurangan Data
+	if(pData[playerid][pInjured] == 0) //Pengurangan Data - independent of character gender
 	{
 		new currentTime = gettime();
 
@@ -6664,6 +6683,7 @@ ptask PlayerUpdate[999](playerid)
 		{
 			pData[playerid][pSick] = 1;
 			pData[playerid][pSickTime] = currentTime;
+			SetPlayerDrunkLevel(playerid, 8000);
 			Info(playerid, "Kamu jatuh sakit karena lapar atau haus. Gunakan Medicine untuk sembuh.");
 		}
 
@@ -6677,6 +6697,8 @@ ptask PlayerUpdate[999](playerid)
 				GetPlayerHealth(playerid, hp);
 				SetPlayerHealthEx(playerid, hp - 3);
 				SetPlayerDrunkLevel(playerid, 8000);
+				PlayerTextDrawShow(playerid, StressRedScreen[playerid]);
+				SetTimerEx("Sick_HideRedScreen", 350, false, "d", playerid);
 				ApplyAnimation(playerid, "CRACK", "crckdeth2", 4.1, 0, 1, 1, 1, 1, 1);
 				Info(playerid, "Kondisi sakit mengurangi 3 HP. Gunakan Medicine untuk sembuh.");
 				pData[playerid][pSickTime] = currentTime;

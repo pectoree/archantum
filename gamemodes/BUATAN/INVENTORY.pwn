@@ -478,6 +478,9 @@ function OnPlayerUseItem(playerid, itemid, name[])
 		else ShowNotifError(playerid, "Medicine berhasil digunakan untuk memulihkan kondisi sakit.", 6000);
 		pData[playerid][pSick] = 0;
 		pData[playerid][pSickTime] = 0;
+		PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
+		pData[playerid][pSickIconShown] = false;
+		PlayerTextDrawHide(playerid, StressRedScreen[playerid]);
 		ClearAnimations(playerid);
 		StopLoopingAnim(playerid);
 		SetPlayerDrunkLevel(playerid, 0);
