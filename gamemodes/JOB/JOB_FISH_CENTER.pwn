@@ -148,7 +148,11 @@ stock FishCenter_TransactionStart(playerid, playerdbid, errorcode)
     FishCenterTransactionError = errorcode;
     FishCenterPlayerBusy[playerid] = true;
     FishCenterPendingPlayerDbId[playerid] = playerdbid;
-    mysql_tquery(g_FishSQL, "START TRANSACTION", "FishCenter_OnTransactionStarted", "dd", playerid, playerdbid);
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "FishCenter_OnTransactionStarted", "dd", playerid, playerdbid))
+    {
+        FishCenter_TransactionRelease(playerid, playerdbid);
+        return 0;
+    }
     return 1;
 }
 
@@ -172,7 +176,7 @@ stock FishCenter_TransactionRelease(playerid, playerdbid)
     FishCenterTransactionBusy = false;
     FishCenterTransactionPlayer = INVALID_PLAYER_ID;
     FishCenterTransactionDbId = 0;
-    if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+    if(playerid >= 0 && playerid < MAX_PLAYERS)
         FishCenterPlayerBusy[playerid] = false;
     return 1;
 }
@@ -193,7 +197,7 @@ public FishCenter_OnTransactionStarted(playerid, playerdbid)
     {
         new query[256];
         mysql_format(g_FishSQL, query, sizeof(query),
-            "SELECT @fc_deposit_id:=id FROM fish_center_deposits WHERE id=%d AND player_id=%d AND expires_at>UNIX_TIMESTAMP() FOR UPDATE",
+            "SELECT id FROM fish_center_deposits WHERE id=%d AND player_id=%d AND expires_at>UNIX_TIMESTAMP() FOR UPDATE",
             FishCenterPendingId[playerid], playerdbid);
         mysql_tquery(g_FishSQL, query, "FishCenter_OnWithdrawDepositLocked", "dd", playerid, playerdbid);
     }
@@ -350,6 +354,8 @@ CMD:fcdeposit(playerid, params[])
 {
     if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan masih dimuat.");
+    if(g_FishSQL == MYSQL_INVALID_HANDLE)
+        return Error(playerid, "Koneksi transaksi Fish Center belum tersedia.");
     if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy)
         return Error(playerid, "Transaksi Fish Center sedang diproses.");
     if(pData[playerid][pInFish] != 0)
@@ -366,7 +372,8 @@ CMD:fcdeposit(playerid, params[])
     FishCenterPendingCenterId[playerid] = centerid;
     FishCenterPendingWeight[playerid] = weight;
     format(FishCenterPendingName[playerid], MAX_PLAYER_NAME, "%s", pData[playerid][pName]);
-    FishCenter_TransactionStart(playerid, pData[playerid][pID], FC_TX_ERROR_DEPOSIT);
+    if(!FishCenter_TransactionStart(playerid, pData[playerid][pID], FC_TX_ERROR_DEPOSIT))
+        return Error(playerid, "Transaksi tidak dapat dimulai. Coba kembali.");
     return 1;
 }
 
@@ -382,7 +389,8 @@ CMD:fcwithdraw(playerid, params[])
     if(depositid < 1) return Error(playerid, "ID deposit tidak valid.");
 
     FishCenterPendingId[playerid] = depositid;
-    FishCenter_TransactionStart(playerid, pData[playerid][pID], FC_TX_ERROR_WITHDRAW);
+    if(!FishCenter_TransactionStart(playerid, pData[playerid][pID], FC_TX_ERROR_WITHDRAW))
+        return Error(playerid, "Transaksi tidak dapat dimulai. Coba kembali.");
     return 1;
 }
 
