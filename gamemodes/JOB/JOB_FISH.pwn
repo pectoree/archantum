@@ -112,7 +112,7 @@ function FishTime(playerid)
     {
         // At the fixed land fishing spot, only species below 100 kg are eligible.
         do { species = RandomEx(0, sizeof(FishSpeciesName) - 1); }
-        while(FishSpeciesMax[species] > 100);
+        while(FishSpeciesMax[species] >= 100);
     }
 
     new weight = RandomEx(FishSpeciesMin[species], FishSpeciesMax[species]);
