@@ -1241,7 +1241,8 @@ main()
 #include "JOB\JOB_MINER.pwn"
 #include "JOB\JOB_PRODUCTION.pwn"
 #include "JOB\JOB_TRUCKER.pwn"
-#include "JOB\JOB_FISH.pwn"
+#include "JOB\JOB_FISH.pwn
+#include "JOB\\JOB_FISH_CENTER.pwn""
 #include "JOB\JOB_FARMER.pwn"
 #include "JOB\JOB_PIZZA.pwn"
 #include "JOB\JOB_LAWN_MOWER.pwn"
