@@ -210,7 +210,7 @@ CMD:fcdeposit(playerid, params[])
 
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT capacity_kg, COALESCE((SELECT SUM(total_weight) FROM fish_center_deposits WHERE center_id=%d),0) AS used_kg FROM fish_centers WHERE id=%d",
+        "SELECT capacity_kg, COALESCE((SELECT SUM(total_weight) FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP()),0) AS used_kg FROM fish_centers WHERE id=%d",
         centerid, centerid);
     mysql_tquery(g_SQL, query, "FishCenter_OnDepositCapacity", "d", playerid);
     return 1;
@@ -266,6 +266,15 @@ forward FishCenter_OnDepositItemsSaved(playerid);
 public FishCenter_OnDepositItemsSaved(playerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
+    if(cache_affected_rows() < 1)
+    {
+        new cleanup[128];
+        mysql_format(g_SQL, cleanup, sizeof(cleanup), "DELETE FROM fish_center_deposits WHERE id=%d AND player_id=%d",
+            FishCenterPendingId[playerid], pData[playerid][pID]);
+        mysql_tquery(g_SQL, cleanup);
+        FishCenterPlayerBusy[playerid] = false;
+        return Error(playerid, "Tidak ada data ikan yang berhasil dipindahkan. Stok pemain tetap disimpan.");
+    }
     new query[160];
     mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_player_stock WHERE player_id=%d", pData[playerid][pID]);
     mysql_tquery(g_SQL, query, "FishCenter_OnDepositStockRemoved", "d", playerid);
