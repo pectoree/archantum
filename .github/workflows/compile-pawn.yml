@@ -10,6 +10,7 @@ on:
       - feature/help-description-mode
       - codex/real-time-world-system
       - fix/sick-hud-damage-sprint
+      - codex/fix-hbe-sick-effects
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
@@ -66,7 +67,7 @@ jobs:
           }
 
       - name: Publish AMX to gamemodes
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/sick-hud-damage-sprint')
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'codex/fix-hbe-sick-effects')
         shell: pwsh
         run: |
           Copy-Item "build\\arch.amx" "gamemodes\\arch.amx" -Force
