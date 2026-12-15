@@ -313,6 +313,7 @@ function AssignPlayerData(playerid)
 	new invQuery[256];
 	mysql_format(g_SQL, invQuery, sizeof(invQuery), "SELECT * FROM `inventory` WHERE `ID` = '%d'", pData[playerid][pID]);
 	mysql_tquery(g_SQL, invQuery, "LoadPlayerItems", "d", playerid);
+	Fish_LoadPlayerStock(playerid);
 	
 	KillTimer(pData[playerid][LoginTimer]);
 	pData[playerid][LoginTimer] = 0;
