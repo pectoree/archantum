@@ -651,6 +651,7 @@ new tolgate[10];
 
 // MySQL connection handle
 new MySQL: g_SQL;
+new MySQL: g_FishSQL;
 
 new TogOOC = 1;
 
@@ -1464,6 +1465,34 @@ public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], 
     return 1;
 }
 
+public OnQueryError(errorid, const error[], const callback[], const query[], MySQL:handle)
+{
+	if(handle != g_FishSQL) return 1;
+	if(!FishCenterTransactionBusy) return 1;
+
+	printf("[FISH CENTER SQL ERROR] #%d: %s | callback=%s | query=%s", errorid, error, callback, query);
+	if(!strcmp(callback, "FishCenter_OnRollback", true))
+	{
+		print("[FISH CENTER] ROLLBACK query failed; transaction lock remains held to prevent unsafe reuse.");
+		return 1;
+	}
+	if(strcmp(callback, "FishCenter_OnTransactionStarted", true) &&
+	   strcmp(callback, "FishCenter_OnDepositCenterLocked", true) &&
+	   strcmp(callback, "FishCenter_OnDepositHeaderCreated", true) &&
+	   strcmp(callback, "FishCenter_OnDepositItemsCreated", true) &&
+	   strcmp(callback, "FishCenter_OnDepositStockRemoved", true) &&
+	   strcmp(callback, "FishCenter_OnDepositCommitted", true) &&
+	   strcmp(callback, "FishCenter_OnWithdrawDepositLocked", true) &&
+	   strcmp(callback, "FishCenter_OnWithdrawStockRestored", true) &&
+	   strcmp(callback, "FishCenter_OnWithdrawDepositRemoved", true) &&
+	   strcmp(callback, "FishCenter_OnWithdrawCommitted", true)) return 1;
+
+	FishCenterTransactionError = FC_TX_ERROR_DATABASE;
+	mysql_tquery(g_FishSQL, "ROLLBACK", "FishCenter_OnRollback", "dd",
+		FishCenterTransactionPlayer, FishCenterTransactionDbId);
+	return 1;
+}
+
 public OnGameModeInit()
 {
 	SetTimer("BotStatus", 1000, true);
@@ -1482,6 +1511,20 @@ public OnGameModeInit()
 		return 1;
 	}
 	print("MySQL connection is successful.");
+
+	// Dedicated serialized connection for Fish Center transactions.
+	// Temporarily allow a second handle to the same database, then restore the global default.
+	mysql_global_options(DUPLICATE_CONNECTIONS, true);
+	new MySQLOpt: fish_option_id = mysql_init_options();
+	mysql_set_option(fish_option_id, AUTO_RECONNECT, true);
+	g_FishSQL = mysql_connect(MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE, fish_option_id);
+	mysql_global_options(DUPLICATE_CONNECTIONS, false);
+	if(g_FishSQL == MYSQL_INVALID_HANDLE || mysql_errno(g_FishSQL) != 0)
+	{
+		print("[FISH CENTER] Dedicated MySQL connection failed. Fish Center transactions are unavailable.");
+		g_FishSQL = MYSQL_INVALID_HANDLE;
+	}
+	else print("[FISH CENTER] Dedicated transaction connection is ready.");
 
 	mysql_tquery(g_SQL, "SELECT * FROM `server`", "LoadServer");
 	mysql_tquery(g_SQL, "SELECT * FROM `doors`", "LoadDoors");
