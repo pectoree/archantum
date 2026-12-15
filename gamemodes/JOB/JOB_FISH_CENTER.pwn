@@ -130,7 +130,6 @@ public FishCenter_OnDeleted(playerid, centerid)
 
 // Fish Center transactions use a dedicated mysql_tquery connection and one SQL statement per step.
 // This keeps transaction statements ordered and lets OnQueryError safely enqueue ROLLBACK.
-new bool:FishCenterTransactionBusy;
 new FishCenterTransactionPlayer = INVALID_PLAYER_ID;
 new FishCenterTransactionDbId;
 new FishCenterTransactionError;
