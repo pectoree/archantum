@@ -182,19 +182,27 @@ CMD:fish(playerid,params[])
 
 CMD:sellfish(playerid, params[])
 {
-	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 359.63, -2032.09, 7.83)) return Error(playerid, "You're not near a food & farmer warehouse.");
-	if(Inventory_Count(playerid, "Ikan") < 1)
-		return Error(playerid, "You dont have fish.");
-		
-	new fish = PlayerHasItem(playerid, "Ikan");
-	new pay = fish * FishPrice;
-	GivePlayerMoneyEx(playerid, pay);
-	Info(playerid, "Anda menjual semua ikan dengan total uang "GREEN_E"%s", FormatMoney(pay));
-	Food += fish;
-	Server_MinMoney(pay);
-	pData[playerid][pFish] = 0;
-	Inventory_Remove(playerid, "Ikan", fish);
-	return 1;
+    if(!IsPlayerInRangeOfPoint(playerid, 3.0, 359.63, -2032.09, 7.83))
+        return Error(playerid, "You're not near a food & farmer warehouse.");
+
+    new fishKg = Fish_GetPlayerWeight(playerid);
+    if(fishKg < 1)
+        return Error(playerid, "Anda tidak mempunyai ikan.");
+
+    new pay = fishKg * FishPrice;
+    for(new i = 0; i < sizeof(FishSpeciesName); i++)
+    {
+        new amount = Inventory_Count(playerid, FishSpeciesName[i]);
+        if(amount > 0)
+            Inventory_Remove(playerid, FishSpeciesName[i], amount);
+    }
+
+    GivePlayerMoneyEx(playerid, pay);
+    Info(playerid, "Anda menjual %d kg ikan dengan total uang "GREEN_E"%s", fishKg, FormatMoney(pay));
+    Food += fishKg;
+    Server_MinMoney(pay);
+    pData[playerid][pFish] = 0;
+    return 1;
 }
 
 /*CMD:selfish(playerid, params[])
