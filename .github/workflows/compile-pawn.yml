@@ -1,6 +1,5 @@
 name: Compile SA-MP Pawn Gamemode
-# Integration compile verification for Help ranks and Real-Time World System.
-# Build verification for the Help Description feature and existing gamemode.
+# Compile the gamemode and publish only gamemodes/arch.amx.
 
 on:
   workflow_dispatch:
@@ -10,6 +9,7 @@ on:
       - codex/stress-system
       - feature/help-description-mode
       - codex/real-time-world-system
+      - fix/sick-hud-damage-sprint
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
@@ -37,6 +37,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
 
       - name: Prepare build directory
         shell: pwsh
@@ -64,7 +66,7 @@ jobs:
           }
 
       - name: Publish AMX to gamemodes
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'fix/sick-hud-damage-sprint')
         shell: pwsh
         run: |
           Copy-Item "build\\arch.amx" "gamemodes\\arch.amx" -Force
@@ -74,7 +76,7 @@ jobs:
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "Build: update gamemodes/arch.amx"
-            git push
+            git push origin HEAD:refs/heads/fix/sick-hud-damage-sprint
           }
 
       - name: Upload compiled AMX and compiler log

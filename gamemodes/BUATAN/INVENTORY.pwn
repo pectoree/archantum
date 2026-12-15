@@ -478,6 +478,9 @@ function OnPlayerUseItem(playerid, itemid, name[])
 		else ShowNotifError(playerid, "Medicine berhasil digunakan untuk memulihkan kondisi sakit.", 6000);
 		pData[playerid][pSick] = 0;
 		pData[playerid][pSickTime] = 0;
+		DeletePVar(playerid, "SickCoughTime");
+		DeletePVar(playerid, "SickCoughAnimUntil");
+		DeletePVar(playerid, "SickSprintBlock");
 		ClearAnimations(playerid);
 		StopLoopingAnim(playerid);
 		SetPlayerDrunkLevel(playerid, 0);
