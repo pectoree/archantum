@@ -52,7 +52,7 @@ CREATE TABLE IF NOT EXISTS `fish_player_junk` (
 
 CREATE TABLE IF NOT EXISTS `fish_centers` (
   `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `capacity_kg` BIGINT UNSIGNED NOT NULL,
+  `capacity_kg` INT UNSIGNED NOT NULL,
   `pos_x` FLOAT NOT NULL,
   `pos_y` FLOAT NOT NULL,
   `pos_z` FLOAT NOT NULL,
