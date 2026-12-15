@@ -348,9 +348,6 @@ static const HelpAdminDescriptions[][128] =
 };
 
 
-#define DIALOG_HELP_DESC_CATEGORY (62000)
-#define DIALOG_HELP_DESC_COMMAND  (62001)
-#define DIALOG_HELP_DESC_DETAIL   (62002)
 new HelpDescDialogCategory[MAX_PLAYERS];
 new HelpDescDialogMode[MAX_PLAYERS];
 new HelpDescDialogMap[MAX_PLAYERS][200];
@@ -426,3 +423,5 @@ stock HelpDesc_ShowDetail(playerid, item)
     format(title, sizeof(title), "Help | %s", command);
     return ShowPlayerDialog(playerid, DIALOG_HELP_DESC_DETAIL, DIALOG_STYLE_MSGBOX, title, body, "Kembali", "Tutup");
 }
+
+stock HelpDesc_HandleClick(playerid, PlayerText:clickedid) { return 0; }
