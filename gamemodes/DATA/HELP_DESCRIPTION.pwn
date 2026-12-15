@@ -379,7 +379,8 @@ stock PlayerText:HelpDesc_CreateText(playerid, Float:x, Float:y, text[], Float:r
     PlayerTextDrawSetProportional(playerid, td, 1);
     PlayerTextDrawUseBox(playerid, td, 1);
     PlayerTextDrawBoxColor(playerid, td, selectable ? 0x252525FF : 0x080808F2);
-    PlayerTextDrawTextSize(playerid, td, right, bottom);
+    // TextSize adalah lebar/tinggi relatif dari titik awal TextDraw, bukan koordinat kanan/bawah layar.
+    PlayerTextDrawTextSize(playerid, td, right - x, bottom - y);
     PlayerTextDrawSetSelectable(playerid, td, selectable);
     return td;
 }
