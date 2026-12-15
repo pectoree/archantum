@@ -77,7 +77,8 @@ jobs:
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "Build: update gamemodes/arch.amx"
-            git push origin HEAD:refs/heads/fix/sick-hud-damage-sprint
+            $targetBranch = "${{ github.event.pull_request.head.ref || github.ref_name }}"
+          git push origin "HEAD:refs/heads/$targetBranch"
           }
 
       - name: Upload compiled AMX and compiler log
