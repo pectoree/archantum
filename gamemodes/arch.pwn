@@ -6659,6 +6659,7 @@ ptask PlayerUpdate[999](playerid)
 			pData[playerid][pEnergyTime] = currentTime;
 		}
 
+		// HBE and sickness effects are processed in this per-player update task, independent of HUD mode.
 		// Hunger or thirst reaching zero immediately activates the sick state.
 		if((pData[playerid][pHunger] <= 0 || pData[playerid][pEnergy] <= 0) && pData[playerid][pSick] == 0)
 		{
