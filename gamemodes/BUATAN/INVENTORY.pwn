@@ -478,6 +478,8 @@ function OnPlayerUseItem(playerid, itemid, name[])
 		else ShowNotifError(playerid, "Medicine berhasil digunakan untuk memulihkan kondisi sakit.", 6000);
 		pData[playerid][pSick] = 0;
 		pData[playerid][pSickTime] = 0;
+		ClearAnimations(playerid);
+		StopLoopingAnim(playerid);
 		SetPlayerDrunkLevel(playerid, 0);
 		Inventory_Remove(playerid, "Medicine", 1);
 		SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
