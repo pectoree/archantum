@@ -336,6 +336,9 @@ CMD:calculate(playerid, params[])
 
 CMD:help(playerid, params[])
 {
+	if(pData[playerid][pHelpType] == 1)
+		return HelpDesc_Show(playerid, HELP_DESC_PLAYER);
+
 	new str[512], info[512];
 	format(str, sizeof(str), "Account Commands\nOther Commands\nVehicle Commands\nJobs Commands\nFaction/Family Commands\nAuto RP Commands\nWorkshop Commands\nVending Commands\nBusiness Commands\nDealer Commands\nHouse Commands\nPrivate Farm Commands\nRobbing Commands\nDonate List\nServer Credits\n");
 	strcat(info, str);
@@ -953,7 +956,7 @@ CMD:settings(playerid)
 	    return 1;
 	}
 	
-	new str[1024], hbemode[64], togpm[64], toglog[64], togads[64], togwt[64];
+	new str[1024], hbemode[64], helptype[64], togpm[64], toglog[64], togads[64], togwt[64];
 	if(pData[playerid][pHBEMode] == 1)
 	{
 		hbemode = ""LG_E"Simple";
@@ -966,6 +969,9 @@ CMD:settings(playerid)
 	{
 		hbemode = ""RED_E"Disable";
 	}
+	
+	if(pData[playerid][pHelpType] == 1) helptype = ""LG_E"Description";
+	else helptype = ""LG_E"Simple";
 	
 	if(pData[playerid][pTogPM] == 0)
 	{
@@ -1003,9 +1009,10 @@ CMD:settings(playerid)
 		togwt = ""LG_E"Enable";
 	}
 	
-	format(str, sizeof(str), "Settings\tStatus\n"WHITEP_E"Email:\t"GREY3_E"%s\n"WHITEP_E"Change Password\n"WHITEP_E"HUD HBE Mode:\t%s\n"WHITEP_E"Toggle PM:\t%s\n"WHITEP_E"Toggle Log Server:\t%s\n"WHITEP_E"Toggle Ads:\t%s\n"WHITEP_E"Toggle WT:\t%s",
-	pData[playerid][pEmail], 
-	hbemode, 
+	format(str, sizeof(str), "Settings\tStatus\n"WHITEP_E"Email:\t"GREY3_E"%s\n"WHITEP_E"Change Password\n"WHITEP_E"HUD HBE Mode:\t%s\n"WHITEP_E"Type Help:\t%s\n"WHITEP_E"Toggle PM:\t%s\n"WHITEP_E"Toggle Log Server:\t%s\n"WHITEP_E"Toggle Ads:\t%s\n"WHITEP_E"Toggle WT:\t%s",
+	pData[playerid][pEmail],
+	hbemode,
+	helptype,
 	togpm,
 	toglog,
 	togads,

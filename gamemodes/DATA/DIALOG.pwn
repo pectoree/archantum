@@ -3,6 +3,25 @@
 //----------[ Dialog Login Register]----------
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(dialogid == DIALOG_HELP_DESC_CATEGORY)
+    {
+        if(!response) return 1;
+        HelpDescDialogCategory[playerid] = listitem;
+        if(HelpDescDialogMode[playerid] == HELP_DESC_ADMIN) HelpDescDialogCategory[playerid] = listitem + 1;
+        return HelpDesc_ShowCommands(playerid);
+    }
+    if(dialogid == DIALOG_HELP_DESC_COMMAND)
+    {
+        if(!response) return HelpDesc_Show(playerid, HelpDescDialogMode[playerid]);
+        if(listitem < 0 || listitem >= HelpDescDialogCount[playerid]) return 1;
+        return HelpDesc_ShowDetail(playerid, HelpDescDialogMap[playerid][listitem]);
+    }
+    if(dialogid == DIALOG_HELP_DESC_DETAIL)
+    {
+        if(response) return HelpDesc_ShowCommands(playerid);
+        return 1;
+    }
+
 	printf("[OnDialogResponse]: %s(%d) has used dialog id: %d Listitem: %d", pData[playerid][pName], playerid, dialogid, listitem);
 	if(dialogid == UCP_LOGIN)
     {
@@ -366,21 +385,37 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 3:
 				{
-					return callcmd::togpm(playerid);
+					ShowPlayerDialog(playerid, DIALOG_HELPTYPE, DIALOG_STYLE_LIST, "Type Help", "Simple\nDescription", "Pilih", "Tutup");
 				}
 				case 4:
 				{
-					return callcmd::toglog(playerid);
+					return callcmd::togpm(playerid);
 				}
 				case 5:
 				{
-					return callcmd::togads(playerid);
+					return callcmd::toglog(playerid);
 				}
 				case 6:
+				{
+					return callcmd::togads(playerid);
+				}
+				case 7:
 				{
 					return callcmd::togwt(playerid);
 				}
 			}
+		}
+		return 1;
+	}
+	if(dialogid == DIALOG_HELPTYPE)
+	{
+		if(response)
+		{
+			pData[playerid][pHelpType] = listitem;
+			new query[128];
+			mysql_format(g_SQL, query, sizeof(query), "UPDATE players SET helptype=%d WHERE reg_id=%d", pData[playerid][pHelpType], pData[playerid][pID]);
+			mysql_tquery(g_SQL, query);
+			Info(playerid, "Tampilan Help diubah menjadi %s.", listitem ? ("Description") : ("Simple"));
 		}
 		return 1;
 	}

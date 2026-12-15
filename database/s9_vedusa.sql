@@ -1297,6 +1297,7 @@ CREATE TABLE `players` (
   `weaponlic` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `weaponlic_time` bigint(16) UNSIGNED NOT NULL DEFAULT 0,
   `hbemode` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
+  `helptype` tinyint(1) UNSIGNED NOT NULL DEFAULT 0,
   `togpm` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `toglog` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `togads` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,

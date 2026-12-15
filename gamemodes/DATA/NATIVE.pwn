@@ -179,6 +179,7 @@ UpdatePlayerData(playerid)
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`weaponlic` = '%d', ", cQuery, pData[playerid][pWeapLic]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`weaponlic_time` = '%d', ", cQuery, pData[playerid][pWeapLicTime]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`hbemode` = '%d', ", cQuery, pData[playerid][pHBEMode]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`helptype` = '%d', ", cQuery, pData[playerid][pHelpType]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`togpm` = '%d', ", cQuery, pData[playerid][pTogPM]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`toglog` = '%d', ", cQuery, pData[playerid][pTogLog]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`togads` = '%d', ", cQuery, pData[playerid][pTogAds]);

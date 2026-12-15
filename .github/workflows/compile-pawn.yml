@@ -1,5 +1,5 @@
 name: Compile SA-MP Pawn Gamemode
-# Build verification for progressive Stress effects, notices, and effect ownership.
+# Build verification for the Help Description feature and existing gamemode.
 
 on:
   workflow_dispatch:
@@ -7,6 +7,17 @@ on:
     branches:
       - main
       - codex/stress-system
+      - feature/help-description-mode
+    paths:
+      - "gamemodes/**/*.pwn"
+      - "gamemodes/**/*.inc"
+      - "include/**/*.inc"
+      - "pawno/include/**/*.inc"
+      - "pawno/pawncc.exe"
+      - ".github/workflows/compile-pawn.yml"
+  pull_request:
+    branches:
+      - main
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
@@ -51,6 +62,7 @@ jobs:
           }
 
       - name: Publish AMX to gamemodes
+        if: github.event_name == 'push'
         shell: pwsh
         run: |
           Copy-Item "build\\arch.amx" "gamemodes\\arch.amx" -Force

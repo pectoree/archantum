@@ -9,5 +9,3 @@ public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
     }
     return 1;
 }
-
-
