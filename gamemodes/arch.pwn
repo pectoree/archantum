@@ -1467,6 +1467,12 @@ public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], 
 
 public OnQueryError(errorid, const error[], const callback[], const query[], MySQL:handle)
 {
+	if(handle == g_SQL && !strcmp(callback, "Fish_OnCatchSaved", true))
+	{
+		if(FishStockPendingWrites > 0) FishStockPendingWrites--;
+		printf("[FISH] Failed to save catch to database: #%d %s | %s", errorid, error, query);
+		return 1;
+	}
 	if(handle != g_FishSQL) return 1;
 	if(!FishCenterTransactionBusy) return 1;
 
