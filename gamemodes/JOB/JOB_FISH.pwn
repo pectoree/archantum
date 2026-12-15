@@ -73,13 +73,120 @@ static const FishSpeciesName[10][24] =
 };
 static const FishSpeciesMin[10] = {1, 2, 4, 8, 16, 32, 50, 100, 170, 300};
 static const FishSpeciesMax[10] = {2, 4, 8, 16, 32, 50, 100, 170, 300, 700};
+static const FishSpeciesKey[10][16] =
+{
+    "kembung", "baronang", "ekor_kuning", "tongkol", "kakap_merah",
+    "kerapu", "barakuda", "gt", "tuna", "marlin_biru"
+};
+static const FishJunkKey[4][16] = {"bottle", "iron_rust", "plastic", "branch"};
+static const FishJunkName[4][16] = {"Empty Bottle", "Iron Rust", "Plastic", "Branch"};
+
+new FishPlayerQuantity[MAX_PLAYERS][10];
+new FishPlayerWeight[MAX_PLAYERS][10];
+new FishPlayerJunk[MAX_PLAYERS][4];
+new bool:FishPlayerStockLoaded[MAX_PLAYERS];
 
 stock Fish_GetPlayerWeight(playerid)
 {
     new total;
     for(new i = 0; i < sizeof(FishSpeciesName); i++)
-        total += Inventory_Count(playerid, FishSpeciesName[i]);
+        total += FishPlayerWeight[playerid][i];
     return total;
+}
+
+stock Fish_LoadPlayerStock(playerid)
+{
+    FishPlayerStockLoaded[playerid] = false;
+    for(new i = 0; i < 10; i++)
+    {
+        FishPlayerQuantity[playerid][i] = 0;
+        FishPlayerWeight[playerid][i] = 0;
+    }
+    for(new j = 0; j < 4; j++) FishPlayerJunk[playerid][j] = 0;
+
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d",
+        pData[playerid][pID]);
+    mysql_tquery(g_SQL, query, "Fish_OnPlayerStockLoaded", "d", playerid);
+    return 1;
+}
+
+forward Fish_OnPlayerStockLoaded(playerid);
+public Fish_OnPlayerStockLoaded(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new key[32];
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        cache_get_value_name(row, "species_key", key);
+        for(new i = 0; i < 10; i++)
+        {
+            if(!strcmp(key, FishSpeciesKey[i], true))
+            {
+                cache_get_value_name_int(row, "quantity", FishPlayerQuantity[playerid][i]);
+                cache_get_value_name_int(row, "total_weight", FishPlayerWeight[playerid][i]);
+                break;
+            }
+        }
+    }
+    FishPlayerStockLoaded[playerid] = true;
+    Fish_LoadPlayerJunk(playerid);
+    return 1;
+}
+
+stock Fish_LoadPlayerJunk(playerid)
+{
+    new query[160];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT junk_key, quantity FROM fish_player_junk WHERE player_id=%d",
+        pData[playerid][pID]);
+    mysql_tquery(g_SQL, query, "Fish_OnPlayerJunkLoaded", "d", playerid);
+    return 1;
+}
+
+forward Fish_OnPlayerJunkLoaded(playerid);
+public Fish_OnPlayerJunkLoaded(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new key[32];
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        cache_get_value_name(row, "junk_key", key);
+        for(new i = 0; i < 4; i++)
+        {
+            if(!strcmp(key, FishJunkKey[i], true))
+            {
+                cache_get_value_name_int(row, "quantity", FishPlayerJunk[playerid][i]);
+                break;
+            }
+        }
+    }
+    return 1;
+}
+
+stock Fish_AddCatch(playerid, species, weight)
+{
+    FishPlayerQuantity[playerid][species]++;
+    FishPlayerWeight[playerid][species] += weight;
+
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', 1, %d) ON DUPLICATE KEY UPDATE quantity=quantity+1, total_weight=total_weight+VALUES(total_weight)",
+        pData[playerid][pID], FishSpeciesKey[species], weight);
+    mysql_tquery(g_SQL, query);
+    return 1;
+}
+
+stock Fish_AddJunk(playerid, junk)
+{
+    FishPlayerJunk[playerid][junk]++;
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT INTO fish_player_junk (player_id, junk_key, quantity) VALUES (%d, '%e', 1) ON DUPLICATE KEY UPDATE quantity=quantity+1",
+        pData[playerid][pID], FishJunkKey[junk]);
+    mysql_tquery(g_SQL, query);
+    return 1;
 }
 
 function FishTime(playerid)
@@ -96,9 +203,8 @@ function FishTime(playerid)
     if(roll <= 12)
     {
         new junk = RandomEx(0, 3);
-        static const JunkNames[4][16] = {"Empty Bottle", "Iron Rust", "Plastic", "Branch"};
-        Inventory_Add(playerid, JunkNames[junk], 1264, 1);
-        Info(playerid, "Anda mendapatkan sampah: %s.", JunkNames[junk]);
+        Fish_AddJunk(playerid, junk);
+        Info(playerid, "Anda mendapatkan sampah: %s (jumlah: %d).", FishJunkName[junk], FishPlayerJunk[playerid][junk]);
         return 1;
     }
     if(roll <= 20)
@@ -116,7 +222,7 @@ function FishTime(playerid)
     }
 
     new weight = RandomEx(FishSpeciesMin[species], FishSpeciesMax[species]);
-    Inventory_Add(playerid, FishSpeciesName[species], 19630, weight);
+    Fish_AddCatch(playerid, species, weight);
     new total = Fish_GetPlayerWeight(playerid);
     Info(playerid, "Anda mendapatkan %s seberat %d kg. Total ikan: %d/500 kg.",
         FishSpeciesName[species], weight, total);
@@ -204,10 +310,12 @@ CMD:sellfish(playerid, params[])
     new pay = fishKg * FishPrice;
     for(new i = 0; i < sizeof(FishSpeciesName); i++)
     {
-        new amount = Inventory_Count(playerid, FishSpeciesName[i]);
-        if(amount > 0)
-            Inventory_Remove(playerid, FishSpeciesName[i], amount);
+        FishPlayerQuantity[playerid][i] = 0;
+        FishPlayerWeight[playerid][i] = 0;
     }
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_player_stock WHERE player_id=%d", pData[playerid][pID]);
+    mysql_tquery(g_SQL, query);
 
     GivePlayerMoneyEx(playerid, pay);
     Info(playerid, "Anda menjual %d kg ikan dengan total uang "GREEN_E"%s", fishKg, FormatMoney(pay));
