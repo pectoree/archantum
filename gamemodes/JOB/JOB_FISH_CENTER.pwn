@@ -17,6 +17,7 @@ enum E_FISH_CENTER
 new FishCenterData[MAX_FISH_CENTERS][E_FISH_CENTER];
 new FishCenterCount;
 new FishCenterPendingId[MAX_PLAYERS];
+new FishCenterPendingCenterId[MAX_PLAYERS];
 new FishCenterPendingWeight[MAX_PLAYERS];
 new FishCenterPendingName[MAX_PLAYERS][MAX_PLAYER_NAME];
 
@@ -186,6 +187,8 @@ CMD:fcdeposit(playerid, params[])
         return Error(playerid, "Data ikan masih dimuat.");
     if(FishCenterPlayerBusy[playerid])
         return Error(playerid, "Transaksi Fish Center sebelumnya masih diproses.");
+    if(pData[playerid][pInFish] != 0)
+        return Error(playerid, "Selesaikan aktivitas memancing sebelum menyetorkan ikan.");
 
     new centerid;
     if(sscanf(params, "d", centerid)) return Usage(playerid, "/fcdeposit [fishcenter_id]");
@@ -201,6 +204,7 @@ CMD:fcdeposit(playerid, params[])
 
     FishCenterPlayerBusy[playerid] = true;
     FishCenterPendingId[playerid] = centerid;
+    FishCenterPendingCenterId[playerid] = centerid;
     FishCenterPendingWeight[playerid] = weight;
     format(FishCenterPendingName[playerid], MAX_PLAYER_NAME, "%s", pData[playerid][pName]);
 
@@ -279,7 +283,7 @@ public FishCenter_OnDepositStockRemoved(playerid)
     }
     FishCenterPlayerBusy[playerid] = false;
     Info(playerid, "Berhasil menyetorkan %d kg ikan ke Fish Center #%d. Berlaku 24 jam.",
-        FishCenterPendingWeight[playerid], FishCenterPendingId[playerid]);
+        FishCenterPendingWeight[playerid], FishCenterPendingCenterId[playerid]);
     return 1;
 }
 
@@ -345,7 +349,7 @@ CMD:fcinfo(playerid, params[])
     if(sscanf(params, "d", centerid)) return Usage(playerid, "/fcinfo [fishcenter_id]");
     if(FishCenter_FindById(centerid) == -1) return Error(playerid, "Fish Center tidak ditemukan.");
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT c.capacity_kg, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count, COUNT(d.id) AS deposit_count, MIN(d.expires_at) AS next_expiry FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() WHERE c.id=%d GROUP BY c.id",
+        "SELECT c.capacity_kg, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count, COUNT(d.id) AS deposit_count, MIN(d.expires_at - UNIX_TIMESTAMP()) AS next_expiry_seconds FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() WHERE c.id=%d GROUP BY c.id",
         centerid);
     mysql_tquery(g_SQL, query, "FishCenter_OnInfo", "dd", playerid, centerid);
     return 1;
@@ -355,18 +359,18 @@ forward FishCenter_OnInfo(playerid, centerid);
 public FishCenter_OnInfo(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid) || !cache_num_rows()) return 1;
-    new capacity, used, players, deposits, expiry;
+    new capacity, used, players, deposits, expirySeconds;
     cache_get_value_name_int(0, "capacity_kg", capacity);
     cache_get_value_name_int(0, "used_kg", used);
     cache_get_value_name_int(0, "player_count", players);
     cache_get_value_name_int(0, "deposit_count", deposits);
-    cache_get_value_name_int(0, "next_expiry", expiry);
+    cache_get_value_name_int(0, "next_expiry_seconds", expirySeconds);
     Info(playerid, "Fish Center #%d | Stok %d/%d kg | Sisa %d kg | Pemilik deposit: %d | Deposit aktif: %d",
         centerid, used, capacity, capacity-used, players, deposits);
-    if(expiry > 0) Info(playerid, "Deposit terdekat kedaluwarsa dalam %d menit.", (expiry-gettime())/60);
+    if(expirySeconds > 0) Info(playerid, "Deposit terdekat kedaluwarsa dalam %d menit.", expirySeconds/60);
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT player_name, total_weight, expires_at FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() ORDER BY expires_at ASC",
+        "SELECT player_name, total_weight, (expires_at - UNIX_TIMESTAMP()) AS remaining_seconds FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() ORDER BY expires_at ASC",
         centerid);
     mysql_tquery(g_SQL, query, "FishCenter_OnInfoDeposits", "d", playerid);
     return 1;
@@ -377,13 +381,13 @@ public FishCenter_OnInfoDeposits(playerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     if(!cache_num_rows()) return Info(playerid, "Belum ada pemain yang menitipkan ikan di Fish Center ini.");
-    new name[MAX_PLAYER_NAME], weight, expiry;
+    new name[MAX_PLAYER_NAME], weight, remainingSeconds;
     for(new row = 0; row < cache_num_rows(); row++)
     {
         cache_get_value_name(row, "player_name", name);
         cache_get_value_name_int(row, "total_weight", weight);
-        cache_get_value_name_int(row, "expires_at", expiry);
-        Info(playerid, "%s | %d kg | tersisa %d menit", name, weight, (expiry-gettime())/60);
+        cache_get_value_name_int(row, "remaining_seconds", remainingSeconds);
+        Info(playerid, "%s | %d kg | tersisa %d menit", name, weight, remainingSeconds/60);
     }
     return 1;
 }
