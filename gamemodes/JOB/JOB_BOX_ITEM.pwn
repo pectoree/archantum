@@ -254,29 +254,6 @@ public BoxItem_OnGPSSelected(playerid, id)
     return 1;
 }
 
-hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
-{
-    if(dialogid == 0x7F33)
-    {
-        if(!response) return 1;
-        if(listitem < 0 || listitem >= 12) return 1;
-        new itemid = BoxItemListIds[playerid][listitem], params[16];
-        if(itemid < 1) return 1;
-        format(params, sizeof(params), "%d", itemid);
-        callcmd::takeboxitem(playerid, params);
-        return 1;
-    }
-    if(dialogid != BOX_ITEM_GPS_DIALOG) return 0;
-    if(!response) return 1;
-    if(listitem < 0 || listitem >= 20) return 1;
-    if(BoxItemGpsIds[playerid][listitem] == -1)
-        return BoxItem_ShowGPS(playerid, BoxItemGpsPage[playerid] + 1);
-    new id = BoxItemGpsIds[playerid][listitem], query[192];
-    if(id < 1) return 1;
-    mysql_format(g_SQL, query, sizeof(query), "SELECT pos_x, pos_y, pos_z FROM box_item_locations WHERE id=%d", id);
-    mysql_tquery(g_SQL, query, "BoxItem_OnGPSSelected", "dd", playerid, id);
-    return 1;
-}
 
 CMD:boxitem(playerid, params[])
 {
@@ -507,4 +484,58 @@ public BoxItem_OnRentalDeleted(index, dbid)
     BoxItemRentalPending[index] = false;
     Iter_SafeRemove(PVehicles, index, index);
     return 1;
+}
+
+
+hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
+{
+    if(dialogid == 0x7F31)
+    {
+        if(!response) return 1;
+        if(listitem < 0 || listitem >= 10) return 1;
+        new centerid = FishCenterPageIds[playerid][listitem];
+        if(centerid < 1) return Error(playerid, "Fish Center tidak tersedia pada halaman ini.");
+        new query[192];
+        mysql_format(g_SQL, query, sizeof(query), "SELECT pos_x, pos_y, pos_z FROM fish_centers WHERE id=%d", centerid);
+        mysql_tquery(g_SQL, query, "FishCenter_OnGPSSelected", "dd", playerid, centerid);
+        return 1;
+    }
+    if(dialogid == BOX_ITEM_GPS_DIALOG)
+    {
+        if(!response) return 1;
+        if(listitem < 0 || listitem >= 20) return 1;
+        if(BoxItemGpsIds[playerid][listitem] == -1)
+            return BoxItem_ShowGPS(playerid, BoxItemGpsPage[playerid] + 1);
+        new id = BoxItemGpsIds[playerid][listitem], query[192];
+        if(id < 1) return 1;
+        mysql_format(g_SQL, query, sizeof(query), "SELECT pos_x, pos_y, pos_z FROM box_item_locations WHERE id=%d", id);
+        mysql_tquery(g_SQL, query, "BoxItem_OnGPSSelected", "dd", playerid, id);
+        return 1;
+    }
+    if(dialogid == 0x7F33)
+    {
+        if(!response) return 1;
+        if(listitem < 0 || listitem >= 12) return 1;
+        new itemid = BoxItemListIds[playerid][listitem], params[16];
+        if(itemid < 1) return 1;
+        format(params, sizeof(params), "%d", itemid);
+        callcmd::takeboxitem(playerid, params);
+        return 1;
+    }
+    if(dialogid == 0x7F34)
+    {
+        if(!response)
+        {
+            FishCargoInspectDbId[playerid] = 0;
+            return 1;
+        }
+        if(FishCargoInspectDbId[playerid] < 1) return 1;
+        new query[192];
+        mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", FishCargoInspectDbId[playerid]);
+        mysql_tquery(g_SQL, query);
+        mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d", FishCargoInspectDbId[playerid]);
+        mysql_tquery(g_SQL, query, "FishCargo_OnCleared", "dd", playerid, FishCargoInspectDbId[playerid]);
+        return 1;
+    }
+    return 0;
 }
