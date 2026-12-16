@@ -41,7 +41,6 @@ IsPlayerInWater(playerid)
 
 new FishLuck = 10;
 new FishRadarLastChange;
-new bool:FishRadarCreated[MAX_PLAYERS];
 
 forward FishRadar_Update();
 public FishRadar_Update()
