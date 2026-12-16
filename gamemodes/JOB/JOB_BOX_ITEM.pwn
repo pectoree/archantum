@@ -23,6 +23,7 @@ new BoxItemClaimName[MAX_PLAYERS][32];
 new BoxItemClaimSpecies[MAX_PLAYERS][32];
 new BoxItemClaimJunk[MAX_PLAYERS][24];
 new BoxItemGpsIds[MAX_PLAYERS][20];
+new BoxItemGpsPage[MAX_PLAYERS];
 
 stock BoxItem_LoadLocations()
 {
@@ -195,20 +196,28 @@ public BoxItem_OnDeleted(playerid, id)
     return 1;
 }
 
-stock BoxItem_ShowGPS(playerid)
+stock BoxItem_ShowGPS(playerid, page = 1)
 {
-    mysql_tquery(g_SQL, "SELECT id, box_name, pos_x, pos_y, pos_z FROM box_item_locations ORDER BY id ASC LIMIT 20", "BoxItem_OnGPSLoaded", "d", playerid);
+    if(page < 1) page = 1;
+    BoxItemGpsPage[playerid] = page;
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query), "SELECT id, box_name, pos_x, pos_y, pos_z FROM box_item_locations ORDER BY id ASC LIMIT 19 OFFSET %d", (page - 1) * 19);
+    mysql_tquery(g_SQL, query, "BoxItem_OnGPSLoaded", "dd", playerid, page);
     return 1;
 }
 
-forward BoxItem_OnGPSLoaded(playerid);
-public BoxItem_OnGPSLoaded(playerid)
+forward BoxItem_OnGPSLoaded(playerid, page);
+public BoxItem_OnGPSLoaded(playerid, page)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     new rows = cache_num_rows(), text[1200], line[128], name[48], id;
-    if(!rows) return Error(playerid, "Belum ada lokasi Box Item.");
+    if(!rows)
+    {
+        if(page > 1) return Error(playerid, "Tidak ada halaman Box Item berikutnya.");
+        return Error(playerid, "Belum ada lokasi Box Item.");
+    }
     for(new i = 0; i < 20; i++) BoxItemGpsIds[playerid][i] = 0;
-    for(new row = 0; row < rows && row < 20; row++)
+    for(new row = 0; row < rows && row < 19; row++)
     {
         cache_get_value_name_int(row, "id", id);
         cache_get_value_name(row, "box_name", name);
@@ -216,6 +225,8 @@ public BoxItem_OnGPSLoaded(playerid)
         format(line, sizeof(line), "#%d | %s\n", id, name);
         strcat(text, line);
     }
+    BoxItemGpsIds[playerid][19] = -1;
+    strcat(text, "Halaman berikutnya...\n");
     ShowPlayerDialog(playerid, BOX_ITEM_GPS_DIALOG, DIALOG_STYLE_LIST, "GPS PUBLIC - BOX ITEM", text, "Arahkan", "Tutup");
     return 1;
 }
@@ -249,6 +260,8 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if(dialogid != BOX_ITEM_GPS_DIALOG) return 0;
     if(!response) return 1;
     if(listitem < 0 || listitem >= 20) return 1;
+    if(BoxItemGpsIds[playerid][listitem] == -1)
+        return BoxItem_ShowGPS(playerid, BoxItemGpsPage[playerid] + 1);
     new id = BoxItemGpsIds[playerid][listitem], query[192];
     if(id < 1) return 1;
     mysql_format(g_SQL, query, sizeof(query), "SELECT pos_x, pos_y, pos_z FROM box_item_locations WHERE id=%d", id);
