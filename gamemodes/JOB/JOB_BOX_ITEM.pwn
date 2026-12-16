@@ -18,6 +18,8 @@ new BoxItemListIds[MAX_PLAYERS][12];
 new bool:BoxItemRentalPending[MAX_PRIVATE_VEHICLE];
 
 new bool:BoxItemClaimBusy[MAX_PLAYERS];
+new bool:BoxItemClaimInventoryAdded[MAX_PLAYERS];
+new BoxItemClaimError[MAX_PLAYERS][128];
 new BoxItemClaimId[MAX_PLAYERS];
 new BoxItemClaimFee[MAX_PLAYERS];
 new BoxItemClaimQuantity[MAX_PLAYERS];
@@ -348,11 +350,43 @@ CMD:takeboxitem(playerid, params[])
     if(sscanf(params, "d", id)) return Usage(playerid, "/takeboxitem");
     if(BoxItemClaimBusy[playerid]) return Error(playerid, "Pengambilan barang sedang diproses.");
     BoxItemClaimBusy[playerid] = true;
-    mysql_format(g_SQL, query, sizeof(query),
-        "SELECT i.id, i.item_type, i.item_name, i.item_model, i.item_quantity, i.species_key, i.total_weight, i.junk_key, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.id=%d AND i.owner_id=%d AND i.expires_at>UNIX_TIMESTAMP()",
-        id, pData[playerid][pID]);
-    mysql_tquery(g_SQL, query, "BoxItem_OnClaimLoaded", "dd", playerid, id);
+    BoxItemClaimId[playerid] = id;
+    BoxItemClaimInventoryAdded[playerid] = false;
+    BoxItemClaimError[playerid][0] = EOS;
+    mysql_tquery(g_SQL, "START TRANSACTION", "BoxItem_OnClaimTransactionStarted", "d", playerid);
     return 1;
+}
+
+forward BoxItem_OnClaimTransactionStarted(playerid);
+public BoxItem_OnClaimTransactionStarted(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new query[512];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT i.id, i.item_type, i.item_name, i.item_model, i.item_quantity, i.species_key, i.total_weight, i.junk_key, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.id=%d AND i.owner_id=%d AND i.expires_at>UNIX_TIMESTAMP() FOR UPDATE",
+        BoxItemClaimId[playerid], pData[playerid][pID]);
+    mysql_tquery(g_SQL, query, "BoxItem_OnClaimLoaded", "dd", playerid, BoxItemClaimId[playerid]);
+    return 1;
+}
+
+stock BoxItem_AbortClaim(playerid, const message[])
+{
+    format(BoxItemClaimError[playerid], 128, "%s", message);
+    mysql_tquery(g_SQL, "ROLLBACK", "BoxItem_OnClaimRollback", "d", playerid);
+    return 1;
+}
+
+forward BoxItem_OnClaimRollback(playerid);
+public BoxItem_OnClaimRollback(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(BoxItemClaimInventoryAdded[playerid])
+    {
+        Inventory_Remove(playerid, BoxItemClaimName[playerid], BoxItemClaimQuantity[playerid]);
+        BoxItemClaimInventoryAdded[playerid] = false;
+    }
+    BoxItemClaimBusy[playerid] = false;
+    return Error(playerid, "%s", BoxItemClaimError[playerid]);
 }
 
 forward BoxItem_OnClaimLoaded(playerid, id);
@@ -361,8 +395,7 @@ public BoxItem_OnClaimLoaded(playerid, id)
     if(!IsPlayerConnected(playerid)) return 1;
     if(!cache_num_rows())
     {
-        BoxItemClaimBusy[playerid] = false;
-        return Error(playerid, "Barang tidak ditemukan, bukan milikmu, atau sudah kedaluwarsa.");
+        return BoxItem_AbortClaim(playerid, "Barang tidak ditemukan, bukan milikmu, atau sudah kedaluwarsa.");
     }
     new type[16];
     cache_get_value_name(0, "item_type", type);
@@ -376,16 +409,14 @@ public BoxItem_OnClaimLoaded(playerid, id)
     BoxItemClaimId[playerid] = id;
     if(GetPlayerMoney(playerid) < BoxItemClaimFee[playerid])
     {
-        BoxItemClaimBusy[playerid] = false;
-        return Error(playerid, "Uang tunai tidak cukup untuk membayar biaya pengambilan.");
+        return BoxItem_AbortClaim(playerid, "Uang tunai tidak cukup untuk membayar biaya pengambilan.");
     }
     if(!strcmp(type, "fish", true))
     {
         new freeWeight = 500 - Fish_GetPlayerWeight(playerid);
         if(freeWeight <= 0)
         {
-            BoxItemClaimBusy[playerid] = false;
-            return Error(playerid, "Kapasitas ikan 500 kg sudah penuh.");
+            return BoxItem_AbortClaim(playerid, "Kapasitas ikan 500 kg sudah penuh.");
         }
         BoxItemClaimTakeWeight[playerid] = (BoxItemClaimWeight[playerid] < freeWeight) ?
             BoxItemClaimWeight[playerid] : freeWeight;
@@ -404,9 +435,9 @@ public BoxItem_OnClaimLoaded(playerid, id)
     {
         if(Inventory_Add(playerid, BoxItemClaimName[playerid], BoxItemClaimModel[playerid], BoxItemClaimQuantity[playerid]) == -1)
         {
-            BoxItemClaimBusy[playerid] = false;
-            return Error(playerid, "Inventory penuh. Kosongkan slot terlebih dahulu.");
+            return BoxItem_AbortClaim(playerid, "Inventory penuh. Kosongkan slot terlebih dahulu.");
         }
+        BoxItemClaimInventoryAdded[playerid] = true;
         BoxItem_ClaimDelete(playerid);
     }
     else if(!strcmp(type, "fish", true))
@@ -427,8 +458,7 @@ public BoxItem_OnClaimLoaded(playerid, id)
     }
     else
     {
-        BoxItemClaimBusy[playerid] = false;
-        return Error(playerid, "Tipe barang tidak dikenal.");
+        return BoxItem_AbortClaim(playerid, "Tipe barang tidak dikenal.");
     }
     return 1;
 }
@@ -439,8 +469,7 @@ public BoxItem_OnClaimStored(playerid)
     if(!IsPlayerConnected(playerid)) return 1;
     if(cache_affected_rows() < 1)
     {
-        BoxItemClaimBusy[playerid] = false;
-        return Error(playerid, "Gagal memindahkan barang ke inventory.");
+        return BoxItem_AbortClaim(playerid, "Gagal memindahkan barang ke inventory.");
     }
     BoxItem_ClaimDelete(playerid);
     return 1;
@@ -472,10 +501,19 @@ forward BoxItem_OnClaimDeleted(playerid);
 public BoxItem_OnClaimDeleted(playerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
-    BoxItemClaimBusy[playerid] = false;
     if(cache_affected_rows() < 1)
-        return Error(playerid, "Barang gagal diambil dari Box Item. Hubungi admin untuk pemeriksaan.");
-    GivePlayerMoneyEx(playerid, -BoxItemClaimFee[playerid]); // Server sink: retrieval fee is removed from circulation.
+        return BoxItem_AbortClaim(playerid, "Barang gagal diambil dari Box Item. Transaksi dibatalkan.");
+    mysql_tquery(g_SQL, "COMMIT", "BoxItem_OnClaimCommitted", "d", playerid);
+    return 1;
+}
+
+forward BoxItem_OnClaimCommitted(playerid);
+public BoxItem_OnClaimCommitted(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    BoxItemClaimBusy[playerid] = false;
+    BoxItemClaimInventoryAdded[playerid] = false;
+    GivePlayerMoneyEx(playerid, -BoxItemClaimFee[playerid]);
     Fish_LoadPlayerStock(playerid);
     SendClientMessageEx(playerid, COLOR_GREEN, "Barang berhasil diambil. Biaya $%s telah dibayarkan ke server.", FormatMoney(BoxItemClaimFee[playerid]));
     return 1;
