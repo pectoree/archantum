@@ -112,7 +112,7 @@ stock FishCenter_ShowInfo(playerid, centerid)
 {
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT c.capacity_kg, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count, COUNT(d.id) AS deposit_count, MIN(d.expires_at - UNIX_TIMESTAMP()) AS next_expiry_seconds FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() WHERE c.id=%d GROUP BY c.id",
+        "SELECT c.capacity_kg, c.maxplayer, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count, COUNT(d.id) AS deposit_count, MIN(d.expires_at - UNIX_TIMESTAMP()) AS next_expiry_seconds FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() WHERE c.id=%d GROUP BY c.id",
         centerid);
     mysql_tquery(g_SQL, query, "FishCenter_OnInfo", "dd", playerid, centerid);
     return 1;
@@ -595,7 +595,7 @@ public FishCenter_OnWithdrawCommitted(playerid, playerdbid)
     if(!FishCenter_TransactionRelease(playerid, playerdbid)) return 1;
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
     Fish_LoadPlayerStock(playerid);
-    SendClientMessageEx(playerid, COLOR_GREEN, "Deposit Fish Center berhasil ditarik. Stok ikan sedang diperbarui.");
+    SendClientMessageEx(playerid, COLOR_GREEN, "Berhasil mengambil %s: %d ekor (%d kg). Stok ikan sedang diperbarui.", FishCenterPendingSpecies[playerid], FishCenterPendingTakeQuantity[playerid], FishCenterPendingTakeWeight[playerid]);
     return 1;
 }
 
@@ -666,14 +666,15 @@ public FishCenter_OnInfo(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     if(!cache_num_rows()) return Error(playerid, "Fish Center tidak ditemukan.");
-    new capacity, used, players, deposits, expirySeconds;
+    new capacity, maxplayer, used, players, deposits, expirySeconds;
     cache_get_value_name_int(0, "capacity_kg", capacity);
+    cache_get_value_name_int(0, "maxplayer", maxplayer);
     cache_get_value_name_int(0, "used_kg", used);
     cache_get_value_name_int(0, "player_count", players);
     cache_get_value_name_int(0, "deposit_count", deposits);
     cache_get_value_name_int(0, "next_expiry_seconds", expirySeconds);
-    SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center #%d | Stok %d/%d kg | Sisa %d kg | Pemilik deposit: %d | Deposit aktif: %d",
-        centerid, used, capacity, capacity-used, players, deposits);
+    SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center #%d | Slot %d/%d pemain | Stok %d/%d kg | Sisa %d kg | Deposit aktif: %d",
+        centerid, players, maxplayer, used, capacity, capacity-used, deposits);
     if(expirySeconds > 0) SendClientMessageEx(playerid, COLOR_GREEN, "Deposit terdekat kedaluwarsa dalam %d menit.", expirySeconds/60);
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
