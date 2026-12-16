@@ -1,0 +1,460 @@
+// Archantum Public Box Item recovery system.
+#include <YSI_Coding\y_hooks>
+
+#define MAX_BOX_ITEM_LOCATIONS 500
+#define BOX_ITEM_GPS_DIALOG (0x7F32)
+
+new BoxItemIds[MAX_BOX_ITEM_LOCATIONS];
+new STREAMER_TAG_PICKUP:BoxItemPickups[MAX_BOX_ITEM_LOCATIONS];
+new STREAMER_TAG_3D_TEXT_LABEL:BoxItemLabels[MAX_BOX_ITEM_LOCATIONS];
+new BoxItemLoadedCount;
+new bool:BoxItemRentalPending[MAX_PRIVATE_VEHICLE];
+
+new bool:BoxItemClaimBusy[MAX_PLAYERS];
+new BoxItemClaimId[MAX_PLAYERS];
+new BoxItemClaimFee[MAX_PLAYERS];
+new BoxItemClaimQuantity[MAX_PLAYERS];
+new BoxItemClaimModel[MAX_PLAYERS];
+new BoxItemClaimWeight[MAX_PLAYERS];
+new BoxItemClaimType[MAX_PLAYERS];
+new BoxItemClaimName[MAX_PLAYERS][32];
+new BoxItemClaimSpecies[MAX_PLAYERS][32];
+new BoxItemClaimJunk[MAX_PLAYERS][24];
+new BoxItemGpsIds[MAX_PLAYERS][20];
+
+stock BoxItem_LoadLocations()
+{
+    mysql_tquery(g_SQL, "SELECT id, box_name, retrieval_fee, pos_x, pos_y, pos_z, interior, virtual_world FROM box_item_locations ORDER BY id ASC", "BoxItem_OnLocationsLoaded");
+    return 1;
+}
+
+forward BoxItem_OnLocationsLoaded();
+public BoxItem_OnLocationsLoaded()
+{
+    for(new i = 0; i < BoxItemLoadedCount; i++)
+    {
+        if(IsValidDynamicPickup(BoxItemPickups[i])) DestroyDynamicPickup(BoxItemPickups[i]);
+        if(IsValidDynamic3DTextLabel(BoxItemLabels[i])) DestroyDynamic3DTextLabel(BoxItemLabels[i]);
+        BoxItemPickups[i] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+        BoxItemLabels[i] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+        BoxItemIds[i] = 0;
+    }
+    BoxItemLoadedCount = 0;
+
+    new rows = cache_num_rows();
+    for(new row = 0; row < rows && BoxItemLoadedCount < MAX_BOX_ITEM_LOCATIONS; row++)
+    {
+        new slot = BoxItemLoadedCount;
+        new name[48], fee, interior, world;
+        new Float:x, Float:y, Float:z;
+        cache_get_value_name_int(row, "id", BoxItemIds[slot]);
+        cache_get_value_name(row, "box_name", name);
+        cache_get_value_name_int(row, "retrieval_fee", fee);
+        cache_get_value_name_float(row, "pos_x", x);
+        cache_get_value_name_float(row, "pos_y", y);
+        cache_get_value_name_float(row, "pos_z", z);
+        cache_get_value_name_int(row, "interior", interior);
+        cache_get_value_name_int(row, "virtual_world", world);
+        BoxItemPickups[slot] = CreateDynamicPickup(1271, 23, x, y, z, world, interior);
+        new label[160];
+        format(label, sizeof(label), "[%s #%d]\n{FFFFFF}Biaya pengambilan: {00FF00}$%s\n{FFFFFF}/boxitem %d", name, BoxItemIds[slot], FormatMoney(fee), BoxItemIds[slot]);
+        BoxItemLabels[slot] = CreateDynamic3DTextLabel(label, COLOR_YELLOW, x, y, z + 0.35, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, world, interior);
+        BoxItemLoadedCount++;
+    }
+    if(rows > MAX_BOX_ITEM_LOCATIONS)
+        printf("[BOX ITEM] Warning: only first %d locations are loaded.", MAX_BOX_ITEM_LOCATIONS);
+    return 1;
+}
+
+forward BoxItem_CleanupExpired();
+public BoxItem_CleanupExpired()
+{
+    mysql_tquery(g_SQL, "DELETE FROM box_item_items WHERE expires_at<=UNIX_TIMESTAMP()");
+    return 1;
+}
+
+hook OnGameModeInit()
+{
+    BoxItem_LoadLocations();
+    BoxItem_CleanupExpired();
+    SetTimer("BoxItem_CleanupExpired", 60000, true);
+    return 1;
+}
+
+hook OnPlayerPickUpDynamicPickup(playerid, STREAMER_TAG_PICKUP:pickupid)
+{
+    for(new i = 0; i < BoxItemLoadedCount; i++)
+    {
+        if(pickupid == BoxItemPickups[i] && BoxItemIds[i] > 0)
+        {
+            SendClientMessageEx(playerid, COLOR_GREEN, "Lokasi Box Item #%d. Gunakan /boxitem %d untuk melihat barang milikmu.", BoxItemIds[i], BoxItemIds[i]);
+            return 1;
+        }
+    }
+    return 1;
+}
+
+CMD:createboxitem(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
+    new fee, name[48], query[512];
+    if(sscanf(params, "dS()[48]", fee, name))
+        return Usage(playerid, "/createboxitem [biaya] [nama box]");
+    if(fee < 0 || fee > 100000000) return Error(playerid, "Biaya tidak valid.");
+    if(isnull(name)) format(name, sizeof(name), "Public Box Item");
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT INTO box_item_locations (box_name, retrieval_fee, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) VALUES ('%e', %d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
+        name, fee, x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), pData[playerid][pName]);
+    mysql_tquery(g_SQL, query, "BoxItem_OnCreated", "d", playerid);
+    return 1;
+}
+
+forward BoxItem_OnCreated(playerid);
+public BoxItem_OnCreated(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(cache_affected_rows() < 1) return Error(playerid, "Box Item gagal dibuat.");
+    new id = cache_insert_id();
+    BoxItem_LoadLocations();
+    SendClientMessageEx(playerid, COLOR_GREEN, "Box Item #%d berhasil dibuat. GPS publik otomatis diperbarui.", id);
+    return 1;
+}
+
+CMD:editboxitem(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
+    new id, action[16], value[128], query[512];
+    if(sscanf(params, "ds[16]S()[128]", id, action, value))
+        return Usage(playerid, "/editboxitem [id] [location/fee/name] [value]");
+    if(id < 1) return Error(playerid, "ID Box Item tidak valid.");
+    if(!strcmp(action, "location", true))
+    {
+        new Float:x, Float:y, Float:z;
+        GetPlayerPos(playerid, x, y, z);
+        mysql_format(g_SQL, query, sizeof(query),
+            "UPDATE box_item_locations SET pos_x=%f, pos_y=%f, pos_z=%f, interior=%d, virtual_world=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d",
+            x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), id);
+    }
+    else if(!strcmp(action, "fee", true))
+    {
+        new fee = strval(value);
+        if(fee < 0 || fee > 100000000) return Error(playerid, "Biaya tidak valid.");
+        mysql_format(g_SQL, query, sizeof(query), "UPDATE box_item_locations SET retrieval_fee=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d", fee, id);
+    }
+    else if(!strcmp(action, "name", true))
+    {
+        if(isnull(value)) return Error(playerid, "Nama Box Item tidak boleh kosong.");
+        mysql_format(g_SQL, query, sizeof(query), "UPDATE box_item_locations SET box_name='%e', updated_at=UNIX_TIMESTAMP() WHERE id=%d", value, id);
+    }
+    else return Usage(playerid, "/editboxitem [id] [location/fee/name] [value]");
+    mysql_tquery(g_SQL, query, "BoxItem_OnEdited", "dd", playerid, id);
+    return 1;
+}
+
+forward BoxItem_OnEdited(playerid, id);
+public BoxItem_OnEdited(playerid, id)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(cache_affected_rows() < 1) return Error(playerid, "Box Item tidak ditemukan atau tidak ada perubahan.");
+    BoxItem_LoadLocations();
+    SendClientMessageEx(playerid, COLOR_GREEN, "Box Item #%d berhasil diperbarui.", id);
+    return 1;
+}
+
+CMD:deleteboxitem(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
+    new id, query[256];
+    if(sscanf(params, "d", id)) return Usage(playerid, "/deleteboxitem [id]");
+    if(id < 1) return Error(playerid, "ID Box Item tidak valid.");
+    mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM box_item_locations WHERE id=%d AND NOT EXISTS (SELECT 1 FROM box_item_items WHERE box_id=%d)",
+        id, id);
+    mysql_tquery(g_SQL, query, "BoxItem_OnDeleted", "dd", playerid, id);
+    return 1;
+}
+
+forward BoxItem_OnDeleted(playerid, id);
+public BoxItem_OnDeleted(playerid, id)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(cache_affected_rows() < 1) return Error(playerid, "Lokasi tidak ditemukan atau masih menyimpan barang pemain.");
+    BoxItem_LoadLocations();
+    SendClientMessageEx(playerid, COLOR_GREEN, "Box Item #%d berhasil dihapus.", id);
+    return 1;
+}
+
+stock BoxItem_ShowGPS(playerid)
+{
+    mysql_tquery(g_SQL, "SELECT id, box_name, pos_x, pos_y, pos_z FROM box_item_locations ORDER BY id ASC LIMIT 20", "BoxItem_OnGPSLoaded", "d", playerid);
+    return 1;
+}
+
+forward BoxItem_OnGPSLoaded(playerid);
+public BoxItem_OnGPSLoaded(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new rows = cache_num_rows(), text[1200], line[128], name[48], id;
+    if(!rows) return Error(playerid, "Belum ada lokasi Box Item.");
+    for(new i = 0; i < 20; i++) BoxItemGpsIds[playerid][i] = 0;
+    for(new row = 0; row < rows && row < 20; row++)
+    {
+        cache_get_value_name_int(row, "id", id);
+        cache_get_value_name(row, "box_name", name);
+        BoxItemGpsIds[playerid][row] = id;
+        format(line, sizeof(line), "#%d | %s\n", id, name);
+        strcat(text, line);
+    }
+    ShowPlayerDialog(playerid, BOX_ITEM_GPS_DIALOG, DIALOG_STYLE_LIST, "GPS PUBLIC - BOX ITEM", text, "Arahkan", "Tutup");
+    return 1;
+}
+
+forward BoxItem_OnGPSSelected(playerid, id);
+public BoxItem_OnGPSSelected(playerid, id)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(!cache_num_rows()) return Error(playerid, "Lokasi Box Item tidak ditemukan.");
+    new Float:x, Float:y, Float:z;
+    cache_get_value_name_float(0, "pos_x", x);
+    cache_get_value_name_float(0, "pos_y", y);
+    cache_get_value_name_float(0, "pos_z", z);
+    SetPlayerCheckpoint(playerid, x, y, z, 4.0);
+    SendClientMessageEx(playerid, COLOR_GREEN, "GPS diarahkan ke Box Item #%d.", id);
+    return 1;
+}
+
+hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
+{
+    if(dialogid != BOX_ITEM_GPS_DIALOG) return 0;
+    if(!response) return 1;
+    if(listitem < 0 || listitem >= 20) return 1;
+    new id = BoxItemGpsIds[playerid][listitem], query[192];
+    if(id < 1) return 1;
+    mysql_format(g_SQL, query, sizeof(query), "SELECT pos_x, pos_y, pos_z FROM box_item_locations WHERE id=%d", id);
+    mysql_tquery(g_SQL, query, "BoxItem_OnGPSSelected", "dd", playerid, id);
+    return 1;
+}
+
+CMD:boxitem(playerid, params[])
+{
+    new id, query[384];
+    if(sscanf(params, "d", id)) return Usage(playerid, "/boxitem [id_lokasi]");
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT i.id, i.item_type, i.item_name, i.item_quantity, i.total_weight, i.expires_at, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.box_id=%d AND i.owner_id=%d AND i.expires_at>UNIX_TIMESTAMP() ORDER BY i.id ASC LIMIT 12",
+        id, pData[playerid][pID]);
+    mysql_tquery(g_SQL, query, "BoxItem_OnPlayerItems", "dd", playerid, id);
+    return 1;
+}
+
+forward BoxItem_OnPlayerItems(playerid, id);
+public BoxItem_OnPlayerItems(playerid, id)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new rows = cache_num_rows(), itemid, quantity, weight, expiry, fee, type[16], name[32], line[160], text[1500];
+    if(!rows) return Error(playerid, "Tidak ada barang milikmu di Box Item #%d.", id);
+    format(text, sizeof(text), "Item ID\tNama\tJumlah/berat\tBiaya\n");
+    for(new row = 0; row < rows; row++)
+    {
+        cache_get_value_name_int(row, "id", itemid);
+        cache_get_value_name(row, "item_type", type);
+        cache_get_value_name(row, "item_name", name);
+        cache_get_value_name_int(row, "item_quantity", quantity);
+        cache_get_value_name_int(row, "total_weight", weight);
+        cache_get_value_name_int(row, "expires_at", expiry);
+        cache_get_value_name_int(row, "retrieval_fee", fee);
+        if(!strcmp(type, "fish", true)) format(line, sizeof(line), "%d\t%s\t%d kg\t$%s\n", itemid, name, weight, FormatMoney(fee));
+        else format(line, sizeof(line), "%d\t%s\t%d\t$%s\n", itemid, name, quantity, FormatMoney(fee));
+        strcat(text, line);
+    }
+    ShowPlayerDialog(playerid, 0x7F33, DIALOG_STYLE_TABLIST_HEADERS, "Box Item - Barang Milikmu", text, "Ambil", "Tutup");
+    return 1;
+}
+
+CMD:takeboxitem(playerid, params[])
+{
+    new id, query[256];
+    if(sscanf(params, "d", id)) return Usage(playerid, "/takeboxitem [item_id]");
+    if(BoxItemClaimBusy[playerid]) return Error(playerid, "Pengambilan barang sedang diproses.");
+    BoxItemClaimBusy[playerid] = true;
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT i.id, i.item_type, i.item_name, i.item_model, i.item_quantity, i.species_key, i.total_weight, i.junk_key, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.id=%d AND i.owner_id=%d AND i.expires_at>UNIX_TIMESTAMP()",
+        id, pData[playerid][pID]);
+    mysql_tquery(g_SQL, query, "BoxItem_OnClaimLoaded", "dd", playerid, id);
+    return 1;
+}
+
+forward BoxItem_OnClaimLoaded(playerid, id);
+public BoxItem_OnClaimLoaded(playerid, id)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(!cache_num_rows())
+    {
+        BoxItemClaimBusy[playerid] = false;
+        return Error(playerid, "Barang tidak ditemukan, bukan milikmu, atau sudah kedaluwarsa.");
+    }
+    new type[16];
+    cache_get_value_name(0, "item_type", type);
+    cache_get_value_name(0, "item_name", BoxItemClaimName[playerid]);
+    cache_get_value_name(0, "species_key", BoxItemClaimSpecies[playerid]);
+    cache_get_value_name(0, "junk_key", BoxItemClaimJunk[playerid]);
+    cache_get_value_name_int(0, "item_model", BoxItemClaimModel[playerid]);
+    cache_get_value_name_int(0, "item_quantity", BoxItemClaimQuantity[playerid]);
+    cache_get_value_name_int(0, "total_weight", BoxItemClaimWeight[playerid]);
+    cache_get_value_name_int(0, "retrieval_fee", BoxItemClaimFee[playerid]);
+    BoxItemClaimId[playerid] = id;
+    if(GetPlayerMoney(playerid) < BoxItemClaimFee[playerid])
+    {
+        BoxItemClaimBusy[playerid] = false;
+        return Error(playerid, "Uang tunai tidak cukup untuk membayar biaya pengambilan.");
+    }
+    if(!strcmp(type, "inventory", true))
+    {
+        if(Inventory_Add(playerid, BoxItemClaimName[playerid], BoxItemClaimModel[playerid], BoxItemClaimQuantity[playerid]) == -1)
+        {
+            BoxItemClaimBusy[playerid] = false;
+            return Error(playerid, "Inventory penuh. Kosongkan slot terlebih dahulu.");
+        }
+        BoxItem_ClaimDelete(playerid);
+    }
+    else if(!strcmp(type, "fish", true))
+    {
+        new query[512];
+        mysql_format(g_SQL, query, sizeof(query),
+            "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', %d, %d) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
+            pData[playerid][pID], BoxItemClaimSpecies[playerid], BoxItemClaimQuantity[playerid], BoxItemClaimWeight[playerid]);
+        mysql_tquery(g_SQL, query, "BoxItem_OnClaimStored", "d", playerid);
+    }
+    else if(!strcmp(type, "junk", true))
+    {
+        new query[384];
+        mysql_format(g_SQL, query, sizeof(query),
+            "INSERT INTO fish_player_junk (player_id, junk_key, quantity) VALUES (%d, '%e', %d) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity)",
+            pData[playerid][pID], BoxItemClaimJunk[playerid], BoxItemClaimQuantity[playerid]);
+        mysql_tquery(g_SQL, query, "BoxItem_OnClaimStored", "d", playerid);
+    }
+    else
+    {
+        BoxItemClaimBusy[playerid] = false;
+        return Error(playerid, "Tipe barang tidak dikenal.");
+    }
+    return 1;
+}
+
+forward BoxItem_OnClaimStored(playerid);
+public BoxItem_OnClaimStored(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(cache_affected_rows() < 1)
+    {
+        BoxItemClaimBusy[playerid] = false;
+        return Error(playerid, "Gagal memindahkan barang ke inventory.");
+    }
+    BoxItem_ClaimDelete(playerid);
+    return 1;
+}
+
+stock BoxItem_ClaimDelete(playerid)
+{
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM box_item_items WHERE id=%d AND owner_id=%d AND expires_at>UNIX_TIMESTAMP()",
+        BoxItemClaimId[playerid], pData[playerid][pID]);
+    mysql_tquery(g_SQL, query, "BoxItem_OnClaimDeleted", "d", playerid);
+    return 1;
+}
+
+forward BoxItem_OnClaimDeleted(playerid);
+public BoxItem_OnClaimDeleted(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    BoxItemClaimBusy[playerid] = false;
+    if(cache_affected_rows() < 1)
+        return Error(playerid, "Barang gagal diambil dari Box Item. Hubungi admin untuk pemeriksaan.");
+    GivePlayerMoneyEx(playerid, -BoxItemClaimFee[playerid]); // Server sink: retrieval fee is removed from circulation.
+    if(BoxItemClaimWeight[playerid] > 0) Fish_LoadPlayerStock(playerid);
+    SendClientMessageEx(playerid, COLOR_GREEN, "Barang berhasil diambil. Biaya $%s telah dibayarkan ke server.", FormatMoney(BoxItemClaimFee[playerid]));
+    return 1;
+}
+
+// Rental expiry transfer: preserve legacy trunk items, fish cargo, and fishing junk.
+// If no Box Item location exists, the rental vehicle is kept until an admin creates one.
+stock BoxItem_TransferRental(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE || BoxItemRentalPending[index]) return 0;
+    new dbid = pvData[index][cID];
+    if(dbid < 1) return 0;
+    new Float:x = pvData[index][cPosX], Float:y = pvData[index][cPosY], Float:z = pvData[index][cPosZ];
+    if(IsValidVehicle(pvData[index][cVeh])) GetVehiclePos(pvData[index][cVeh], x, y, z);
+    BoxItemRentalPending[index] = true;
+    new query[384];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT (SELECT COUNT(*) FROM carstorage WHERE itemVehicle=%d)+(SELECT COUNT(*) FROM fish_vehicle_cargo WHERE vehicle_db_id=%d)+(SELECT COUNT(*) FROM fish_vehicle_junk WHERE vehicle_db_id=%d) AS item_count",
+        dbid, dbid, dbid);
+    mysql_tquery(g_SQL, query, "BoxItem_OnRentalCount", "ddfff", index, dbid, x, y, z);
+    return 1;
+}
+
+forward BoxItem_OnRentalCount(index, dbid, Float:x, Float:y, Float:z);
+public BoxItem_OnRentalCount(index, dbid, Float:x, Float:y, Float:z)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE || pvData[index][cID] != dbid) return 1;
+    new count;
+    cache_get_value_name_int(0, "item_count", count);
+    if(count < 1)
+        return BoxItem_DeleteExpiredRental(index, dbid);
+
+    new query[4096];
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT INTO box_item_items (box_id, owner_id, item_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) "
+        "SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations) "
+        "UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'fish', 'Fish Cargo', 0, s.quantity, s.species_key, s.total_weight, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_cargo s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations) "
+        "UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'junk', 'Fishing Junk', 0, s.quantity, '', 0, s.junk_key, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_junk s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        x, y, z, dbid, x, y, z, dbid, x, y, z, dbid);
+    mysql_tquery(g_SQL, query, "BoxItem_OnRentalItemsMoved", "ddd", index, dbid, count);
+    return 1;
+}
+
+forward BoxItem_OnRentalItemsMoved(index, dbid, expected);
+public BoxItem_OnRentalItemsMoved(index, dbid, expected)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE || pvData[index][cID] != dbid) return 1;
+    if(cache_affected_rows() != expected)
+    {
+        BoxItemRentalPending[index] = false;
+        printf("[BOX ITEM] Rental vehicle dbid=%d retained: transfer expected %d rows, inserted %d. Check Box Item locations.", dbid, expected, cache_affected_rows());
+        return 1;
+    }
+    mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery), "DELETE FROM carstorage WHERE itemVehicle=%d", dbid);
+    mysql_tquery(g_SQL, BoxItemRentalQuery);
+    mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery), "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", dbid);
+    mysql_tquery(g_SQL, BoxItemRentalQuery);
+    mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery), "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d", dbid);
+    mysql_tquery(g_SQL, BoxItemRentalQuery);
+    mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery), "DELETE FROM vehicle WHERE id=%d", dbid);
+    mysql_tquery(g_SQL, BoxItemRentalQuery, "BoxItem_OnRentalDeleted", "dd", index, dbid);
+    return 1;
+}
+
+new BoxItemRentalQuery[256];
+
+stock BoxItem_DeleteExpiredRental(index, dbid)
+{
+    mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery), "DELETE FROM vehicle WHERE id=%d", dbid);
+    mysql_tquery(g_SQL, BoxItemRentalQuery, "BoxItem_OnRentalDeleted", "dd", index, dbid);
+    return 1;
+}
+
+forward BoxItem_OnRentalDeleted(index, dbid);
+public BoxItem_OnRentalDeleted(index, dbid)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE || pvData[index][cID] != dbid) return 1;
+    if(IsValidVehicle(pvData[index][cVeh])) DestroyVehicle(pvData[index][cVeh]);
+    MySQL_ResetVehicleToys(index);
+    pvData[index][cVeh] = 0;
+    pvData[index][cRent] = 0;
+    BoxItemRentalPending[index] = false;
+    Iter_SafeRemove(PVehicles, index, index);
+    return 1;
+}
