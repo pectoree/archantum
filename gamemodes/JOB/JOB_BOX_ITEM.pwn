@@ -93,6 +93,15 @@ hook OnGameModeInit()
 
 hook OnPlayerPickUpDynamicPickup(playerid, STREAMER_TAG_PICKUP:pickupid)
 {
+    for(new i = 0; i < FishCenterLoadedCount; i++)
+    {
+        if(pickupid == FishCenterPickup[i] && FishCenterIds[i] > 0)
+        {
+            SendClientMessageEx(playerid, COLOR_GREEN, "Anda berada di Fish Center #%d. Gunakan /fcinfo %d, /fcdeposit %d, atau /fcwithdraw [deposit_id].",
+                FishCenterIds[i], FishCenterIds[i], FishCenterIds[i]);
+            return 1;
+        }
+    }
     for(new i = 0; i < BoxItemLoadedCount; i++)
     {
         if(pickupid == BoxItemPickups[i] && BoxItemIds[i] > 0)
@@ -440,11 +449,14 @@ public BoxItem_OnRentalCount(index, dbid, Float:x, Float:y, Float:z)
 
     new query[4096];
     mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO box_item_items (box_id, owner_id, item_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) "
-        "SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations) "
-        "UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'fish', 'Fish Cargo', 0, s.quantity, s.species_key, s.total_weight, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_cargo s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations) "
-        "UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'junk', 'Fishing Junk', 0, s.quantity, '', 0, s.junk_key, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_junk s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
-        x, y, z, dbid, x, y, z, dbid, x, y, z, dbid);
+        "INSERT INTO box_item_items (box_id, owner_id, item_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        x, y, z, dbid);
+    mysql_format(g_SQL, query, sizeof(query),
+        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'fish', 'Fish Cargo', 0, s.quantity, s.species_key, s.total_weight, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_cargo s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        query, x, y, z, dbid);
+    mysql_format(g_SQL, query, sizeof(query),
+        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'junk', 'Fishing Junk', 0, s.quantity, '', 0, s.junk_key, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_junk s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        query, x, y, z, dbid);
     mysql_tquery(g_SQL, query, "BoxItem_OnRentalItemsMoved", "ddd", index, dbid, count);
     return 1;
 }
