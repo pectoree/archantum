@@ -552,6 +552,7 @@ CMD:sellfish(playerid, params[])
 
 // Persistent vehicle fish cargo. Cargo is keyed by the database vehicle ID (cID),
 // never by the transient SA-MP vehicle ID.
+new bool:FishStorageTransactionBusy;
 new bool:FishCargoTransactionBusy;
 new FishCargoPendingPlayer = INVALID_PLAYER_ID;
 new FishCargoPendingPlayerDbId;
@@ -634,7 +635,7 @@ stock FishCargo_Start(playerid, direction)
         return Error(playerid, "Data ikan masih dimuat.");
     if(FishStockPendingWrites > 0)
         return Error(playerid, "Tunggu penyimpanan hasil pancing selesai.");
-    if(FishCargoTransactionBusy || FishCenterTransactionBusy)
+    if(FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy)
         return Error(playerid, "Transaksi ikan sedang diproses.");
 
     new index = Vehicle_Nearest(playerid);
@@ -915,7 +916,7 @@ stock FishCargo_StartSpecies(playerid, species[])
 {
     if(g_FishSQL == MYSQL_INVALID_HANDLE || !FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data atau koneksi ikan belum siap.");
-    if(FishStockPendingWrites > 0 || FishCargoTransactionBusy || FishCenterTransactionBusy)
+    if(FishStockPendingWrites > 0 || FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy)
         return Error(playerid, "Transaksi ikan sedang diproses.");
     new vehicleid = FishCargoDialogVehicleId[playerid];
     new index = -1;
