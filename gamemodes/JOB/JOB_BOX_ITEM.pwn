@@ -347,11 +347,9 @@ public BoxItem_OnPlayerItems(playerid, id)
     return 1;
 }
 
-CMD:takeboxitem(playerid, params[])
+stock BoxItem_StartClaim(playerid, id)
 {
-    if(isnull(params)) return callcmd::boxitem(playerid, "");
-    new id;
-    if(sscanf(params, "d", id)) return Usage(playerid, "/takeboxitem");
+    if(id < 1) return Error(playerid, "ID barang tidak valid.");
     if(BoxItemClaimBusy[playerid]) return Error(playerid, "Pengambilan barang sedang diproses.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE) return Error(playerid, "Koneksi penyimpanan ikan belum tersedia.");
     if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
@@ -368,6 +366,12 @@ CMD:takeboxitem(playerid, params[])
         return Error(playerid, "Transaksi Box Item tidak dapat dimulai.");
     }
     return 1;
+}
+
+CMD:takeboxitem(playerid, params[])
+{
+    if(!isnull(params)) return Usage(playerid, "/takeboxitem");
+    return callcmd::boxitem(playerid, "");
 }
 
 forward BoxItem_OnClaimTxnStart(playerid);
@@ -667,8 +671,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if(listitem < 0 || listitem >= 12) return 1;
         new itemid = BoxItemListIds[playerid][listitem], params[16];
         if(itemid < 1) return 1;
-        format(params, sizeof(params), "%d", itemid);
-        callcmd::takeboxitem(playerid, params);
+        BoxItem_StartClaim(playerid, itemid);
         return 1;
     }
     if(dialogid == 0x7F37)
