@@ -716,3 +716,97 @@ CMD:unloadfish(playerid, params[])
     if(!isnull(params)) return Usage(playerid, "/unloadfish");
     return FishCargo_Start(playerid, 2);
 }
+
+
+// Vehicle cargo inspection and owner-confirmed cargo clearing.
+new FishCargoInspectDbId[MAX_PLAYERS];
+
+CMD:boatfish(playerid, params[])
+{
+    new vehicleid, action[16];
+    if(sscanf(params, "dS()[16]", vehicleid, action))
+        return Usage(playerid, "/boatfish [vehicleid] [delete]");
+    if(!IsValidVehicle(vehicleid) || !IsABoat(vehicleid))
+        return Error(playerid, "Vehicle ID tidak valid atau bukan kapal.");
+
+    new index = -1;
+    foreach(new i : PVehicles)
+    {
+        if(pvData[i][cVeh] == vehicleid)
+        {
+            index = i;
+            break;
+        }
+    }
+    if(index == -1) return Error(playerid, "Data kendaraan tidak ditemukan.");
+    if(!Vehicle_IsOwner(playerid, index) && pData[playerid][pAdmin] < 5)
+        return PermissionError(playerid);
+
+    FishCargoInspectDbId[playerid] = pvData[index][cID];
+    if(!strcmp(action, "delete", true))
+    {
+        ShowPlayerDialog(playerid, 0x7F34, DIALOG_STYLE_MSGBOX, "Hapus Cargo Kapal",
+            "Apakah kamu yakin ingin menghapus seluruh ikan dan sampah dari cargo kapal ini?\nTindakan ini tidak dapat dibatalkan.",
+            "Hapus", "Batal");
+        return 1;
+    }
+
+    new query[512];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT 'fish' AS cargo_type, species_key AS cargo_name, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d UNION ALL SELECT 'junk' AS cargo_type, junk_key AS cargo_name, quantity, 0 AS total_weight FROM fish_vehicle_junk WHERE vehicle_db_id=%d",
+        pvData[index][cID], pvData[index][cID]);
+    mysql_tquery(g_SQL, query, "FishCargo_OnInspect", "dd", playerid, pvData[index][cID]);
+    return 1;
+}
+
+forward FishCargo_OnInspect(playerid, vehicle_db_id);
+public FishCargo_OnInspect(playerid, vehicle_db_id)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(FishCargoInspectDbId[playerid] != vehicle_db_id) return 1;
+    new rows = cache_num_rows(), type[16], name[32], quantity, weight;
+    SendClientMessageEx(playerid, COLOR_YELLOW, "===== CARGO KAPAL DB #%d =====", vehicle_db_id);
+    if(!rows) return SendClientMessageEx(playerid, COLOR_GREY, "Cargo kapal kosong.");
+    new totalWeight;
+    for(new row = 0; row < rows; row++)
+    {
+        cache_get_value_name(row, "cargo_type", type);
+        cache_get_value_name(row, "cargo_name", name);
+        cache_get_value_name_int(row, "quantity", quantity);
+        cache_get_value_name_int(row, "total_weight", weight);
+        if(!strcmp(type, "fish", true))
+        {
+            totalWeight += weight;
+            SendClientMessageEx(playerid, COLOR_GREEN, "Ikan %s | %d ekor/unit | %d kg", name, quantity, weight);
+        }
+        else SendClientMessageEx(playerid, COLOR_GREEN, "Sampah %s | %d unit", name, quantity);
+    }
+    SendClientMessageEx(playerid, COLOR_YELLOW, "Total berat ikan: %d kg. Untuk menghapus semua cargo: /boatfish [vehicleid] delete", totalWeight);
+    return 1;
+}
+
+hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
+{
+    if(dialogid != 0x7F34) return 0;
+    if(!response)
+    {
+        FishCargoInspectDbId[playerid] = 0;
+        return 1;
+    }
+    if(FishCargoInspectDbId[playerid] < 1) return 1;
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", FishCargoInspectDbId[playerid]);
+    mysql_tquery(g_SQL, query);
+    mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d", FishCargoInspectDbId[playerid]);
+    mysql_tquery(g_SQL, query, "FishCargo_OnCleared", "dd", playerid, FishCargoInspectDbId[playerid]);
+    return 1;
+}
+
+forward FishCargo_OnCleared(playerid, vehicle_db_id);
+public FishCargo_OnCleared(playerid, vehicle_db_id)
+{
+    if(IsPlayerConnected(playerid))
+        SendClientMessageEx(playerid, COLOR_GREEN, "Seluruh cargo ikan dan sampah kapal DB #%d telah dihapus.", vehicle_db_id);
+    FishCargoInspectDbId[playerid] = 0;
+    return 1;
+}
