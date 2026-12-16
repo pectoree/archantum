@@ -875,7 +875,9 @@ stock FishCargo_ShowUnloadList(playerid, vehicleid)
     if(!GetTrunkStatus(vehicleid)) return Error(playerid, "Buka bagasi kendaraan terlebih dahulu dengan /v boot.");
     if(!Vehicle_IsOwner(playerid, index) && pData[playerid][pAdmin] < 5)
         return PermissionError(playerid);
-    if(!IsPlayerInRangeOfVehicle(playerid, vehicleid, 5.0))
+    new Float:vx, Float:vy, Float:vz;
+    GetVehiclePos(vehicleid, vx, vy, vz);
+    if(!IsPlayerInRangeOfPoint(playerid, 5.0, vx, vy, vz))
         return Error(playerid, "Kamu harus berada di dekat kendaraan.");
     FishCargoDialogVehicleId[playerid] = vehicleid;
     FishCargoDialogDbId[playerid] = pvData[index][cID];
@@ -906,6 +908,47 @@ public FishCargo_OnUnloadList(playerid, vehicle_db_id)
     }
     ShowPlayerDialog(playerid, 0x7F37, DIALOG_STYLE_TABLIST_HEADERS,
         "Vehicle Storage - Ambil Ikan", text, "Ambil", "Tutup");
+    return 1;
+}
+
+stock FishCargo_StartSpecies(playerid, species[])
+{
+    if(g_FishSQL == MYSQL_INVALID_HANDLE || !FishPlayerStockLoaded[playerid])
+        return Error(playerid, "Data atau koneksi ikan belum siap.");
+    if(FishStockPendingWrites > 0 || FishCargoTransactionBusy || FishCenterTransactionBusy)
+        return Error(playerid, "Transaksi ikan sedang diproses.");
+    new vehicleid = FishCargoDialogVehicleId[playerid];
+    new index = -1;
+    foreach(new i : PVehicles)
+    {
+        if(pvData[i][cVeh] == vehicleid && pvData[i][cID] == FishCargoDialogDbId[playerid])
+        {
+            index = i;
+            break;
+        }
+    }
+    if(index < 0 || !IsValidVehicle(vehicleid) || !GetTrunkStatus(vehicleid))
+        return Error(playerid, "Kendaraan atau bagasi sudah tidak tersedia.");
+    new Float:vx, Float:vy, Float:vz;
+    GetVehiclePos(vehicleid, vx, vy, vz);
+    if(!IsPlayerInRangeOfPoint(playerid, 5.0, vx, vy, vz))
+        return Error(playerid, "Kamu harus berada di dekat kendaraan.");
+    if(!Vehicle_IsOwner(playerid, index) && pData[playerid][pAdmin] < 5)
+        return PermissionError(playerid);
+    FishCargoTransactionBusy = true;
+    FishCargoPendingPlayer = playerid;
+    FishCargoPendingPlayerDbId = pData[playerid][pID];
+    FishCargoPendingVehicleIndex = index;
+    FishCargoPendingVehicleDbId = pvData[index][cID];
+    FishCargoPendingDirection = 3;
+    FishCargoPendingCapacity = FishCargo_GetCapacity(vehicleid);
+    format(FishCargoPendingSpecies[playerid], 32, "%s", species);
+    FishCargo_ShowBox(playerid);
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "FishCargo_OnStarted", "dd", playerid, pData[playerid][pID]))
+    {
+        FishCargo_Release(playerid, pData[playerid][pID]);
+        return Error(playerid, "Transaksi cargo gagal dimulai.");
+    }
     return 1;
 }
 
