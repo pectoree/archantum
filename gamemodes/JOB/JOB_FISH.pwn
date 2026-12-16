@@ -291,9 +291,9 @@ CMD:setfish(playerid, params[])
     if(sscanf(params, "ds[24]d", targetid, speciesName, weight))
         return Usage(playerid, "/setfish [playerid] [jenis_ikan] [kg]");
     if(!IsPlayerConnected(targetid) || !pData[targetid][IsLoggedIn])
-        return Error(playerid, "Pemain tidak online atau belum login.");
+        return SendClientMessageEx(playerid, COLOR_RED, "Pemain tidak online atau belum login.");
     if(!FishPlayerStockLoaded[targetid])
-        return Error(playerid, "Data ikan pemain belum selesai dimuat.");
+        return SendClientMessageEx(playerid, COLOR_RED, "Data ikan pemain belum selesai dimuat.");
 
     for(new i = 0; i < sizeof(FishSpeciesKey); i++)
     {
@@ -305,15 +305,15 @@ CMD:setfish(playerid, params[])
         }
     }
     if(species == -1)
-        return Error(playerid, "Jenis ikan tidak dikenal. Gunakan nama spesies yang tersedia.");
+        return SendClientMessageEx(playerid, COLOR_RED, "Jenis ikan tidak dikenal. Gunakan nama spesies yang tersedia.");
     if(weight < FishSpeciesMin[species] || weight > FishSpeciesMax[species])
-        return Error(playerid, "%s hanya menerima berat %d-%d kg per ikan.",
+        return SendClientMessageEx(playerid, COLOR_RED, "%s hanya menerima berat %d-%d kg per ikan.",
             FishSpeciesName[species], FishSpeciesMin[species], FishSpeciesMax[species]);
     if(Fish_GetPlayerWeight(targetid) + weight > 500)
-        return Error(playerid, "Kapasitas ikan pemain maksimal 500 kg.");
+        return SendClientMessageEx(playerid, COLOR_RED, "Kapasitas ikan pemain maksimal 500 kg.");
 
     if(!Fish_AddCatch(targetid, species, weight))
-        return Error(playerid, "Gagal memasukkan ikan ke stok pemain.");
+        return SendClientMessageEx(playerid, COLOR_RED, "Gagal memasukkan ikan ke stok pemain.");
     SendClientMessageEx(playerid, COLOR_GREEN, "Berhasil memberikan %s (%d kg) kepada %s.",
         FishSpeciesName[species], weight, pData[targetid][pName]);
     SendClientMessageEx(targetid, COLOR_GREEN, "Admin memberikan %s seberat %d kg kepada Anda.",
