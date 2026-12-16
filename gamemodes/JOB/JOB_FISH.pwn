@@ -1,7 +1,22 @@
 //Fishing System -2158.5342,649.9276,52.3672
 
+stock Fish_IsOnBoat(playerid)
+{
+    if((GetPlayerState(playerid) == PLAYER_STATE_DRIVER || GetPlayerState(playerid) == PLAYER_STATE_PASSENGER) &&
+        IsABoat(GetPlayerVehicleID(playerid)))
+        return 1;
+
+    new surfingVehicle = GetPlayerSurfingVehicleID(playerid);
+    if(surfingVehicle != INVALID_VEHICLE_ID && IsValidVehicle(surfingVehicle) && IsABoat(surfingVehicle))
+        return 1;
+    return 0;
+}
+
 IsPlayerInWater(playerid)
 {
+    // Players standing on a boat deck must not be classified as swimming.
+    if(Fish_IsOnBoat(playerid)) return 0;
+
 	new Float:x,Float:y,Float:pz;
 	GetPlayerPos(playerid,x,y,pz);
 	if (
@@ -56,7 +71,7 @@ IsAtFishPlace(playerid)
 		{
 		    return 1;
 		}
-		else if(IsPlayerInWater(playerid))
+		else if(IsPlayerInWater(playerid) || Fish_IsOnBoat(playerid))
 		{
 			return 1;
 		}
@@ -227,6 +242,8 @@ function FishTime(playerid)
     pData[playerid][pWorm]--;
     pData[playerid][pInFish] = 0;
     TogglePlayerControllable(playerid, 1);
+    ClearAnimations(playerid);
+    SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
     RemovePlayerAttachedObject(playerid, 9);
 
     if(roll <= 12)
