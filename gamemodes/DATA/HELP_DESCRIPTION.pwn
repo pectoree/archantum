@@ -91,7 +91,7 @@ static const HelpPlayerDescriptions[][128] =
     "Menggunakan kalkulator sederhana.",
     "Mengirim pesan bisik kepada pemain di sekitar.",
     "Mengirim pesan singkat melalui telepon.",
-    "Melihat stok ikan per spesies, jumlah, berat, dan kapasitas tersisa."
+    "Melihat stok ikan per spesies, jumlah, berat, dan kapasitas tersisa.",
     "Melihat informasi kendaraan terdekat, pemilik, status, dan cargo ikan."
 };
 
