@@ -5,6 +5,11 @@
 #define BOX_ITEM_GPS_DIALOG (0x7F32)
 
 new BoxItemIds[MAX_BOX_ITEM_LOCATIONS];
+new Float:BoxItemPosX[MAX_BOX_ITEM_LOCATIONS];
+new Float:BoxItemPosY[MAX_BOX_ITEM_LOCATIONS];
+new Float:BoxItemPosZ[MAX_BOX_ITEM_LOCATIONS];
+new BoxItemInterior[MAX_BOX_ITEM_LOCATIONS];
+new BoxItemWorld[MAX_BOX_ITEM_LOCATIONS];
 new STREAMER_TAG_PICKUP:BoxItemPickups[MAX_BOX_ITEM_LOCATIONS];
 new STREAMER_TAG_3D_TEXT_LABEL:BoxItemLabels[MAX_BOX_ITEM_LOCATIONS];
 new BoxItemLoadedCount;
@@ -24,6 +29,37 @@ new BoxItemClaimSpecies[MAX_PLAYERS][32];
 new BoxItemClaimJunk[MAX_PLAYERS][24];
 new BoxItemGpsIds[MAX_PLAYERS][20];
 new BoxItemGpsPage[MAX_PLAYERS];
+
+stock BoxItem_GetNearestLocation(playerid)
+{
+    new nearest = -1;
+    new Float:bestDistance = 999999.0;
+    for(new i = 0; i < BoxItemLoadedCount; i++)
+    {
+        if(BoxItemWorld[i] != GetPlayerVirtualWorld(playerid) ||
+            BoxItemInterior[i] != GetPlayerInterior(playerid)) continue;
+        new Float:distance = GetPlayerDistanceFromPoint(playerid,
+            BoxItemPosX[i], BoxItemPosY[i], BoxItemPosZ[i]);
+        if(distance < bestDistance)
+        {
+            bestDistance = distance;
+            nearest = i;
+        }
+    }
+    return nearest;
+}
+
+stock BoxItem_ShowNearestGPS(playerid)
+{
+    new slot = BoxItem_GetNearestLocation(playerid);
+    if(slot == -1) return Error(playerid, "Belum ada titik Box Item pada lokasi ini.");
+    DisablePlayerRaceCheckpoint(playerid);
+    SetPlayerRaceCheckpoint(playerid, 1, BoxItemPosX[slot], BoxItemPosY[slot],
+        BoxItemPosZ[slot], 0.0, 0.0, 0.0, 3.5);
+    Info(playerid, "GPS diarahkan ke Box Item #%d (%s).",
+        BoxItemIds[slot], GetLocation(BoxItemPosX[slot], BoxItemPosY[slot], BoxItemPosZ[slot]));
+    return 1;
+}
 
 stock BoxItem_LoadLocations()
 {
@@ -58,9 +94,14 @@ public BoxItem_OnLocationsLoaded()
         cache_get_value_name_float(row, "pos_z", z);
         cache_get_value_name_int(row, "interior", interior);
         cache_get_value_name_int(row, "virtual_world", world);
+        BoxItemPosX[slot] = x;
+        BoxItemPosY[slot] = y;
+        BoxItemPosZ[slot] = z;
+        BoxItemInterior[slot] = interior;
+        BoxItemWorld[slot] = world;
         BoxItemPickups[slot] = CreateDynamicPickup(1271, 23, x, y, z, world, interior);
         new label[160];
-        format(label, sizeof(label), "[%s #%d]\n{FFFFFF}Biaya pengambilan: {00FF00}$%s\n{FFFFFF}/boxitem %d", name, BoxItemIds[slot], FormatMoney(fee), BoxItemIds[slot]);
+        format(label, sizeof(label), "[%s #%d]\\n{FFFFFF}Biaya pengambilan: {00FF00}$%s\\n{FFFFFF}Gunakan /boxitem", name, BoxItemIds[slot], FormatMoney(fee));
         BoxItemLabels[slot] = CreateDynamic3DTextLabel(label, COLOR_YELLOW, x, y, z + 0.35, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, world, interior);
         BoxItemLoadedCount++;
     }
@@ -106,7 +147,7 @@ hook OnPlayerPickUpDynamicPickup(playerid, STREAMER_TAG_PICKUP:pickupid)
     {
         if(pickupid == BoxItemPickups[i] && BoxItemIds[i] > 0)
         {
-            SendClientMessageEx(playerid, COLOR_GREEN, "Lokasi Box Item #%d. Gunakan /boxitem %d untuk melihat barang milikmu.", BoxItemIds[i], BoxItemIds[i]);
+            SendClientMessageEx(playerid, COLOR_GREEN, "Lokasi Box Item #%d. Gunakan /boxitem untuk melihat barang milikmu.", BoxItemIds[i]);
             return 1;
         }
     }
@@ -257,8 +298,12 @@ public BoxItem_OnGPSSelected(playerid, id)
 
 CMD:boxitem(playerid, params[])
 {
-    new id, query[384];
-    if(sscanf(params, "d", id)) return Usage(playerid, "/boxitem [id_lokasi]");
+    if(!isnull(params)) return Usage(playerid, "/boxitem");
+    new slot = BoxItem_GetNearestLocation(playerid);
+    if(slot == -1) return Error(playerid, "Tidak ada titik Box Item yang tersedia.");
+    new id = BoxItemIds[slot], query[384];
+    if(GetPlayerDistanceFromPoint(playerid, BoxItemPosX[slot], BoxItemPosY[slot], BoxItemPosZ[slot]) > 5.0)
+        return Error(playerid, "Kamu harus berada di dekat titik Box Item.");
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT i.id, i.item_type, i.item_name, i.item_quantity, i.total_weight, i.expires_at, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.box_id=%d AND i.owner_id=%d AND i.expires_at>UNIX_TIMESTAMP() ORDER BY i.id ASC LIMIT 12",
         id, pData[playerid][pID]);
