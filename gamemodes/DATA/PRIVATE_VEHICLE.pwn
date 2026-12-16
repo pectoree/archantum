@@ -1581,6 +1581,16 @@ stock PV_ParseHexColor(const input[], &rgb)
     return 1;
 }
 
+stock PV_IsAllowedVehicleModel(model)
+{
+    // Admin vehicle creation is limited to ordinary, non-combat vehicle models.
+    switch(model)
+    {
+        case 425, 432, 447, 464, 465, 476, 501, 520, 564, 601: return 0;
+    }
+    return (model >= 400 && model <= 611);
+}
+
 stock PV_ParseVehicleColor(const input[])
 {
     if(IsNumeric(input))
@@ -1706,7 +1716,7 @@ CMD:createpv(playerid, params[])
     model = GetVehicleModelByName(modelName);
     color1 = PV_ParseVehicleColor(color1Text);
     color2 = PV_ParseVehicleColor(color2Text);
-    if(model < 400 || model > 611) return Error(playerid, "Model kendaraan tidak ditemukan: %s.", modelName);
+    if(!PV_IsAllowedVehicleModel(model)) return Error(playerid, "Model tidak ditemukan atau tidak termasuk kendaraan yang diizinkan: %s.", modelName);
     if(color1 < 0 || color2 < 0) return Error(playerid, "Warna tidak valid. Gunakan ID 0-255, nama warna, atau HEX seperti #FFF000.");
 	if(otherid == INVALID_PLAYER_ID) return Error(playerid, "Invalid player ID!");
 	new count = 0, limit = MAX_PLAYER_VEHICLE + pData[otherid][pVip];
