@@ -12,6 +12,7 @@ new FishCenterPage[MAX_PLAYERS];
 
 new FishCenterIds[MAX_FISH_CENTERS];
 new STREAMER_TAG_PICKUP:FishCenterPickup[MAX_FISH_CENTERS];
+new STREAMER_TAG_3D_TEXT_LABEL:FishCenterLabel[MAX_FISH_CENTERS];
 new FishCenterLoadedCount;
 
 stock FishCenter_LoadPoint()
@@ -43,7 +44,10 @@ public FishCenter_OnPointLoaded()
     {
         if(IsValidDynamicPickup(FishCenterPickup[i]))
             DestroyDynamicPickup(FishCenterPickup[i]);
+        if(IsValidDynamic3DTextLabel(FishCenterLabel[i]))
+            DestroyDynamic3DTextLabel(FishCenterLabel[i]);
         FishCenterPickup[i] = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+        FishCenterLabel[i] = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
         FishCenterIds[i] = 0;
     }
     FishCenterLoadedCount = 0;
@@ -65,7 +69,7 @@ public FishCenter_OnPointLoaded()
         FishCenterPickup[slot] = CreateDynamicPickup(1239, 23, x, y, z, world, interior);
         new label[192];
         format(label, sizeof(label), "[FISH CENTER #%d]\n{FFFFFF}Kapasitas: {00FF00}%d kg\n{FFFFFF}Gunakan /fcinfo %d untuk informasi", FishCenterIds[slot], capacity, FishCenterIds[slot]);
-        CreateDynamic3DTextLabel(label, COLOR_YELLOW, x, y, z + 0.35, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, world, interior);
+        FishCenterLabel[slot] = CreateDynamic3DTextLabel(label, COLOR_YELLOW, x, y, z + 0.35, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, world, interior);
         FishCenterLoadedCount++;
     }
     if(rows > MAX_FISH_CENTERS)
@@ -178,7 +182,7 @@ CMD:deletefc(playerid, params[])
     if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
     mysql_format(g_SQL, query, sizeof(query),
         "DELETE FROM fish_centers WHERE id=%d AND NOT EXISTS (SELECT 1 FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP())",
-        centerid);
+        centerid, centerid);
     mysql_tquery(g_SQL, query, "FishCenter_OnDeleted", "dd", playerid, centerid);
     return 1;
 }
@@ -187,9 +191,9 @@ forward FishCenter_OnDeleted(playerid, centerid);
 public FishCenter_OnDeleted(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
-    if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan.");
+    if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan atau masih memiliki deposit aktif.");
     FishCenter_LoadPoint();
-    SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center #%d dan data depositnya dihapus.", centerid);
+    SendClientMessageEx(playerid, COLOR_GREEN, "Lokasi Fish Center #%d dihapus. Riwayat deposit lama tetap disimpan.", centerid);
     return 1;
 }
 
@@ -567,20 +571,24 @@ public FishCenter_OnAdminList(playerid)
     return 1;
 }
 
-CMD:fishcenter(playerid, params[])
+stock FishCenter_ShowGPS(playerid, page)
 {
-    new page = 1;
-    if(!isnull(params) && sscanf(params, "d", page))
-        return Usage(playerid, "/fishcenter [halaman]");
     if(page < 1) page = 1;
     FishCenterPage[playerid] = page;
-
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT id, capacity_kg, pos_x, pos_y, pos_z FROM fish_centers ORDER BY id ASC LIMIT 10 OFFSET %d",
         (page - 1) * 10);
     mysql_tquery(g_SQL, query, "FishCenter_OnGPSPage", "dd", playerid, page);
     return 1;
+}
+
+CMD:fishcenter(playerid, params[])
+{
+    new page = 1;
+    if(!isnull(params) && sscanf(params, "d", page))
+        return Usage(playerid, "/fishcenter [halaman]");
+    return FishCenter_ShowGPS(playerid, page);
 }
 
 forward FishCenter_OnGPSPage(playerid, page);
