@@ -19,6 +19,22 @@ stock FishCenter_LoadPoint()
     return 1;
 }
 
+forward FishCenter_UpdateCapacity();
+public FishCenter_UpdateCapacity()
+{
+    new query[160];
+    mysql_format(g_SQL, query, sizeof(query), "UPDATE fish_centers SET capacity_kg=%d", FISH_CENTER_DEFAULT_CAPACITY);
+    mysql_tquery(g_SQL, query, "FishCenter_OnCapacityUpdated");
+    return 1;
+}
+
+forward FishCenter_OnCapacityUpdated();
+public FishCenter_OnCapacityUpdated()
+{
+    FishCenter_LoadPoint();
+    return 1;
+}
+
 forward FishCenter_OnPointLoaded();
 public FishCenter_OnPointLoaded()
 {
@@ -76,7 +92,7 @@ hook OnGameModeInit()
 {
     FishCenter_CleanupExpired();
     SetTimer("FishCenter_CleanupExpired", 60000, true);
-    FishCenter_LoadPoint();
+    FishCenter_UpdateCapacity();
     return 1;
 }
 
@@ -114,7 +130,7 @@ CMD:editfc(playerid, params[])
     if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
     new centerid, action[16], amount, query[384];
     if(sscanf(params, "ds[16]D(0)", centerid, action, amount))
-        return Usage(playerid, "/editfc [id] [location/capacity] [amount]");
+        return Usage(playerid, "/editfc [id] [location]");
     if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
 
     if(!strcmp(action, "location", true))
@@ -127,13 +143,8 @@ CMD:editfc(playerid, params[])
         mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dd", playerid, centerid);
     }
     else if(!strcmp(action, "capacity", true))
-    {
-        if(amount < 1) return Error(playerid, "Kapasitas minimal 1 kg.");
-        mysql_format(g_SQL, query, sizeof(query),
-            "UPDATE fish_centers SET capacity_kg=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d", amount, centerid);
-        mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dd", playerid, centerid);
-    }
-    else return Usage(playerid, "/editfc [id] [location/capacity] [amount]");
+        return Error(playerid, "Kapasitas Fish Center otomatis mengikuti MAX_PLAYERS x 5.000 kg dan tidak dapat diubah manual.");
+    else return Usage(playerid, "/editfc [id] [location]");
     return 1;
 }
 
