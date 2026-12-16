@@ -230,7 +230,7 @@ public BoxItem_OnEdited(playerid, id)
 CMD:deleteboxitem(playerid, params[])
 {
     if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
-    new id, query[256];
+    new id;
     if(sscanf(params, "d", id)) return Usage(playerid, "/deleteboxitem [id]");
     if(id < 1) return Error(playerid, "ID Box Item tidak valid.");
     mysql_format(g_SQL, query, sizeof(query),
@@ -361,7 +361,7 @@ CMD:takeboxitem(playerid, params[])
     BoxItemClaimId[playerid] = id;
     BoxItemClaimInventoryAdded[playerid] = false;
     BoxItemClaimError[playerid][0] = EOS;
-    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "BoxItem_OnClaimTransactionStarted", "d", playerid))
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "BoxItem_OnClaimTxnStart", "d", playerid))
     {
         BoxItemClaimBusy[playerid] = false;
         FishStorageTransactionBusy = false;
@@ -370,8 +370,8 @@ CMD:takeboxitem(playerid, params[])
     return 1;
 }
 
-forward BoxItem_OnClaimTransactionStarted(playerid);
-public BoxItem_OnClaimTransactionStarted(playerid)
+forward BoxItem_OnClaimTxnStart(playerid);
+public BoxItem_OnClaimTxnStart(playerid)
 {
     if(!IsPlayerConnected(playerid))
     {
