@@ -472,20 +472,6 @@ CMD:fcwithdraw(playerid, params[])
     return 1;
 }
 
-hook OnPlayerPickUpDynamicPickup(playerid, STREAMER_TAG_PICKUP:pickupid)
-{
-    for(new i = 0; i < FishCenterLoadedCount; i++)
-    {
-        if(pickupid == FishCenterPickup[i] && FishCenterIds[i] > 0)
-        {
-            SendClientMessageEx(playerid, COLOR_GREEN, "Anda berada di Fish Center #%d. Gunakan /fcinfo %d, /fcdeposit %d, atau /fcwithdraw [deposit_id].",
-                FishCenterIds[i], FishCenterIds[i], FishCenterIds[i]);
-            return 1;
-        }
-    }
-    return 1;
-}
-
 CMD:fcinfo(playerid, params[])
 {
     new centerid, query[256];
