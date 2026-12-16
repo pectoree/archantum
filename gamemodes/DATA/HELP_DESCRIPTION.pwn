@@ -30,7 +30,7 @@ static const HelpPlayerCommands[][32] =
     "/factionhelp", "/gshop",
     "/myhouse", "/mybis", "/mydealer", "/myvending", "/mypfarm",
     "/buy", "/givehouse", "/givebisnis", "/givedealer",
-    "/inventory", "/items", "/gps", "/calculate", "/whisper", "/sms"
+    "/inventory", "/items", "/gps", "/calculate", "/whisper", "/sms", "/myfish"
 };
 
 static const HelpPlayerDescriptions[][128] =
@@ -90,7 +90,8 @@ static const HelpPlayerDescriptions[][128] =
     "Membuka sistem GPS untuk mencari lokasi.",
     "Menggunakan kalkulator sederhana.",
     "Mengirim pesan bisik kepada pemain di sekitar.",
-    "Mengirim pesan singkat melalui telepon."
+    "Mengirim pesan singkat melalui telepon.",
+    "Melihat stok ikan per spesies, jumlah, berat, dan kapasitas tersisa."
 };
 
 static const HelpPlayerCategory[] =
@@ -103,7 +104,7 @@ static const HelpPlayerCategory[] =
     4,5,
     5,5,5,5,5,
     5,5,5,5,
-    1,1,1,1,1,1
+    1,1,1,1,1,1,3
 };
 
 // Batas level mengikuti guard permission pada source command yang telah diaudit; command tanpa guard khusus memakai kelompok staff lama:
