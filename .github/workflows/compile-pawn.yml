@@ -1,6 +1,6 @@
 name: Compile SA-MP Pawn Gamemode
 # Integration compile verification for Help ranks and Real-Time World System.
-# Build verification for the Help Description feature and existing gamemode.
+# Build verification for Fishing, Fish Center, vehicle fish cargo, and existing gamemode.
 
 on:
   workflow_dispatch:
