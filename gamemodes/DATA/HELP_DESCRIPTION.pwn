@@ -145,7 +145,9 @@ static const HelpAdminCommands[][32] =
     "/restockalldealer", "/createpfarm", "/editpfarm", "/createrent", "/editrent",
     "/createws", "/wsdelete", "/wsedit", "/spdealerall", "/spbisnisall",
     "/sphouseall", "/setjobprice", "/setarmorall", "/sethpall", "/sipbisnisall",
-    "/sipdealerall"
+    "/sipdealerall",
+    "/setfish", "/createfc", "/editfc", "/deletefc", "/chcekfc",
+    "/createboxitem", "/editboxitem", "/deleteboxitem"
 };
 
 static const HelpAdminLevels[] =
@@ -161,7 +163,8 @@ static const HelpAdminLevels[] =
     5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 5,
     5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 5, 6, 6, 6, 6, 6,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    6, 6, 6
+    6, 6, 6,
+    6, 6, 6, 6, 6, 6, 6, 6
 };
 
 static const HelpAdminDescriptions[][128] =
@@ -344,7 +347,15 @@ static const HelpAdminDescriptions[][128] =
     "Mengatur armor seluruh pemain.",
     "Mengatur health seluruh pemain.",
     "Mengatur seluruh bisnis secara massal.",
-    "Mengatur seluruh dealer secara massal."
+    "Mengatur seluruh dealer secara massal.",
+    "Memberikan satu ikan kepada pemain dengan validasi berat minimum dan maksimum spesies.",
+    "Membuat Fish Center pada posisi admin dengan jumlah slot pemain.",
+    "Mengubah pengaturan atau posisi Fish Center.",
+    "Menghapus Fish Center yang tidak memiliki deposit aktif.",
+    "Melihat daftar dan kapasitas seluruh Fish Center.",
+    "Membuat titik Box Item baru.",
+    "Mengubah lokasi, biaya, atau nama Box Item.",
+    "Menghapus titik Box Item yang kosong."
 };
 
 
