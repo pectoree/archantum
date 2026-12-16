@@ -230,7 +230,7 @@ public BoxItem_OnEdited(playerid, id)
 CMD:deleteboxitem(playerid, params[])
 {
     if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
-    new id;
+    new id, query[256];
     if(sscanf(params, "d", id)) return Usage(playerid, "/deleteboxitem [id]");
     if(id < 1) return Error(playerid, "ID Box Item tidak valid.");
     mysql_format(g_SQL, query, sizeof(query),
@@ -350,7 +350,7 @@ public BoxItem_OnPlayerItems(playerid, id)
 CMD:takeboxitem(playerid, params[])
 {
     if(isnull(params)) return callcmd::boxitem(playerid, "");
-    new id, query[256];
+    new id;
     if(sscanf(params, "d", id)) return Usage(playerid, "/takeboxitem");
     if(BoxItemClaimBusy[playerid]) return Error(playerid, "Pengambilan barang sedang diproses.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE) return Error(playerid, "Koneksi penyimpanan ikan belum tersedia.");
