@@ -39,6 +39,77 @@ IsPlayerInWater(playerid)
 	return 0;
 }
 
+new FishLuck = 10;
+new FishRadarLastChange;
+
+forward FishRadar_Update();
+public FishRadar_Update()
+{
+    if(gettime() - FishRadarLastChange >= 7200)
+    {
+        FishLuck = RandomEx(10, 100);
+        FishRadarLastChange = gettime();
+        SendClientMessageToAll(COLOR_YELLOW, "[FISH RADAR] Fish Luck berubah menjadi %d%%.", FishLuck);
+    }
+
+    for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if(!IsPlayerConnected(playerid) || FishRadarText[playerid] == PlayerText:INVALID_TEXT_DRAW)
+            continue;
+
+        new bool:show = FishRadarEnabled[playerid] && (IsPlayerInWater(playerid) || Fish_IsOnBoat(playerid));
+        if(show)
+        {
+            new text[48];
+            format(text, sizeof(text), "Fish Luck: %d%%", FishLuck);
+            PlayerTextDrawSetString(playerid, FishRadarText[playerid], text);
+            if(!FishRadarVisible[playerid])
+            {
+                PlayerTextDrawShow(playerid, FishRadarText[playerid]);
+                FishRadarVisible[playerid] = true;
+            }
+        }
+        else if(FishRadarVisible[playerid])
+        {
+            PlayerTextDrawHide(playerid, FishRadarText[playerid]);
+            FishRadarVisible[playerid] = false;
+        }
+    }
+    return 1;
+}
+
+hook OnGameModeInit()
+{
+    FishLuck = RandomEx(10, 100);
+    FishRadarLastChange = gettime();
+    SetTimer("FishRadar_Update", 1000, true);
+    return 1;
+}
+
+hook OnPlayerConnect(playerid)
+{
+    FishRadarEnabled[playerid] = false;
+    FishRadarVisible[playerid] = false;
+    FishRadarText[playerid] = CreatePlayerTextDraw(playerid, 22.0, 316.0, "Fish Luck: 10%");
+    PlayerTextDrawFont(playerid, FishRadarText[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishRadarText[playerid], 0.20, 1.0);
+    PlayerTextDrawColor(playerid, FishRadarText[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, FishRadarText[playerid], 1);
+    PlayerTextDrawSetProportional(playerid, FishRadarText[playerid], 1);
+    PlayerTextDrawHide(playerid, FishRadarText[playerid]);
+    return 1;
+}
+
+hook OnPlayerDisconnect(playerid, reason)
+{
+    if(FishRadarText[playerid] != PlayerText:INVALID_TEXT_DRAW)
+        PlayerTextDrawDestroy(playerid, FishRadarText[playerid]);
+    FishRadarText[playerid] = PlayerText:INVALID_TEXT_DRAW;
+    FishRadarEnabled[playerid] = false;
+    FishRadarVisible[playerid] = false;
+    return 1;
+}
+
 IsPlayerInArea(playerid, Float:minx, Float:maxx, Float:miny, Float:maxy)
 {
 	new Float:x, Float:y, Float:z;
@@ -253,13 +324,18 @@ function FishTime(playerid)
         SendClientMessageEx(playerid, COLOR_GREEN, "Anda mendapatkan sampah: %s (jumlah: %d).", FishJunkName[junk], FishPlayerJunk[playerid][junk]);
         return 1;
     }
-    if(roll <= 20)
+    if(roll <= 12 + (FishLuck / 2))
     {
         SendClientMessageEx(playerid, COLOR_GREEN, "Umpan dimakan ikan, tetapi anda tidak mendapatkan tangkapan.");
         return 1;
     }
 
-    new species = RandomEx(0, sizeof(FishSpeciesName) - 1);
+    // Higher Fish Luck makes bites less frequent but increases the chance of a larger species.
+    new species;
+    if(RandomEx(1, 100) <= FishLuck)
+        species = RandomEx(5, sizeof(FishSpeciesName) - 1);
+    else
+        species = RandomEx(0, 4);
     if(!IsPlayerInWater(playerid) && FishSpeciesMax[species] >= 100)
     {
         // At the fixed land fishing spot, only species below 100 kg are eligible.
