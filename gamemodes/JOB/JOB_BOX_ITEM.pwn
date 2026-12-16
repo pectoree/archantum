@@ -351,6 +351,11 @@ public BoxItem_OnClaimLoaded(playerid, id)
         BoxItemClaimBusy[playerid] = false;
         return Error(playerid, "Uang tunai tidak cukup untuk membayar biaya pengambilan.");
     }
+    if(!strcmp(type, "fish", true) && Fish_GetPlayerWeight(playerid) + BoxItemClaimWeight[playerid] > 500)
+    {
+        BoxItemClaimBusy[playerid] = false;
+        return Error(playerid, "Kapasitas ikan pemain maksimal 500 kg. Kosongkan inventory terlebih dahulu.");
+    }
     if(!strcmp(type, "inventory", true))
     {
         if(Inventory_Add(playerid, BoxItemClaimName[playerid], BoxItemClaimModel[playerid], BoxItemClaimQuantity[playerid]) == -1)
