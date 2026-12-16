@@ -66,7 +66,7 @@ public FishCenter_OnPointLoaded()
 
         FishCenterPickup[slot] = CreateDynamicPickup(1239, 23, x, y, z, world, interior);
         new label[192];
-        format(label, sizeof(label), "[FISH CENTER #%d]\n{FFFFFF}Kapasitas: {00FF00}%d kg\n{FFFFFF}Gunakan /fcinfo %d untuk informasi", FishCenterIds[slot], capacity, FishCenterIds[slot]);
+        format(label, sizeof(label), "[FISH CENTER #%d]\\n{FFFFFF}Slot: {00FF00}%d pemain\\n{FFFFFF}Kapasitas: {00FF00}%d kg\\n{FFFFFF}Gunakan /fishcenter", FishCenterIds[slot], FishCenterMaxPlayers[slot], capacity);
         FishCenterLabel[slot] = CreateDynamic3DTextLabel(label, COLOR_YELLOW, x, y, z + 0.35, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, world, interior);
         FishCenterLoadedCount++;
     }
@@ -372,8 +372,8 @@ public FishCenter_OnDepositLocked(playerid, playerdbid)
 
     new query[1024];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) SELECT c.id, %d, '%e', SUM(s.total_weight), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 FROM fish_centers c INNER JOIN fish_player_stock s ON s.player_id=%d WHERE c.id=%d GROUP BY c.id HAVING (SELECT COUNT(DISTINCT d2.player_id) FROM fish_center_deposits d2 WHERE d2.center_id=c.id AND d2.expires_at>UNIX_TIMESTAMP()) + IF(EXISTS(SELECT 1 FROM fish_center_deposits d3 WHERE d3.center_id=c.id AND d3.player_id= %d AND d3.expires_at>UNIX_TIMESTAMP()),0,1)<=c.maxplayer AND COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=c.capacity_kg",
-        playerdbid, FishCenterPendingName[playerid], playerdbid, playerdbid,
+        "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) SELECT c.id, %d, '%e', SUM(s.total_weight), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 FROM fish_centers c INNER JOIN fish_player_stock s ON s.player_id=%d WHERE c.id=%d GROUP BY c.id HAVING (SELECT COUNT(DISTINCT d2.player_id) FROM fish_center_deposits d2 WHERE d2.center_id=c.id AND d2.expires_at>UNIX_TIMESTAMP()) + IF(EXISTS(SELECT 1 FROM fish_center_deposits d3 WHERE d3.center_id=c.id AND d3.player_id= %d AND d3.expires_at>UNIX_TIMESTAMP()),0,1)<=c.maxplayer AND COALESCE((SELECT SUM(d4.total_weight) FROM fish_center_deposits d4 WHERE d4.center_id=c.id AND d4.player_id= %d AND d4.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=5000 AND COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=c.capacity_kg",
+        playerdbid, FishCenterPendingName[playerid], playerdbid, playerdbid, playerdbid,
         FishCenterPendingCenterId[playerid]);
     FishCenter_QueueStep(playerid, playerdbid, query, "FC_OnDepositHeader");
     return 1;
