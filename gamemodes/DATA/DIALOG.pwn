@@ -1,3 +1,5 @@
+forward BoxItem_ShowNearestGPS(playerid);
+
 //----------------[ Dialog System ]--------------
 
 //----------[ Dialog Login Register]----------
@@ -5486,7 +5488,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 1:
 				{
-					ShowPlayerDialog(playerid, DIALOG_GPS_MORE, DIALOG_STYLE_LIST, "GPS PUBLIC", "Police Station\nHospital\nNews Agency\nRehabilitation\nFishing Area\nRental Boat\nMechanic City\nMaterial Store\nComponent Store\nCasino\nStrip Club\nVIP Lounge\nIsurance Vehicle\nCaffe Food\nShoroom GloryPeace\nFish Center\nBox Item", "Select", "Close");
+					ShowPlayerDialog(playerid, DIALOG_GPS_MORE, DIALOG_STYLE_LIST, "GPS PUBLIC", "Police Station\nHospital\nNews Agency\nRehabilitation\nFishing Area\nRental Boat\nMechanic City\nMaterial Store\nComponent Store\nCasino\nStrip Club\nVIP Lounge\nIsurance Vehicle\nCaffe Food\nShoroom GloryPeace\nFish Center", "Select", "Close");
 				}
 				case 2:
 				{
@@ -5494,7 +5496,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 3:
 				{
-					ShowPlayerDialog(playerid, DIALOG_GPS_NEAREST, DIALOG_STYLE_LIST, "Nearest GPS", "Nearest Public Garage\nNearest Bisnis\nNearest Dealer\nNearest Workshop\nNearest Gas Station\nNearest FindAtm", "Select", "No");
+					ShowPlayerDialog(playerid, DIALOG_GPS_NEAREST, DIALOG_STYLE_LIST, "Nearest GPS", "Nearest Public Garage\nNearest Bisnis\nNearest Dealer\nNearest Workshop\nNearest Gas Station\nNearest FindAtm\nNearest Box Item", "Select", "No");
 				}
 				case 4:
 				{
@@ -5732,6 +5734,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					}
 					else return ShowNotifError(playerid, "Kamu bukan pekerja reflenish", 10000);
 					return 1;
+				}
+				case 6:
+				{
+					return BoxItem_ShowNearestGPS(playerid);
 				}
 			}
 		}
