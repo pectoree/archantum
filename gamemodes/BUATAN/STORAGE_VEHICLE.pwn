@@ -62,6 +62,7 @@ Vehicle_ShowTrunk(playerid, vehicleid)
 		}
 	}
 
+	format(output, sizeof(output), "%sFish Storage\\tLihat ikan\\t\\n", output);
 	ShowPlayerDialog(playerid, DIALOG_VSTORAGE, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Trunk", output, "Select", "Close");
 	return 1;
 }
@@ -111,7 +112,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				return Servers(playerid, "Hanya dapat melihat isi bagasi, tidak dapat mengoperasikan isi didalamnya!");
 			}
 
-			if(listitem >= MAX_VEHICLE_STORAGE)
+            if(listitem == MAX_VEHICLE_STORAGE)
+            {
+                if(Vehicle_Nearest(playerid) != nearest_vehicle)
+                    return Error(playerid, "Kamu terlalu jauh dari kendaraan.");
+                return callcmd::unloadfish(playerid, "");
+            }
 				return Error(playerid, "Invalid list-item");
 
 			SetPVarInt(playerid, "VehicleTrunkList", listitem);
