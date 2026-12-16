@@ -30,6 +30,10 @@ on:
       - "pawno/pawncc.exe"
       - ".github/workflows/compile-pawn.yml"
 
+concurrency:
+  group: pawn-compile-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
