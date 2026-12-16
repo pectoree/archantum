@@ -58,7 +58,7 @@ public FishCenter_OnPointLoaded()
 
     FishCenterPickup = CreateDynamicPickup(1239, 23, x, y, z, world, interior);
     new label[192];
-    format(label, sizeof(label), "[FISH CENTER]\\n{FFFFFF}Kapasitas: {00FF00}%d kg\\n{FFFFFF}Ambil / simpan ikan di sini", capacity);
+    format(label, sizeof(label), "[FISH CENTER]\n{FFFFFF}Kapasitas: {00FF00}%d kg\n{FFFFFF}Ambil / simpan ikan di sini", capacity);
     FishCenterLabel = CreateDynamic3DTextLabel(label, COLOR_YELLOW, x, y, z + 0.35, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, world, interior);
     return 1;
 }
