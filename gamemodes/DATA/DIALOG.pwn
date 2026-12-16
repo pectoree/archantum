@@ -5267,7 +5267,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			case 3:
 			{
 				new line3[1024];
-				strcat(line3, "{ffffff}Taxi\nMechanic\nLumberjack\nTrucker\nMiner\nProduct\nFarmer\nHauling\nPizza Man\nButcher\nReflenish\nWeapon Dealer\nDrug Dealer\nTrash Master(Side Job)");
+				strcat(line3, "{ffffff}Taxi\nMechanic\nLumberjack\nTrucker\nMiner\nProduct\nFarmer\nHauling\nPizza Man\nButcher\nReflenish\nWeapon Dealer\nDrug Dealer\nTrash Master\nFishing\nFish Center");
 				ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "Job Help", line3, "Pilih", "Batal");
 				return 1;
 			}
@@ -5444,17 +5444,29 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				strcat(str, "{ffffff}Lokasi pekerjaan ini tersembunyi kamu harus mencari nya sendiri\n\n{7fffd4}CMDS: /smugglemats /sellgun\n");
 				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"Weapon Dealer Job", str, "Close", "");
 			}
-			case 13:
+			case 12:
 			{
 				new str[3500];
 				strcat(str, "{ffffff}Lokasi pekerjaan ini tersembunyi kamu harus mencari nya sendiri\n\n{7fffd4}CMDS: /buydrugs /smuggledrugs /cookmeth\n");
 				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"Drug Dealer Job", str, "Close", "");
 			}
-			case 14:
+			case 13:
 			{
 				new str[3500];
 				strcat(str, "{ffffff}Lokasi side job ini bisa anda cek di GPS Trash Master\n\n{7fffd4}CMDS: /unloadtrash /loadtrash /throwgarbage\n");
 				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"Trash Master (Side Job)", str, "Close", "");
+			}
+			case 14:
+			{
+				new str[3500];
+				strcat(str, "{ffffff}Perintah Fishing untuk menangkap, menjual, dan memindahkan stok ikan.\n\n{7fffd4}CMDS: /fish /sellfish /selfish /loadfish /unloadfish /boatfish\n");
+				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Fishing Commands", str, "Close", "");
+			}
+			case 15:
+			{
+				new str[3500];
+				strcat(str, "{ffffff}Perintah Fish Center untuk penyetoran dan penarikan ikan.\n\n{7fffd4}CMDS: /fishcenter /fcdeposit /fcwithdraw\n");
+				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Fish Center Commands", str, "Close", "");
 			}
 		}
 	}				
@@ -5507,6 +5519,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				case 8:
 				{
 					ShowPlayerDialog(playerid, DIALOG_GPS_JOB, DIALOG_STYLE_LIST, "GPS JOBS LOCATION", "Taxi\nMechanic\nLumber Jack\nTrucker\nMiner\nProduction\nFarmer\nHauling\nPizza Man\nButcher (Pemotong Daging)\nReflenish (Pengisi ATM)\nCow Milker(Pemeras Susu)\nFisherman(Side Job)\nSweeper(Side Job)\nBus(Side Job)\nForklift(Side Job)\nLawn Mower(Side Job)\nTrash Master(Side Job)", "Select", "Close");
+				}
+				case 9:
+				{
+					ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "Cmd Job", "{ffffff}Taxi\nMechanic\nLumberjack\nTrucker\nMiner\nProduct\nFarmer\nHauling\nPizza Man\nButcher\nReflenish\nWeapon Dealer\nDrug Dealer\nTrash Master\nFishing\nFish Center", "Pilih", "Kembali");
 				}
 			}
 		}
@@ -15903,7 +15919,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				{
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 0 && pData[playerid][pAonaIns] == 0)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 					else if(pData[playerid][pGpsIns] == 0 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 0)
 					{
@@ -15917,7 +15933,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					}
 					else if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 0)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 					else if(pData[playerid][pGpsIns] == 0 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 1)
 					{
@@ -15950,11 +15966,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					}
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 0 && pData[playerid][pAonaIns] == 1)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 1)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 				}
 				case 7:
