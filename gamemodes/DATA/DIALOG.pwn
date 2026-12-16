@@ -15273,7 +15273,23 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 		}
 		return 1;
 	}
-	if(dialogid == DIALOG_RENTAL_CONFIRM)
+		if(dialogid == DIALOG_RENTCUSTOM)
+	{
+		if(!response) return 1;
+		if(listitem < 0 || listitem >= RentalCustomModelCount[playerid])
+			return Error(playerid, "Pilihan kendaraan Rental Custom tidak valid.");
+		new modelid = RentalCustomModelList[playerid][listitem];
+		if(!modelid) return Error(playerid, "Model kendaraan tidak tersedia.");
+		new renid = pData[playerid][pGetRENID], tstr[160];
+		pData[playerid][pBuyPvModel] = modelid;
+		format(tstr, sizeof(tstr),
+			"Anda akan menyewa kendaraan %s dengan harga %s / 1 hari. Warna kendaraan diacak saat spawn.",
+			GetVehicleModelName(modelid), FormatMoney(rnData[renid][rPrice]));
+		ShowPlayerDialog(playerid, DIALOG_RENTAL_CONFIRM, DIALOG_STYLE_MSGBOX,
+			"Rental Custom", tstr, "Rental", "Batal");
+		return 1;
+	}
+if(dialogid == DIALOG_RENTAL_CONFIRM)
 	{
 		new modelid = pData[playerid][pBuyPvModel], renid = pData[playerid][pGetRENID];
 		if(response)
@@ -15302,9 +15318,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			new pid, model, color1, color2, rental;
 
 			pid = pData[playerid][pID];
-			color1 = 0;
-			color2 = 0;
-			model = modelid;
+			if(rnData[renid][rType] == 3)
+            {
+                color1 = RandomEx(0, 255);
+                color2 = RandomEx(0, 255);
+            }
+            else
+            {
+                color1 = 0;
+                color2 = 0;
+            }
+            model = modelid;
 			x = rnData[renid][rVehposX];
 			y = rnData[renid][rVehposY];
 			z = rnData[renid][rVehposZ]+0.5;
