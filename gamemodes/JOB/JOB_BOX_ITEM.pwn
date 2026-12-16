@@ -58,7 +58,7 @@ stock BoxItem_ShowNearestGPS(playerid)
     DisablePlayerRaceCheckpoint(playerid);
     SetPlayerRaceCheckpoint(playerid, 1, BoxItemPosX[slot], BoxItemPosY[slot],
         BoxItemPosZ[slot], 0.0, 0.0, 0.0, 3.5);
-    Info(playerid, "GPS diarahkan ke Box Item #%d (%s).",
+    SendClientMessageEx(playerid, COLOR_GREEN, "GPS diarahkan ke Box Item #%d (%s).",
         BoxItemIds[slot], GetLocation(BoxItemPosX[slot], BoxItemPosY[slot], BoxItemPosZ[slot]));
     return 1;
 }
