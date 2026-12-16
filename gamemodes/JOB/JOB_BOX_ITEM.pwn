@@ -27,7 +27,6 @@ new BoxItemClaimModel[MAX_PLAYERS];
 new BoxItemClaimWeight[MAX_PLAYERS];
 new BoxItemClaimTakeWeight[MAX_PLAYERS];
 new BoxItemClaimTakeQuantity[MAX_PLAYERS];
-new BoxItemClaimType[MAX_PLAYERS];
 new BoxItemClaimName[MAX_PLAYERS][32];
 new BoxItemClaimSpecies[MAX_PLAYERS][32];
 new BoxItemClaimJunk[MAX_PLAYERS][24];
@@ -669,7 +668,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     {
         if(!response) return 1;
         if(listitem < 0 || listitem >= 12) return 1;
-        new itemid = BoxItemListIds[playerid][listitem], params[16];
+        new itemid = BoxItemListIds[playerid][listitem];
         if(itemid < 1) return 1;
         BoxItem_StartClaim(playerid, itemid);
         return 1;
