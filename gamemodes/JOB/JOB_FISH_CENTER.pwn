@@ -9,6 +9,13 @@ new FishCenterPendingName[MAX_PLAYERS][MAX_PLAYER_NAME];
 new FishCenterPendingPlayerDbId[MAX_PLAYERS];
 new FishCenterPageIds[MAX_PLAYERS][10];
 new FishCenterPage[MAX_PLAYERS];
+new FishCenterMenuCenterId[MAX_PLAYERS];
+new FishCenterWithdrawIds[MAX_PLAYERS][20];
+new Float:FishCenterPosX[MAX_FISH_CENTERS];
+new Float:FishCenterPosY[MAX_FISH_CENTERS];
+new Float:FishCenterPosZ[MAX_FISH_CENTERS];
+new FishCenterInterior[MAX_FISH_CENTERS];
+new FishCenterWorld[MAX_FISH_CENTERS];
 
 new FishCenterIds[MAX_FISH_CENTERS];
 new STREAMER_TAG_PICKUP:FishCenterPickup[MAX_FISH_CENTERS];
@@ -65,6 +72,11 @@ public FishCenter_OnPointLoaded()
         cache_get_value_name_float(row, "pos_z", z);
         cache_get_value_name_int(row, "interior", interior);
         cache_get_value_name_int(row, "virtual_world", world);
+        FishCenterPosX[slot] = x;
+        FishCenterPosY[slot] = y;
+        FishCenterPosZ[slot] = z;
+        FishCenterInterior[slot] = interior;
+        FishCenterWorld[slot] = world;
 
         FishCenterPickup[slot] = CreateDynamicPickup(1239, 23, x, y, z, world, interior);
         new label[192];
@@ -74,6 +86,68 @@ public FishCenter_OnPointLoaded()
     }
     if(rows > MAX_FISH_CENTERS)
         printf("[FISH CENTER] Warning: %d locations found; only first %d pickups loaded.", rows, MAX_FISH_CENTERS);
+    return 1;
+}
+
+stock FishCenter_GetNearest(playerid)
+{
+    new nearest = -1;
+    new Float:bestDistance = 3.0;
+    for(new i = 0; i < FishCenterLoadedCount; i++)
+    {
+        if(FishCenterWorld[i] != GetPlayerVirtualWorld(playerid) ||
+            FishCenterInterior[i] != GetPlayerInterior(playerid)) continue;
+        new Float:distance = GetPlayerDistanceFromPoint(playerid,
+            FishCenterPosX[i], FishCenterPosY[i], FishCenterPosZ[i]);
+        if(distance <= bestDistance)
+        {
+            bestDistance = distance;
+            nearest = i;
+        }
+    }
+    return nearest;
+}
+
+stock FishCenter_ShowInfo(playerid, centerid)
+{
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT c.capacity_kg, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count, COUNT(d.id) AS deposit_count, MIN(d.expires_at - UNIX_TIMESTAMP()) AS next_expiry_seconds FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() WHERE c.id=%d GROUP BY c.id",
+        centerid);
+    mysql_tquery(g_SQL, query, "FishCenter_OnInfo", "dd", playerid, centerid);
+    return 1;
+}
+
+stock FishCenter_ShowWithdrawList(playerid, centerid)
+{
+    new query[384];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT id, total_weight, (expires_at-UNIX_TIMESTAMP()) AS remaining_seconds FROM fish_center_deposits WHERE center_id=%d AND player_id=%d AND expires_at>UNIX_TIMESTAMP() ORDER BY expires_at ASC LIMIT 20",
+        centerid, pData[playerid][pID]);
+    mysql_tquery(g_SQL, query, "FishCenter_OnWithdrawList", "dd", playerid, centerid);
+    return 1;
+}
+
+forward FishCenter_OnWithdrawList(playerid, centerid);
+public FishCenter_OnWithdrawList(playerid, centerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new rows = cache_num_rows(), text[1200], line[128];
+    if(!rows) return Error(playerid, "Tidak ada deposit aktif milikmu di Fish Center ini.");
+    strcat(text, "Deposit\tBerat\tSisa waktu\n");
+    for(new row = 0; row < rows && row < 20; row++)
+    {
+        new depositid, weight, seconds;
+        cache_get_value_name_int(row, "id", depositid);
+        cache_get_value_name_int(row, "total_weight", weight);
+        cache_get_value_name_int(row, "remaining_seconds", seconds);
+        FishCenterWithdrawIds[playerid][row] = depositid;
+        format(line, sizeof(line), "#%d\t%d kg\t%d jam %d menit\n",
+            depositid, weight, seconds/3600, (seconds%3600)/60);
+        strcat(text, line);
+    }
+    ShowPlayerDialog(playerid, 0x7F36, DIALOG_STYLE_TABLIST_HEADERS,
+        "Fish Center - Penarikan", text, "Ambil", "Kembali");
     return 1;
 }
 
@@ -474,14 +548,10 @@ CMD:fcwithdraw(playerid, params[])
 
 CMD:fcinfo(playerid, params[])
 {
-    new centerid, query[256];
-    if(sscanf(params, "d", centerid)) return Usage(playerid, "/fcinfo [fishcenter_id]");
-    if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
-    mysql_format(g_SQL, query, sizeof(query),
-        "SELECT c.capacity_kg, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count, COUNT(d.id) AS deposit_count, MIN(d.expires_at - UNIX_TIMESTAMP()) AS next_expiry_seconds FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() WHERE c.id=%d GROUP BY c.id",
-        centerid);
-    mysql_tquery(g_SQL, query, "FishCenter_OnInfo", "dd", playerid, centerid);
-    return 1;
+    if(!isnull(params)) return Usage(playerid, "/fcinfo");
+    new slot = FishCenter_GetNearest(playerid);
+    if(slot == -1) return Error(playerid, "Kamu harus berada di dekat titik Fish Center.");
+    return FishCenter_ShowInfo(playerid, FishCenterIds[slot]);
 }
 
 forward FishCenter_OnInfo(playerid, centerid);
@@ -571,10 +641,12 @@ stock FishCenter_ShowGPS(playerid, page)
 
 CMD:fishcenter(playerid, params[])
 {
-    new page = 1;
-    if(!isnull(params) && sscanf(params, "d", page))
-        return Usage(playerid, "/fishcenter [halaman]");
-    return FishCenter_ShowGPS(playerid, page);
+    if(!isnull(params)) return Usage(playerid, "/fishcenter");
+    new slot = FishCenter_GetNearest(playerid);
+    if(slot == -1) return Error(playerid, "Kamu harus berada di dekat titik Fish Center.");
+    FishCenterMenuCenterId[playerid] = FishCenterIds[slot];
+    return ShowPlayerDialog(playerid, 0x7F35, DIALOG_STYLE_LIST,
+        "Fish Center", "Deposit Ikan\nWithdraw Ikan\nInformation", "Pilih", "Tutup");
 }
 
 forward FishCenter_OnGPSPage(playerid, page);
