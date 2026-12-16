@@ -403,6 +403,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				{
 					return callcmd::togwt(playerid);
 				}
+                case 8:
+                {
+                    FishRadarEnabled[playerid] = !FishRadarEnabled[playerid];
+                    if(!FishRadarEnabled[playerid] && FishRadarVisible[playerid])
+                    {
+                        PlayerTextDrawHide(playerid, FishRadarText[playerid]);
+                        FishRadarVisible[playerid] = false;
+                    }
+                    Info(playerid, "Fishing Radar %s.", FishRadarEnabled[playerid] ? ("diaktifkan") : ("dinonaktifkan"));
+                    return callcmd::settings(playerid);
+                }
 			}
 		}
 		return 1;
