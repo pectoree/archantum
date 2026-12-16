@@ -331,9 +331,11 @@ function Fire_Load()
 	return 1;
 }
 
+forward FishRadar_OnPlayerConnect(playerid);
 hook OnPlayerConnect(playerid)
 {
 	Fire_SetInside(playerid, INVALID_FIRE_ID);
+    FishRadar_OnPlayerConnect(playerid);
 }
 
 
