@@ -5474,7 +5474,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 1:
 				{
-					ShowPlayerDialog(playerid, DIALOG_GPS_MORE, DIALOG_STYLE_LIST, "GPS PUBLIC", "Police Station\nHospital\nNews Agency\nRehabilitation\nFishing Area\nRental Boat\nMechanic City\nMaterial Store\nComponent Store\nCasino\nStrip Club\nVIP Lounge\nIsurance Vehicle\nCaffe Food\nShoroom GloryPeace\nFish Center", "Select", "Close");
+					ShowPlayerDialog(playerid, DIALOG_GPS_MORE, DIALOG_STYLE_LIST, "GPS PUBLIC", "Police Station\nHospital\nNews Agency\nRehabilitation\nFishing Area\nRental Boat\nMechanic City\nMaterial Store\nComponent Store\nCasino\nStrip Club\nVIP Lounge\nIsurance Vehicle\nCaffe Food\nShoroom GloryPeace\nFish Center\nBox Item", "Select", "Close");
 				}
 				case 2:
 				{
@@ -5988,6 +5988,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				case 15:
 				{
 					FishCenter_ShowGPS(playerid, 1);
+				}
+				case 16:
+				{
+					BoxItem_ShowGPS(playerid);
 				}
 			}
 		}
