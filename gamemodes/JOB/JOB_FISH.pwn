@@ -500,6 +500,13 @@ new FishCargoPendingDirection; // 1 = load player stock into vehicle, 2 = unload
 new FishCargoPendingWeight;
 new FishCargoPendingCapacity;
 
+stock FishCargo_GetPlayerStockWeight(playerid)
+{
+    new total;
+    for(new i = 0; i < 10; i++) total += FishPlayerWeight[playerid][i];
+    return total;
+}
+
 stock FishCargo_GetCapacity(vehicleid)
 {
     if(!IsValidVehicle(vehicleid)) return 0;
@@ -573,7 +580,7 @@ stock FishCargo_Start(playerid, direction)
     {
         if(!FishPlayerStockLoaded[playerid])
             return Error(playerid, "Data ikan masih dimuat.");
-        if(Fish_GetPlayerWeight(playerid) < 1)
+        if(FishCargo_GetPlayerStockWeight(playerid) < 1)
             return Error(playerid, "Kamu tidak memiliki stok ikan.");
     }
 
@@ -584,7 +591,7 @@ stock FishCargo_Start(playerid, direction)
     FishCargoPendingVehicleDbId = pvData[index][cID];
     FishCargoPendingDirection = direction;
     FishCargoPendingCapacity = capacity;
-    FishCargoPendingWeight = Fish_GetPlayerWeight(playerid);
+    FishCargoPendingWeight = FishCargo_GetPlayerStockWeight(playerid);
     FishCargo_ShowBox(playerid);
 
     if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "FishCargo_OnStarted", "dd", playerid, pData[playerid][pID]))
