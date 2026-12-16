@@ -229,7 +229,7 @@ stock FishCenter_QueueStep(playerid, playerdbid, const query[], const callback[]
 
 stock FishCenter_TransactionStart(playerid, playerdbid, errorcode)
 {
-    if(FishCenterTransactionBusy || FishCenter_HasActiveFishing()) return 0;
+    if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishCenter_HasActiveFishing()) return 0;
     FishCenterTransactionBusy = true;
     FishCenterTransactionPlayer = playerid;
     FishCenterTransactionDbId = playerdbid;
