@@ -1,4 +1,4 @@
-// Archantum Fish Center - persistent multi-location system with transactional deposits and withdrawals.
+// Archantum Fish Center - single persistent public location with transactional deposits and withdrawals.
 #define FISH_CENTER_DEFAULT_CAPACITY (GetMaxPlayers() * 5000)
 
 new FishCenterPendingId[MAX_PLAYERS];
@@ -8,6 +8,45 @@ new FishCenterPendingName[MAX_PLAYERS][MAX_PLAYER_NAME];
 new FishCenterPendingPlayerDbId[MAX_PLAYERS];
 new FishCenterPageIds[MAX_PLAYERS][10];
 new FishCenterPage[MAX_PLAYERS];
+
+new FishCenterId;
+new STREAMER_TAG_PICKUP:FishCenterPickup = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+new STREAMER_TAG_3D_TEXT_LABEL:FishCenterLabel = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+
+stock FishCenter_LoadPoint()
+{
+    mysql_tquery(g_SQL, "SELECT id, capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world FROM fish_centers ORDER BY id ASC LIMIT 1", "FishCenter_OnPointLoaded");
+    return 1;
+}
+
+forward FishCenter_OnPointLoaded();
+public FishCenter_OnPointLoaded()
+{
+    if(IsValidDynamicPickup(FishCenterPickup)) DestroyDynamicPickup(FishCenterPickup);
+    if(IsValidDynamic3DTextLabel(FishCenterLabel)) DestroyDynamic3DTextLabel(FishCenterLabel);
+    FishCenterPickup = STREAMER_TAG_PICKUP:INVALID_STREAMER_ID;
+    FishCenterLabel = STREAMER_TAG_3D_TEXT_LABEL:INVALID_STREAMER_ID;
+    FishCenterId = 0;
+
+    if(!cache_num_rows()) return 1;
+
+    new capacity, interior, world;
+    new Float:x, Float:y, Float:z;
+    cache_get_value_name_int(0, "id", FishCenterId);
+    cache_get_value_name_int(0, "capacity_kg", capacity);
+    cache_get_value_name_float(0, "pos_x", x);
+    cache_get_value_name_float(0, "pos_y", y);
+    cache_get_value_name_float(0, "pos_z", z);
+    cache_get_value_name_int(0, "interior", interior);
+    cache_get_value_name_int(0, "virtual_world", world);
+
+    FishCenterPickup = CreateDynamicPickup(1239, 23, x, y, z, world, interior);
+    new label[192];
+    format(label, sizeof(label), "[FISH CENTER]\\n{FFFFFF}Kapasitas: {00FF00}%d kg\\n{FFFFFF}Ambil / simpan ikan di sini", capacity);
+    FishCenterLabel = CreateDynamic3DTextLabel(label, COLOR_YELLOW, x, y, z + 0.35, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, world, interior);
+    return 1;
+}
+
 
 stock FishCenter_PlayerHasStock(playerid)
 {
@@ -35,35 +74,38 @@ public FishCenter_CleanupExpired()
 
 hook OnGameModeInit()
 {
-
     FishCenter_CleanupExpired();
     SetTimer("FishCenter_CleanupExpired", 60000, true);
+    FishCenter_LoadPoint();
     return 1;
 }
 
 CMD:createfc(playerid, params[])
 {
     if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
-    new capacity;
-    if(isnull(params)) capacity = FISH_CENTER_DEFAULT_CAPACITY;
-    else if(sscanf(params, "d", capacity)) return Usage(playerid, "/createfc [capacity_kg]");
-    if(capacity < 1) return Error(playerid, "Kapasitas Fish Center minimal 1 kg.");
+    if(!isnull(params)) return Usage(playerid, "/createfc");
 
     new Float:x, Float:y, Float:z, query[512];
+    new capacity = FISH_CENTER_DEFAULT_CAPACITY;
     GetPlayerPos(playerid, x, y, z);
     mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO fish_centers (capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) VALUES (%d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
+        "INSERT INTO fish_centers (capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) SELECT %d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP() WHERE NOT EXISTS (SELECT 1 FROM fish_centers)",
         capacity, x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), pData[playerid][pName]);
-    mysql_tquery(g_SQL, query, "FishCenter_OnCreated", "dd", playerid, capacity);
+    mysql_tquery(g_SQL, query, "FishCenter_OnCreated", "d", playerid);
     return 1;
 }
 
-forward FishCenter_OnCreated(playerid, capacity);
-public FishCenter_OnCreated(playerid, capacity)
+forward FishCenter_OnCreated(playerid);
+public FishCenter_OnCreated(playerid)
 {
+    if(cache_affected_rows() < 1)
+    {
+        if(IsPlayerConnected(playerid)) Error(playerid, "Fish Center sudah ada. Gunakan /editfc untuk memindahkan lokasinya.");
+        return 1;
+    }
+    FishCenter_LoadPoint();
     if(IsPlayerConnected(playerid))
-        SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center berhasil dibuat dengan kapasitas %d kg. Data lokasi tersimpan di database.", capacity);
-
+        SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center dibuat. Kapasitas otomatis %d kg (slot server x 5.000 kg).", FISH_CENTER_DEFAULT_CAPACITY);
     return 1;
 }
 
@@ -100,8 +142,8 @@ public FishCenter_OnEdited(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan atau tidak ada perubahan.");
+    FishCenter_LoadPoint();
     SendClientMessageEx(playerid, COLOR_GREEN, "Data Fish Center #%d berhasil diperbarui.", centerid);
-
     return 1;
 }
 
@@ -123,8 +165,8 @@ public FishCenter_OnDeleted(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan.");
+    FishCenter_LoadPoint();
     SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center #%d dan data depositnya dihapus.", centerid);
-
     return 1;
 }
 
@@ -400,6 +442,15 @@ CMD:fcwithdraw(playerid, params[])
     FishCenterPendingId[playerid] = depositid;
     if(!FishCenter_TransactionStart(playerid, pData[playerid][pID], FC_TX_ERROR_WITHDRAW))
         return Error(playerid, "Transaksi tidak dapat dimulai. Coba kembali.");
+    return 1;
+}
+
+hook OnPlayerPickUpDynamicPickup(playerid, STREAMER_TAG_PICKUP:pickupid)
+{
+    if(pickupid != FishCenterPickup) return 1;
+    if(FishCenterId < 1) return 1;
+    SendClientMessageEx(playerid, COLOR_GREEN, "Anda berada di Fish Center #%d. Gunakan /fcinfo %d, /fcdeposit %d, atau /fcwithdraw [deposit_id].",
+        FishCenterId, FishCenterId, FishCenterId);
     return 1;
 }
 
