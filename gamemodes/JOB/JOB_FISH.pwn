@@ -560,6 +560,10 @@ stock FishCargo_Start(playerid, direction)
 {
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi cargo ikan belum tersedia.");
+    if(!FishPlayerStockLoaded[playerid])
+        return Error(playerid, "Data ikan masih dimuat.");
+    if(FishStockPendingWrites > 0)
+        return Error(playerid, "Tunggu penyimpanan hasil pancing selesai.");
     if(FishCargoTransactionBusy || FishCenterTransactionBusy)
         return Error(playerid, "Transaksi ikan sedang diproses.");
 
@@ -578,8 +582,6 @@ stock FishCargo_Start(playerid, direction)
         return Error(playerid, "Cargo ikan hanya tersedia untuk kapal, Sadler, Walton, dan Bobcat.");
     if(direction == 1)
     {
-        if(!FishPlayerStockLoaded[playerid])
-            return Error(playerid, "Data ikan masih dimuat.");
         if(FishCargo_GetPlayerStockWeight(playerid) < 1)
             return Error(playerid, "Kamu tidak memiliki stok ikan.");
     }
