@@ -652,6 +652,9 @@ new tolgate[10];
 // MySQL connection handle
 new MySQL: g_SQL;
 new MySQL: g_FishSQL;
+new bool:FishRadarEnabled[MAX_PLAYERS];
+new bool:FishRadarVisible[MAX_PLAYERS];
+new PlayerText:FishRadarText[MAX_PLAYERS];
 
 new TogOOC = 1;
 
