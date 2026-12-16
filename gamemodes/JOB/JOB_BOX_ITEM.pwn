@@ -601,6 +601,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         callcmd::takeboxitem(playerid, params);
         return 1;
     }
+    if(dialogid == 0x7F37)
+    {
+        if(!response) return 1;
+        if(listitem < 0 || listitem >= 20) return 1;
+        if(isnull(FishCargoDialogSpecies[playerid][listitem]))
+            return Error(playerid, "Jenis ikan tidak tersedia pada pilihan ini.");
+        return FishCargo_StartSpecies(playerid, FishCargoDialogSpecies[playerid][listitem]);
+    }
     if(dialogid == 0x7F34)
     {
         if(!response)
