@@ -49,7 +49,9 @@ public FishRadar_Update()
     {
         FishLuck = RandomEx(10, 100);
         FishRadarLastChange = gettime();
-        SendClientMessageToAll(COLOR_YELLOW, "[FISH RADAR] Fish Luck berubah menjadi %d%%.", FishLuck);
+        new notice[96];
+        format(notice, sizeof(notice), "[FISH RADAR] Fish Luck berubah menjadi %d%%.", FishLuck);
+        SendClientMessageToAll(COLOR_YELLOW, notice);
     }
 
     for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
