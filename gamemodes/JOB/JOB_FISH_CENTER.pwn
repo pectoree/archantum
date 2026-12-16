@@ -1,5 +1,5 @@
 // Archantum Fish Center - multiple persistent public locations.
-#define FISH_CENTER_DEFAULT_CAPACITY (GetMaxPlayers() * 5000)
+#define FISH_CENTER_PLAYER_CAPACITY (5000)
 #define MAX_FISH_CENTERS 500
 
 new FishCenterPendingId[MAX_PLAYERS];
@@ -18,29 +18,14 @@ new FishCenterInterior[MAX_FISH_CENTERS];
 new FishCenterWorld[MAX_FISH_CENTERS];
 
 new FishCenterIds[MAX_FISH_CENTERS];
+new FishCenterMaxPlayers[MAX_FISH_CENTERS];
 new STREAMER_TAG_PICKUP:FishCenterPickup[MAX_FISH_CENTERS];
 new STREAMER_TAG_3D_TEXT_LABEL:FishCenterLabel[MAX_FISH_CENTERS];
 new FishCenterLoadedCount;
 
 stock FishCenter_LoadPoint()
 {
-    mysql_tquery(g_SQL, "SELECT id, capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world FROM fish_centers ORDER BY id ASC", "FishCenter_OnPointLoaded");
-    return 1;
-}
-
-forward FishCenter_UpdateCapacity();
-public FishCenter_UpdateCapacity()
-{
-    new query[160];
-    mysql_format(g_SQL, query, sizeof(query), "UPDATE fish_centers SET capacity_kg=%d", FISH_CENTER_DEFAULT_CAPACITY);
-    mysql_tquery(g_SQL, query, "FishCenter_OnCapacityUpdated");
-    return 1;
-}
-
-forward FishCenter_OnCapacityUpdated();
-public FishCenter_OnCapacityUpdated()
-{
-    FishCenter_LoadPoint();
+    mysql_tquery(g_SQL, "SELECT id, maxplayer, capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world FROM fish_centers ORDER BY id ASC", "FishCenter_OnPointLoaded");
     return 1;
 }
 
@@ -66,6 +51,7 @@ public FishCenter_OnPointLoaded()
         new capacity, interior, world;
         new Float:x, Float:y, Float:z;
         cache_get_value_name_int(row, "id", FishCenterIds[slot]);
+        cache_get_value_name_int(row, "maxplayer", FishCenterMaxPlayers[slot]);
         cache_get_value_name_int(row, "capacity_kg", capacity);
         cache_get_value_name_float(row, "pos_x", x);
         cache_get_value_name_float(row, "pos_y", y);
@@ -182,27 +168,29 @@ hook OnGameModeInit()
     SetTimer("FishRadar_Update", 1000, true);
     FishCenter_CleanupExpired();
     SetTimer("FishCenter_CleanupExpired", 60000, true);
-    FishCenter_UpdateCapacity();
+    FishCenter_LoadPoint();
     return 1;
 }
 
 CMD:createfc(playerid, params[])
 {
     if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
-    if(!isnull(params)) return Usage(playerid, "/createfc");
+    new maxplayer, Float:x, Float:y, Float:z, query[512];
+    if(sscanf(params, "d", maxplayer)) return Usage(playerid, "/createfc [maxplayer]");
+    if(maxplayer < 1 || maxplayer > 1000)
+        return Error(playerid, "Maxplayer harus antara 1 sampai 1000.");
 
-    new Float:x, Float:y, Float:z, query[512];
-    new capacity = FISH_CENTER_DEFAULT_CAPACITY;
+    new capacity = maxplayer * FISH_CENTER_PLAYER_CAPACITY;
     GetPlayerPos(playerid, x, y, z);
     mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO fish_centers (capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) VALUES (%d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
-        capacity, x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), pData[playerid][pName]);
-    mysql_tquery(g_SQL, query, "FishCenter_OnCreated", "d", playerid);
+        "INSERT INTO fish_centers (maxplayer, capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) VALUES (%d, %d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
+        maxplayer, capacity, x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), pData[playerid][pName]);
+    mysql_tquery(g_SQL, query, "FishCenter_OnCreated", "ddd", playerid, maxplayer, capacity);
     return 1;
 }
 
-forward FishCenter_OnCreated(playerid);
-public FishCenter_OnCreated(playerid)
+forward FishCenter_OnCreated(playerid, maxplayer, capacity);
+public FishCenter_OnCreated(playerid, maxplayer, capacity)
 {
     if(cache_affected_rows() < 1)
     {
@@ -211,7 +199,7 @@ public FishCenter_OnCreated(playerid)
     }
     FishCenter_LoadPoint();
     if(IsPlayerConnected(playerid))
-        SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center dibuat. Kapasitas otomatis %d kg (slot server x 5.000 kg).", FISH_CENTER_DEFAULT_CAPACITY);
+        SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center dibuat: %d slot pemain, kapasitas %d kg (%d kg per pemain).", maxplayer, capacity, FISH_CENTER_PLAYER_CAPACITY);
     return 1;
 }
 
@@ -220,7 +208,7 @@ CMD:editfc(playerid, params[])
     if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
     new centerid, action[16], amount, query[384];
     if(sscanf(params, "ds[16]D(0)", centerid, action, amount))
-        return Usage(playerid, "/editfc [id] [location]");
+        return Usage(playerid, "/editfc [id] [location|maxplayer] [jumlah]");
     if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
 
     if(!strcmp(action, "location", true))
@@ -232,9 +220,17 @@ CMD:editfc(playerid, params[])
             x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), centerid);
         mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dd", playerid, centerid);
     }
-    else if(!strcmp(action, "capacity", true))
-        return Error(playerid, "Kapasitas Fish Center otomatis mengikuti MAX_PLAYERS x 5.000 kg dan tidak dapat diubah manual.");
-    else return Usage(playerid, "/editfc [id] [location]");
+    else if(!strcmp(action, "maxplayer", true))
+    {
+        if(amount < 1 || amount > 1000)
+            return Error(playerid, "Maxplayer harus antara 1 sampai 1000.");
+        new capacity = amount * FISH_CENTER_PLAYER_CAPACITY;
+        mysql_format(g_SQL, query, sizeof(query),
+            "UPDATE fish_centers SET maxplayer=%d, capacity_kg=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d AND (SELECT COUNT(DISTINCT player_id) FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP())<=%d AND (SELECT COALESCE(SUM(total_weight),0) FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP())<=%d",
+            amount, capacity, centerid, centerid, amount, centerid, capacity);
+        mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dd", playerid, centerid);
+    }
+    else return Usage(playerid, "/editfc [id] [location|maxplayer] [jumlah]");
     return 1;
 }
 
@@ -376,8 +372,8 @@ public FishCenter_OnDepositLocked(playerid, playerdbid)
 
     new query[1024];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) SELECT c.id, %d, '%e', SUM(s.total_weight), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 FROM fish_centers c INNER JOIN fish_player_stock s ON s.player_id=%d WHERE c.id=%d GROUP BY c.id HAVING COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=c.capacity_kg",
-        playerdbid, FishCenterPendingName[playerid], playerdbid,
+        "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) SELECT c.id, %d, '%e', SUM(s.total_weight), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 FROM fish_centers c INNER JOIN fish_player_stock s ON s.player_id=%d WHERE c.id=%d GROUP BY c.id HAVING (SELECT COUNT(DISTINCT d2.player_id) FROM fish_center_deposits d2 WHERE d2.center_id=c.id AND d2.expires_at>UNIX_TIMESTAMP()) + IF(EXISTS(SELECT 1 FROM fish_center_deposits d3 WHERE d3.center_id=c.id AND d3.player_id= %d AND d3.expires_at>UNIX_TIMESTAMP()),0,1)<=c.maxplayer AND COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=c.capacity_kg",
+        playerdbid, FishCenterPendingName[playerid], playerdbid, playerdbid,
         FishCenterPendingCenterId[playerid]);
     FishCenter_QueueStep(playerid, playerdbid, query, "FC_OnDepositHeader");
     return 1;
