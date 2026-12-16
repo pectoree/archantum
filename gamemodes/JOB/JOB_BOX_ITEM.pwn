@@ -537,5 +537,33 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         mysql_tquery(g_SQL, query, "FishCargo_OnCleared", "dd", playerid, FishCargoInspectDbId[playerid]);
         return 1;
     }
+    if(dialogid == 0x7F35)
+    {
+        if(!response) return 1;
+        new centerid = FishCenterMenuCenterId[playerid], params[16];
+        if(centerid < 1) return 1;
+        switch(listitem)
+        {
+            case 0:
+            {
+                format(params, sizeof(params), "%d", centerid);
+                return callcmd::fcdeposit(playerid, params);
+            }
+            case 1:
+                return FishCenter_ShowWithdrawList(playerid, centerid);
+            case 2:
+                return FishCenter_ShowInfo(playerid, centerid);
+        }
+        return 1;
+    }
+    if(dialogid == 0x7F36)
+    {
+        if(!response) return 1;
+        if(listitem < 0 || listitem >= 20) return 1;
+        new depositid = FishCenterWithdrawIds[playerid][listitem], params[16];
+        if(depositid < 1) return 1;
+        format(params, sizeof(params), "%d", depositid);
+        return callcmd::fcwithdraw(playerid, params);
+    }
     return 0;
 }
