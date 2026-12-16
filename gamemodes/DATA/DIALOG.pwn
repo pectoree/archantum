@@ -15261,7 +15261,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 		}
 		return 1;
 	}
-		if(dialogid == DIALOG_RENTCUSTOM)
+	if(dialogid == DIALOG_RENTCUSTOM)
 	{
 		if(!response) return 1;
 		if(listitem < 0 || listitem >= RentalCustomModelCount[playerid])
@@ -15277,7 +15277,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			"Rental Custom", tstr, "Rental", "Batal");
 		return 1;
 	}
-if(dialogid == DIALOG_RENTAL_CONFIRM)
+	if(dialogid == DIALOG_RENTAL_CONFIRM)
 	{
 		new modelid = pData[playerid][pBuyPvModel], renid = pData[playerid][pGetRENID];
 		if(response)
@@ -15308,8 +15308,8 @@ if(dialogid == DIALOG_RENTAL_CONFIRM)
 			pid = pData[playerid][pID];
 			if(rnData[renid][rType] == 3)
             {
-                color1 = RandomEx(0, 255);
-                color2 = RandomEx(0, 255);
+				color1 = RandomEx(0, 255);
+				color2 = RandomEx(0, 255);
             }
             else
             {
