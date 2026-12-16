@@ -487,3 +487,223 @@ CMD:sellfish(playerid, params[])
 
 
 
+
+
+// Persistent vehicle fish cargo. Cargo is keyed by the database vehicle ID (cID),
+// never by the transient SA-MP vehicle ID.
+new bool:FishCargoTransactionBusy;
+new FishCargoPendingPlayer = INVALID_PLAYER_ID;
+new FishCargoPendingPlayerDbId;
+new FishCargoPendingVehicleIndex;
+new FishCargoPendingVehicleDbId;
+new FishCargoPendingDirection; // 1 = load player stock into vehicle, 2 = unload vehicle into player
+new FishCargoPendingWeight;
+new FishCargoPendingCapacity;
+
+stock FishCargo_GetCapacity(vehicleid)
+{
+    if(!IsValidVehicle(vehicleid)) return 0;
+    if(IsABoat(vehicleid)) return 5000;
+    switch(GetVehicleModel(vehicleid))
+    {
+        case 543, 478, 422: return 2500; // Sadler, Walton, Bobcat
+    }
+    return 0;
+}
+
+stock FishCargo_ShowBox(playerid)
+{
+    SetPlayerAttachedObject(playerid, 8, 1550, 5, 0.105, 0.086, 0.22, -80.3, 3.3, 28.7, 0.35, 0.35, 0.35);
+    SetPlayerSpecialAction(playerid, SPECIAL_ACTION_CARRY);
+    ApplyAnimation(playerid, "CARRY", "crry_prtial", 4.1, 1, 0, 0, 0, 0, 1);
+    return 1;
+}
+
+stock FishCargo_HideBox(playerid)
+{
+    RemovePlayerAttachedObject(playerid, 8);
+    SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
+    ClearAnimations(playerid);
+    return 1;
+}
+
+stock FishCargo_Release(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 0;
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        FishCargo_HideBox(playerid);
+    FishCargoTransactionBusy = false;
+    FishCargoPendingPlayer = INVALID_PLAYER_ID;
+    FishCargoPendingPlayerDbId = 0;
+    FishCargoPendingVehicleIndex = -1;
+    FishCargoPendingVehicleDbId = 0;
+    FishCargoPendingDirection = 0;
+    FishCargoPendingWeight = 0;
+    FishCargoPendingCapacity = 0;
+    return 1;
+}
+
+stock FishCargo_Abort(playerid, playerdbid)
+{
+    mysql_tquery(g_FishSQL, "ROLLBACK", "FishCargo_OnRollback", "dd", playerid, playerdbid);
+    return 1;
+}
+
+stock FishCargo_Start(playerid, direction)
+{
+    if(g_FishSQL == MYSQL_INVALID_HANDLE)
+        return Error(playerid, "Koneksi cargo ikan belum tersedia.");
+    if(FishCargoTransactionBusy || FishCenterTransactionBusy)
+        return Error(playerid, "Transaksi ikan sedang diproses.");
+
+    new index = Vehicle_Nearest(playerid);
+    if(index < 0 || !IsValidVehicle(pvData[index][cVeh]))
+        return Error(playerid, "Kamu harus berada di dekat kendaraan yang valid.");
+    new vehicleid = pvData[index][cVeh];
+    if(!GetTrunkStatus(vehicleid))
+        return Error(playerid, "Buka bagasi kendaraan terlebih dahulu dengan /v boot.");
+    if(Vehicle_Nearest(playerid) != index)
+        return Error(playerid, "Kamu terlalu jauh dari kendaraan.");
+    if(!Vehicle_IsOwner(playerid, index))
+        return Error(playerid, "Hanya pemilik atau penyewa kendaraan yang dapat mengatur cargo.");
+    new capacity = FishCargo_GetCapacity(vehicleid);
+    if(capacity < 1)
+        return Error(playerid, "Cargo ikan hanya tersedia untuk kapal, Sadler, Walton, dan Bobcat.");
+    if(direction == 1)
+    {
+        if(!FishPlayerStockLoaded[playerid])
+            return Error(playerid, "Data ikan masih dimuat.");
+        if(Fish_GetPlayerWeight(playerid) < 1)
+            return Error(playerid, "Kamu tidak memiliki stok ikan.");
+    }
+
+    FishCargoTransactionBusy = true;
+    FishCargoPendingPlayer = playerid;
+    FishCargoPendingPlayerDbId = pData[playerid][pID];
+    FishCargoPendingVehicleIndex = index;
+    FishCargoPendingVehicleDbId = pvData[index][cID];
+    FishCargoPendingDirection = direction;
+    FishCargoPendingCapacity = capacity;
+    FishCargoPendingWeight = Fish_GetPlayerWeight(playerid);
+    FishCargo_ShowBox(playerid);
+
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "FishCargo_OnStarted", "dd", playerid, pData[playerid][pID]))
+    {
+        FishCargo_Release(playerid, pData[playerid][pID]);
+        return Error(playerid, "Transaksi cargo gagal dimulai.");
+    }
+    return 1;
+}
+
+forward FishCargo_OnStarted(playerid, playerdbid);
+public FishCargo_OnStarted(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    new query[256];
+    mysql_format(g_FishSQL, query, sizeof(query), "SELECT id FROM vehicle WHERE id=%d FOR UPDATE", FishCargoPendingVehicleDbId);
+    mysql_tquery(g_FishSQL, query, "FishCargo_OnVehicleLocked", "dd", playerid, playerdbid);
+    return 1;
+}
+
+forward FishCargo_OnVehicleLocked(playerid, playerdbid);
+public FishCargo_OnVehicleLocked(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(!cache_num_rows()) return FishCargo_Abort(playerid, playerdbid);
+    if(FishCargoPendingDirection == 1)
+    {
+        new query[768];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "INSERT INTO fish_vehicle_cargo (vehicle_db_id, vehicle_kind, species_key, quantity, total_weight) SELECT %d, '%e', species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d AND (SELECT COALESCE(SUM(total_weight),0) FROM fish_vehicle_cargo WHERE vehicle_db_id=%d)+%d<=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
+            FishCargoPendingVehicleDbId,
+            IsABoat(pvData[FishCargoPendingVehicleIndex][cVeh]) ? "boat" : (pvData[FishCargoPendingVehicleIndex][cRent] > 0 ? "rental" : "personal"),
+            playerdbid, FishCargoPendingVehicleDbId, FishCargoPendingWeight, FishCargoPendingCapacity);
+        mysql_tquery(g_FishSQL, query, "FishCargo_OnTransferWritten", "dd", playerid, playerdbid);
+    }
+    else
+    {
+        new query[256];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "SELECT COALESCE(SUM(total_weight),0) AS cargo_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d",
+            FishCargoPendingVehicleDbId);
+        mysql_tquery(g_FishSQL, query, "FishCargo_OnUnloadWeight", "dd", playerid, playerdbid);
+    }
+    return 1;
+}
+
+forward FishCargo_OnUnloadWeight(playerid, playerdbid);
+public FishCargo_OnUnloadWeight(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    new cargoWeight;
+    cache_get_value_name_int(0, "cargo_weight", cargoWeight);
+    if(cargoWeight < 1) return FishCargo_Abort(playerid, playerdbid);
+    if(Fish_GetPlayerWeight(playerid) + cargoWeight > 500)
+        return FishCargo_Abort(playerid, playerdbid);
+    FishCargoPendingWeight = cargoWeight;
+    new query[512];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) SELECT %d, species_key, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
+        playerdbid, FishCargoPendingVehicleDbId);
+    mysql_tquery(g_FishSQL, query, "FishCargo_OnTransferWritten", "dd", playerid, playerdbid);
+    return 1;
+}
+
+forward FishCargo_OnTransferWritten(playerid, playerdbid);
+public FishCargo_OnTransferWritten(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(cache_affected_rows() < 1) return FishCargo_Abort(playerid, playerdbid);
+    new query[256];
+    if(FishCargoPendingDirection == 1)
+        mysql_format(g_FishSQL, query, sizeof(query), "DELETE FROM fish_player_stock WHERE player_id=%d", playerdbid);
+    else
+        mysql_format(g_FishSQL, query, sizeof(query), "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", FishCargoPendingVehicleDbId);
+    mysql_tquery(g_FishSQL, query, "FishCargo_OnSourceRemoved", "dd", playerid, playerdbid);
+    return 1;
+}
+
+forward FishCargo_OnSourceRemoved(playerid, playerdbid);
+public FishCargo_OnSourceRemoved(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(cache_affected_rows() < 1) return FishCargo_Abort(playerid, playerdbid);
+    mysql_tquery(g_FishSQL, "COMMIT", "FishCargo_OnCommitted", "dd", playerid, playerdbid);
+    return 1;
+}
+
+forward FishCargo_OnCommitted(playerid, playerdbid);
+public FishCargo_OnCommitted(playerid, playerdbid)
+{
+    new direction = FishCargoPendingDirection;
+    new weight = FishCargoPendingWeight;
+    if(!FishCargo_Release(playerid, playerdbid)) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
+    Fish_LoadPlayerStock(playerid);
+    if(direction == 1)
+        SendClientMessageEx(playerid, COLOR_GREEN, "Berhasil memindahkan %d kg ikan ke cargo kendaraan.", weight);
+    else
+        SendClientMessageEx(playerid, COLOR_GREEN, "Berhasil mengambil %d kg ikan dari cargo kendaraan.", weight);
+    return 1;
+}
+
+forward FishCargo_OnRollback(playerid, playerdbid);
+public FishCargo_OnRollback(playerid, playerdbid)
+{
+    if(!FishCargo_Release(playerid, playerdbid)) return 1;
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        return Error(playerid, "Pemindahan cargo dibatalkan. Periksa kapasitas, stok, dan kondisi bagasi.");
+    return 1;
+}
+
+CMD:loadfish(playerid, params[])
+{
+    if(!isnull(params)) return Usage(playerid, "/loadfish");
+    return FishCargo_Start(playerid, 1);
+}
+
+CMD:unloadfish(playerid, params[])
+{
+    if(!isnull(params)) return Usage(playerid, "/unloadfish");
+    return FishCargo_Start(playerid, 2);
+}
