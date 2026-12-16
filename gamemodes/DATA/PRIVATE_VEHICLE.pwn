@@ -1618,6 +1618,63 @@ stock PV_ParseVehicleColor(const input[])
     return best;
 }
 
+new ChechVehIndex[MAX_PLAYERS];
+new ChechVehDbId[MAX_PLAYERS];
+
+CMD:chechveh(playerid, params[])
+{
+    if(!isnull(params)) return Usage(playerid, "/chechveh");
+    new index = Vehicle_Nearest(playerid);
+    if(index < 0) return Error(playerid, "Tidak ada kendaraan terdekat.");
+    if(!IsValidVehicle(pvData[index][cVeh]))
+        return Error(playerid, "Kendaraan terdekat sedang tidak berada di dunia.");
+    ChechVehIndex[playerid] = index;
+    ChechVehDbId[playerid] = pvData[index][cID];
+    new query[640];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT username, (SELECT COALESCE(SUM(quantity),0) FROM fish_vehicle_cargo WHERE vehicle_db_id=%d) AS fish_quantity, (SELECT COALESCE(SUM(total_weight),0) FROM fish_vehicle_cargo WHERE vehicle_db_id=%d) AS fish_weight, (SELECT COALESCE(SUM(quantity),0) FROM fish_vehicle_junk WHERE vehicle_db_id=%d) AS junk_quantity FROM players WHERE reg_id=%d LIMIT 1",
+        pvData[index][cID], pvData[index][cID], pvData[index][cID], pvData[index][cOwner]);
+    mysql_tquery(g_SQL, query, "ChechVeh_OnLoaded", "dd", playerid, pvData[index][cID]);
+    return 1;
+}
+
+forward ChechVeh_OnLoaded(playerid, vehicle_db_id);
+public ChechVeh_OnLoaded(playerid, vehicle_db_id)
+{
+    if(!IsPlayerConnected(playerid) || ChechVehDbId[playerid] != vehicle_db_id) return 1;
+    new index = ChechVehIndex[playerid];
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE || pvData[index][cID] != vehicle_db_id)
+        return Error(playerid, "Data kendaraan berubah. Silakan ulangi /chechveh.");
+    new owner[MAX_PLAYER_NAME], fishQuantity, fishWeight, junkQuantity;
+    if(cache_num_rows())
+    {
+        cache_get_value_name(0, "username", owner);
+        cache_get_value_name_int(0, "fish_quantity", fishQuantity);
+        cache_get_value_name_int(0, "fish_weight", fishWeight);
+        cache_get_value_name_int(0, "junk_quantity", junkQuantity);
+    }
+    else format(owner, sizeof(owner), "Tidak diketahui");
+    new vehicleid = pvData[index][cVeh], locked[16], status[24], vehicleType[16];
+    if(pvData[index][cLocked]) format(locked, sizeof(locked), "Terkunci");
+    else format(locked, sizeof(locked), "Terbuka");
+    if(vehicleid > 0 && IsValidVehicle(vehicleid)) format(status, sizeof(status), "Spawned");
+    else format(status, sizeof(status), "Stored");
+    if(pvData[index][cRent] > gettime()) format(vehicleType, sizeof(vehicleType), "Rental");
+    else format(vehicleType, sizeof(vehicleType), "Private");
+    SendClientMessageEx(playerid, COLOR_YELLOW, "===== INFORMASI KENDARAAN TERDEKAT =====");
+    SendClientMessageEx(playerid, COLOR_WHITE, "Model: %s (%d) | Vehicle ID: %d | Database ID: %d",
+        GetVehicleModelName(pvData[index][cModel]), pvData[index][cModel], vehicleid, vehicle_db_id);
+    SendClientMessageEx(playerid, COLOR_WHITE, "Pemilik: %s | Tipe: %s | Status: %s | Kunci: %s",
+        owner, vehicleType, status, locked);
+    if(vehicleid > 0 && IsValidVehicle(vehicleid))
+        SendClientMessageEx(playerid, COLOR_WHITE, "Health: %.1f | Mesin: %s | Bagasi: %s",
+            pvData[index][cHealth], GetEngineStatus(vehicleid) ? ("Aktif") : ("Mati"),
+            GetTrunkStatus(vehicleid) ? ("Terbuka") : ("Tertutup"));
+    SendClientMessageEx(playerid, COLOR_GREEN, "Fish Cargo: %d ekor/unit | %d kg | Fishing Junk: %d unit",
+        fishQuantity, fishWeight, junkQuantity);
+    return 1;
+}
+
 CMD:createpv(playerid, params[])
 {
 	if(pData[playerid][pAdmin] < 5)
