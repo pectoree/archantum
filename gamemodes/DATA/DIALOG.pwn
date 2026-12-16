@@ -5461,13 +5461,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			case 14:
 			{
 				new str[3500];
-				strcat(str, "{ffffff}Perintah Fishing untuk menangkap, menjual, dan memindahkan stok ikan.\n\n{7fffd4}CMDS: /fish /sellfish /selfish /loadfish /unloadfish /boatfish\n");
+				strcat(str, "{ffffff}Perintah Fishing untuk menangkap, menjual, dan memindahkan stok ikan.\n\n{7fffd4}CMDS: /fish /sellfish /selfish /myfish /loadfish /unloadfish /fishveh\n");
 				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Fishing Commands", str, "Close", "");
 			}
 			case 15:
 			{
 				new str[3500];
-				strcat(str, "{ffffff}Perintah Fish Center untuk penyetoran dan penarikan ikan.\n\n{7fffd4}CMDS: /fishcenter /fcdeposit /fcwithdraw\n");
+				strcat(str, "{ffffff}Perintah Fish Center untuk penyetoran dan penarikan ikan.\n\n{7fffd4}CMDS: /fishcenter\n");
 				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Fish Center Commands", str, "Close", "");
 			}
 		}
