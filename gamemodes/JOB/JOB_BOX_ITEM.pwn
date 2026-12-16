@@ -639,10 +639,17 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     {
         if(!response) return 1;
         if(listitem < 0 || listitem >= 20) return 1;
-        new depositid = FishCenterWithdrawIds[playerid][listitem], params[16];
-        if(depositid < 1) return 1;
-        format(params, sizeof(params), "%d", depositid);
-        return callcmd::fcwithdraw(playerid, params);
+        new depositid = FishCenterWithdrawIds[playerid][listitem];
+        if(depositid < 1 || isnull(FishCenterWithdrawSpecies[playerid][listitem])) return 1;
+        if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy)
+            return Error(playerid, "Transaksi Fish Center sedang diproses.");
+        FishCenterPendingId[playerid] = depositid;
+        format(FishCenterPendingSpecies[playerid], 32, "%s", FishCenterWithdrawSpecies[playerid][listitem]);
+        FishCenterPendingQuantity[playerid] = FishCenterWithdrawQuantity[playerid][listitem];
+        FishCenterPendingWeight[playerid] = FishCenterWithdrawWeight[playerid][listitem];
+        if(!FishCenter_TransactionStart(playerid, pData[playerid][pID], FC_TX_ERROR_WITHDRAW))
+            return Error(playerid, "Transaksi tidak dapat dimulai. Coba kembali.");
+        return 1;
     }
     return 0;
 }
