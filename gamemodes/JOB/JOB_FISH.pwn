@@ -41,6 +41,7 @@ IsPlayerInWater(playerid)
 
 new FishLuck = 10;
 new FishRadarLastChange;
+new bool:FishRadarCreated[MAX_PLAYERS];
 
 forward FishRadar_Update();
 public FishRadar_Update()
@@ -56,7 +57,7 @@ public FishRadar_Update()
 
     for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
     {
-        if(!IsPlayerConnected(playerid) || FishRadarText[playerid] == PlayerText:INVALID_TEXT_DRAW)
+        if(!IsPlayerConnected(playerid) || !FishRadarCreated[playerid])
             continue;
 
         new bool:show = FishRadarEnabled[playerid] && (IsPlayerInWater(playerid) || Fish_IsOnBoat(playerid));
@@ -80,18 +81,11 @@ public FishRadar_Update()
     return 1;
 }
 
-hook OnGameModeInit()
-{
-    FishLuck = RandomEx(10, 100);
-    FishRadarLastChange = gettime();
-    SetTimer("FishRadar_Update", 1000, true);
-    return 1;
-}
-
-hook OnPlayerConnect(playerid)
+stock FishRadar_OnPlayerConnect(playerid)
 {
     FishRadarEnabled[playerid] = false;
     FishRadarVisible[playerid] = false;
+    FishRadarCreated[playerid] = true;
     FishRadarText[playerid] = CreatePlayerTextDraw(playerid, 22.0, 316.0, "Fish Luck: 10%");
     PlayerTextDrawFont(playerid, FishRadarText[playerid], 1);
     PlayerTextDrawLetterSize(playerid, FishRadarText[playerid], 0.20, 1.0);
@@ -99,16 +93,6 @@ hook OnPlayerConnect(playerid)
     PlayerTextDrawSetOutline(playerid, FishRadarText[playerid], 1);
     PlayerTextDrawSetProportional(playerid, FishRadarText[playerid], 1);
     PlayerTextDrawHide(playerid, FishRadarText[playerid]);
-    return 1;
-}
-
-hook OnPlayerDisconnect(playerid, reason)
-{
-    if(FishRadarText[playerid] != PlayerText:INVALID_TEXT_DRAW)
-        PlayerTextDrawDestroy(playerid, FishRadarText[playerid]);
-    FishRadarText[playerid] = PlayerText:INVALID_TEXT_DRAW;
-    FishRadarEnabled[playerid] = false;
-    FishRadarVisible[playerid] = false;
     return 1;
 }
 
