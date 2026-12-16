@@ -8,6 +8,8 @@ new BoxItemIds[MAX_BOX_ITEM_LOCATIONS];
 new STREAMER_TAG_PICKUP:BoxItemPickups[MAX_BOX_ITEM_LOCATIONS];
 new STREAMER_TAG_3D_TEXT_LABEL:BoxItemLabels[MAX_BOX_ITEM_LOCATIONS];
 new BoxItemLoadedCount;
+new BoxItemRentalQuery[256];
+new BoxItemListIds[MAX_PLAYERS][12];
 new bool:BoxItemRentalPending[MAX_PRIVATE_VEHICLE];
 
 new bool:BoxItemClaimBusy[MAX_PLAYERS];
@@ -70,6 +72,13 @@ forward BoxItem_CleanupExpired();
 public BoxItem_CleanupExpired()
 {
     mysql_tquery(g_SQL, "DELETE FROM box_item_items WHERE expires_at<=UNIX_TIMESTAMP()");
+    return 1;
+}
+
+hook OnPlayerConnect(playerid)
+{
+    BoxItemClaimBusy[playerid] = false;
+    for(new i = 0; i < 12; i++) BoxItemListIds[playerid][i] = 0;
     return 1;
 }
 
@@ -227,6 +236,16 @@ public BoxItem_OnGPSSelected(playerid, id)
 
 hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(dialogid == 0x7F33)
+    {
+        if(!response) return 1;
+        if(listitem < 0 || listitem >= 12) return 1;
+        new itemid = BoxItemListIds[playerid][listitem], params[16];
+        if(itemid < 1) return 1;
+        format(params, sizeof(params), "%d", itemid);
+        callcmd::takeboxitem(playerid, params);
+        return 1;
+    }
     if(dialogid != BOX_ITEM_GPS_DIALOG) return 0;
     if(!response) return 1;
     if(listitem < 0 || listitem >= 20) return 1;
@@ -258,6 +277,7 @@ public BoxItem_OnPlayerItems(playerid, id)
     for(new row = 0; row < rows; row++)
     {
         cache_get_value_name_int(row, "id", itemid);
+        BoxItemListIds[playerid][row] = itemid;
         cache_get_value_name(row, "item_type", type);
         cache_get_value_name(row, "item_name", name);
         cache_get_value_name_int(row, "item_quantity", quantity);
@@ -373,7 +393,7 @@ public BoxItem_OnClaimDeleted(playerid)
     if(cache_affected_rows() < 1)
         return Error(playerid, "Barang gagal diambil dari Box Item. Hubungi admin untuk pemeriksaan.");
     GivePlayerMoneyEx(playerid, -BoxItemClaimFee[playerid]); // Server sink: retrieval fee is removed from circulation.
-    if(BoxItemClaimWeight[playerid] > 0) Fish_LoadPlayerStock(playerid);
+    Fish_LoadPlayerStock(playerid);
     SendClientMessageEx(playerid, COLOR_GREEN, "Barang berhasil diambil. Biaya $%s telah dibayarkan ke server.", FormatMoney(BoxItemClaimFee[playerid]));
     return 1;
 }
@@ -436,8 +456,6 @@ public BoxItem_OnRentalItemsMoved(index, dbid, expected)
     mysql_tquery(g_SQL, BoxItemRentalQuery, "BoxItem_OnRentalDeleted", "dd", index, dbid);
     return 1;
 }
-
-new BoxItemRentalQuery[256];
 
 stock BoxItem_DeleteExpiredRental(index, dbid)
 {
