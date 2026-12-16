@@ -1667,9 +1667,15 @@ public ChechVeh_OnLoaded(playerid, vehicle_db_id)
     SendClientMessageEx(playerid, COLOR_WHITE, "Pemilik: %s | Tipe: %s | Status: %s | Kunci: %s",
         owner, vehicleType, status, locked);
     if(vehicleid > 0 && IsValidVehicle(vehicleid))
+    {
+        new engineText[16], trunkText[16];
+        if(GetEngineStatus(vehicleid)) format(engineText, sizeof(engineText), "Aktif");
+        else format(engineText, sizeof(engineText), "Mati");
+        if(GetTrunkStatus(vehicleid)) format(trunkText, sizeof(trunkText), "Terbuka");
+        else format(trunkText, sizeof(trunkText), "Tertutup");
         SendClientMessageEx(playerid, COLOR_WHITE, "Health: %.1f | Mesin: %s | Bagasi: %s",
-            pvData[index][cHealth], GetEngineStatus(vehicleid) ? ("Aktif") : ("Mati"),
-            GetTrunkStatus(vehicleid) ? ("Terbuka") : ("Tertutup"));
+            pvData[index][cHealth], engineText, trunkText);
+    }
     SendClientMessageEx(playerid, COLOR_GREEN, "Fish Cargo: %d ekor/unit | %d kg | Fishing Junk: %d unit",
         fishQuantity, fishWeight, junkQuantity);
     return 1;
