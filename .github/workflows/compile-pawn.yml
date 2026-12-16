@@ -80,7 +80,25 @@ jobs:
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "Build: update gamemodes/arch.amx"
-            git push
+            $branch = $env:GITHUB_REF_NAME
+            $published = $false
+            for ($attempt = 1; $attempt -le 5; $attempt++) {
+              git fetch origin $branch
+              git rebase "origin/$branch"
+              if ($LASTEXITCODE -ne 0) {
+                git rebase --abort
+                throw "Could not rebase AMX build commit onto latest branch."
+              }
+              git push origin "HEAD:refs/heads/$branch"
+              if ($LASTEXITCODE -eq 0) {
+                $published = $true
+                break
+              }
+              Start-Sleep -Seconds 2
+            }
+            if (-not $published) {
+              throw "Could not publish arch.amx after 5 push attempts."
+            }
           }
 
       - name: Upload compiled AMX and compiler log
