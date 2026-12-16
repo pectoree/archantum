@@ -23,6 +23,8 @@ new BoxItemClaimFee[MAX_PLAYERS];
 new BoxItemClaimQuantity[MAX_PLAYERS];
 new BoxItemClaimModel[MAX_PLAYERS];
 new BoxItemClaimWeight[MAX_PLAYERS];
+new BoxItemClaimTakeWeight[MAX_PLAYERS];
+new BoxItemClaimTakeQuantity[MAX_PLAYERS];
 new BoxItemClaimType[MAX_PLAYERS];
 new BoxItemClaimName[MAX_PLAYERS][32];
 new BoxItemClaimSpecies[MAX_PLAYERS][32];
@@ -305,7 +307,7 @@ CMD:boxitem(playerid, params[])
     if(GetPlayerDistanceFromPoint(playerid, BoxItemPosX[slot], BoxItemPosY[slot], BoxItemPosZ[slot]) > 5.0)
         return Error(playerid, "Kamu harus berada di dekat titik Box Item.");
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT i.id, i.item_type, i.item_name, i.item_quantity, i.total_weight, i.expires_at, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.box_id=%d AND i.owner_id=%d AND i.expires_at>UNIX_TIMESTAMP() ORDER BY i.id ASC LIMIT 12",
+        "SELECT i.id, i.item_type, i.item_name, i.item_quantity, i.species_key, i.total_weight, i.expires_at, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.box_id=%d AND i.owner_id=%d AND i.expires_at>UNIX_TIMESTAMP() ORDER BY i.id ASC LIMIT 12",
         id, pData[playerid][pID]);
     mysql_tquery(g_SQL, query, "BoxItem_OnPlayerItems", "dd", playerid, id);
     return 1;
@@ -315,21 +317,24 @@ forward BoxItem_OnPlayerItems(playerid, id);
 public BoxItem_OnPlayerItems(playerid, id)
 {
     if(!IsPlayerConnected(playerid)) return 1;
-    new rows = cache_num_rows(), itemid, quantity, weight, expiry, fee, type[16], name[32], line[160], text[1500];
+    new rows = cache_num_rows(), itemid, quantity, weight, expiry, fee, type[16], name[32], species[32], line[160], text[1500];
     if(!rows) return Error(playerid, "Tidak ada barang milikmu di Box Item #%d.", id);
-    format(text, sizeof(text), "Item ID\tNama\tJumlah/berat\tBiaya\n");
+    format(text, sizeof(text), "Item ID\tJenis\tJumlah\tBerat\tBiaya\n");
     for(new row = 0; row < rows; row++)
     {
         cache_get_value_name_int(row, "id", itemid);
         BoxItemListIds[playerid][row] = itemid;
         cache_get_value_name(row, "item_type", type);
         cache_get_value_name(row, "item_name", name);
+        cache_get_value_name(row, "species_key", species);
         cache_get_value_name_int(row, "item_quantity", quantity);
         cache_get_value_name_int(row, "total_weight", weight);
         cache_get_value_name_int(row, "expires_at", expiry);
         cache_get_value_name_int(row, "retrieval_fee", fee);
-        if(!strcmp(type, "fish", true)) format(line, sizeof(line), "%d\t%s\t%d kg\t$%s\n", itemid, name, weight, FormatMoney(fee));
-        else format(line, sizeof(line), "%d\t%s\t%d\t$%s\n", itemid, name, quantity, FormatMoney(fee));
+        if(!strcmp(type, "fish", true))
+            format(line, sizeof(line), "%d\t%s\t%d ekor\t%d kg\t$%s\n", itemid, species, quantity, weight, FormatMoney(fee));
+        else
+            format(line, sizeof(line), "%d\t%s\t%d\t-\t$%s\n", itemid, name, quantity, FormatMoney(fee));
         strcat(text, line);
     }
     ShowPlayerDialog(playerid, 0x7F33, DIALOG_STYLE_TABLIST_HEADERS, "Box Item - Barang Milikmu", text, "Ambil", "Tutup");
@@ -374,10 +379,26 @@ public BoxItem_OnClaimLoaded(playerid, id)
         BoxItemClaimBusy[playerid] = false;
         return Error(playerid, "Uang tunai tidak cukup untuk membayar biaya pengambilan.");
     }
-    if(!strcmp(type, "fish", true) && Fish_GetPlayerWeight(playerid) + BoxItemClaimWeight[playerid] > 500)
+    if(!strcmp(type, "fish", true))
     {
-        BoxItemClaimBusy[playerid] = false;
-        return Error(playerid, "Kapasitas ikan pemain maksimal 500 kg. Kosongkan inventory terlebih dahulu.");
+        new freeWeight = 500 - Fish_GetPlayerWeight(playerid);
+        if(freeWeight <= 0)
+        {
+            BoxItemClaimBusy[playerid] = false;
+            return Error(playerid, "Kapasitas ikan 500 kg sudah penuh.");
+        }
+        BoxItemClaimTakeWeight[playerid] = (BoxItemClaimWeight[playerid] < freeWeight) ?
+            BoxItemClaimWeight[playerid] : freeWeight;
+        if(BoxItemClaimTakeWeight[playerid] >= BoxItemClaimWeight[playerid])
+            BoxItemClaimTakeQuantity[playerid] = BoxItemClaimQuantity[playerid];
+        else
+        {
+            BoxItemClaimTakeQuantity[playerid] =
+                (BoxItemClaimQuantity[playerid] * BoxItemClaimTakeWeight[playerid]) / BoxItemClaimWeight[playerid];
+            if(BoxItemClaimTakeQuantity[playerid] < 1) BoxItemClaimTakeQuantity[playerid] = 1;
+            if(BoxItemClaimTakeQuantity[playerid] > BoxItemClaimQuantity[playerid])
+                BoxItemClaimTakeQuantity[playerid] = BoxItemClaimQuantity[playerid];
+        }
     }
     if(!strcmp(type, "inventory", true))
     {
@@ -393,7 +414,7 @@ public BoxItem_OnClaimLoaded(playerid, id)
         new query[512];
         mysql_format(g_SQL, query, sizeof(query),
             "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', %d, %d) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
-            pData[playerid][pID], BoxItemClaimSpecies[playerid], BoxItemClaimQuantity[playerid], BoxItemClaimWeight[playerid]);
+            pData[playerid][pID], BoxItemClaimSpecies[playerid], BoxItemClaimTakeQuantity[playerid], BoxItemClaimTakeWeight[playerid]);
         mysql_tquery(g_SQL, query, "BoxItem_OnClaimStored", "d", playerid);
     }
     else if(!strcmp(type, "junk", true))
@@ -427,10 +448,22 @@ public BoxItem_OnClaimStored(playerid)
 
 stock BoxItem_ClaimDelete(playerid)
 {
-    new query[256];
-    mysql_format(g_SQL, query, sizeof(query),
-        "DELETE FROM box_item_items WHERE id=%d AND owner_id=%d AND expires_at>UNIX_TIMESTAMP()",
-        BoxItemClaimId[playerid], pData[playerid][pID]);
+    new query[384];
+    if(BoxItemClaimTakeWeight[playerid] < BoxItemClaimWeight[playerid] &&
+        BoxItemClaimTakeWeight[playerid] > 0)
+    {
+        mysql_format(g_SQL, query, sizeof(query),
+            "UPDATE box_item_items SET item_quantity=item_quantity-%d, total_weight=total_weight-%d WHERE id=%d AND owner_id=%d AND expires_at>UNIX_TIMESTAMP() AND item_quantity>=%d AND total_weight>=%d",
+            BoxItemClaimTakeQuantity[playerid], BoxItemClaimTakeWeight[playerid],
+            BoxItemClaimId[playerid], pData[playerid][pID],
+            BoxItemClaimTakeQuantity[playerid], BoxItemClaimTakeWeight[playerid]);
+    }
+    else
+    {
+        mysql_format(g_SQL, query, sizeof(query),
+            "DELETE FROM box_item_items WHERE id=%d AND owner_id=%d AND expires_at>UNIX_TIMESTAMP()",
+            BoxItemClaimId[playerid], pData[playerid][pID]);
+    }
     mysql_tquery(g_SQL, query, "BoxItem_OnClaimDeleted", "d", playerid);
     return 1;
 }
