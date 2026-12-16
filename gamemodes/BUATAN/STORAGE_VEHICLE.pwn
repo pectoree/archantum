@@ -43,7 +43,7 @@ function VehicleInventoryCreated(index, slot)
 
 Vehicle_ShowTrunk(playerid, vehicleid)
 {
-	new output[300],
+	new output[600],
 		amounts[MAX_INVENTORY],
 		string[256];
 
@@ -62,7 +62,7 @@ Vehicle_ShowTrunk(playerid, vehicleid)
 		}
 	}
 
-	format(output, sizeof(output), "%sFish Storage\\tLihat ikan\\t\\n", output);
+	format(output, sizeof(output), "%sFish Storage\tLihat ikan\t \n", output);
 	ShowPlayerDialog(playerid, DIALOG_VSTORAGE, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Trunk", output, "Select", "Close");
 	return 1;
 }
@@ -118,7 +118,8 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     return Error(playerid, "Kamu terlalu jauh dari kendaraan.");
                 return callcmd::unloadfish(playerid, "");
             }
-				return Error(playerid, "Invalid list-item");
+            if(listitem >= MAX_VEHICLE_STORAGE)
+                return Error(playerid, "Invalid list-item");
 
 			SetPVarInt(playerid, "VehicleTrunkList", listitem);
 
