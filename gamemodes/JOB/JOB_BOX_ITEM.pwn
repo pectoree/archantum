@@ -349,11 +349,20 @@ CMD:takeboxitem(playerid, params[])
     new id, query[256];
     if(sscanf(params, "d", id)) return Usage(playerid, "/takeboxitem");
     if(BoxItemClaimBusy[playerid]) return Error(playerid, "Pengambilan barang sedang diproses.");
+    if(g_FishSQL == MYSQL_INVALID_HANDLE) return Error(playerid, "Koneksi penyimpanan ikan belum tersedia.");
+    if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
+        return Error(playerid, "Transaksi penyimpanan ikan lain sedang diproses.");
     BoxItemClaimBusy[playerid] = true;
+    FishStorageTransactionBusy = true;
     BoxItemClaimId[playerid] = id;
     BoxItemClaimInventoryAdded[playerid] = false;
     BoxItemClaimError[playerid][0] = EOS;
-    mysql_tquery(g_SQL, "START TRANSACTION", "BoxItem_OnClaimTransactionStarted", "d", playerid);
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "BoxItem_OnClaimTransactionStarted", "d", playerid))
+    {
+        BoxItemClaimBusy[playerid] = false;
+        FishStorageTransactionBusy = false;
+        return Error(playerid, "Transaksi Box Item tidak dapat dimulai.");
+    }
     return 1;
 }
 
@@ -365,14 +374,14 @@ public BoxItem_OnClaimTransactionStarted(playerid)
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT i.id, i.item_type, i.item_name, i.item_model, i.item_quantity, i.species_key, i.total_weight, i.junk_key, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.id=%d AND i.owner_id=%d AND i.expires_at>UNIX_TIMESTAMP() FOR UPDATE",
         BoxItemClaimId[playerid], pData[playerid][pID]);
-    mysql_tquery(g_SQL, query, "BoxItem_OnClaimLoaded", "dd", playerid, BoxItemClaimId[playerid]);
+    mysql_tquery(g_FishSQL, query, "BoxItem_OnClaimLoaded", "dd", playerid, BoxItemClaimId[playerid]);
     return 1;
 }
 
 stock BoxItem_AbortClaim(playerid, const message[])
 {
     format(BoxItemClaimError[playerid], 128, "%s", message);
-    mysql_tquery(g_SQL, "ROLLBACK", "BoxItem_OnClaimRollback", "d", playerid);
+    mysql_tquery(g_FishSQL, "ROLLBACK", "BoxItem_OnClaimRollback", "d", playerid);
     return 1;
 }
 
@@ -386,6 +395,7 @@ public BoxItem_OnClaimRollback(playerid)
         BoxItemClaimInventoryAdded[playerid] = false;
     }
     BoxItemClaimBusy[playerid] = false;
+    FishStorageTransactionBusy = false;
     return Error(playerid, "%s", BoxItemClaimError[playerid]);
 }
 
@@ -446,7 +456,7 @@ public BoxItem_OnClaimLoaded(playerid, id)
         mysql_format(g_SQL, query, sizeof(query),
             "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', %d, %d) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
             pData[playerid][pID], BoxItemClaimSpecies[playerid], BoxItemClaimTakeQuantity[playerid], BoxItemClaimTakeWeight[playerid]);
-        mysql_tquery(g_SQL, query, "BoxItem_OnClaimStored", "d", playerid);
+        mysql_tquery(g_FishSQL, query, "BoxItem_OnClaimStored", "d", playerid);
     }
     else if(!strcmp(type, "junk", true))
     {
@@ -493,7 +503,7 @@ stock BoxItem_ClaimDelete(playerid)
             "DELETE FROM box_item_items WHERE id=%d AND owner_id=%d AND expires_at>UNIX_TIMESTAMP()",
             BoxItemClaimId[playerid], pData[playerid][pID]);
     }
-    mysql_tquery(g_SQL, query, "BoxItem_OnClaimDeleted", "d", playerid);
+    mysql_tquery(g_FishSQL, query, "BoxItem_OnClaimDeleted", "d", playerid);
     return 1;
 }
 
@@ -503,7 +513,7 @@ public BoxItem_OnClaimDeleted(playerid)
     if(!IsPlayerConnected(playerid)) return 1;
     if(cache_affected_rows() < 1)
         return BoxItem_AbortClaim(playerid, "Barang gagal diambil dari Box Item. Transaksi dibatalkan.");
-    mysql_tquery(g_SQL, "COMMIT", "BoxItem_OnClaimCommitted", "d", playerid);
+    mysql_tquery(g_FishSQL, "COMMIT", "BoxItem_OnClaimCommitted", "d", playerid);
     return 1;
 }
 
@@ -512,6 +522,7 @@ public BoxItem_OnClaimCommitted(playerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     BoxItemClaimBusy[playerid] = false;
+    FishStorageTransactionBusy = false;
     BoxItemClaimInventoryAdded[playerid] = false;
     GivePlayerMoneyEx(playerid, -BoxItemClaimFee[playerid]);
     Fish_LoadPlayerStock(playerid);
