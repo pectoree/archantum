@@ -613,16 +613,3 @@ public FishCenter_OnGPSSelected(playerid, centerid)
     return 1;
 }
 
-hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
-{
-    if(dialogid != 0x7F31) return 0;
-    if(!response) return 1;
-    if(listitem < 0 || listitem >= 10) return 1;
-    new centerid = FishCenterPageIds[playerid][listitem];
-    if(centerid < 1) return Error(playerid, "Fish Center tidak tersedia pada halaman ini.");
-    new query[192];
-    mysql_format(g_SQL, query, sizeof(query),
-        "SELECT pos_x, pos_y, pos_z FROM fish_centers WHERE id=%d", centerid);
-    mysql_tquery(g_SQL, query, "FishCenter_OnGPSSelected", "dd", playerid, centerid);
-    return 1;
-}
