@@ -5443,28 +5443,16 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			case 11:
 			{
 				new str[3500];
-				strcat(str, "{ffffff}Lokasi pekerjaan ini tersembunyi kamu harus mencari nya sendiri\n\n{7fffd4}CMDS: /smugglemats /sellgun\n");
-				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"Weapon Dealer Job", str, "Close", "");
-			}
-			case 12:
-			{
-				new str[3500];
-				strcat(str, "{ffffff}Lokasi pekerjaan ini tersembunyi kamu harus mencari nya sendiri\n\n{7fffd4}CMDS: /buydrugs /smuggledrugs /cookmeth\n");
-				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"Drug Dealer Job", str, "Close", "");
-			}
-			case 13:
-			{
-				new str[3500];
 				strcat(str, "{ffffff}Lokasi side job ini bisa anda cek di GPS Trash Master\n\n{7fffd4}CMDS: /unloadtrash /loadtrash /throwgarbage\n");
 				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"Trash Master (Side Job)", str, "Close", "");
 			}
-			case 14:
+			case 12:
 			{
 				new str[3500];
 				strcat(str, "{ffffff}Perintah Fishing untuk menangkap, menjual, dan memindahkan stok ikan.\n\n{7fffd4}CMDS: /fish /sellfish /selfish /myfish /loadfish /unloadfish /fishveh\n");
 				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Fishing Commands", str, "Close", "");
 			}
-			case 15:
+			case 13:
 			{
 				new str[3500];
 				strcat(str, "{ffffff}Perintah Fish Center untuk penyetoran dan penarikan ikan.\n\n{7fffd4}CMDS: /fishcenter\n");
@@ -5524,7 +5512,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 9:
 				{
-					ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "Cmd Job", "{ffffff}Taxi\nMechanic\nLumberjack\nTrucker\nMiner\nProduct\nFarmer\nHauling\nPizza Man\nButcher\nReflenish\nWeapon Dealer\nDrug Dealer\nTrash Master\nFishing\nFish Center", "Pilih", "Kembali");
+					ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "Cmd Job", "{ffffff}Taxi\nMechanic\nLumberjack\nTrucker\nMiner\nProduct\nFarmer\nHauling\nPizza Man\nButcher\nReflenish\nTrash Master\nFishing\nFish Center", "Pilih", "Kembali");
 				}
 			}
 		}
