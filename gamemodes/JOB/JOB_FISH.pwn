@@ -400,6 +400,29 @@ stock Fish_IsOnWatercraft(playerid)
     return 1;
 }
 
+CMD:myfish(playerid, params[])
+{
+    if(!isnull(params)) return Usage(playerid, "/myfish");
+    if(!FishPlayerStockLoaded[playerid])
+        return SendClientMessageEx(playerid, COLOR_RED, "Data ikan masih dimuat. Coba beberapa saat lagi.");
+
+    new text[1400], line[128], total = 0, remaining;
+    strcat(text, "Jenis Ikan\tJumlah\tBerat\n");
+    for(new i = 0; i < sizeof(FishSpeciesName); i++)
+    {
+        if(FishPlayerQuantity[playerid][i] < 1 || FishPlayerWeight[playerid][i] < 1) continue;
+        format(line, sizeof(line), "%s\t%d ekor\t%d kg\n",
+            FishSpeciesName[i], FishPlayerQuantity[playerid][i], FishPlayerWeight[playerid][i]);
+        strcat(text, line);
+        total += FishPlayerWeight[playerid][i];
+    }
+    remaining = 500 - Fish_GetPlayerWeight(playerid);
+    if(remaining < 0) remaining = 0;
+    format(line, sizeof(line), "\nTotal stok ikan: %d kg\nSisa kapasitas: %d kg / 500 kg", total, remaining);
+    strcat(text, line);
+    return ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS, "Stok Ikan Saya", text, "Tutup", "");
+}
+
 CMD:fish(playerid,params[])
 {
     if(FishCenterTransactionBusy)
@@ -759,13 +782,13 @@ CMD:unloadfish(playerid, params[])
 // Vehicle cargo inspection and owner-confirmed cargo clearing.
 new FishCargoInspectDbId[MAX_PLAYERS];
 
-CMD:boatfish(playerid, params[])
+CMD:fishveh(playerid, params[])
 {
     new vehicleid, action[16];
     if(sscanf(params, "dS()[16]", vehicleid, action))
-        return Usage(playerid, "/boatfish [vehicleid] [delete]");
-    if(!IsValidVehicle(vehicleid) || !IsABoat(vehicleid))
-        return Error(playerid, "Vehicle ID tidak valid atau bukan kapal.");
+        return Usage(playerid, "/fishveh [vehicleid] [delete]");
+    if(!IsValidVehicle(vehicleid) || FishCargo_GetCapacity(vehicleid) < 1)
+        return Error(playerid, "Vehicle ID tidak valid atau kendaraan tidak mendukung fish cargo.");
 
     new index = -1;
     foreach(new i : PVehicles)
@@ -783,8 +806,8 @@ CMD:boatfish(playerid, params[])
     FishCargoInspectDbId[playerid] = pvData[index][cID];
     if(!strcmp(action, "delete", true))
     {
-        ShowPlayerDialog(playerid, 0x7F34, DIALOG_STYLE_MSGBOX, "Hapus Cargo Kapal",
-            "Apakah kamu yakin ingin menghapus seluruh ikan dan sampah dari cargo kapal ini?\nTindakan ini tidak dapat dibatalkan.",
+        ShowPlayerDialog(playerid, 0x7F34, DIALOG_STYLE_MSGBOX, "Hapus Fish Cargo Kendaraan",
+            "Apakah kamu yakin ingin menghapus seluruh ikan dan sampah dari cargo kendaraan ini?\nTindakan ini tidak dapat dibatalkan.",
             "Hapus", "Batal");
         return 1;
     }
@@ -795,6 +818,11 @@ CMD:boatfish(playerid, params[])
         pvData[index][cID], pvData[index][cID]);
     mysql_tquery(g_SQL, query, "FishCargo_OnInspect", "dd", playerid, pvData[index][cID]);
     return 1;
+}
+
+CMD:boatfish(playerid, params[])
+{
+    return callcmd::fishveh(playerid, params);
 }
 
 forward FishCargo_OnInspect(playerid, vehicle_db_id);
