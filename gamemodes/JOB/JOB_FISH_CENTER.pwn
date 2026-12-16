@@ -182,7 +182,7 @@ hook OnGameModeInit()
 CMD:createfc(playerid, params[])
 {
     if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
-    new maxplayer, Float:x, Float:y, Float:z, query[512];
+    new maxplayer, Float:x, Float:y, Float:z;
     if(sscanf(params, "d", maxplayer)) return Usage(playerid, "/createfc [maxplayer]");
     if(maxplayer < 1 || maxplayer > 1000)
         return Error(playerid, "Maxplayer harus antara 1 sampai 1000.");
