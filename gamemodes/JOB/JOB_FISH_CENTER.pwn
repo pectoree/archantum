@@ -411,8 +411,7 @@ public FishCenter_OnDepositLocked(playerid, playerdbid)
     new query[1024];
     mysql_format(g_FishSQL, query, sizeof(query),
         "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) SELECT c.id, %d, '%e', SUM(s.total_weight), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 FROM fish_centers c INNER JOIN fish_player_stock s ON s.player_id=%d WHERE c.id=%d GROUP BY c.id HAVING (SELECT COUNT(DISTINCT d2.player_id) FROM fish_center_deposits d2 WHERE d2.center_id=c.id AND d2.expires_at>UNIX_TIMESTAMP()) + IF(EXISTS(SELECT 1 FROM fish_center_deposits d3 WHERE d3.center_id=c.id AND d3.player_id= %d AND d3.expires_at>UNIX_TIMESTAMP()),0,1)<=c.maxplayer AND COALESCE((SELECT SUM(d4.total_weight) FROM fish_center_deposits d4 WHERE d4.center_id=c.id AND d4.player_id= %d AND d4.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=5000 AND COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=c.capacity_kg",
-        playerdbid, FishCenterPendingName[playerid], playerdbid, playerdbid, playerdbid,
-        FishCenterPendingCenterId[playerid]);
+        playerdbid, FishCenterPendingName[playerid], playerdbid, FishCenterPendingCenterId[playerid], playerdbid, playerdbid);
     FishCenter_QueueStep(playerid, playerdbid, query, "FC_OnDepositHeader");
     return 1;
 }
