@@ -338,8 +338,9 @@ public BoxItem_OnPlayerItems(playerid, id)
 
 CMD:takeboxitem(playerid, params[])
 {
+    if(isnull(params)) return callcmd::boxitem(playerid, "");
     new id, query[256];
-    if(sscanf(params, "d", id)) return Usage(playerid, "/takeboxitem [item_id]");
+    if(sscanf(params, "d", id)) return Usage(playerid, "/takeboxitem");
     if(BoxItemClaimBusy[playerid]) return Error(playerid, "Pengambilan barang sedang diproses.");
     BoxItemClaimBusy[playerid] = true;
     mysql_format(g_SQL, query, sizeof(query),
