@@ -1248,6 +1248,7 @@ main()
 #include "JOB\JOB_TRUCKER.pwn"
 #include "JOB\\JOB_FISH.pwn"
 #include "JOB\\JOB_FISH_CENTER.pwn"
+#include "JOB\\JOB_BOX_ITEM.pwn"
 #include "JOB\JOB_FARMER.pwn"
 #include "JOB\JOB_PIZZA.pwn"
 #include "JOB\JOB_LAWN_MOWER.pwn"
@@ -6087,25 +6088,9 @@ task VehicleUpdate[40000]()
 			}
 			if(pvData[ii][cRent] != 0 && pvData[ii][cRent] <= gettime())
 			{
-				pvData[ii][cRent] = 0;
-
-				new query[128];
-				mysql_format(g_SQL, query, sizeof(query), "DELETE FROM vehicle WHERE id = '%d'", pvData[ii][cID]);
-				mysql_tquery(g_SQL, query);
-                // Rental fish cargo is temporary and must not survive rental expiry.
-                mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", pvData[ii][cID]);
-                mysql_tquery(g_SQL, query);
-                mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d", pvData[ii][cID]);
-                mysql_tquery(g_SQL, query);
-
-				MySQL_ResetVehicleToys(ii);
-				if(IsValidVehicle(pvData[ii][cVeh])) 
-					DestroyVehicle(pvData[ii][cVeh]);
-
-				pvData[ii][cVeh] = 0;
-
-				Iter_SafeRemove(PVehicles, ii, ii);
-			}
+                // Preserve all vehicle trunk and fish cargo in the nearest Box Item before deleting rental.
+                BoxItem_TransferRental(ii);
+            }
 		}
 		if(pvData[ii][cClaimTime] != 0 && pvData[ii][cClaimTime] <= gettime())
 		{
