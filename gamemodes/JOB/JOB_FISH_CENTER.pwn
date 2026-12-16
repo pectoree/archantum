@@ -10,6 +10,13 @@ new FishCenterPendingPlayerDbId[MAX_PLAYERS];
 new FishCenterPageIds[MAX_PLAYERS][10];
 new FishCenterPage[MAX_PLAYERS];
 new FishCenterMenuCenterId[MAX_PLAYERS];
+new FishCenterCreateMaxPlayers[MAX_PLAYERS];
+new Float:FishCenterCreateX[MAX_PLAYERS];
+new Float:FishCenterCreateY[MAX_PLAYERS];
+new Float:FishCenterCreateZ[MAX_PLAYERS];
+new FishCenterCreateInterior[MAX_PLAYERS];
+new FishCenterCreateWorld[MAX_PLAYERS];
+new bool:FishCenterCreateBusy;
 new FishCenterWithdrawIds[MAX_PLAYERS][20];
 new Float:FishCenterPosX[MAX_FISH_CENTERS];
 new Float:FishCenterPosY[MAX_FISH_CENTERS];
@@ -180,26 +187,57 @@ CMD:createfc(playerid, params[])
     if(maxplayer < 1 || maxplayer > 1000)
         return Error(playerid, "Maxplayer harus antara 1 sampai 1000.");
 
-    new capacity = maxplayer * FISH_CENTER_PLAYER_CAPACITY;
+    if(FishCenterCreateBusy) return Error(playerid, "Pembuatan Fish Center lain sedang diproses.");
+    FishCenterCreateBusy = true;
+    FishCenterCreateMaxPlayers[playerid] = maxplayer;
     GetPlayerPos(playerid, x, y, z);
-    mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO fish_centers (maxplayer, capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) VALUES (%d, %d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
-        maxplayer, capacity, x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), pData[playerid][pName]);
-    mysql_tquery(g_SQL, query, "FishCenter_OnCreated", "ddd", playerid, maxplayer, capacity);
+    FishCenterCreateX[playerid] = x;
+    FishCenterCreateY[playerid] = y;
+    FishCenterCreateZ[playerid] = z;
+    FishCenterCreateInterior[playerid] = GetPlayerInterior(playerid);
+    FishCenterCreateWorld[playerid] = GetPlayerVirtualWorld(playerid);
+    mysql_tquery(g_SQL, "SELECT id FROM fish_centers ORDER BY id ASC", "FishCenter_OnCreateIdScan", "d", playerid);
     return 1;
 }
 
-forward FishCenter_OnCreated(playerid, maxplayer, capacity);
-public FishCenter_OnCreated(playerid, maxplayer, capacity)
+forward FishCenter_OnCreateIdScan(playerid);
+public FishCenter_OnCreateIdScan(playerid)
 {
+    if(!IsPlayerConnected(playerid))
+    {
+        FishCenterCreateBusy = false;
+        return 1;
+    }
+    new nextid = 1, existing;
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        cache_get_value_name_int(row, "id", existing);
+        if(existing == nextid) nextid++;
+        else if(existing > nextid) break;
+    }
+    new maxplayer = FishCenterCreateMaxPlayers[playerid];
+    new capacity = maxplayer * FISH_CENTER_PLAYER_CAPACITY;
+    new query[512];
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT INTO fish_centers (id, maxplayer, capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) VALUES (%d, %d, %d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
+        nextid, maxplayer, capacity, FishCenterCreateX[playerid], FishCenterCreateY[playerid],
+        FishCenterCreateZ[playerid], FishCenterCreateInterior[playerid], FishCenterCreateWorld[playerid], pData[playerid][pName]);
+    mysql_tquery(g_SQL, query, "FishCenter_OnCreated", "dddd", playerid, maxplayer, capacity, nextid);
+    return 1;
+}
+
+forward FishCenter_OnCreated(playerid, maxplayer, capacity, centerid);
+public FishCenter_OnCreated(playerid, maxplayer, capacity, centerid)
+{
+    FishCenterCreateBusy = false;
     if(cache_affected_rows() < 1)
     {
-        if(IsPlayerConnected(playerid)) Error(playerid, "Fish Center gagal dibuat.");
+        if(IsPlayerConnected(playerid)) Error(playerid, "Fish Center gagal dibuat. ID %d mungkin sedang digunakan.", centerid);
         return 1;
     }
     FishCenter_LoadPoint();
     if(IsPlayerConnected(playerid))
-        SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center dibuat: %d slot pemain, kapasitas %d kg (%d kg per pemain).", maxplayer, capacity, FISH_CENTER_PLAYER_CAPACITY);
+        SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center #%d dibuat: %d slot pemain, kapasitas %d kg (%d kg per pemain).", centerid, maxplayer, capacity, FISH_CENTER_PLAYER_CAPACITY);
     return 1;
 }
 
