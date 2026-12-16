@@ -650,7 +650,6 @@ CMD:fcwithdraw(playerid, params[])
         return Error(playerid, "Tunggu semua aktivitas memancing dan penyimpanan tangkapan selesai sebelum transaksi Fish Center.");
 
     return Error(playerid, "Gunakan /fishcenter lalu pilih Withdraw dan jenis ikan.");
-    return 1;
 }
 
 CMD:fcinfo(playerid, params[])
