@@ -90,6 +90,9 @@ public FishCenter_CleanupExpired()
 
 hook OnGameModeInit()
 {
+    FishLuck = RandomEx(10, 100);
+    FishRadarLastChange = gettime();
+    SetTimer("FishRadar_Update", 1000, true);
     FishCenter_CleanupExpired();
     SetTimer("FishCenter_CleanupExpired", 60000, true);
     FishCenter_UpdateCapacity();
