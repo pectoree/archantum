@@ -1012,7 +1012,7 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
     if(!IsPlayerConnected(playerid)) return 1;
     if(FishCargoInspectDbId[playerid] != vehicle_db_id) return 1;
     new rows = cache_num_rows(), type[16], name[32], quantity, weight;
-    SendClientMessageEx(playerid, COLOR_YELLOW, "===== CARGO KAPAL DB #%d =====", vehicle_db_id);
+    SendClientMessageEx(playerid, COLOR_YELLOW, "===== VEHICLE STORAGE DB #%d =====", vehicle_db_id);
     if(!rows) return SendClientMessageEx(playerid, COLOR_GREY, "Cargo kapal kosong.");
     new totalWeight;
     for(new row = 0; row < rows; row++)
@@ -1028,7 +1028,7 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
         }
         else SendClientMessageEx(playerid, COLOR_GREEN, "Sampah %s | %d unit", name, quantity);
     }
-    SendClientMessageEx(playerid, COLOR_YELLOW, "Total berat ikan: %d kg. Untuk menghapus semua cargo: /boatfish [vehicleid] delete", totalWeight);
+    SendClientMessageEx(playerid, COLOR_YELLOW, "Total berat ikan: %d kg. Gunakan /unloadfish untuk memilih spesies yang ingin diambil. Hapus semua cargo: /fishveh [vehicleid] delete", totalWeight);
     return 1;
 }
 
