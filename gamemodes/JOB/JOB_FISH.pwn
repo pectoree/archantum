@@ -785,22 +785,6 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
     return 1;
 }
 
-hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
-{
-    if(dialogid != 0x7F34) return 0;
-    if(!response)
-    {
-        FishCargoInspectDbId[playerid] = 0;
-        return 1;
-    }
-    if(FishCargoInspectDbId[playerid] < 1) return 1;
-    new query[192];
-    mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", FishCargoInspectDbId[playerid]);
-    mysql_tquery(g_SQL, query);
-    mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d", FishCargoInspectDbId[playerid]);
-    mysql_tquery(g_SQL, query, "FishCargo_OnCleared", "dd", playerid, FishCargoInspectDbId[playerid]);
-    return 1;
-}
 
 forward FishCargo_OnCleared(playerid, vehicle_db_id);
 public FishCargo_OnCleared(playerid, vehicle_db_id)
