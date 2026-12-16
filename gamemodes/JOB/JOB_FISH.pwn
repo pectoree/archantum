@@ -43,6 +43,20 @@ new FishLuck = 10;
 new FishRadarLastChange;
 
 forward FishRadar_Update();
+CMD:restart(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
+    if(strcmp(params, "radar", true))
+        return Usage(playerid, "/restart radar");
+
+    FishLuck = RandomEx(10, 100);
+    FishRadarLastChange = gettime();
+    new notice[96];
+    format(notice, sizeof(notice), "[FISH RADAR] Radar diatur ulang. Fish Luck sekarang %d%%.", FishLuck);
+    SendClientMessageToAll(COLOR_YELLOW, notice);
+    return 1;
+}
+
 public FishRadar_Update()
 {
     if(gettime() - FishRadarLastChange >= 7200)
