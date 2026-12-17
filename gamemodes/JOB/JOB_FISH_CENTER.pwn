@@ -182,8 +182,7 @@ public FishCenter_CleanupExpired()
 
 hook OnGameModeInit()
 {
-    FishLuck = RandomEx(10, 100);
-    FishRadarLastChange = gettime();
+    FishRadar_ResetBlocks();
     SetTimer("FishRadar_Update", 1000, true);
     SetTimer("FishCenter_CleanupExpired", 60000, true);
     return 1;
@@ -612,6 +611,18 @@ public FishCenter_OnRollback(playerid, playerdbid)
     return Error(playerid, "Transaksi Fish Center gagal dan telah dibatalkan.");
 }
 
+stock FishCenter_StartWithdraw(playerid, depositid, const species[])
+{
+    if(!FishPlayerStockLoaded[playerid]) return Error(playerid, "Data ikan masih dimuat.");
+    if(g_FishSQL == MYSQL_INVALID_HANDLE) return Error(playerid, "Koneksi transaksi Fish Center belum tersedia.");
+    if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy) return Error(playerid, "Transaksi Fish Center sedang diproses.");
+    if(depositid < 1 || isnull(species)) return Error(playerid, "Data penarikan tidak valid.");
+    FishCenterPendingId[playerid] = depositid;
+    format(FishCenterPendingSpecies[playerid], 32, "%s", species);
+    if(!FishCenter_TransactionStart(playerid, pData[playerid][pID], FC_TX_ERROR_WITHDRAW))
+        return Error(playerid, "Transaksi penarikan tidak dapat dimulai.");
+    return 1;
+}
 stock FishCenter_StartDeposit(playerid, centerid)
 {
     if(!FishPlayerStockLoaded[playerid])
@@ -785,3 +796,28 @@ public FishCenter_OnGPSSelected(playerid, centerid)
     return 1;
 }
 
+
+hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
+{
+    if(dialogid == 0x7F35)
+    {
+        if(!response) return 1;
+        new centerid = FishCenterMenuCenterId[playerid];
+        if(centerid < 1) return Error(playerid, "Fish Center tidak valid.");
+        switch(listitem)
+        {
+            case 0: return FishCenter_StartDeposit(playerid, centerid);
+            case 1: return FishCenter_ShowWithdrawList(playerid, centerid);
+            case 2: return FishCenter_ShowInfo(playerid, centerid);
+        }
+        return 1;
+    }
+    if(dialogid == 0x7F36)
+    {
+        if(!response) return 1;
+        if(listitem < 0 || listitem >= 20 || FishCenterWithdrawIds[playerid][listitem] < 1)
+            return Error(playerid, "Pilihan deposit tidak valid.");
+        return FishCenter_StartWithdraw(playerid, FishCenterWithdrawIds[playerid][listitem], FishCenterWithdrawSpecies[playerid][listitem]);
+    }
+    return 1;
+}
