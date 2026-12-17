@@ -41,7 +41,7 @@ CMD:acmds(playerid)
 	/setadminlevel /setgold /givegold /setstock /setprice /setpassword /createven /editven\n\
 	/createhouse /edithouse /createbisnis /editbisnis /createdealer /editdealer /setitem(inventory) /itemlist(inventory)\n\
 	/restockalldealer /createpfarm /editpfarm /createrent /editrent /createws /wsdelete /wsedit\n\
-	/spdealerall /spbisnisall /sphouseall /restockalldealer /setjobprice /setarmorall /sethpall /sipbisnisall /sipdealerall
+	/spdealerall /spbisnisall /sphouseall /restockalldealer /setjobprice /setarmorall /sethpall /sipbisnisall /sipdealerall\n\
     /createfc /editfc /deletefc /chcekfc /setfish /restartradar");
 
 	strcat(line3, "\n"BLUE_E"Archantum:RP "WHITE_E"- Anti-Cheat is actived.\n\
