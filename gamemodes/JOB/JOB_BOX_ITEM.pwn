@@ -18,6 +18,7 @@ new BoxItemListIds[MAX_PLAYERS][12];
 new bool:BoxItemRentalPending[MAX_PRIVATE_VEHICLE];
 
 new bool:BoxItemClaimBusy[MAX_PLAYERS];
+new BoxItemClaimPlayer = INVALID_PLAYER_ID;
 new bool:BoxItemClaimInventoryAdded[MAX_PLAYERS];
 new BoxItemClaimError[MAX_PLAYERS][128];
 new BoxItemClaimId[MAX_PLAYERS];
@@ -354,6 +355,7 @@ stock BoxItem_StartClaim(playerid, id)
     if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan lain sedang diproses.");
     BoxItemClaimBusy[playerid] = true;
+    BoxItemClaimPlayer = playerid;
     FishStorageTransactionBusy = true;
     BoxItemClaimId[playerid] = id;
     BoxItemClaimInventoryAdded[playerid] = false;
@@ -361,6 +363,7 @@ stock BoxItem_StartClaim(playerid, id)
     if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "BoxItem_OnClaimTxnStart", "d", playerid))
     {
         BoxItemClaimBusy[playerid] = false;
+        BoxItemClaimPlayer = INVALID_PLAYER_ID;
         FishStorageTransactionBusy = false;
         return Error(playerid, "Transaksi Box Item tidak dapat dimulai.");
     }
@@ -382,7 +385,7 @@ public BoxItem_OnClaimTxnStart(playerid)
         return 1;
     }
     new query[512];
-    mysql_format(g_SQL, query, sizeof(query),
+    mysql_format(g_FishSQL, query, sizeof(query),
         "SELECT i.id, i.item_type, i.item_name, i.item_model, i.item_quantity, i.species_key, i.total_weight, i.junk_key, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.id=%d AND i.owner_id=%d AND i.expires_at>UNIX_TIMESTAMP() FOR UPDATE",
         BoxItemClaimId[playerid], pData[playerid][pID]);
     mysql_tquery(g_FishSQL, query, "BoxItem_OnClaimLoaded", "dd", playerid, BoxItemClaimId[playerid]);
@@ -400,14 +403,15 @@ forward BoxItem_OnClaimRollback(playerid);
 public BoxItem_OnClaimRollback(playerid)
 {
     FishStorageTransactionBusy = false;
-    if(!IsPlayerConnected(playerid)) return 1;
-    if(BoxItemClaimInventoryAdded[playerid])
+    if(playerid >= 0 && playerid < MAX_PLAYERS)
     {
-        Inventory_Remove(playerid, BoxItemClaimName[playerid], BoxItemClaimQuantity[playerid]);
+        if(IsPlayerConnected(playerid) && BoxItemClaimInventoryAdded[playerid])
+            Inventory_Remove(playerid, BoxItemClaimName[playerid], BoxItemClaimQuantity[playerid]);
         BoxItemClaimInventoryAdded[playerid] = false;
+        BoxItemClaimBusy[playerid] = false;
     }
-    BoxItemClaimBusy[playerid] = false;
-    FishStorageTransactionBusy = false;
+    if(BoxItemClaimPlayer == playerid) BoxItemClaimPlayer = INVALID_PLAYER_ID;
+    if(!IsPlayerConnected(playerid)) return 1;
     return Error(playerid, "%s", BoxItemClaimError[playerid]);
 }
 
@@ -469,7 +473,7 @@ public BoxItem_OnClaimLoaded(playerid, id)
     else if(!strcmp(type, "fish", true))
     {
         new query[512];
-        mysql_format(g_SQL, query, sizeof(query),
+        mysql_format(g_FishSQL, query, sizeof(query),
             "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', %d, %d) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
             pData[playerid][pID], BoxItemClaimSpecies[playerid], BoxItemClaimTakeQuantity[playerid], BoxItemClaimTakeWeight[playerid]);
         mysql_tquery(g_FishSQL, query, "BoxItem_OnClaimStored", "d", playerid);
@@ -477,10 +481,10 @@ public BoxItem_OnClaimLoaded(playerid, id)
     else if(!strcmp(type, "junk", true))
     {
         new query[384];
-        mysql_format(g_SQL, query, sizeof(query),
+        mysql_format(g_FishSQL, query, sizeof(query),
             "INSERT INTO fish_player_junk (player_id, junk_key, quantity) VALUES (%d, '%e', %d) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity)",
             pData[playerid][pID], BoxItemClaimJunk[playerid], BoxItemClaimQuantity[playerid]);
-        mysql_tquery(g_SQL, query, "BoxItem_OnClaimStored", "d", playerid);
+        mysql_tquery(g_FishSQL, query, "BoxItem_OnClaimStored", "d", playerid);
     }
     else
     {
@@ -511,7 +515,7 @@ stock BoxItem_ClaimDelete(playerid)
     if(BoxItemClaimTakeWeight[playerid] < BoxItemClaimWeight[playerid] &&
         BoxItemClaimTakeWeight[playerid] > 0)
     {
-        mysql_format(g_SQL, query, sizeof(query),
+        mysql_format(g_FishSQL, query, sizeof(query),
             "UPDATE box_item_items SET item_quantity=item_quantity-%d, total_weight=total_weight-%d WHERE id=%d AND owner_id=%d AND expires_at>UNIX_TIMESTAMP() AND item_quantity>=%d AND total_weight>=%d",
             BoxItemClaimTakeQuantity[playerid], BoxItemClaimTakeWeight[playerid],
             BoxItemClaimId[playerid], pData[playerid][pID],
@@ -519,7 +523,7 @@ stock BoxItem_ClaimDelete(playerid)
     }
     else
     {
-        mysql_format(g_SQL, query, sizeof(query),
+        mysql_format(g_FishSQL, query, sizeof(query),
             "DELETE FROM box_item_items WHERE id=%d AND owner_id=%d AND expires_at>UNIX_TIMESTAMP()",
             BoxItemClaimId[playerid], pData[playerid][pID]);
     }
@@ -545,9 +549,13 @@ forward BoxItem_OnClaimCommitted(playerid);
 public BoxItem_OnClaimCommitted(playerid)
 {
     FishStorageTransactionBusy = false;
+    if(playerid >= 0 && playerid < MAX_PLAYERS)
+    {
+        BoxItemClaimBusy[playerid] = false;
+        BoxItemClaimInventoryAdded[playerid] = false;
+    }
+    if(BoxItemClaimPlayer == playerid) BoxItemClaimPlayer = INVALID_PLAYER_ID;
     if(!IsPlayerConnected(playerid)) return 1;
-    BoxItemClaimBusy[playerid] = false;
-    BoxItemClaimInventoryAdded[playerid] = false;
     GivePlayerMoneyEx(playerid, -BoxItemClaimFee[playerid]);
     Fish_LoadPlayerStock(playerid);
     SendClientMessageEx(playerid, COLOR_GREEN, "Barang berhasil diambil. Biaya $%s telah dibayarkan ke server.", FormatMoney(BoxItemClaimFee[playerid]));
@@ -680,21 +688,6 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if(isnull(FishCargoDialogSpecies[playerid][listitem]))
             return Error(playerid, "Jenis ikan tidak tersedia pada pilihan ini.");
         return FishCargo_StartSpecies(playerid, FishCargoDialogSpecies[playerid][listitem]);
-    }
-    if(dialogid == 0x7F34)
-    {
-        if(!response)
-        {
-            FishCargoInspectDbId[playerid] = 0;
-            return 1;
-        }
-        if(FishCargoInspectDbId[playerid] < 1) return 1;
-        new query[192];
-        mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", FishCargoInspectDbId[playerid]);
-        mysql_tquery(g_SQL, query);
-        mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d", FishCargoInspectDbId[playerid]);
-        mysql_tquery(g_SQL, query, "FishCargo_OnCleared", "dd", playerid, FishCargoInspectDbId[playerid]);
-        return 1;
     }
     if(dialogid == 0x7F35)
     {
