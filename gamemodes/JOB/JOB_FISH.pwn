@@ -39,8 +39,8 @@ IsPlayerInWater(playerid)
 	return 0;
 }
 
-#define FISH_RADAR_GRID_SIZE (24)
-#define FISH_RADAR_BLOCK_SIZE (250.0)
+#define FISH_RADAR_GRID_SIZE (120)
+#define FISH_RADAR_BLOCK_SIZE (50.0)
 new FishRadarLuck[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishRadarLayers[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishPlayerLuck[MAX_PLAYERS];
@@ -64,15 +64,16 @@ stock FishRadar_ResetBlocks()
                 FishRadarLayers[x][y]++;
             }
         }
-    FishRadar_SetHotspot(250.0, -2200.0);    // Santa Maria Beach
-    FishRadar_SetHotspot(-2550.0, -1700.0);  // Mount Chiliad coast
-    FishRadar_SetHotspot(-2650.0, -350.0);   // San Fierro coast
-    FishRadar_SetHotspot(-2450.0, 2350.0);   // Bayside
-    FishRadar_SetHotspot(2250.0, -150.0);    // Palomino Creek
-    FishRadar_SetHotspot(1450.0, 2250.0);    // Las Venturas / Bone County
-    FishRadar_SetHotspot(-650.0, -1850.0);   // Flint County
-    FishRadar_SetHotspot(-1550.0, -2600.0);  // Whetstone
-    FishRadar_SetHotspot(-500.0, 2550.0);    // Tierra Robada
+    // Randomize a 100% hotspot near each established coastal-region anchor on every reset.
+    FishRadar_SetHotspot(250.0 + RandomEx(-100, 100), -2200.0 + RandomEx(-100, 100));    // Santa Maria Beach
+    FishRadar_SetHotspot(-2550.0 + RandomEx(-100, 100), -1700.0 + RandomEx(-100, 100));  // Mount Chiliad coast
+    FishRadar_SetHotspot(-2650.0 + RandomEx(-100, 100), -350.0 + RandomEx(-100, 100));   // San Fierro coast
+    FishRadar_SetHotspot(-2450.0 + RandomEx(-100, 100), 2350.0 + RandomEx(-100, 100));   // Bayside
+    FishRadar_SetHotspot(2250.0 + RandomEx(-100, 100), -150.0 + RandomEx(-100, 100));    // Palomino Creek
+    FishRadar_SetHotspot(1450.0 + RandomEx(-100, 100), 2250.0 + RandomEx(-100, 100));   // Las Venturas / Bone County
+    FishRadar_SetHotspot(-650.0 + RandomEx(-100, 100), -1850.0 + RandomEx(-100, 100));  // Flint County
+    FishRadar_SetHotspot(-1550.0 + RandomEx(-100, 100), -2600.0 + RandomEx(-100, 100)); // Whetstone
+    FishRadar_SetHotspot(-500.0 + RandomEx(-100, 100), 2550.0 + RandomEx(-100, 100));   // Tierra Robada
     FishRadarLastChange = gettime();
     return 1;
 }
