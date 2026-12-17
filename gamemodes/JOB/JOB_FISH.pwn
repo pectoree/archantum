@@ -520,7 +520,7 @@ public FishGame_Tick(playerid)
     else if(FishGamePosition[playerid] <= 0.0) { FishGamePosition[playerid] = 0.0; FishGameDirection[playerid] = 1; }
     PlayerTextDrawDestroy(playerid, FishGameIcon[playerid]);
     FishGameIcon[playerid] = CreatePlayerTextDraw(playerid,
-        FISH_GAME_BAR_LEFT + FishGamePosition[playerid], 347.0, "radar:radar_boat");
+        FISH_GAME_BAR_LEFT + FishGamePosition[playerid], 347.0, "radar:boat");
     PlayerTextDrawFont(playerid, FishGameIcon[playerid], 4);
     new Float:iconWidth[5] = {20.0, 18.0, 16.0, 14.0, 12.0};
     PlayerTextDrawTextSize(playerid, FishGameIcon[playerid], iconWidth[FishGamePhase[playerid]], 18.0);
@@ -581,7 +581,7 @@ stock FishGame_Start(playerid)
     SetPlayerAttachedObject(playerid, 9, 18632, 6, 0.079376, 0.037070, 0.007706,
         181.482910, 0.000000, 0.000000, 1.000000, 1.000000, 1.000000);
     SendClientMessage(playerid, COLOR_YELLOW, "Tekan FISH saat ikon berada di garis tengah. Selesaikan 5 fase.");
-    FishGameTimer[playerid] = SetTimerEx("FishGame_Tick", 40, true, "i", playerid);
+    FishGameTimer[playerid] = SetTimerEx("FishGame_Tick", 80, true, "i", playerid);
     return 1;
 }
 
@@ -1212,6 +1212,8 @@ CMD:avstorage(playerid, params[])
     new vehicleid;
     if(sscanf(params, "d", vehicleid))
         return Usage(playerid, "/avstorage [vehicleid]");
+    if(pData[playerid][pAdmin] < 5)
+        return PermissionError(playerid);
     if(!IsValidVehicle(vehicleid))
         return Error(playerid, "Vehicle ID tidak valid.");
 
@@ -1225,9 +1227,7 @@ CMD:avstorage(playerid, params[])
         }
     }
     if(index == -1) return Error(playerid, "Data kendaraan tidak ditemukan.");
-    if(!Vehicle_IsOwner(playerid, index) && pData[playerid][pAdmin] < 5)
-        return PermissionError(playerid);
-
+    // Admin inspection is read-only and may target any loaded player vehicle.
     FishCargoInspectDbId[playerid] = pvData[index][cID];
     new query[3000];
     mysql_format(g_SQL, query, sizeof(query),
@@ -1300,6 +1300,6 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
     format(line, sizeof(line), "\nTotal berat ikan: %d kg", totalWeight);
     strcat(text, line);
     ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS,
-        "Vehicle Storage - Read Only", text, "Tutup", "");
+        "Admin Vehicle Storage - Read Only", text, "Tutup", "");
     return 1;
 }
