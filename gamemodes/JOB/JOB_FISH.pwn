@@ -959,16 +959,16 @@ CMD:unloadfish(playerid, params[])
 }
 
 
-// Read-only inspection of persistent vehicle fish cargo.
+// Read-only inspection of the complete vehicle trunk, including legacy items and fishing cargo.
 new FishCargoInspectDbId[MAX_PLAYERS];
 
-CMD:fishveh(playerid, params[])
+CMD:avstorage(playerid, params[])
 {
     new vehicleid;
     if(sscanf(params, "d", vehicleid))
-        return Usage(playerid, "/fishveh [vehicleid]");
-    if(!IsValidVehicle(vehicleid) || FishCargo_GetCapacity(vehicleid) < 1)
-        return Error(playerid, "Vehicle ID tidak valid atau kendaraan tidak mendukung fish cargo.");
+        return Usage(playerid, "/avstorage [vehicleid]");
+    if(!IsValidVehicle(vehicleid))
+        return Error(playerid, "Vehicle ID tidak valid.");
 
     new index = -1;
     foreach(new i : PVehicles)
@@ -984,29 +984,22 @@ CMD:fishveh(playerid, params[])
         return PermissionError(playerid);
 
     FishCargoInspectDbId[playerid] = pvData[index][cID];
-    new query[512];
+    new query[1200];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT 'fish' AS cargo_type, species_key AS cargo_name, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d UNION ALL SELECT 'junk' AS cargo_type, junk_key AS cargo_name, quantity, 0 AS total_weight FROM fish_vehicle_junk WHERE vehicle_db_id=%d",
-        pvData[index][cID], pvData[index][cID]);
+        "SELECT 'item' AS cargo_type, itemName AS cargo_name, itemQuantity AS quantity, 0 AS total_weight FROM carstorage WHERE itemVehicle=%d UNION ALL SELECT 'fish' AS cargo_type, species_key AS cargo_name, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d UNION ALL SELECT 'junk' AS cargo_type, junk_key AS cargo_name, quantity, 0 AS total_weight FROM fish_vehicle_junk WHERE vehicle_db_id=%d ORDER BY cargo_type ASC, cargo_name ASC",
+        pvData[index][cID], pvData[index][cID], pvData[index][cID]);
     mysql_tquery(g_SQL, query, "FishCargo_OnInspect", "dd", playerid, pvData[index][cID]);
     return 1;
-}
-
-CMD:boatfish(playerid, params[])
-{
-    return callcmd::fishveh(playerid, params);
 }
 
 forward FishCargo_OnInspect(playerid, vehicle_db_id);
 public FishCargo_OnInspect(playerid, vehicle_db_id)
 {
-    if(!IsPlayerConnected(playerid)) return 1;
-    if(FishCargoInspectDbId[playerid] != vehicle_db_id) return 1;
-    new rows = cache_num_rows(), type[16], name[32], quantity, weight;
-    SendClientMessageEx(playerid, COLOR_YELLOW, "===== VEHICLE STORAGE DB #%d =====", vehicle_db_id);
-    if(!rows) return SendClientMessageEx(playerid, COLOR_GREY, "Cargo ikan dan fishing junk kosong.");
-    new totalWeight;
-    for(new row = 0; row < rows; row++)
+    if(!IsPlayerConnected(playerid) || FishCargoInspectDbId[playerid] != vehicle_db_id) return 1;
+    new rows = cache_num_rows(), text[1800], line[160];
+    new type[16], name[32], quantity, weight, totalWeight;
+    strcat(text, "Jenis\\tNama\\tJumlah\\tBerat\\n");
+    for(new row = 0; row < rows && row < 30; row++)
     {
         cache_get_value_name(row, "cargo_type", type);
         cache_get_value_name(row, "cargo_name", name);
@@ -1014,11 +1007,24 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
         cache_get_value_name_int(row, "total_weight", weight);
         if(!strcmp(type, "fish", true))
         {
+            for(new i = 0; i < sizeof(FishSpeciesKey); i++)
+                if(!strcmp(name, FishSpeciesKey[i], true)) { format(name, sizeof(name), "%s", FishSpeciesName[i]); break; }
             totalWeight += weight;
-            SendClientMessageEx(playerid, COLOR_GREEN, "Ikan %s | %d ekor/unit | %d kg", name, quantity, weight);
+            format(line, sizeof(line), "Ikan\\t%s\\t%d ekor\\t%d kg\\n", name, quantity, weight);
         }
-        else SendClientMessageEx(playerid, COLOR_GREEN, "Sampah %s | %d unit", name, quantity);
+        else if(!strcmp(type, "junk", true))
+        {
+            for(new i = 0; i < sizeof(FishJunkKey); i++)
+                if(!strcmp(name, FishJunkKey[i], true)) { format(name, sizeof(name), "%s", FishJunkName[i]); break; }
+            format(line, sizeof(line), "Fishing Junk\\t%s\\t%d unit\\t-\\n", name, quantity);
+        }
+        else format(line, sizeof(line), "Item\\t%s\\t%d unit\\t-\\n", name, quantity);
+        strcat(text, line);
     }
-    SendClientMessageEx(playerid, COLOR_YELLOW, "Total berat ikan: %d kg. Gunakan /unloadfish untuk memilih spesies yang ingin diambil.", totalWeight);
+    if(!rows) strcat(text, "Kosong\\t-\\t-\\t-\\n");
+    format(line, sizeof(line), "\\nTotal berat ikan: %d kg", totalWeight);
+    strcat(text, line);
+    ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS,
+        "Vehicle Storage - Read Only", text, "Tutup", "");
     return 1;
 }
