@@ -836,6 +836,9 @@ stock FishCargo_Abort(playerid, playerdbid)
 stock FishCargo_AbortWithReason(playerid, playerdbid, reason)
 {
     FishCargoAbortReason[playerid] = reason;
+    printf("[FISH CARGO] Abort requested: reason=%d direction=%d player=%d vehicle_db_id=%d pending_weight=%d capacity=%d.",
+        reason, FishCargoPendingDirection, playerdbid, FishCargoPendingVehicleDbId,
+        FishCargoPendingWeight, FishCargoPendingCapacity);
     return FishCargo_Abort(playerid, playerdbid);
 }
 
@@ -901,7 +904,12 @@ forward FishCargo_OnVehicleLocked(playerid, playerdbid);
 public FishCargo_OnVehicleLocked(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
-    if(!cache_num_rows()) return FishCargo_Abort(playerid, playerdbid);
+    if(!cache_num_rows())
+    {
+        printf("[FISH CARGO] Vehicle lock returned no row: player=%d vehicle_db_id=%d.",
+            playerdbid, FishCargoPendingVehicleDbId);
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
+    }
     if(FishCargoPendingDirection == 1)
     {
         new query[256];
@@ -933,6 +941,12 @@ forward FishCargo_OnLoadCapacityChecked(playerid, playerdbid);
 public FishCargo_OnLoadCapacityChecked(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(!cache_num_rows())
+    {
+        printf("[FISH CARGO] Capacity query returned no rows: player=%d vehicle_db_id=%d.",
+            playerdbid, FishCargoPendingVehicleDbId);
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
+    }
     new cargoWeight;
     cache_get_value_name_int(0, "cargo_weight", cargoWeight);
     if(cargoWeight + FishCargoPendingWeight > FishCargoPendingCapacity)
@@ -1034,7 +1048,12 @@ forward FishCargo_OnSourceRemoved(playerid, playerdbid);
 public FishCargo_OnSourceRemoved(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
-    if(cache_affected_rows() < 1) return FishCargo_Abort(playerid, playerdbid);
+    if(cache_affected_rows() < 1)
+    {
+        printf("[FISH CARGO] Source removal affected zero rows: direction=%d player=%d vehicle_db_id=%d.",
+            FishCargoPendingDirection, playerdbid, FishCargoPendingVehicleDbId);
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
+    }
     if(FishCargoPendingDirection == 3)
     {
         new query[256];
