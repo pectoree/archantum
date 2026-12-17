@@ -1472,37 +1472,74 @@ public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], 
 
 public OnQueryError(errorid, const error[], const callback[], const query[], MySQL:handle)
 {
-	if(handle == g_SQL && !strcmp(callback, "Fish_OnCatchSaved", true))
+	if(handle == g_SQL)
 	{
-		if(FishStockPendingWrites > 0) FishStockPendingWrites--;
-		printf("[FISH] Failed to save catch to database: #%d %s | %s", errorid, error, query);
+		if(!strcmp(callback, "Fish_OnCatchSaved", true))
+		{
+			if(FishStockPendingWrites > 0) FishStockPendingWrites--;
+			printf("[FISH] Failed to save catch to database: #%d %s | %s", errorid, error, query);
+			return 1;
+		}
+		if(!strcmp(callback, "FishCenter_OnCreateIdScan", true) ||
+		   !strcmp(callback, "FishCenter_OnCreated", true))
+		{
+			FishCenterCreateBusy = false;
+			if(IsPlayerConnected(FishCenterCreatePlayer))
+				Error(FishCenterCreatePlayer, "Database gagal memproses pembuatan Fish Center. Periksa log server.");
+			FishCenterCreatePlayer = INVALID_PLAYER_ID;
+		}
+		if(!strcmp(callback, "FishCenter_OnEdited", true) ||
+		   !strcmp(callback, "FishCenter_OnDeleted", true) ||
+		   !strcmp(callback, "BoxItem_OnCreated", true) ||
+		   !strcmp(callback, "BoxItem_OnEdited", true) ||
+		   !strcmp(callback, "BoxItem_OnDeleted", true) ||
+		   !strcmp(callback, "BoxItem_OnGPSLoaded", true) ||
+		   !strcmp(callback, "BoxItem_OnGPSSelected", true) ||
+		   !strcmp(callback, "BoxItem_OnPlayerItems", true))
+		{
+			printf("[PUBLIC STORAGE SQL ERROR] #%d: %s | callback=%s | query=%s", errorid, error, callback, query);
+		}
 		return 1;
 	}
 	if(handle != g_FishSQL) return 1;
-	if(!FishCenterTransactionBusy) return 1;
 
-	printf("[FISH CENTER SQL ERROR] #%d: %s | callback=%s | query=%s", errorid, error, callback, query);
-	if(!strcmp(callback, "FishCenter_OnRollback", true))
+	printf("[FISH STORAGE SQL ERROR] #%d: %s | callback=%s | query=%s", errorid, error, callback, query);
+	if(!strcmp(callback, "FishCargo_OnRollback", true))
 	{
-		print("[FISH CENTER] ROLLBACK query failed; transaction lock remains held to prevent unsafe reuse.");
+		print("[FISH CARGO] ROLLBACK query failed; transaction lock remains held for safety.");
 		return 1;
 	}
-	if(strcmp(callback, "FishCenter_OnTransactionStarted", true) &&
-	   strcmp(callback, "FishCenter_OnDepositLocked", true) &&
-	   strcmp(callback, "FC_OnDepositHeader", true) &&
-	   strcmp(callback, "FC_OnDepositItems", true) &&
-	   strcmp(callback, "FC_OnDepositStock", true) &&
-	   strcmp(callback, "FishCenter_OnDepositCommitted", true) &&
-	   strcmp(callback, "FC_OnWithdrawLock", true) &&
-	   strcmp(callback, "FC_OnWithdrawStock", true) &&
-	   strcmp(callback, "FC_OnWithdrawRemove", true) &&
-	   strcmp(callback, "FishCenter_OnWithdrawCommitted", true)) return 1;
-
-	FishCenterTransactionError = FC_TX_ERROR_DATABASE;
-	if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishCenter_OnRollback", "dd",
-		FishCenterTransactionPlayer, FishCenterTransactionDbId))
+	if(!strcmp(callback, "BoxItem_OnClaimRollback", true))
 	{
-		print("[FISH CENTER] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
+		print("[BOX ITEM] ROLLBACK query failed; transaction lock remains held for safety.");
+		return 1;
+	}
+	if(!strcmp(callback, "FishCenter_OnRollback", true))
+	{
+		print("[FISH CENTER] ROLLBACK query failed; transaction lock remains held for safety.");
+		return 1;
+	}
+	if(FishCargoTransactionBusy)
+	{
+		if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishCargo_OnRollback", "dd",
+			FishCargoPendingPlayer, FishCargoPendingPlayerDbId))
+			print("[FISH CARGO] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
+		return 1;
+	}
+	if(FishStorageTransactionBusy)
+	{
+		if(BoxItemClaimPlayer >= 0 && BoxItemClaimPlayer < MAX_PLAYERS)
+			format(BoxItemClaimError[BoxItemClaimPlayer], 128, "Transaksi Box Item gagal karena database error dan telah dibatalkan.");
+		if(!mysql_tquery(g_FishSQL, "ROLLBACK", "BoxItem_OnClaimRollback", "d", BoxItemClaimPlayer))
+			print("[BOX ITEM] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
+		return 1;
+	}
+	if(FishCenterTransactionBusy)
+	{
+		FishCenterTransactionError = FC_TX_ERROR_DATABASE;
+		if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishCenter_OnRollback", "dd",
+			FishCenterTransactionPlayer, FishCenterTransactionDbId))
+			print("[FISH CENTER] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
 	}
 	return 1;
 }
