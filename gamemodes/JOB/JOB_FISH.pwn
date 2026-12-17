@@ -767,6 +767,10 @@ new FishCargoPendingSpecies[MAX_PLAYERS][32];
 new FishCargoPendingSourceQuantity;
 new FishCargoPendingTakeQuantity;
 new FishCargoPendingTakeWeight;
+new FishCargoAbortReason[MAX_PLAYERS];
+#define FISH_CARGO_ABORT_GENERIC (0)
+#define FISH_CARGO_ABORT_CAPACITY (1)
+#define FISH_CARGO_ABORT_STOCK (2)
 new FishCargoDialogVehicleId[MAX_PLAYERS];
 new FishCargoDialogDbId[MAX_PLAYERS];
 new FishCargoDialogSpecies[MAX_PLAYERS][20][32];
@@ -827,6 +831,11 @@ stock FishCargo_Abort(playerid, playerdbid)
 {
     mysql_tquery(g_FishSQL, "ROLLBACK", "FishCargo_OnRollback", "dd", playerid, playerdbid);
     return 1;
+}
+stock FishCargo_AbortWithReason(playerid, playerdbid, reason)
+{
+    FishCargoAbortReason[playerid] = reason;
+    return FishCargo_Abort(playerid, playerdbid);
 }
 
 stock FishCargo_Start(playerid, direction)
@@ -894,13 +903,11 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
     if(!cache_num_rows()) return FishCargo_Abort(playerid, playerdbid);
     if(FishCargoPendingDirection == 1)
     {
-        new query[768];
+        new query[256];
         mysql_format(g_FishSQL, query, sizeof(query),
-            "INSERT INTO fish_vehicle_cargo (vehicle_db_id, vehicle_kind, species_key, quantity, total_weight) SELECT %d, '%e', species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d AND (SELECT COALESCE(SUM(total_weight),0) FROM fish_vehicle_cargo WHERE vehicle_db_id=%d)+%d<=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
-            FishCargoPendingVehicleDbId,
-            IsABoat(pvData[FishCargoPendingVehicleIndex][cVeh]) ? "boat" : (pvData[FishCargoPendingVehicleIndex][cRent] > 0 ? "rental" : "personal"),
-            playerdbid, FishCargoPendingVehicleDbId, FishCargoPendingWeight, FishCargoPendingCapacity);
-        mysql_tquery(g_FishSQL, query, "FishCargo_OnTransferWritten", "dd", playerid, playerdbid);
+            "SELECT COALESCE(SUM(total_weight),0) AS cargo_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d",
+            FishCargoPendingVehicleDbId);
+        mysql_tquery(g_FishSQL, query, "FishCargo_OnLoadCapacityChecked", "dd", playerid, playerdbid);
     }
     else if(FishCargoPendingDirection == 3)
     {
@@ -918,6 +925,28 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
             FishCargoPendingVehicleDbId);
         mysql_tquery(g_FishSQL, query, "FishCargo_OnUnloadWeight", "dd", playerid, playerdbid);
     }
+    return 1;
+}
+
+forward FishCargo_OnLoadCapacityChecked(playerid, playerdbid);
+public FishCargo_OnLoadCapacityChecked(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    new cargoWeight;
+    cache_get_value_name_int(0, "cargo_weight", cargoWeight);
+    if(cargoWeight + FishCargoPendingWeight > FishCargoPendingCapacity)
+    {
+        printf("[FISH CARGO] Capacity rejected: vehicle_db_id=%d existing=%d incoming=%d capacity=%d.",
+            FishCargoPendingVehicleDbId, cargoWeight, FishCargoPendingWeight, FishCargoPendingCapacity);
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
+    }
+    new query[768];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "INSERT INTO fish_vehicle_cargo (vehicle_db_id, vehicle_kind, species_key, quantity, total_weight) SELECT %d, '%e', species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
+        FishCargoPendingVehicleDbId,
+        IsABoat(pvData[FishCargoPendingVehicleIndex][cVeh]) ? "boat" : (pvData[FishCargoPendingVehicleIndex][cRent] > 0 ? "rental" : "personal"),
+        playerdbid);
+    mysql_tquery(g_FishSQL, query, "FishCargo_OnTransferWritten", "dd", playerid, playerdbid);
     return 1;
 }
 
@@ -971,7 +1000,12 @@ forward FishCargo_OnTransferWritten(playerid, playerdbid);
 public FishCargo_OnTransferWritten(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
-    if(cache_affected_rows() < 1) return FishCargo_Abort(playerid, playerdbid);
+    if(cache_affected_rows() < 1)
+    {
+        printf("[FISH CARGO] Transfer insert returned zero rows: direction=%d player=%d vehicle=%d playerWeight=%d.",
+            FishCargoPendingDirection, playerdbid, FishCargoPendingVehicleDbId, FishCargoPendingWeight);
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
+    }
     new query[512];
     if(FishCargoPendingDirection == 1)
         mysql_format(g_FishSQL, query, sizeof(query), "DELETE FROM fish_player_stock WHERE player_id=%d", playerdbid);
@@ -1043,7 +1077,15 @@ public FishCargo_OnRollback(playerid, playerdbid)
 {
     if(!FishCargo_Release(playerid, playerdbid)) return 1;
     if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
-        return Error(playerid, "Pemindahan cargo dibatalkan. Periksa kapasitas, stok, dan kondisi bagasi.");
+    {
+        new reason = FishCargoAbortReason[playerid];
+        FishCargoAbortReason[playerid] = FISH_CARGO_ABORT_GENERIC;
+        if(reason == FISH_CARGO_ABORT_CAPACITY)
+            return Error(playerid, "Kapasitas cargo kendaraan tidak cukup. Kurangi isi cargo terlebih dahulu.");
+        if(reason == FISH_CARGO_ABORT_STOCK)
+            return Error(playerid, "Stok ikan tidak ditemukan di database. Coba muat ulang stok lalu ulangi.");
+        return Error(playerid, "Pemindahan cargo dibatalkan. Periksa kepemilikan, kapasitas, stok, dan kondisi bagasi.");
+    }
     return 1;
 }
 
