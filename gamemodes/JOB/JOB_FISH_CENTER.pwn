@@ -17,6 +17,7 @@ new Float:FishCenterCreateZ[MAX_PLAYERS];
 new FishCenterCreateInterior[MAX_PLAYERS];
 new FishCenterCreateWorld[MAX_PLAYERS];
 new bool:FishCenterCreateBusy;
+new FishCenterCreatePlayer = INVALID_PLAYER_ID;
 new FishCenterWithdrawIds[MAX_PLAYERS][20];
 new FishCenterWithdrawSpecies[MAX_PLAYERS][20][32];
 new FishCenterWithdrawQuantity[MAX_PLAYERS][20];
@@ -200,6 +201,7 @@ CMD:createfc(playerid, params[])
 
     if(FishCenterCreateBusy) return Error(playerid, "Pembuatan Fish Center lain sedang diproses.");
     FishCenterCreateBusy = true;
+    FishCenterCreatePlayer = playerid;
     FishCenterCreateMaxPlayers[playerid] = maxplayer;
     GetPlayerPos(playerid, x, y, z);
     FishCenterCreateX[playerid] = x;
@@ -241,6 +243,7 @@ forward FishCenter_OnCreated(playerid, maxplayer, capacity, centerid);
 public FishCenter_OnCreated(playerid, maxplayer, capacity, centerid)
 {
     FishCenterCreateBusy = false;
+    FishCenterCreatePlayer = INVALID_PLAYER_ID;
     if(cache_affected_rows() < 1)
     {
         if(IsPlayerConnected(playerid)) Error(playerid, "Fish Center gagal dibuat. ID %d mungkin sedang digunakan.", centerid);
@@ -761,7 +764,11 @@ public FishCenter_OnGPSPage(playerid, page)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     new rows = cache_num_rows();
-    if(!rows) return Error(playerid, "Tidak ada Fish Center pada halaman ini.");
+    if(!rows)
+    {
+        if(page > 1) return FishCenter_ShowGPS(playerid, page - 1);
+        return Error(playerid, "Tidak ada Fish Center pada halaman ini.");
+    }
     new text[1024], line[128], centerid, capacity;
     for(new i = 0; i < 10; i++) FishCenterPageIds[playerid][i] = 0;
     for(new row = 0; row < rows && row < 10; row++)
@@ -782,7 +789,11 @@ forward FishCenter_OnGPSSelected(playerid, centerid);
 public FishCenter_OnGPSSelected(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
-    if(!cache_num_rows()) return Error(playerid, "Lokasi Fish Center tidak ditemukan.");
+    if(!cache_num_rows())
+    {
+        SendClientMessageEx(playerid, COLOR_YELLOW, "Fish Center tersebut sudah dihapus. Daftar GPS diperbarui.");
+        return FishCenter_ShowGPS(playerid, FishCenterPage[playerid]);
+    }
     new Float:x, Float:y, Float:z;
     cache_get_value_name_float(0, "pos_x", x);
     cache_get_value_name_float(0, "pos_y", y);
