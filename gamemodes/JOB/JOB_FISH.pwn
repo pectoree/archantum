@@ -162,8 +162,8 @@ stock FishRadar_OnPlayerConnect(playerid)
     FishRadarEnabled[playerid] = true;
     FishRadarVisible[playerid] = false;
     FishRadarCreated[playerid] = true;
-    FishRadarText[playerid] = CreatePlayerTextDraw(playerid, 22.0, 316.0, "Fish Luck: --%");
-    PlayerTextDrawFont(playerid, FishRadarText[playerid], 1);
+    FishRadarText[playerid] = CreatePlayerTextDraw(playerid, 22.0, 316.0, "FISH LUCK: --%");
+    PlayerTextDrawFont(playerid, FishRadarText[playerid], 2);
     PlayerTextDrawLetterSize(playerid, FishRadarText[playerid], 0.20, 1.0);
     PlayerTextDrawColor(playerid, FishRadarText[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, FishRadarText[playerid], 1);
@@ -226,6 +226,19 @@ static const FishSpeciesKey[10][16] =
     "kembung", "baronang", "ekor_kuning", "tongkol", "kakap_merah",
     "kerapu", "barakuda", "gt", "tuna", "marlin_biru"
 };
+stock Fish_GetSpeciesDisplayName(const speciesKey[], output[], outputSize)
+{
+    for(new i = 0; i < sizeof(FishSpeciesKey); i++)
+    {
+        if(!strcmp(speciesKey, FishSpeciesKey[i], true))
+        {
+            format(output, outputSize, "%s", FishSpeciesName[i]);
+            return 1;
+        }
+    }
+    format(output, outputSize, "%s", speciesKey);
+    return 0;
+}
 static const FishJunkKey[4][16] = {"bottle", "iron_rust", "plastic", "branch"};
 static const FishJunkName[4][16] = {"Empty Bottle", "Iron Rust", "Plastic", "Branch"};
 
@@ -506,12 +519,13 @@ public FishGame_Tick(playerid)
     else if(FishGamePosition[playerid] <= 0.0) { FishGamePosition[playerid] = 0.0; FishGameDirection[playerid] = 1; }
     PlayerTextDrawDestroy(playerid, FishGameIcon[playerid]);
     FishGameIcon[playerid] = CreatePlayerTextDraw(playerid,
-        FISH_GAME_BAR_LEFT + FishGamePosition[playerid], 350.0, ">");
-    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid],
-        (FishGamePhase[playerid] == 0) ? 0.50 : ((FishGamePhase[playerid] == 1) ? 0.42 : 0.30), 1.0);
-    PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFF00FF);
-    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 1);
+        FISH_GAME_BAR_LEFT + FishGamePosition[playerid], 347.0, "radar:radar_boat");
+    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 4);
+    new Float:iconWidth[5] = {20.0, 18.0, 16.0, 14.0, 12.0};
+    PlayerTextDrawTextSize(playerid, FishGameIcon[playerid], iconWidth[FishGamePhase[playerid]], 18.0);
+    PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 0);
+    PlayerTextDrawSetShadow(playerid, FishGameIcon[playerid], 0);
     PlayerTextDrawShow(playerid, FishGameIcon[playerid]);
     return 1;
 }
@@ -543,11 +557,12 @@ stock FishGame_Start(playerid)
     PlayerTextDrawSetOutline(playerid, FishGameTarget[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameTarget[playerid]);
 
-    FishGameIcon[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT, 350.0, ">");
-    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], 0.50, 1.0);
-    PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFF00FF);
-    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 1);
+    FishGameIcon[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT, 347.0, "radar:radar_boat");
+    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 4);
+    PlayerTextDrawTextSize(playerid, FishGameIcon[playerid], 20.0, 18.0);
+    PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 0);
+    PlayerTextDrawSetShadow(playerid, FishGameIcon[playerid], 0);
     PlayerTextDrawShow(playerid, FishGameIcon[playerid]);
 
     FishGameButton[playerid] = CreatePlayerTextDraw(playerid, 500.0, 350.0, "FISH >");

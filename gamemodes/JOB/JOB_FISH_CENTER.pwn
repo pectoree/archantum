@@ -147,8 +147,10 @@ public FishCenter_OnWithdrawList(playerid, centerid)
         FishCenterWithdrawIds[playerid][row] = depositid;
         FishCenterWithdrawQuantity[playerid][row] = quantity;
         FishCenterWithdrawWeight[playerid][row] = weight;
-        format(line, sizeof(line), "%s\t%d ekor\t%d kg\t%d jam %d mnt\n",
-            FishCenterWithdrawSpecies[playerid][row], quantity, weight, seconds/3600, (seconds%3600)/60);
+        new displaySpecies[24];
+        Fish_GetSpeciesDisplayName(FishCenterWithdrawSpecies[playerid][row], displaySpecies, sizeof(displaySpecies));
+        format(line, sizeof(line), "%s\t%d fish\t%d kg\t%d h %d m\n",
+            displaySpecies, quantity, weight, seconds/3600, (seconds%3600)/60);
         strcat(text, line);
     }
     ShowPlayerDialog(playerid, 0x7F36, DIALOG_STYLE_TABLIST_HEADERS,
@@ -597,7 +599,9 @@ public FishCenter_OnWithdrawCommitted(playerid, playerdbid)
     if(!FishCenter_TransactionRelease(playerid, playerdbid)) return 1;
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
     Fish_LoadPlayerStock(playerid);
-    SendClientMessageEx(playerid, COLOR_GREEN, "Berhasil mengambil %s: %d ekor (%d kg). Stok ikan sedang diperbarui.", FishCenterPendingSpecies[playerid], FishCenterPendingTakeQuantity[playerid], FishCenterPendingTakeWeight[playerid]);
+    new displaySpecies[24];
+    Fish_GetSpeciesDisplayName(FishCenterPendingSpecies[playerid], displaySpecies, sizeof(displaySpecies));
+    SendClientMessageEx(playerid, COLOR_GREEN, "Successfully withdrew %s: %d fish (%d kg). Your stock is updating.", displaySpecies, FishCenterPendingTakeQuantity[playerid], FishCenterPendingTakeWeight[playerid]);
     return 1;
 }
 
