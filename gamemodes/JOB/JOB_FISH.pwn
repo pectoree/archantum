@@ -998,7 +998,7 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
     if(!IsPlayerConnected(playerid) || FishCargoInspectDbId[playerid] != vehicle_db_id) return 1;
     new rows = cache_num_rows(), text[1800], line[160];
     new type[16], name[32], quantity, weight, totalWeight;
-    strcat(text, "Jenis\\tNama\\tJumlah\\tBerat\\n");
+    strcat(text, "Jenis\tNama\tJumlah\tBerat\n");
     for(new row = 0; row < rows && row < 30; row++)
     {
         cache_get_value_name(row, "cargo_type", type);
@@ -1010,19 +1010,19 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
             for(new i = 0; i < sizeof(FishSpeciesKey); i++)
                 if(!strcmp(name, FishSpeciesKey[i], true)) { format(name, sizeof(name), "%s", FishSpeciesName[i]); break; }
             totalWeight += weight;
-            format(line, sizeof(line), "Ikan\\t%s\\t%d ekor\\t%d kg\\n", name, quantity, weight);
+            format(line, sizeof(line), "Ikan\t%s\t%d ekor\t%d kg\n", name, quantity, weight);
         }
         else if(!strcmp(type, "junk", true))
         {
             for(new i = 0; i < sizeof(FishJunkKey); i++)
                 if(!strcmp(name, FishJunkKey[i], true)) { format(name, sizeof(name), "%s", FishJunkName[i]); break; }
-            format(line, sizeof(line), "Fishing Junk\\t%s\\t%d unit\\t-\\n", name, quantity);
+            format(line, sizeof(line), "Fishing Junk\t%s\t%d unit\t-\n", name, quantity);
         }
-        else format(line, sizeof(line), "Item\\t%s\\t%d unit\\t-\\n", name, quantity);
+        else format(line, sizeof(line), "Item\t%s\t%d unit\t-\n", name, quantity);
         strcat(text, line);
     }
-    if(!rows) strcat(text, "Kosong\\t-\\t-\\t-\\n");
-    format(line, sizeof(line), "\\nTotal berat ikan: %d kg", totalWeight);
+    if(!rows) strcat(text, "Kosong\t-\t-\t-\n");
+    format(line, sizeof(line), "\nTotal berat ikan: %d kg", totalWeight);
     strcat(text, line);
     ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS,
         "Vehicle Storage - Read Only", text, "Tutup", "");
