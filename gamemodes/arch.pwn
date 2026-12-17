@@ -1578,6 +1578,12 @@ public OnGameModeInit()
 	}
 	else print("[FISH CENTER] Dedicated transaction connection is ready.");
 
+	// Load persistent Fishing and Box Item data only after database handles are ready.
+	FishCenter_LoadPoint();
+	FishCenter_CleanupExpired();
+	BoxItem_LoadLocations();
+	BoxItem_CleanupExpired();
+
 	mysql_tquery(g_SQL, "SELECT * FROM `server`", "LoadServer");
 	mysql_tquery(g_SQL, "SELECT * FROM `doors`", "LoadDoors");
 	mysql_tquery(g_SQL, "SELECT * FROM `familys`", "LoadFamilys");
@@ -2043,6 +2049,7 @@ public OnGameModeExit()
 	}
 	UnloadTazerSAPD();
 	//Audio_DestroyTCPServer();
+	if(g_FishSQL != MYSQL_INVALID_HANDLE) mysql_close(g_FishSQL);
 	mysql_close(g_SQL);
 	return 1;
 }
