@@ -613,7 +613,8 @@ public FishCenter_OnRollback(playerid, playerdbid)
 }
 
 stock FishCenter_StartDeposit(playerid, centerid)
-{    if(!FishPlayerStockLoaded[playerid])
+{
+    if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan masih dimuat.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi transaksi Fish Center belum tersedia.");
@@ -622,8 +623,6 @@ stock FishCenter_StartDeposit(playerid, centerid)
     if(FishCenter_HasActiveFishing())
         return Error(playerid, "Tunggu semua aktivitas memancing dan penyimpanan tangkapan selesai sebelum transaksi Fish Center.");
 
-    new centerid;
-    if(sscanf(params, "d", centerid)) return Usage(playerid, "/fcdeposit [fishcenter_id]");
     if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
 
     new weight = FishCenter_GetPlayerWeight(playerid);
