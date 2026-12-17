@@ -1480,6 +1480,12 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
 			printf("[FISH] Failed to save catch to database: #%d %s | %s", errorid, error, query);
 			return 1;
 		}
+        if(!strcmp(callback, "FishCenter_OnInfo", true) ||
+           !strcmp(callback, "FishCenter_OnInfoDeposits", true))
+        {
+            printf("[FISH CENTER] Information query failed: #%d %s | %s", errorid, error, query);
+            return 1;
+        }
 		if(!strcmp(callback, "FishCenter_OnCreateIdScan", true) ||
 		   !strcmp(callback, "FishCenter_OnCreated", true))
 		{
