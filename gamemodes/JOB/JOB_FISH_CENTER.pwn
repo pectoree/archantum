@@ -435,17 +435,41 @@ public FC_OnDepositHeader(playerid, playerdbid)
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
     if(cache_affected_rows() < 1)
     {
-        printf("[FISH CENTER] Deposit header insert returned zero rows: player=%d center=%d weight=%d.", playerdbid, FishCenterPendingCenterId[playerid], FishCenterPendingWeight[playerid]);
+        printf("[FISH CENTER] Deposit header insert returned zero rows: player=%d center=%d weight=%d. Check stock rows, maxplayer, per-player 5000kg and center capacity.",
+            playerdbid, FishCenterPendingCenterId[playerid], FishCenterPendingWeight[playerid]);
         return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
     }
     FishCenterPendingId[playerid] = cache_insert_id();
     if(FishCenterPendingId[playerid] < 1)
-        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
+    {
+        // INSERT ... SELECT can report an empty insert-id through some MySQL
+        // plugin builds. LAST_INSERT_ID() is read on the same dedicated
+        // connection before any other statement is queued.
+        return FishCenter_QueueStep(playerid, playerdbid,
+            "SELECT LAST_INSERT_ID() AS deposit_id", "FC_OnDepositIdRecovered");
+    }
+    return FishCenter_InsertDepositItems(playerid, playerdbid);
+}
 
+stock FishCenter_InsertDepositItems(playerid, playerdbid)
+{
     new query[512];
-    mysql_format(g_FishSQL, query, sizeof(query), "INSERT INTO fish_center_deposit_items (deposit_id, species_key, quantity, total_weight) SELECT %d, species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d", FishCenterPendingId[playerid], playerdbid);
-    FishCenter_QueueStep(playerid, playerdbid, query, "FC_OnDepositItems");
-    return 1;
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "INSERT INTO fish_center_deposit_items (deposit_id, species_key, quantity, total_weight) SELECT %d, species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d",
+        FishCenterPendingId[playerid], playerdbid);
+    return FishCenter_QueueStep(playerid, playerdbid, query, "FC_OnDepositItems");
+}
+
+forward FC_OnDepositIdRecovered(playerid, playerdbid);
+public FC_OnDepositIdRecovered(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(!cache_num_rows())
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
+    cache_get_value_name_int(0, "deposit_id", FishCenterPendingId[playerid]);
+    if(FishCenterPendingId[playerid] < 1)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
+    return FishCenter_InsertDepositItems(playerid, playerdbid);
 }
 
 forward FC_OnDepositItems(playerid, playerdbid);
