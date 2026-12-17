@@ -3,6 +3,8 @@
 //Rental
 #define MAX_RENTAL 500
 #define DIALOG_RENTCUSTOM (0x7F39)
+#define DIALOG_RENTCUSTOM_ADD (0x7F3A)
+new RentalAdminEditId[MAX_PLAYERS];
 #define MAX_RENTAL_CUSTOM_MODELS 20
 new RentalCustomModelList[MAX_PLAYERS][MAX_RENTAL_CUSTOM_MODELS];
 new RentalCustomModelCount[MAX_PLAYERS];
@@ -67,6 +69,33 @@ stock Rental_ParseVehicleModel(const input[])
         if(!strcmp(GetVehicleModelName(model), input, true))
             return Rental_IsAllowedCustomModel(model) ? model : 0;
     return 0;
+}
+
+stock Rental_AdminAddCustomModel(playerid, rentalid, const input[])
+{
+    if(!IsPlayerConnected(playerid) || !Iter_Contains(Rental, rentalid))
+        return Error(playerid, "Rental Custom tidak ditemukan.");
+    if(rnData[rentalid][rType] != 3)
+        return Error(playerid, "Penambahan model hanya tersedia untuk Rental Custom.");
+    new model = Rental_ParseVehicleModel(input);
+    if(!Rental_IsAllowedCustomModel(model))
+        return Error(playerid, "Model tidak ditemukan atau tidak termasuk kendaraan Rental Custom yang diizinkan.");
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT IGNORE INTO rental_custom_models (rental_id, model) VALUES (%d, %d)", rentalid, model);
+    mysql_tquery(g_SQL, query, "Rental_OnAdminCustomModelAdded", "ddd", playerid, rentalid, model);
+    return 1;
+}
+
+forward Rental_OnAdminCustomModelAdded(playerid, rentalid, model);
+public Rental_OnAdminCustomModelAdded(playerid, rentalid, model)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(cache_affected_rows() < 1)
+        return Error(playerid, "%s (%d) sudah terdaftar di Rental Custom #%d.", GetVehicleModelName(model), model, rentalid);
+    SendAdminMessage(COLOR_RED, "%s menambahkan %s (%d) ke Rental Custom #%d.",
+        pData[playerid][pAdminname], GetVehicleModelName(model), model, rentalid);
+    return 1;
 }
 
 stock Rental_ShowCustomMenu(playerid, rentalid)
@@ -323,10 +352,7 @@ CMD:gotorent(playerid, params[])
 
 CMD:editrent(playerid, params[])
 {
-    static
-        rnid,
-        type[24],
-        string[128];
+    new rnid, type[24], string[128];
 
     if(pData[playerid][pAdmin] < 6)
         return PermissionError(playerid);
@@ -376,30 +402,30 @@ CMD:editrent(playerid, params[])
         Rental_Refresh(rnid);
         SendAdminMessage(COLOR_RED, "%s mengubah tipe Rental #%d menjadi %d.", pData[playerid][pAdminname], rnid, types);
     }
-    else if(!strcmp(type, "add", true) || !strcmp(type, "remove", true))
+    else if(!strcmp(type, "add", true))
     {
         if(rnData[rnid][rType] != 3)
-            return Error(playerid, "Add/remove model hanya tersedia untuk Rental Custom.");
-        new model = Rental_ParseVehicleModel(string);
-        if(model < 400 || model > 611)
+            return Error(playerid, "Penambahan model hanya tersedia untuk Rental Custom.");
+        if(isnull(string))
+        {
+            RentalAdminEditId[playerid] = rnid;
+            return ShowPlayerDialog(playerid, DIALOG_RENTCUSTOM_ADD, DIALOG_STYLE_INPUT,
+                "Tambah Model Rental Custom", "Masukkan ID atau nama kendaraan yang ingin ditambahkan:", "Tambah", "Batal");
+        }
+        return Rental_AdminAddCustomModel(playerid, rnid, string);
+    }
+    else if(!strcmp(type, "remove", true))
+    {
+        if(rnData[rnid][rType] != 3)
+            return Error(playerid, "Penghapusan model hanya tersedia untuk Rental Custom.");
+        new model = Rental_ParseVehicleModel(string), query[256];
+        if(!Rental_IsAllowedCustomModel(model))
             return Error(playerid, "Model tidak ditemukan atau tidak termasuk kendaraan Rental Custom yang diizinkan.");
-        new query[256];
-        if(!strcmp(type, "add", true))
-        {
-            mysql_format(g_SQL, query, sizeof(query),
-                "INSERT IGNORE INTO rental_custom_models (rental_id, model) VALUES (%d, %d)", rnid, model);
-            mysql_tquery(g_SQL, query);
-            SendAdminMessage(COLOR_RED, "%s menambahkan %s (%d) ke Rental Custom #%d.",
-                pData[playerid][pAdminname], GetVehicleModelName(model), model, rnid);
-        }
-        else
-        {
-            mysql_format(g_SQL, query, sizeof(query),
-                "DELETE FROM rental_custom_models WHERE rental_id=%d AND model=%d", rnid, model);
-            mysql_tquery(g_SQL, query);
-            SendAdminMessage(COLOR_RED, "%s menghapus %s (%d) dari Rental Custom #%d.",
-                pData[playerid][pAdminname], GetVehicleModelName(model), model, rnid);
-        }
+        mysql_format(g_SQL, query, sizeof(query),
+            "DELETE FROM rental_custom_models WHERE rental_id=%d AND model=%d", rnid, model);
+        mysql_tquery(g_SQL, query);
+        SendAdminMessage(COLOR_RED, "%s menghapus %s (%d) dari Rental Custom #%d.",
+            pData[playerid][pAdminname], GetVehicleModelName(model), model, rnid);
     }
     else if(!strcmp(type, "list", true))
     {
