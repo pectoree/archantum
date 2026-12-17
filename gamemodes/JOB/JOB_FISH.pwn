@@ -140,11 +140,6 @@ stock FishRadar_OnPlayerConnect(playerid)
     return 1;
 }
 
-hook OnPlayerConnect(playerid)
-{
-    FishRadar_OnPlayerConnect(playerid);
-    return 1;
-}
 IsPlayerInArea(playerid, Float:minx, Float:maxx, Float:miny, Float:maxy)
 {
 	new Float:x, Float:y, Float:z;
@@ -475,7 +470,15 @@ public FishGame_Tick(playerid)
     FishGamePosition[playerid] += (FishGameDirection[playerid] * FISH_GAME_SPEED);
     if(FishGamePosition[playerid] >= 270.0) { FishGamePosition[playerid] = 270.0; FishGameDirection[playerid] = -1; }
     else if(FishGamePosition[playerid] <= 0.0) { FishGamePosition[playerid] = 0.0; FishGameDirection[playerid] = 1; }
-    PlayerTextDrawSetPos(playerid, FishGameIcon[playerid], FISH_GAME_BAR_LEFT + FishGamePosition[playerid], 350.0);
+    PlayerTextDrawDestroy(playerid, FishGameIcon[playerid]);
+    FishGameIcon[playerid] = CreatePlayerTextDraw(playerid,
+        FISH_GAME_BAR_LEFT + FishGamePosition[playerid], 350.0, ">");
+    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid],
+        (FishGamePhase[playerid] == 0) ? 0.50 : ((FishGamePhase[playerid] == 1) ? 0.42 : 0.30), 1.0);
+    PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFF00FF);
+    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 1);
+    PlayerTextDrawShow(playerid, FishGameIcon[playerid]);
     return 1;
 }
 
@@ -531,9 +534,10 @@ stock FishGame_Start(playerid)
     return 1;
 }
 
-hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
+forward FishGame_HandleClick(playerid, playertextid);
+public FishGame_HandleClick(playerid, playertextid)
 {
-    if(FishGameActive[playerid] && playertextid == FishGameButton[playerid])
+    if(FishGameActive[playerid] && PlayerText:playertextid == FishGameButton[playerid])
         return FishGame_Advance(playerid);
     return 1;
 }
