@@ -1136,10 +1136,10 @@ CMD:avstorage(playerid, params[])
         return PermissionError(playerid);
 
     FishCargoInspectDbId[playerid] = pvData[index][cID];
-    new query[1200];
+    new query[3000];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT 'item' AS cargo_type, itemName AS cargo_name, itemQuantity AS quantity, 0 AS total_weight FROM carstorage WHERE itemVehicle=%d UNION ALL SELECT 'fish' AS cargo_type, species_key AS cargo_name, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d UNION ALL SELECT 'junk' AS cargo_type, junk_key AS cargo_name, quantity, 0 AS total_weight FROM fish_vehicle_junk WHERE vehicle_db_id=%d ORDER BY cargo_type ASC, cargo_name ASC",
-        pvData[index][cID], pvData[index][cID], pvData[index][cID]);
+        "SELECT 'item' AS cargo_type, itemName AS cargo_name, itemQuantity AS quantity, 0 AS total_weight, 0 AS component, 0 AS material, 0 AS money, 0 AS seed, 0 AS marijuana, 0 AS gasoil, 0 AS Weapon1, 0 AS Ammo1, 0 AS Weapon2, 0 AS Ammo2, 0 AS Weapon3, 0 AS Ammo3, 0 AS Weapon4, 0 AS Ammo4, 0 AS Weapon5, 0 AS Ammo5 FROM carstorage WHERE itemVehicle=%d UNION ALL SELECT 'fish', species_key, quantity, total_weight, 0 AS component, 0 AS material, 0 AS money, 0 AS seed, 0 AS marijuana, 0 AS gasoil, 0 AS Weapon1, 0 AS Ammo1, 0 AS Weapon2, 0 AS Ammo2, 0 AS Weapon3, 0 AS Ammo3, 0 AS Weapon4, 0 AS Ammo4, 0 AS Weapon5, 0 AS Ammo5 FROM fish_vehicle_cargo WHERE vehicle_db_id=%d UNION ALL SELECT 'junk', junk_key, quantity, 0, 0 AS component, 0 AS material, 0 AS money, 0 AS seed, 0 AS marijuana, 0 AS gasoil, 0 AS Weapon1, 0 AS Ammo1, 0 AS Weapon2, 0 AS Ammo2, 0 AS Weapon3, 0 AS Ammo3, 0 AS Weapon4, 0 AS Ammo4, 0 AS Weapon5, 0 AS Ammo5 FROM fish_vehicle_junk WHERE vehicle_db_id=%d UNION ALL SELECT 'vehicle', 'Vehicle Resources', 0, 0, component, material, money, seed, marijuana, gasoil, Weapon1, Ammo1, Weapon2, Ammo2, Weapon3, Ammo3, Weapon4, Ammo4, Weapon5, Ammo5 FROM vehicle WHERE id=%d ORDER BY cargo_type ASC, cargo_name ASC",
+        pvData[index][cID], pvData[index][cID], pvData[index][cID], pvData[index][cID]);
     mysql_tquery(g_SQL, query, "FishCargo_OnInspect", "dd", playerid, pvData[index][cID]);
     return 1;
 }
@@ -1148,7 +1148,7 @@ forward FishCargo_OnInspect(playerid, vehicle_db_id);
 public FishCargo_OnInspect(playerid, vehicle_db_id)
 {
     if(!IsPlayerConnected(playerid) || FishCargoInspectDbId[playerid] != vehicle_db_id) return 1;
-    new rows = cache_num_rows(), text[1800], line[160];
+    new rows = cache_num_rows(), text[3000], line[160];
     new type[16], name[32], quantity, weight, totalWeight;
     strcat(text, "Jenis\tNama\tJumlah\tBerat\n");
     for(new row = 0; row < rows && row < 30; row++)
@@ -1170,8 +1170,38 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
                 if(!strcmp(name, FishJunkKey[i], true)) { format(name, sizeof(name), "%s", FishJunkName[i]); break; }
             format(line, sizeof(line), "Fishing Junk\t%s\t%d unit\t-\n", name, quantity);
         }
+        else if(!strcmp(type, "vehicle", true))
+        {
+            new component, material, money, seed, marijuana, gasoil;
+            cache_get_value_name_int(row, "component", component);
+            cache_get_value_name_int(row, "material", material);
+            cache_get_value_name_int(row, "money", money);
+            cache_get_value_name_int(row, "seed", seed);
+            cache_get_value_name_int(row, "marijuana", marijuana);
+            cache_get_value_name_int(row, "gasoil", gasoil);
+            if(component > 0) { format(line, sizeof(line), "Resource\tComponent\t%d unit\t-\n", component); strcat(text, line); }
+            if(material > 0) { format(line, sizeof(line), "Resource\tMaterial\t%d unit\t-\n", material); strcat(text, line); }
+            if(money > 0) { format(line, sizeof(line), "Resource\tMoney\t$%d\t-\n", money); strcat(text, line); }
+            if(seed > 0) { format(line, sizeof(line), "Resource\tSeed\t%d unit\t-\n", seed); strcat(text, line); }
+            if(marijuana > 0) { format(line, sizeof(line), "Resource\tMarijuana\t%d unit\t-\n", marijuana); strcat(text, line); }
+            if(gasoil > 0) { format(line, sizeof(line), "Resource\tGasoil\t%d unit\t-\n", gasoil); strcat(text, line); }
+            for(new slot = 1; slot <= 5; slot++)
+            {
+                new weapon, ammo;
+                new weaponField[16], ammoField[16];
+                format(weaponField, sizeof(weaponField), "Weapon%d", slot);
+                format(ammoField, sizeof(ammoField), "Ammo%d", slot);
+                cache_get_value_name_int(row, weaponField, weapon);
+                cache_get_value_name_int(row, ammoField, ammo);
+                if(weapon > 0)
+                {
+                    format(line, sizeof(line), "Weapon\tID %d\t%d ammo\t-\n", weapon, ammo);
+                    strcat(text, line);
+                }
+            }
+        }
         else format(line, sizeof(line), "Item\t%s\t%d unit\t-\n", name, quantity);
-        strcat(text, line);
+        if(strcmp(type, "vehicle", true)) strcat(text, line);
     }
     if(!rows) strcat(text, "Kosong\t-\t-\t-\n");
     format(line, sizeof(line), "\nTotal berat ikan: %d kg", totalWeight);
