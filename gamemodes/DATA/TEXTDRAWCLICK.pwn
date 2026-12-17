@@ -1,5 +1,6 @@
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
+    CallLocalFunction("FishGame_HandleClick", "ii", playerid, _:playertextid);
     //TD MASUK
     if(playertextid == R22TDON[playerid][14])     // Tombol Input PIN UCP (Textdraw Verifikasi Akun UCP)
     {
