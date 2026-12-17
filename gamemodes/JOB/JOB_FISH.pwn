@@ -960,14 +960,14 @@ CMD:unloadfish(playerid, params[])
 }
 
 
-// Vehicle cargo inspection and owner-confirmed cargo clearing.
+// Read-only inspection of persistent vehicle fish cargo.
 new FishCargoInspectDbId[MAX_PLAYERS];
 
 CMD:fishveh(playerid, params[])
 {
-    new vehicleid, action[16];
-    if(sscanf(params, "dS()[16]", vehicleid, action))
-        return Usage(playerid, "/fishveh [vehicleid] [delete]");
+    new vehicleid;
+    if(sscanf(params, "d", vehicleid))
+        return Usage(playerid, "/fishveh [vehicleid]");
     if(!IsValidVehicle(vehicleid) || FishCargo_GetCapacity(vehicleid) < 1)
         return Error(playerid, "Vehicle ID tidak valid atau kendaraan tidak mendukung fish cargo.");
 
@@ -985,14 +985,6 @@ CMD:fishveh(playerid, params[])
         return PermissionError(playerid);
 
     FishCargoInspectDbId[playerid] = pvData[index][cID];
-    if(!strcmp(action, "delete", true))
-    {
-        ShowPlayerDialog(playerid, 0x7F34, DIALOG_STYLE_MSGBOX, "Hapus Fish Cargo Kendaraan",
-            "Apakah kamu yakin ingin menghapus seluruh ikan dan sampah dari cargo kendaraan ini?\nTindakan ini tidak dapat dibatalkan.",
-            "Hapus", "Batal");
-        return 1;
-    }
-
     new query[512];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT 'fish' AS cargo_type, species_key AS cargo_name, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d UNION ALL SELECT 'junk' AS cargo_type, junk_key AS cargo_name, quantity, 0 AS total_weight FROM fish_vehicle_junk WHERE vehicle_db_id=%d",
@@ -1013,7 +1005,7 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
     if(FishCargoInspectDbId[playerid] != vehicle_db_id) return 1;
     new rows = cache_num_rows(), type[16], name[32], quantity, weight;
     SendClientMessageEx(playerid, COLOR_YELLOW, "===== VEHICLE STORAGE DB #%d =====", vehicle_db_id);
-    if(!rows) return SendClientMessageEx(playerid, COLOR_GREY, "Cargo kapal kosong.");
+    if(!rows) return SendClientMessageEx(playerid, COLOR_GREY, "Cargo ikan dan fishing junk kosong.");
     new totalWeight;
     for(new row = 0; row < rows; row++)
     {
@@ -1028,16 +1020,6 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
         }
         else SendClientMessageEx(playerid, COLOR_GREEN, "Sampah %s | %d unit", name, quantity);
     }
-    SendClientMessageEx(playerid, COLOR_YELLOW, "Total berat ikan: %d kg. Gunakan /unloadfish untuk memilih spesies yang ingin diambil. Hapus semua cargo: /fishveh [vehicleid] delete", totalWeight);
-    return 1;
-}
-
-
-forward FishCargo_OnCleared(playerid, vehicle_db_id);
-public FishCargo_OnCleared(playerid, vehicle_db_id)
-{
-    if(IsPlayerConnected(playerid))
-        SendClientMessageEx(playerid, COLOR_GREEN, "Seluruh cargo ikan dan sampah kapal DB #%d telah dihapus.", vehicle_db_id);
-    FishCargoInspectDbId[playerid] = 0;
+    SendClientMessageEx(playerid, COLOR_YELLOW, "Total berat ikan: %d kg. Gunakan /unloadfish untuk memilih spesies yang ingin diambil.", totalWeight);
     return 1;
 }
