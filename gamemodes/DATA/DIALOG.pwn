@@ -20490,7 +20490,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     			}
     			case 3:
     			{
-    				return callcmd::unloadfish(playerid, "");
+    				return FishCargo_ShowUnloadList(playerid, vehid);
     			}
     		}
     	}
