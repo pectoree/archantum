@@ -185,9 +185,7 @@ hook OnGameModeInit()
     FishLuck = RandomEx(10, 100);
     FishRadarLastChange = gettime();
     SetTimer("FishRadar_Update", 1000, true);
-    FishCenter_CleanupExpired();
     SetTimer("FishCenter_CleanupExpired", 60000, true);
-    FishCenter_LoadPoint();
     return 1;
 }
 
@@ -614,9 +612,8 @@ public FishCenter_OnRollback(playerid, playerdbid)
     return Error(playerid, "Transaksi Fish Center gagal dan telah dibatalkan.");
 }
 
-CMD:fcdeposit(playerid, params[])
-{
-    if(!FishPlayerStockLoaded[playerid])
+stock FishCenter_StartDeposit(playerid, centerid)
+{    if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan masih dimuat.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi transaksi Fish Center belum tersedia.");
@@ -639,20 +636,6 @@ CMD:fcdeposit(playerid, params[])
     if(!FishCenter_TransactionStart(playerid, pData[playerid][pID], FC_TX_ERROR_DEPOSIT))
         return Error(playerid, "Transaksi tidak dapat dimulai. Coba kembali.");
     return 1;
-}
-
-CMD:fcwithdraw(playerid, params[])
-{
-    if(!FishPlayerStockLoaded[playerid])
-        return Error(playerid, "Data ikan masih dimuat.");
-    if(g_FishSQL == MYSQL_INVALID_HANDLE)
-        return Error(playerid, "Koneksi transaksi Fish Center belum tersedia.");
-    if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy)
-        return Error(playerid, "Transaksi Fish Center sedang diproses.");
-    if(FishCenter_HasActiveFishing())
-        return Error(playerid, "Tunggu semua aktivitas memancing dan penyimpanan tangkapan selesai sebelum transaksi Fish Center.");
-
-    return Error(playerid, "Gunakan /fishcenter lalu pilih Withdraw dan jenis ikan.");
 }
 
 CMD:fcinfo(playerid, params[])
