@@ -39,21 +39,52 @@ IsPlayerInWater(playerid)
 	return 0;
 }
 
-new FishLuck = 10;
+#define FISH_RADAR_GRID_SIZE (12)
+#define FISH_RADAR_BLOCK_SIZE (500.0)
+new FishRadarLuck[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
+new FishPlayerLuck[MAX_PLAYERS];
 new FishRadarLastChange;
-
+stock FishRadar_ResetBlocks()
+{
+    for(new x = 0; x < FISH_RADAR_GRID_SIZE; x++)
+        for(new y = 0; y < FISH_RADAR_GRID_SIZE; y++)
+        {
+            new roll = RandomEx(1, 100);
+            if(roll <= 65) FishRadarLuck[x][y] = RandomEx(5, 20);
+            else if(roll <= 95) FishRadarLuck[x][y] = RandomEx(21, 60);
+            else FishRadarLuck[x][y] = RandomEx(61, 100);
+        }
+    FishRadarLastChange = gettime();
+    return 1;
+}
+stock FishRadar_GetPlayerLuck(playerid)
+{
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+    new blockX = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+    new blockY = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+    if(blockX < 0) blockX = 0;
+    if(blockY < 0) blockY = 0;
+    if(blockX >= FISH_RADAR_GRID_SIZE) blockX = FISH_RADAR_GRID_SIZE - 1;
+    if(blockY >= FISH_RADAR_GRID_SIZE) blockY = FISH_RADAR_GRID_SIZE - 1;
+    return FishRadarLuck[blockX][blockY];
+}
 forward FishRadar_Update();
+CMD:restartradar(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
+    if(!isnull(params)) return Usage(playerid, "/restartradar");
+    FishRadar_ResetBlocks();
+    SendClientMessageToAll(COLOR_YELLOW, "[FISH RADAR] Seluruh blok perairan diacak ulang.");
+    return 1;
+}
 CMD:restart(playerid, params[])
 {
     if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
     if(strcmp(params, "radar", true))
         return Usage(playerid, "/restart radar");
-
-    FishLuck = RandomEx(10, 100);
-    FishRadarLastChange = gettime();
-    new notice[96];
-    format(notice, sizeof(notice), "[FISH RADAR] Radar diatur ulang. Fish Luck sekarang %d%%.", FishLuck);
-    SendClientMessageToAll(COLOR_YELLOW, notice);
+    FishRadar_ResetBlocks();
+    SendClientMessageToAll(COLOR_YELLOW, "[FISH RADAR] Semua lokasi Luck telah diacak ulang.");
     return 1;
 }
 
@@ -61,11 +92,8 @@ public FishRadar_Update()
 {
     if(gettime() - FishRadarLastChange >= 7200)
     {
-        FishLuck = RandomEx(10, 100);
-        FishRadarLastChange = gettime();
-        new notice[96];
-        format(notice, sizeof(notice), "[FISH RADAR] Fish Luck berubah menjadi %d%%.", FishLuck);
-        SendClientMessageToAll(COLOR_YELLOW, notice);
+        FishRadar_ResetBlocks();
+        SendClientMessageToAll(COLOR_YELLOW, "[FISH RADAR] Lokasi Luck diacak ulang secara otomatis.");
     }
 
     for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
@@ -73,11 +101,14 @@ public FishRadar_Update()
         if(!IsPlayerConnected(playerid) || !FishRadarCreated[playerid])
             continue;
 
-        new bool:show = FishRadarEnabled[playerid] && (IsPlayerInWater(playerid) || Fish_IsOnBoat(playerid));
+        new bool:isBoatDriver = (GetPlayerState(playerid) == PLAYER_STATE_DRIVER &&
+            IsABoat(GetPlayerVehicleID(playerid)));
+        new bool:show = FishRadarEnabled[playerid] && isBoatDriver;
         if(show)
         {
+            FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
             new text[48];
-            format(text, sizeof(text), "Fish Luck: %d%%", FishLuck);
+            format(text, sizeof(text), "Fish Luck: %d%%", FishPlayerLuck[playerid]);
             PlayerTextDrawSetString(playerid, FishRadarText[playerid], text);
             if(!FishRadarVisible[playerid])
             {
@@ -96,10 +127,10 @@ public FishRadar_Update()
 
 stock FishRadar_OnPlayerConnect(playerid)
 {
-    FishRadarEnabled[playerid] = false;
+    FishRadarEnabled[playerid] = true;
     FishRadarVisible[playerid] = false;
     FishRadarCreated[playerid] = true;
-    FishRadarText[playerid] = CreatePlayerTextDraw(playerid, 22.0, 316.0, "Fish Luck: 10%");
+    FishRadarText[playerid] = CreatePlayerTextDraw(playerid, 22.0, 316.0, "Fish Luck: --%");
     PlayerTextDrawFont(playerid, FishRadarText[playerid], 1);
     PlayerTextDrawLetterSize(playerid, FishRadarText[playerid], 0.20, 1.0);
     PlayerTextDrawColor(playerid, FishRadarText[playerid], 0xFFFFFFFF);
@@ -109,6 +140,11 @@ stock FishRadar_OnPlayerConnect(playerid)
     return 1;
 }
 
+hook OnPlayerConnect(playerid)
+{
+    FishRadar_OnPlayerConnect(playerid);
+    return 1;
+}
 IsPlayerInArea(playerid, Float:minx, Float:maxx, Float:miny, Float:maxy)
 {
 	new Float:x, Float:y, Float:z;
@@ -283,6 +319,18 @@ stock Fish_AddCatch(playerid, species, weight)
     return 1;
 }
 
+CMD:fishlist(playerid, params[])
+{
+    if(!isnull(params)) return Usage(playerid, "/fishlist");
+    new text[1200], line[112];
+    strcat(text, "ID\tNama ikan\tBerat minimum\tBerat maksimum\n");
+    for(new i = 0; i < sizeof(FishSpeciesName); i++)
+    {
+        format(line, sizeof(line), "%d\t%s\t%d kg\t%d kg\n", i + 1, FishSpeciesName[i], FishSpeciesMin[i], FishSpeciesMax[i]);
+        strcat(text, line);
+    }
+    return ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS, "Daftar 10 Jenis Ikan", text, "Tutup", "");
+}
 CMD:setfish(playerid, params[])
 {
     if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
@@ -295,17 +343,19 @@ CMD:setfish(playerid, params[])
     if(!FishPlayerStockLoaded[targetid])
         return SendClientMessageEx(playerid, COLOR_RED, "Data ikan pemain belum selesai dimuat.");
 
-    for(new i = 0; i < sizeof(FishSpeciesKey); i++)
+    new numericSpecies;
+    if(sscanf(speciesName, "d", numericSpecies) == 0)
     {
-        if(!strcmp(speciesName, FishSpeciesKey[i], true) ||
-            !strcmp(speciesName, FishSpeciesName[i], true))
-        {
-            species = i;
-            break;
-        }
+        if(numericSpecies >= 1 && numericSpecies <= sizeof(FishSpeciesName)) species = numericSpecies - 1;
+    }
+    else
+    {
+        for(new i = 0; i < sizeof(FishSpeciesKey); i++)
+            if(!strcmp(speciesName, FishSpeciesKey[i], true) || !strcmp(speciesName, FishSpeciesName[i], true))
+            { species = i; break; }
     }
     if(species == -1)
-        return SendClientMessageEx(playerid, COLOR_RED, "Jenis ikan tidak dikenal. Gunakan nama spesies yang tersedia.");
+        return SendClientMessageEx(playerid, COLOR_RED, "Jenis ikan tidak dikenal. Gunakan ID 1-10 atau nama pada /fishlist.");
     if(weight < FishSpeciesMin[species] || weight > FishSpeciesMax[species])
         return SendClientMessageEx(playerid, COLOR_RED, "%s hanya menerima berat %d-%d kg per ikan.",
             FishSpeciesName[species], FishSpeciesMin[species], FishSpeciesMax[species]);
@@ -361,7 +411,7 @@ function FishTime(playerid)
         SendClientMessageEx(playerid, COLOR_GREEN, "Anda mendapatkan sampah: %s (jumlah: %d).", FishJunkName[junk], FishPlayerJunk[playerid][junk]);
         return 1;
     }
-    if(roll <= 12 + (FishLuck / 2))
+    if(roll <= 12 + (FishPlayerLuck[playerid] / 2))
     {
         SendClientMessageEx(playerid, COLOR_GREEN, "Umpan dimakan ikan, tetapi anda tidak mendapatkan tangkapan.");
         return 1;
@@ -369,7 +419,7 @@ function FishTime(playerid)
 
     // Higher Fish Luck makes bites less frequent but increases the chance of a larger species.
     new species;
-    if(RandomEx(1, 100) <= FishLuck)
+    if(RandomEx(1, 100) <= FishPlayerLuck[playerid])
         species = RandomEx(5, sizeof(FishSpeciesName) - 1);
     else
         species = RandomEx(0, 4);
