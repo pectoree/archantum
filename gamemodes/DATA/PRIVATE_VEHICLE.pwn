@@ -2426,7 +2426,7 @@ CMD:v(playerid, params[])
 									if(!GetTrunkStatus(vehid))
 										return Error(playerid, "Kamu harus membuka trunk kendaraanmu untuk membuka storage");
 									{
-										ShowPlayerDialog(playerid, DIALOG_BAGASI, DIALOG_STYLE_LIST, "BAGASI", "Storage Weapons\nStorage [1]\nstorage [2]", "Select", "<<<");
+										ShowPlayerDialog(playerid, DIALOG_BAGASI, DIALOG_STYLE_LIST, "BAGASI", "Storage Weapons\nStorage [1]\nstorage [2]\nFish Storage", "Select", "<<<");
 									}
 								}
 							}
