@@ -135,7 +135,7 @@ public FishCenter_OnWithdrawList(playerid, centerid)
     if(!IsPlayerConnected(playerid)) return 1;
     new rows = cache_num_rows(), text[1400], line[160];
     if(!rows) return Error(playerid, "Tidak ada deposit aktif milikmu di Fish Center ini.");
-    strcat(text, "Jenis ikan\tJumlah\tBerat\tSisa waktu\n");
+    strcat(text, "Fish Name\tQuantity\tWeight\tTime Left\n");
     for(new row = 0; row < rows && row < 20; row++)
     {
         new depositid, quantity, weight, seconds;
@@ -190,7 +190,7 @@ hook OnGameModeInit()
 
 CMD:createfc(playerid, params[])
 {
-    if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
+    if(pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     new maxplayer, Float:x, Float:y, Float:z;
     if(sscanf(params, "d", maxplayer)) return Usage(playerid, "/createfc [maxplayer]");
     if(maxplayer < 1 || maxplayer > 1000)
@@ -254,7 +254,7 @@ public FishCenter_OnCreated(playerid, maxplayer, capacity, centerid)
 
 CMD:editfc(playerid, params[])
 {
-    if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
+    if(pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     new centerid, action[16], amount, query[384];
     if(sscanf(params, "ds[16]D(0)", centerid, action, amount))
         return Usage(playerid, "/editfc [id] [location|maxplayer] [jumlah]");
@@ -295,7 +295,7 @@ public FishCenter_OnEdited(playerid, centerid)
 
 CMD:deletefc(playerid, params[])
 {
-    if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
+    if(pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     new centerid, query[256];
     if(sscanf(params, "d", centerid)) return Usage(playerid, "/deletefc [id]");
     if(centerid < 1) return Error(playerid, "ID Fish Center tidak valid.");
@@ -432,8 +432,10 @@ public FC_OnDepositHeader(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
     if(cache_affected_rows() < 1)
+    {
+        printf("[FISH CENTER] Deposit header insert returned zero rows: player=%d center=%d weight=%d.", playerdbid, FishCenterPendingCenterId[playerid], FishCenterPendingWeight[playerid]);
         return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
-
+    }
     FishCenterPendingId[playerid] = cache_insert_id();
     if(FishCenterPendingId[playerid] < 1)
         return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
@@ -697,7 +699,7 @@ public FishCenter_OnInfoDeposits(playerid)
 
 CMD:chcekfc(playerid, params[])
 {
-    if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
+    if(pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     if(!isnull(params)) return Usage(playerid, "/chcekfc");
     mysql_tquery(g_SQL,
         "SELECT c.id, c.capacity_kg, c.pos_x, c.pos_y, c.pos_z, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count, COUNT(d.id) AS deposit_count FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() GROUP BY c.id ORDER BY c.id ASC",

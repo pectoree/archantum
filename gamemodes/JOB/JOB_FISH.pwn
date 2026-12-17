@@ -39,9 +39,10 @@ IsPlayerInWater(playerid)
 	return 0;
 }
 
-#define FISH_RADAR_GRID_SIZE (12)
-#define FISH_RADAR_BLOCK_SIZE (500.0)
+#define FISH_RADAR_GRID_SIZE (24)
+#define FISH_RADAR_BLOCK_SIZE (250.0)
 new FishRadarLuck[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
+new FishRadarLayers[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishPlayerLuck[MAX_PLAYERS];
 new FishRadarLastChange;
 stock FishRadar_ResetBlocks()
@@ -50,11 +51,38 @@ stock FishRadar_ResetBlocks()
         for(new y = 0; y < FISH_RADAR_GRID_SIZE; y++)
         {
             new roll = RandomEx(1, 100);
-            if(roll <= 65) FishRadarLuck[x][y] = RandomEx(5, 20);
-            else if(roll <= 95) FishRadarLuck[x][y] = RandomEx(21, 60);
-            else FishRadarLuck[x][y] = RandomEx(61, 100);
+            if(roll <= 40) FishRadarLuck[x][y] = RandomEx(5, 30);
+            else if(roll <= 70) FishRadarLuck[x][y] = RandomEx(31, 60);
+            else if(roll <= 88) FishRadarLuck[x][y] = RandomEx(61, 80);
+            else if(roll <= 97) FishRadarLuck[x][y] = RandomEx(81, 95);
+            else FishRadarLuck[x][y] = RandomEx(96, 100);
+            FishRadarLayers[x][y] = 1;
+            for(new layer = 0; layer < 2; layer++) if(RandomEx(1, 100) <= 20)
+            {
+                new bonusLuck = RandomEx(80, 100);
+                if(bonusLuck > FishRadarLuck[x][y]) FishRadarLuck[x][y] = bonusLuck;
+                FishRadarLayers[x][y]++;
+            }
         }
+    FishRadar_SetHotspot(250.0, -2200.0);    // Santa Maria Beach
+    FishRadar_SetHotspot(-2550.0, -1700.0);  // Mount Chiliad coast
+    FishRadar_SetHotspot(-2650.0, -350.0);   // San Fierro coast
+    FishRadar_SetHotspot(-2450.0, 2350.0);   // Bayside
+    FishRadar_SetHotspot(2250.0, -150.0);    // Palomino Creek
+    FishRadar_SetHotspot(1450.0, 2250.0);    // Las Venturas / Bone County
+    FishRadar_SetHotspot(-650.0, -1850.0);   // Flint County
+    FishRadar_SetHotspot(-1550.0, -2600.0);  // Whetstone
+    FishRadar_SetHotspot(-500.0, 2550.0);    // Tierra Robada
     FishRadarLastChange = gettime();
+    return 1;
+}
+stock FishRadar_SetHotspot(Float:x, Float:y)
+{
+    new bx = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+    new by = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+    if(bx < 0 || by < 0 || bx >= FISH_RADAR_GRID_SIZE || by >= FISH_RADAR_GRID_SIZE) return 0;
+    FishRadarLuck[bx][by] = 100;
+    FishRadarLayers[bx][by]++;
     return 1;
 }
 stock FishRadar_GetPlayerLuck(playerid)
@@ -67,12 +95,16 @@ stock FishRadar_GetPlayerLuck(playerid)
     if(blockY < 0) blockY = 0;
     if(blockX >= FISH_RADAR_GRID_SIZE) blockX = FISH_RADAR_GRID_SIZE - 1;
     if(blockY >= FISH_RADAR_GRID_SIZE) blockY = FISH_RADAR_GRID_SIZE - 1;
-    return FishRadarLuck[blockX][blockY];
+    new luck = FishRadarLuck[blockX][blockY];
+    new hour, minute, second;
+    gettime(hour, minute, second);
+    if(hour < 8) { luck = floatround(float(luck) * 1.7, floatround_floor); if(luck > 100) luck = 100; }
+    return luck;
 }
 forward FishRadar_Update();
 CMD:restartradar(playerid, params[])
 {
-    if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
+    if(pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     if(!isnull(params)) return Usage(playerid, "/restartradar");
     FishRadar_ResetBlocks();
     SendClientMessageToAll(COLOR_YELLOW, "[FISH RADAR] Seluruh blok perairan diacak ulang.");
@@ -183,9 +215,9 @@ IsAtFishPlace(playerid)
 // Fishing species data. Inventory quantity represents kilograms for each species.
 static const FishSpeciesName[10][24] =
 {
-    "Ikan Kembung", "Ikan Baronang", "Ikan Ekor Kuning", "Ikan Tongkol",
-    "Ikan Kakap Merah", "Ikan Kerapu", "Ikan Barakuda", "Ikan GT",
-    "Ikan Tuna", "Ikan Marlin Biru"
+    "Mackerel", "Rabbitfish", "Yellowtail", "Skipjack Tuna",
+    "Red Snapper", "Grouper", "Barracuda", "Giant Trevally",
+    "Tuna", "Blue Marlin"
 };
 static const FishSpeciesMin[10] = {1, 2, 4, 8, 16, 32, 50, 100, 170, 300};
 static const FishSpeciesMax[10] = {2, 4, 8, 16, 32, 50, 100, 170, 300, 700};
@@ -318,7 +350,7 @@ CMD:fishlist(playerid, params[])
 {
     if(!isnull(params)) return Usage(playerid, "/fishlist");
     new text[1200], line[112];
-    strcat(text, "ID\tNama ikan\tBerat minimum\tBerat maksimum\n");
+    strcat(text, "ID\tFish Name\tMin Weight\tMax Weight\n");
     for(new i = 0; i < sizeof(FishSpeciesName); i++)
     {
         format(line, sizeof(line), "%d\t%s\t%d kg\t%d kg\n", i + 1, FishSpeciesName[i], FishSpeciesMin[i], FishSpeciesMax[i]);
@@ -328,7 +360,7 @@ CMD:fishlist(playerid, params[])
 }
 CMD:setfish(playerid, params[])
 {
-    if(pData[playerid][pAdmin] < 6) return PermissionError(playerid);
+    if(pData[playerid][pAdmin] < 4) return PermissionError(playerid);
 
     new targetid, speciesName[24], weight, species = -1;
     if(sscanf(params, "ds[24]d", targetid, speciesName, weight))
@@ -423,8 +455,8 @@ stock FishGame_Destroy(playerid)
 
 stock FishGame_Finish(playerid)
 {
-    new catchChance[4] = {80, 50, 30, 10};
-    new largeChance[4] = {50, 30, 10, 0};
+    new catchChance[6] = {80, 65, 50, 30, 20, 10};
+    new largeChance[6] = {50, 40, 30, 15, 5, 0};
     new failures = FishGameFailures[playerid];
     FishGame_Destroy(playerid);
     if(pData[playerid][pWorm] > 0) pData[playerid][pWorm]--;
@@ -437,7 +469,7 @@ stock FishGame_Finish(playerid)
     if(!Fish_AddCatch(playerid, species, weight))
         return Error(playerid, "Tangkapan gagal disimpan ke database.");
     SendClientMessageEx(playerid, COLOR_GREEN,
-        "Anda mendapatkan %s seberat %d kg. Akurasi: %d/3. Total stok: %d/500 kg.",
+        "Anda mendapatkan %s seberat %d kg. Akurasi: %d/5. Total stok: %d/500 kg.",
         FishSpeciesName[species], weight, 3 - failures, Fish_GetPlayerWeight(playerid));
     return 1;
 }
@@ -445,16 +477,17 @@ stock FishGame_Finish(playerid)
 stock FishGame_Advance(playerid)
 {
     if(!FishGameActive[playerid]) return 0;
-    if(FishGamePosition[playerid] >= (FISH_GAME_CENTER - 16.0) &&
-        FishGamePosition[playerid] <= (FISH_GAME_CENTER + 16.0))
-        SendClientMessageEx(playerid, COLOR_GREEN, "Fase %d/3 berhasil.", FishGamePhase[playerid] + 1);
+    new Float:windowSize[5] = {16.0, 13.0, 10.0, 7.0, 4.0};
+    if(FishGamePosition[playerid] >= (FISH_GAME_CENTER - windowSize[FishGamePhase[playerid]]) &&
+        FishGamePosition[playerid] <= (FISH_GAME_CENTER + windowSize[FishGamePhase[playerid]]))
+        SendClientMessageEx(playerid, COLOR_GREEN, "Fase %d/5 berhasil.", FishGamePhase[playerid] + 1);
     else
     {
         FishGameFailures[playerid]++;
-        SendClientMessageEx(playerid, COLOR_YELLOW, "Fase %d/3 meleset.", FishGamePhase[playerid] + 1);
+        SendClientMessageEx(playerid, COLOR_YELLOW, "Fase %d/5 meleset.", FishGamePhase[playerid] + 1);
     }
     FishGamePhase[playerid]++;
-    if(FishGamePhase[playerid] >= 3) return FishGame_Finish(playerid);
+    if(FishGamePhase[playerid] >= 5) return FishGame_Finish(playerid);
     new Float:size = (FishGamePhase[playerid] == 1) ? 0.42 : 0.30;
     PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], size, 1.0);
     return 1;
@@ -531,7 +564,7 @@ stock FishGame_Start(playerid)
     ApplyAnimation(playerid, "SWORD", "sword_block", 50.0, 0, 1, 0, 1, 1);
     SetPlayerAttachedObject(playerid, 9, 18632, 6, 0.079376, 0.037070, 0.007706,
         181.482910, 0.000000, 0.000000, 1.000000, 1.000000, 1.000000);
-    SendClientMessage(playerid, COLOR_YELLOW, "Tekan FISH saat ikon berada di garis tengah. Selesaikan 3 fase.");
+    SendClientMessage(playerid, COLOR_YELLOW, "Tekan FISH saat ikon berada di garis tengah. Selesaikan 5 fase.");
     FishGameTimer[playerid] = SetTimerEx("FishGame_Tick", 40, true, "i", playerid);
     return 1;
 }

@@ -21,11 +21,12 @@ CMD:acmds(playerid)
 	strcat(line3, "\n\n"WHITE_E"Junior Admin Commands:"LB2_E"\n\
  	/sethp /setbone /afuel /agl /clearreports /afix /setskin /akill /ann /cd /settime /setweather /gotows /setstress\n\
     /ojail /owarn /setam /gotoco /gotohouse /gotobisnis /gotodoor /gotolocker /gotogs /banip /unbanip /asalve\n\
-    /gotorent /gotows /sendto /frespawnveh /respawnsamd /respawnsana /respawnsapd /respawnsacf /respawnsags");
+    /gotorent /gotows /sendto /frespawnveh /respawnsamd /respawnsana /respawnsapd /respawnsacf /respawnsags /setfish");
 
 	strcat(line3, "\n\n"WHITE_E"Senior Admin Commands:"LB2_E"\n\
 	/oban /banucp /areloadweap /resetweap /sethbe /gotodealer /gotopark /gotoobj /gotopfarm /gotosignal\n\
- 	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint");
+ 	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint\n\
+    /createfc /editfc /deletefc /chcekfc /restartradar");
 
 	strcat(line3, ""WHITE_E"\n\nExclusive Commands:"LB2_E"\n\
 	/setname /setvip /setfaction /setleader /takemoney /takegold /giveweap\n\
