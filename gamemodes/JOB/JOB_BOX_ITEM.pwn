@@ -136,7 +136,7 @@ hook OnGameModeInit()
     return 1;
 }
 
-hook OnPlayerPickUpDynamicPickup(playerid, STREAMER_TAG_PICKUP:pickupid)
+public OnPlayerPickUpDynamicPickup(playerid, STREAMER_TAG_PICKUP:pickupid)
 {
     for(new i = 0; i < FishCenterLoadedCount; i++)
     {
