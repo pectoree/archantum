@@ -15277,6 +15277,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			"Rental Custom", tstr, "Rental", "Batal");
 		return 1;
 	}
+	if(dialogid == DIALOG_RENTCUSTOM_ADD)
+	{
+		if(!response) return 1;
+		new rentalid = RentalAdminEditId[playerid];
+		RentalAdminEditId[playerid] = -1;
+		if(rentalid < 0 || rentalid >= MAX_RENTAL || !Iter_Contains(Rental, rentalid))
+			return Error(playerid, "Rental Custom yang dipilih sudah tidak tersedia.");
+		if(isnull(inputtext))
+			return Error(playerid, "Masukkan ID atau nama kendaraan.");
+		return Rental_AdminAddCustomModel(playerid, rentalid, inputtext);
+	}
 	if(dialogid == DIALOG_RENTAL_CONFIRM)
 	{
 		new modelid = pData[playerid][pBuyPvModel], renid = pData[playerid][pGetRENID];
@@ -20339,7 +20350,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     											if(!GetTrunkStatus(vehid))
     												return Error(playerid, "Kamu harus membuka trunk kendaraanmu untuk membuka storage");
     											{
-    												ShowPlayerDialog(playerid, DIALOG_BAGASI, DIALOG_STYLE_LIST, "BAGASI", "Storage Weapons\nStorage [1]\nstorage [2]", "Select", "<<<");
+    												ShowPlayerDialog(playerid, DIALOG_BAGASI, DIALOG_STYLE_LIST, "BAGASI", "Storage Weapons\nStorage [1]\nstorage [2]\nFish Storage", "Select", "<<<");
 	    										}
 	    									}
 	    								}
@@ -20476,6 +20487,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 						format(string, sizeof(string), "%sMaterial Storage (%d/2500)\n", string, pvData[i][cMaterial]);
 						ShowPlayerDialog(playerid, VEHICLE_STORAGE, DIALOG_STYLE_LIST, "Vehicle Storage", string, "Select", "Cancel");
 					}
+    			}
+    			case 3:
+    			{
+    				return callcmd::unloadfish(playerid, "");
     			}
     		}
     	}
