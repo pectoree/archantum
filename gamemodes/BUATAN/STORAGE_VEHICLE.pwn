@@ -79,7 +79,7 @@ Vehicle_AddItem(playerid, index, slot, items[], model)
 		nearest_vehicle = GetPVarInt(playerid, "CarStorage");
 
 	if(Vehicle_Nearest(playerid) != nearest_vehicle)
-		return Error(playerid, "Terlalu jauh dari posisi kendaraan yang kamu operasikan, gagal meletakkan item!"), SetTrunkStatus(nearest_vehicle, false);
+		return Error(playerid, "Terlalu jauh dari posisi kendaraan yang kamu operasikan, gagal meletakkan item!"), SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
 
     pvData[index][vehTrunkType][slot] = e_TRUNK_INVENTORY;
 
@@ -91,7 +91,7 @@ Vehicle_AddItem(playerid, index, slot, items[], model)
     mysql_format(g_SQL, query, sizeof(query), "INSERT INTO `carstorage` (`itemVehicle`,`itemName`,`itemModel`,`itemQuantity`) VALUES('%d', '%s', '%d', '%d');", pvData[index][cID], items, model, quantity);
     mysql_tquery(g_SQL, query, "VehicleInventoryCreated", "dd", index, slot);
 
-	SetTrunkStatus(nearest_vehicle, false);
+	SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
     Servers(playerid, "Sukses meletakkan %s kedalam bagasi!", items);
 
 	Inventory_Remove(playerid, items, quantity);
@@ -108,7 +108,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			nearest_vehicle = GetPVarInt(playerid, "CarStorage");
 
 			if(!Vehicle_IsOwner(playerid, vehid)) {
-				SetTrunkStatus(nearest_vehicle, false);
+				SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
 				return Servers(playerid, "Hanya dapat melihat isi bagasi, tidak dapat mengoperasikan isi didalamnya!");
 			}
 
@@ -131,14 +131,14 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 						return Error(playerid, "Tidak ada item dilist ini!");
 
 					if(Vehicle_Nearest(playerid) != nearest_vehicle)
-						return Error(playerid, "Terlalu jauh dari posisi kendaraan yang kamu operasikan, gagal meletakkan item!"), SetTrunkStatus(nearest_vehicle, false);
+						return Error(playerid, "Terlalu jauh dari posisi kendaraan yang kamu operasikan, gagal meletakkan item!"), SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
 
 					if(Inventory_Add(playerid, VehicleStorageData[vehid][listitem][vehInvName], VehicleStorageData[vehid][listitem][vehInvModel], VehicleStorageData[vehid][listitem][vehInvQuantity]) == -1)
 						return 1;
 
 					mysql_tquery(g_SQL, sprintf("DELETE FROM `carstorage` WHERE `itemID`='%d';", VehicleStorageData[vehid][listitem][vehInvIndex]));
 
-					SetTrunkStatus(nearest_vehicle, false);
+					SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
 
 					Servers(playerid, "Sukses mengambil %s (%d) dari dalam bagasi!", VehicleStorageData[vehid][listitem][vehInvName], VehicleStorageData[vehid][listitem][vehInvQuantity]);
 
@@ -149,7 +149,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				default: ShowPlayerDialog(playerid, DIALOG_VSOPTIONS, DIALOG_STYLE_LIST, "Your item(s)", "Store Drugs\nStore Seeds\nStore Foods", "Select", "<<");
 			}
 		}
-		else SetTrunkStatus(GetPVarInt(playerid, "CarStorage"), false);
+		else SetTrunkStatus(pvData[GetPVarInt(playerid, "CarStorage")][cVeh], false);
 		return 1;
 	}
 	if(dialogid == DIALOG_VSOPTIONS)
@@ -268,11 +268,12 @@ CMD:bagasi(playerid, params[])
 
 		if((nearest_vehicle = Vehicle_Nearest(playerid)) != -1)
 		{
+            index = nearest_vehicle;
 			SetPVarInt(playerid, "CarStorage", nearest_vehicle);
 			SetPVarInt(playerid, "CarStorageIndex", index);
 
 			Vehicle_ShowTrunk(playerid, index);
-			SetTrunkStatus(nearest_vehicle, true);
+			SetTrunkStatus(pvData[index][cVeh], true);
 		}
 		else Error(playerid, "Kamu tidak berada dekat dengan kendaraan lainnya!");
 	}
