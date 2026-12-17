@@ -2722,6 +2722,7 @@ public OnPlayerConnect(playerid)
 	new PlayerIP[16];
 	g_MysqlRaceCheck[playerid]++;
 	IsAtEvent[playerid] = 0;
+	FishRadar_OnPlayerConnect(playerid);
 	ResetVariables(playerid);
 	CreatePlayerTextDraws(playerid);
 	TextDrawShowForPlayer(playerid, TextDate);
