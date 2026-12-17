@@ -391,52 +391,156 @@ stock Fish_AddJunk(playerid, junk)
     return 1;
 }
 
-function FishTime(playerid)
-{
-    if(!IsPlayerConnected(playerid) || pData[playerid][pInFish] != 1)
-        return 0;
+#define FISH_GAME_BAR_LEFT (210.0)
+#define FISH_GAME_BAR_RIGHT (480.0)
+#define FISH_GAME_CENTER (135.0)
+#define FISH_GAME_SPEED (6.0)
+new PlayerText:FishGameBar[MAX_PLAYERS];
+new PlayerText:FishGameTarget[MAX_PLAYERS];
+new PlayerText:FishGameIcon[MAX_PLAYERS];
+new PlayerText:FishGameButton[MAX_PLAYERS];
+new FishGameTimer[MAX_PLAYERS];
+new bool:FishGameActive[MAX_PLAYERS];
+new Float:FishGamePosition[MAX_PLAYERS];
+new FishGameDirection[MAX_PLAYERS];
+new FishGamePhase[MAX_PLAYERS];
+new FishGameFailures[MAX_PLAYERS];
 
-    new roll = RandomEx(1, 100);
-    pData[playerid][pWorm]--;
+stock FishGame_Destroy(playerid)
+{
+    if(FishGameTimer[playerid]) { KillTimer(FishGameTimer[playerid]); FishGameTimer[playerid] = 0; }
+    if(FishGameActive[playerid])
+    {
+        PlayerTextDrawDestroy(playerid, FishGameBar[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameTarget[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameIcon[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
+    }
+    FishGameActive[playerid] = false;
     pData[playerid][pInFish] = 0;
     TogglePlayerControllable(playerid, 1);
     ClearAnimations(playerid);
     SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
     RemovePlayerAttachedObject(playerid, 9);
+    return 1;
+}
 
-    if(roll <= 12)
-    {
-        new junk = RandomEx(0, 3);
-        Fish_AddJunk(playerid, junk);
-        SendClientMessageEx(playerid, COLOR_GREEN, "Anda mendapatkan sampah: %s (jumlah: %d).", FishJunkName[junk], FishPlayerJunk[playerid][junk]);
-        return 1;
-    }
-    if(roll <= 12 + (FishPlayerLuck[playerid] / 2))
-    {
-        SendClientMessageEx(playerid, COLOR_GREEN, "Umpan dimakan ikan, tetapi anda tidak mendapatkan tangkapan.");
-        return 1;
-    }
-
-    // Higher Fish Luck makes bites less frequent but increases the chance of a larger species.
+stock FishGame_Finish(playerid)
+{
+    new catchChance[4] = {80, 50, 30, 10};
+    new largeChance[4] = {50, 30, 10, 0};
+    new failures = FishGameFailures[playerid];
+    FishGame_Destroy(playerid);
+    if(pData[playerid][pWorm] > 0) pData[playerid][pWorm]--;
+    if(RandomEx(1, 100) > catchChance[failures])
+        return Error(playerid, "Ikan berhasil lepas. Umpan Anda berkurang.");
     new species;
-    if(RandomEx(1, 100) <= FishPlayerLuck[playerid])
-        species = RandomEx(5, sizeof(FishSpeciesName) - 1);
-    else
-        species = RandomEx(0, 4);
-    if(!IsPlayerInWater(playerid) && FishSpeciesMax[species] >= 100)
-    {
-        // At the fixed land fishing spot, only species below 100 kg are eligible.
-        do { species = RandomEx(0, sizeof(FishSpeciesName) - 1); }
-        while(FishSpeciesMax[species] >= 100);
-    }
-
+    if(RandomEx(1, 100) <= largeChance[failures]) species = RandomEx(5, sizeof(FishSpeciesName) - 1);
+    else species = RandomEx(0, 4);
     new weight = RandomEx(FishSpeciesMin[species], FishSpeciesMax[species]);
-    Fish_AddCatch(playerid, species, weight);
-    new total = Fish_GetPlayerWeight(playerid);
-    SendClientMessageEx(playerid, COLOR_GREEN, "Anda mendapatkan %s seberat %d kg. Total ikan: %d/500 kg.",
-        FishSpeciesName[species], weight, total);
-    if(total > 500)
-        Error(playerid, "Berat ikan melebihi 500 kg. Anda tidak dapat memancing lagi sampai beban dikurangi.");
+    if(!Fish_AddCatch(playerid, species, weight))
+        return Error(playerid, "Tangkapan gagal disimpan ke database.");
+    SendClientMessageEx(playerid, COLOR_GREEN,
+        "Anda mendapatkan %s seberat %d kg. Akurasi: %d/3. Total stok: %d/500 kg.",
+        FishSpeciesName[species], weight, 3 - failures, Fish_GetPlayerWeight(playerid));
+    return 1;
+}
+
+stock FishGame_Advance(playerid)
+{
+    if(!FishGameActive[playerid]) return 0;
+    if(FishGamePosition[playerid] >= (FISH_GAME_CENTER - 16.0) &&
+        FishGamePosition[playerid] <= (FISH_GAME_CENTER + 16.0))
+        SendClientMessageEx(playerid, COLOR_GREEN, "Fase %d/3 berhasil.", FishGamePhase[playerid] + 1);
+    else
+    {
+        FishGameFailures[playerid]++;
+        SendClientMessageEx(playerid, COLOR_YELLOW, "Fase %d/3 meleset.", FishGamePhase[playerid] + 1);
+    }
+    FishGamePhase[playerid]++;
+    if(FishGamePhase[playerid] >= 3) return FishGame_Finish(playerid);
+    new Float:size = (FishGamePhase[playerid] == 1) ? 0.42 : 0.30;
+    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], size, 1.0);
+    return 1;
+}
+
+forward FishGame_Tick(playerid);
+public FishGame_Tick(playerid)
+{
+    if(!IsPlayerConnected(playerid) || !FishGameActive[playerid])
+    {
+        if(IsPlayerConnected(playerid)) FishGame_Destroy(playerid);
+        return 0;
+    }
+    FishGamePosition[playerid] += (FishGameDirection[playerid] * FISH_GAME_SPEED);
+    if(FishGamePosition[playerid] >= 270.0) { FishGamePosition[playerid] = 270.0; FishGameDirection[playerid] = -1; }
+    else if(FishGamePosition[playerid] <= 0.0) { FishGamePosition[playerid] = 0.0; FishGameDirection[playerid] = 1; }
+    PlayerTextDrawSetPos(playerid, FishGameIcon[playerid], FISH_GAME_BAR_LEFT + FishGamePosition[playerid], 350.0);
+    return 1;
+}
+
+stock FishGame_Start(playerid)
+{
+    if(FishGameActive[playerid]) return Error(playerid, "Mini-game memancing sedang berjalan.");
+    if(pData[playerid][pWorm] < 1) return Error(playerid, "Anda tidak mempunyai umpan.");
+    FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
+    FishGamePhase[playerid] = 0;
+    FishGameFailures[playerid] = 0;
+    FishGamePosition[playerid] = 0.0;
+    FishGameDirection[playerid] = 1;
+    FishGameActive[playerid] = true;
+    pData[playerid][pInFish] = 1;
+
+    FishGameBar[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT, 360.0, "_");
+    PlayerTextDrawFont(playerid, FishGameBar[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameBar[playerid], 0.0, 1.0);
+    PlayerTextDrawTextSize(playerid, FishGameBar[playerid], FISH_GAME_BAR_RIGHT, 0.0);
+    PlayerTextDrawUseBox(playerid, FishGameBar[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, FishGameBar[playerid], 0x333333CC);
+    PlayerTextDrawShow(playerid, FishGameBar[playerid]);
+
+    FishGameTarget[playerid] = CreatePlayerTextDraw(playerid, 342.0, 347.0, "|");
+    PlayerTextDrawFont(playerid, FishGameTarget[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameTarget[playerid], 0.35, 1.8);
+    PlayerTextDrawColor(playerid, FishGameTarget[playerid], 0xFF3333FF);
+    PlayerTextDrawSetOutline(playerid, FishGameTarget[playerid], 1);
+    PlayerTextDrawShow(playerid, FishGameTarget[playerid]);
+
+    FishGameIcon[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT, 350.0, ">");
+    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], 0.50, 1.0);
+    PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFF00FF);
+    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 1);
+    PlayerTextDrawShow(playerid, FishGameIcon[playerid]);
+
+    FishGameButton[playerid] = CreatePlayerTextDraw(playerid, 500.0, 350.0, "FISH >");
+    PlayerTextDrawFont(playerid, FishGameButton[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameButton[playerid], 0.28, 1.2);
+    PlayerTextDrawTextSize(playerid, FishGameButton[playerid], 570.0, 370.0);
+    PlayerTextDrawUseBox(playerid, FishGameButton[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, FishGameButton[playerid], 0x0066CCAA);
+    PlayerTextDrawSetSelectable(playerid, FishGameButton[playerid], 1);
+    PlayerTextDrawShow(playerid, FishGameButton[playerid]);
+
+    TogglePlayerControllable(playerid, 0);
+    ApplyAnimation(playerid, "SWORD", "sword_block", 50.0, 0, 1, 0, 1, 1);
+    SetPlayerAttachedObject(playerid, 9, 18632, 6, 0.079376, 0.037070, 0.007706,
+        181.482910, 0.000000, 0.000000, 1.000000, 1.000000, 1.000000);
+    SendClientMessage(playerid, COLOR_YELLOW, "Tekan FISH saat ikon berada di garis tengah. Selesaikan 3 fase.");
+    FishGameTimer[playerid] = SetTimerEx("FishGame_Tick", 40, true, "i", playerid);
+    return 1;
+}
+
+hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
+{
+    if(FishGameActive[playerid] && playertextid == FishGameButton[playerid])
+        return FishGame_Advance(playerid);
+    return 1;
+}
+
+hook OnPlayerDisconnect(playerid, reason)
+{
+    if(FishGameActive[playerid]) FishGame_Destroy(playerid);
     return 1;
 }
 
@@ -502,14 +606,8 @@ CMD:fish(playerid,params[])
 					}
 					else
 					{
-						new random2 = RandomEx(30000, 60000);
-						pData[playerid][pInFish] = 1;
-						SetTimerEx("FishTime", random2, 0, "i",playerid);
-						SendNearbyMessage(playerid, 20.0, COLOR_PURPLE, "** %s swings fishing rod and starts to wait for fish", ReturnName(playerid));
-						TogglePlayerControllable(playerid, 0);
-						ApplyAnimation(playerid,"SWORD","sword_block",50.0 ,0,1,0,1,1);
-	    				SetPlayerAttachedObject(playerid, 9,18632,6,0.079376,0.037070,0.007706,181.482910,0.000000,0.000000,1.000000,1.000000,1.000000);
-						InfoTD_MSG(playerid, 10000, "Fishing...");
+                        if(!FishGame_Start(playerid)) return 1;
+                        SendNearbyMessage(playerid, 20.0, COLOR_PURPLE, "** %s swings fishing rod and starts fishing", ReturnName(playerid));
 					}
 				}
 				else
