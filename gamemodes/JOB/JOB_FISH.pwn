@@ -854,9 +854,8 @@ CMD:loadfish(playerid, params[])
 stock FishCargo_ShowUnloadList(playerid, vehicleid)
 {
     if(g_FishSQL == MYSQL_INVALID_HANDLE) return Error(playerid, "Koneksi cargo ikan belum tersedia.");
-    if(!FishPlayerStockLoaded[playerid]) return Error(playerid, "Data ikan masih dimuat.");
-    if(FishStockPendingWrites > 0) return Error(playerid, "Tunggu penyimpanan hasil pancing selesai.");
-    if(FishCargoTransactionBusy || FishCenterTransactionBusy) return Error(playerid, "Transaksi ikan sedang diproses.");
+    if(FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy)
+        return Error(playerid, "Transaksi ikan sedang diproses.");
     new index = -1;
     if(vehicleid == INVALID_VEHICLE_ID)
     {
