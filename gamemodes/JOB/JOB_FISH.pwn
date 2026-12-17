@@ -412,6 +412,7 @@ stock FishGame_Destroy(playerid)
         PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
     }
     FishGameActive[playerid] = false;
+    CancelSelectTextDraw(playerid);
     pData[playerid][pInFish] = 0;
     TogglePlayerControllable(playerid, 1);
     ClearAnimations(playerid);
@@ -524,6 +525,7 @@ stock FishGame_Start(playerid)
     PlayerTextDrawBoxColor(playerid, FishGameButton[playerid], 0x0066CCAA);
     PlayerTextDrawSetSelectable(playerid, FishGameButton[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameButton[playerid]);
+    SelectTextDraw(playerid, 0xFFFFFFFF);
 
     TogglePlayerControllable(playerid, 0);
     ApplyAnimation(playerid, "SWORD", "sword_block", 50.0, 0, 1, 0, 1, 1);
