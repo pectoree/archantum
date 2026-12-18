@@ -2723,6 +2723,7 @@ public OnPlayerConnect(playerid)
 	g_MysqlRaceCheck[playerid]++;
 	IsAtEvent[playerid] = 0;
 	FishRadar_OnPlayerConnect(playerid);
+	FishCenter_OnPlayerConnect(playerid);
 	ResetVariables(playerid);
 	CreatePlayerTextDraws(playerid);
 	TextDrawShowForPlayer(playerid, TextDate);
@@ -2822,6 +2823,7 @@ public OnPlayerConnect(playerid)
 
 public OnPlayerDisconnect(playerid, reason)
 {
+	FishCenter_OnPlayerDisconnect(playerid);
 	Stress_StopTimer(playerid);
 	pemainic--;
 
