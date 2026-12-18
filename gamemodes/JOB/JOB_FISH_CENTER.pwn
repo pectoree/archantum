@@ -588,11 +588,48 @@ public FishCenter_OnDepositLocked(playerid, playerdbid)
     if(!cache_num_rows())
         return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
 
+    new query[256];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d FOR UPDATE",
+        playerdbid);
+    FishCenter_QueueStep(playerid, playerdbid, query, "FC_OnDepositPlayerStockLocked");
+    return 1;
+}
+
+forward FC_OnDepositPlayerStockLocked(playerid, playerdbid);
+public FC_OnDepositPlayerStockLocked(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
+
+    new totalWeight;
+    new rows = cache_num_rows();
+    if(rows < 1)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
+
+    for(new row = 0; row < rows; row++)
+    {
+        new quantity, rowWeight;
+        cache_get_value_name_int(row, "quantity", quantity);
+        cache_get_value_name_int(row, "total_weight", rowWeight);
+        if(quantity < 1 || rowWeight < 1 || rowWeight > 500 - totalWeight)
+            return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
+        totalWeight += rowWeight;
+    }
+    if(totalWeight < 1 || totalWeight > 500)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
+
+    // Use the locked database total, not the potentially stale in-memory cache.
+    FishCenterPendingWeight[playerid] = totalWeight;
+    return FishCenter_InsertDepositHeader(playerid, playerdbid);
+}
+
+stock FishCenter_InsertDepositHeader(playerid, playerdbid)
+{
     new query[1400];
-    // Aggregate the player's stock in a derived table. This avoids GROUP BY
-    // functional-dependency differences between MySQL and MariaDB versions.
-    // All capacity and slot checks remain inside the INSERT statement so the
-    // locked center row and the insert are part of the same transaction.
+    // Capacity and slot checks stay inside the INSERT while the center row and
+    // source fish_player_stock rows are locked by this transaction.
     mysql_format(g_FishSQL, query, sizeof(query),
         "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) SELECT c.id, %d, '%e', stock.total_weight, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 FROM fish_centers c INNER JOIN (SELECT COALESCE(SUM(total_weight),0) AS total_weight FROM fish_player_stock WHERE player_id=%d) AS stock ON stock.total_weight>0 WHERE c.id=%d AND (SELECT COUNT(DISTINCT d2.player_id) FROM fish_center_deposits d2 WHERE d2.center_id=c.id AND d2.expires_at>UNIX_TIMESTAMP()) + IF(EXISTS(SELECT 1 FROM fish_center_deposits d3 WHERE d3.center_id=c.id AND d3.player_id=%d AND d3.expires_at>UNIX_TIMESTAMP()),0,1)<=c.maxplayer AND COALESCE((SELECT SUM(d4.total_weight) FROM fish_center_deposits d4 WHERE d4.center_id=c.id AND d4.player_id=%d AND d4.expires_at>UNIX_TIMESTAMP()),0)+stock.total_weight<=5000 AND COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+stock.total_weight<=c.capacity_kg",
         playerdbid, FishCenterPendingName[playerid], playerdbid, FishCenterPendingCenterId[playerid], playerdbid, playerdbid);
@@ -753,14 +790,17 @@ public FC_OnWithdrawItemLocked(playerid, playerdbid)
         // Keep quantity and weight proportional. Never force one fish into
         // inventory when its proportional weight would exceed free capacity.
         FishCenterPendingTakeQuantity[playerid] =
-            (quantity / weight) * freeWeight +
-            ((quantity % weight) * freeWeight) / weight;
+            Fish_MulDivFloor(quantity, freeWeight, weight);
+        if(FishCenterPendingTakeQuantity[playerid] < 0)
+            return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
         if(FishCenterPendingTakeQuantity[playerid] < 1)
             return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
         if(FishCenterPendingTakeQuantity[playerid] > quantity)
             FishCenterPendingTakeQuantity[playerid] = quantity;
         FishCenterPendingTakeWeight[playerid] =
-            (weight * FishCenterPendingTakeQuantity[playerid]) / quantity;
+            Fish_MulDivFloor(weight, FishCenterPendingTakeQuantity[playerid], quantity);
+        if(FishCenterPendingTakeWeight[playerid] < 0)
+            return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
         if(FishCenterPendingTakeWeight[playerid] < 1 ||
             FishCenterPendingTakeWeight[playerid] > freeWeight)
             return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
