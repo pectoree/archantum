@@ -1085,6 +1085,8 @@ public FishTxnRec_OnLedgerSchemaChecked()
     return 1;
 }
 
+forward FishTxnRec_ScanEconomy();
+
 forward FishTxnRec_OnServerEngineChecked();
 public FishTxnRec_OnServerEngineChecked()
 {
