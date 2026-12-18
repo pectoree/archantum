@@ -1,0 +1,118 @@
+name: Build ColAndreas CADB
+
+on:
+  workflow_dispatch:
+    inputs:
+      asset_url:
+        description: "Direct URL to the uploaded ColAndreasWork.zip release asset"
+        required: true
+        type: string
+      asset_sha256:
+        description: "Optional SHA-256 checksum of ColAndreasWork.zip"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-cadb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout Archantum tooling branch
+        uses: actions/checkout@v4
+
+      - name: Validate asset URL
+        shell: bash
+        env:
+          ASSET_URL: ${{ inputs.asset_url }}
+        run: |
+          case "$ASSET_URL" in
+            https://github.com/pectoree/archantum/releases/download/*) ;;
+            *)
+              echo "::error::Use a direct asset URL from an Archantum GitHub Release."
+              exit 1
+              ;;
+          esac
+
+      - name: Download asset archive
+        shell: bash
+        env:
+          ASSET_URL: ${{ inputs.asset_url }}
+          EXPECTED_SHA256: ${{ inputs.asset_sha256 }}
+        run: |
+          curl --fail --location --retry 3 --retry-delay 2 "$ASSET_URL" -o ColAndreasWork.zip
+          if [ -n "$EXPECTED_SHA256" ]; then
+            echo "$EXPECTED_SHA256  ColAndreasWork.zip" | sha256sum --check -
+          fi
+          unzip -t ColAndreasWork.zip
+
+      - name: Download pinned upstream ColAndreas source
+        shell: bash
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/Pottus/ColAndreas/archive/afe3da7e6ba170777fdb021f8b8d5b7e20752523.zip \
+            -o colandreas-source.zip
+          unzip -q colandreas-source.zip -d upstream
+          echo "UPSTREAM_DIR=$PWD/upstream/ColAndreas-afe3da7e6ba170777fdb021f8b8d5b7e20752523" >> "$GITHUB_ENV"
+
+      - name: Prepare canonical asset paths
+        run: |
+          mkdir -p extracted
+          unzip -q ColAndreasWork.zip -d extracted
+          python3 tools/colandreas/prepare_assets.py \
+            --asset-root extracted \
+            --upstream-root "$UPSTREAM_DIR" \
+            --work-dir "$PWD/cadb-work"
+
+      - name: Compile headless generator
+        shell: bash
+        run: |
+          g++ -std=c++11 -O2 -Wall -Wextra \
+            -I tools/colandreas/headless \
+            -I "$UPSTREAM_DIR/WizardApp/include" \
+            -I "$UPSTREAM_DIR/WizardApp/src" \
+            -I "$UPSTREAM_DIR/src" \
+            -I "$UPSTREAM_DIR/src/SDK" \
+            -I "$UPSTREAM_DIR/src/SDK/amx" \
+            tools/colandreas/headless/main.cpp \
+            "$UPSTREAM_DIR/WizardApp/src/BuildManager.cpp" \
+            "$UPSTREAM_DIR/WizardApp/src/ImgManager.cpp" \
+            "$UPSTREAM_DIR/WizardApp/src/ColManager.cpp" \
+            -o cadb-builder
+          ./cadb-builder --help
+
+      - name: Apply headless safety fixes to upstream BuildManager
+        run: |
+          python3 tools/colandreas/patch_buildmanager.py \
+            "$UPSTREAM_DIR/WizardApp/src/BuildManager.cpp"
+
+      - name: Recompile patched generator
+        shell: bash
+        run: |
+          g++ -std=c++11 -O2 -Wall -Wextra \
+            -I tools/colandreas/headless \
+            -I "$UPSTREAM_DIR/WizardApp/include" \
+            -I "$UPSTREAM_DIR/WizardApp/src" \
+            -I "$UPSTREAM_DIR/src" \
+            -I "$UPSTREAM_DIR/src/SDK" \
+            -I "$UPSTREAM_DIR/src/SDK/amx" \
+            tools/colandreas/headless/main.cpp \
+            "$UPSTREAM_DIR/WizardApp/src/BuildManager.cpp" \
+            "$UPSTREAM_DIR/WizardApp/src/ImgManager.cpp" \
+            "$UPSTREAM_DIR/WizardApp/src/ColManager.cpp" \
+            -o cadb-builder
+
+      - name: Generate CADB
+        run: |
+          ./cadb-builder "$PWD/cadb-work/" "$PWD/ColAndreas.cadb"
+          python3 tools/colandreas/validate_cadb.py ColAndreas.cadb
+
+      - name: Upload generated database
+        uses: actions/upload-artifact@v4
+        with:
+          name: ColAndreas-cadb
+          path: ColAndreas.cadb
+          if-no-files-found: error
+          retention-days: 14
