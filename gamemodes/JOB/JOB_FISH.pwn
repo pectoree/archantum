@@ -312,6 +312,8 @@ stock Fish_GetPlayerWeight(playerid)
 new FishStockLoadToken[MAX_PLAYERS];
 new FishStockPendingWrites;
 new bool:FishCenterTransactionBusy;
+new bool:FishCargoTransactionBusy;
+new bool:FishStorageTransactionBusy;
 
 stock Fish_LoadPlayerStock(playerid)
 {
@@ -391,6 +393,9 @@ public Fish_OnPlayerJunkLoaded(playerid, playerdbid, token)
 
 stock Fish_AddCatch(playerid, species, weight)
 {
+    if(FishCargoTransactionBusy || FishStorageTransactionBusy || FishCenterTransactionBusy)
+        return Error(playerid, "Transaksi penyimpanan ikan sedang diproses.");
+
     FishPlayerQuantity[playerid][species]++;
     FishPlayerWeight[playerid][species] += weight;
 
@@ -486,8 +491,6 @@ stock Fish_AddJunk(playerid, junk)
 #define FISH_GAME_BAR_RIGHT (460.0)
 #define FISH_GAME_CENTER (140.0)
 #define FISH_GAME_SPEED (4.0)
-new bool:FishCargoTransactionBusy;
-new bool:FishStorageTransactionBusy;
 new PlayerText:FishGamePanel[MAX_PLAYERS];
 new PlayerText:FishGameTitle[MAX_PLAYERS];
 new PlayerText:FishGameInfo[MAX_PLAYERS];
