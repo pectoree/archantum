@@ -672,7 +672,7 @@ stock FishGame_Start(playerid)
     if(FishGameActive[playerid]) return Error(playerid, "Mini-game memancing sedang berjalan.");
     if(Fish_GetPlayerWeight(playerid) >= 500)
         return Error(playerid, "Kapasitas ikan sudah penuh (500 kg). Jual atau pindahkan sebagian stok terlebih dahulu.");
-    if(FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
+    if(FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy || FishCenterTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses.");
     if(pData[playerid][pWorm] < 1) return Error(playerid, "Anda tidak mempunyai umpan.");
     FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
@@ -751,7 +751,8 @@ stock FishGame_Start(playerid)
     PlayerTextDrawFont(playerid, FishGameButton[playerid], 2);
     PlayerTextDrawLetterSize(playerid, FishGameButton[playerid], 0.25, 1.0);
     PlayerTextDrawAlignment(playerid, FishGameButton[playerid], 2);
-    PlayerTextDrawTextSize(playerid, FishGameButton[playerid], 365.0, 400.0);
+    // Center-aligned TextDraw uses a compact width/height hitbox, not screen coordinates.
+    PlayerTextDrawTextSize(playerid, FishGameButton[playerid], 90.0, 22.0);
     PlayerTextDrawUseBox(playerid, FishGameButton[playerid], 1);
     PlayerTextDrawBoxColor(playerid, FishGameButton[playerid], 0x087F5BEE);
     PlayerTextDrawSetSelectable(playerid, FishGameButton[playerid], 1);
