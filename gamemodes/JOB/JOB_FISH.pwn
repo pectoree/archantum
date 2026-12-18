@@ -1064,13 +1064,13 @@ public FishTxnRec_OnSchemaChecked()
         return 1;
     }
     if(!mysql_tquery(g_FishSQL, "SELECT economy_applied FROM fish_transaction_ledger LIMIT 0",
-        "FishTxnRec_OnLedgerSchemaChecked"))
+        "FishTxnRec_OnLedSchema"))
         print("[FISH RECOVERY] Could not validate economy ledger schema; transactions remain disabled.");
     return 1;
 }
 
-forward FishTxnRec_OnLedgerSchemaChecked();
-public FishTxnRec_OnLedgerSchemaChecked()
+forward FishTxnRec_OnLedSchema();
+public FishTxnRec_OnLedSchema()
 {
     if(mysql_errno(g_FishSQL))
     {
@@ -1080,13 +1080,13 @@ public FishTxnRec_OnLedgerSchemaChecked()
     }
     if(!mysql_tquery(g_FishSQL,
         "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='server' LIMIT 1",
-        "FishTxnRec_OnServerEngineChecked"))
+        "FishTxnRec_OnEngCheck"))
         print("[FISH RECOVERY] Could not validate server table engine; transactions remain disabled.");
     return 1;
 }
 
-forward FishTxnRec_OnServerEngineChecked();
-public FishTxnRec_OnServerEngineChecked()
+forward FishTxnRec_OnEngCheck();
+public FishTxnRec_OnEngCheck()
 {
     if(mysql_errno(g_FishSQL) || !cache_num_rows())
     {
