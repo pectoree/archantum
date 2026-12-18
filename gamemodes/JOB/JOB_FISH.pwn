@@ -707,7 +707,7 @@ public FishGame_HandleClick(playerid, playertextid)
 
 hook OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
-    if(clickedid == INVALID_TEXT_DRAW && FishGameActive[playerid])
+    if(_:clickedid == _:INVALID_TEXT_DRAW && FishGameActive[playerid])
     {
         FishGame_Destroy(playerid);
         SendClientMessage(playerid, COLOR_YELLOW, "Mini-game memancing dibatalkan. Umpan tidak digunakan.");
