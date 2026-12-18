@@ -1011,6 +1011,7 @@ hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
             new centerid = FishCenterAdminCenterId[playerid][row];
             FishCenter_AdminHide(playerid);
             if(centerid < 1) return 1;
+            FishCenterAdminRequestToken[playerid]++;
             new query[384];
             mysql_format(g_SQL, query, sizeof(query),
                 "SELECT player_name, SUM(total_weight) AS stored_kg FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() GROUP BY player_id, player_name ORDER BY player_name ASC",
