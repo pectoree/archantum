@@ -384,7 +384,7 @@ CMD:editfc(playerid, params[])
             "UPDATE fish_centers SET maxplayer=%d, capacity_kg=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d AND (SELECT COUNT(DISTINCT player_id) FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP())<=%d AND (SELECT COALESCE(SUM(total_weight),0) FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP())<=%d",
             amount, capacity, centerid, centerid, amount, centerid, capacity);
         FishCenterAdminMutationToken[playerid]++;
-            if(!mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dddd", playerid, centerid, pData[playerid][pID], FishCenterAdminMutationToken[playerid]))
+        if(!mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dddd", playerid, centerid, pData[playerid][pID], FishCenterAdminMutationToken[playerid]))
             return Error(playerid, "Gagal mengantre perubahan Fish Center.");
     }
     else return Usage(playerid, "/editfc [id] [location|maxplayer] [jumlah]");
@@ -422,7 +422,6 @@ CMD:deletefc(playerid, params[])
         "DELETE FROM fish_centers WHERE id=%d AND NOT EXISTS (SELECT 1 FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP())",
         centerid, centerid);
     FishCenterAdminMutationToken[playerid]++;
-    FishCenterAdminMutationDbId[playerid] = pData[playerid][pID];
     if(!mysql_tquery(g_SQL, query, "FishCenter_OnDeleted", "dddd", playerid, centerid, pData[playerid][pID], FishCenterAdminMutationToken[playerid]))
         return Error(playerid, "Gagal mengantre penghapusan Fish Center.");
     return 1;
