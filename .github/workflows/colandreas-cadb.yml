@@ -66,6 +66,11 @@ jobs:
             --upstream-root "$UPSTREAM_DIR" \
             --work-dir "$PWD/cadb-work"
 
+      - name: Patch upstream stage error handling
+        run: |
+          python3 tools/colandreas/patch_buildmanager.py \
+            "$UPSTREAM_DIR/WizardApp/src/BuildManager.cpp"
+
       - name: Compile headless generator
         shell: bash
         run: |
@@ -82,27 +87,6 @@ jobs:
             "$UPSTREAM_DIR/WizardApp/src/ColManager.cpp" \
             -o cadb-builder
           ./cadb-builder --help
-
-      - name: Apply headless safety fixes to upstream BuildManager
-        run: |
-          python3 tools/colandreas/patch_buildmanager.py \
-            "$UPSTREAM_DIR/WizardApp/src/BuildManager.cpp"
-
-      - name: Recompile patched generator
-        shell: bash
-        run: |
-          g++ -std=c++11 -O2 -Wall -Wextra \
-            -I tools/colandreas/headless \
-            -I "$UPSTREAM_DIR/WizardApp/include" \
-            -I "$UPSTREAM_DIR/WizardApp/src" \
-            -I "$UPSTREAM_DIR/src" \
-            -I "$UPSTREAM_DIR/src/SDK" \
-            -I "$UPSTREAM_DIR/src/SDK/amx" \
-            tools/colandreas/headless/main.cpp \
-            "$UPSTREAM_DIR/WizardApp/src/BuildManager.cpp" \
-            "$UPSTREAM_DIR/WizardApp/src/ImgManager.cpp" \
-            "$UPSTREAM_DIR/WizardApp/src/ColManager.cpp" \
-            -o cadb-builder
 
       - name: Generate CADB
         run: |
