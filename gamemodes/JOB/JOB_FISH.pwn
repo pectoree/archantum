@@ -1454,6 +1454,8 @@ public FishCargo_OnSpeciesLocked(playerid, playerdbid)
     new quantity, weight;
     cache_get_value_name_int(0, "quantity", quantity);
     cache_get_value_name_int(0, "total_weight", weight);
+    if(quantity < 1 || weight < 1)
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     FishCargoPendingSourceQuantity = quantity;
     FishCargoPendingWeight = weight;
 
