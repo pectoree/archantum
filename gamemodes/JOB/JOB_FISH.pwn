@@ -347,6 +347,13 @@ public Fish_OnPlayerStockLoaded(playerid, playerdbid, token)
 {
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
         FishStockLoadToken[playerid] != token) return 1;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH] Failed to load player stock: player_db_id=%d mysql_errno=%d.", playerdbid, mysql_errno(g_SQL));
+        FishPlayerStockLoaded[playerid] = false;
+        Error(playerid, "Gagal memuat stok ikan dari database. Silakan relog atau hubungi admin.");
+        return 1;
+    }
     new key[32];
     for(new row = 0; row < cache_num_rows(); row++)
     {
@@ -361,7 +368,6 @@ public Fish_OnPlayerStockLoaded(playerid, playerdbid, token)
             }
         }
     }
-    FishPlayerStockLoaded[playerid] = true;
     Fish_LoadPlayerJunk(playerid, playerdbid, token);
     return 1;
 }
@@ -371,7 +377,14 @@ stock Fish_LoadPlayerJunk(playerid, playerdbid, token)
     new query[160];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT junk_key, quantity FROM fish_player_junk WHERE player_id=%d", playerdbid);
-    mysql_tquery(g_SQL, query, "Fish_OnPlayerJunkLoaded", "ddd", playerid, playerdbid, token);
+    if(!mysql_tquery(g_SQL, query, "Fish_OnPlayerJunkLoaded", "ddd", playerid, playerdbid, token))
+    {
+        FishPlayerStockLoaded[playerid] = false;
+        printf("[FISH] Failed to enqueue junk load: player_db_id=%d.", playerdbid);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Gagal memuat data fishing junk. Silakan coba relog atau hubungi admin.");
+        return 0;
+    }
     return 1;
 }
 
@@ -380,6 +393,13 @@ public Fish_OnPlayerJunkLoaded(playerid, playerdbid, token)
 {
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
         FishStockLoadToken[playerid] != token) return 1;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        FishPlayerStockLoaded[playerid] = false;
+        printf("[FISH] Failed to load player junk: player_db_id=%d mysql_errno=%d.", playerdbid, mysql_errno(g_SQL));
+        Error(playerid, "Gagal memuat data fishing junk. Silakan relog atau hubungi admin.");
+        return 1;
+    }
     new key[32];
     for(new row = 0; row < cache_num_rows(); row++)
     {
@@ -393,6 +413,7 @@ public Fish_OnPlayerJunkLoaded(playerid, playerdbid, token)
             }
         }
     }
+    FishPlayerStockLoaded[playerid] = true;
     return 1;
 }
 
@@ -499,12 +520,36 @@ public Fish_OnCatchSaved(playerid, playerdbid, species, weight)
 
 stock Fish_AddJunk(playerid, junk)
 {
-    FishPlayerJunk[playerid][junk]++;
-    new query[192];
+    if(junk < 0 || junk >= sizeof(FishJunkKey) || !IsPlayerConnected(playerid) ||
+        pData[playerid][pID] < 1 || !FishPlayerStockLoaded[playerid])
+        return 0;
+
+    new playerdbid = pData[playerid][pID], query[192];
     mysql_format(g_SQL, query, sizeof(query),
         "INSERT INTO fish_player_junk (player_id, junk_key, quantity) VALUES (%d, '%e', 1) ON DUPLICATE KEY UPDATE quantity=quantity+1",
-        pData[playerid][pID], FishJunkKey[junk]);
-    mysql_tquery(g_SQL, query);
+        playerdbid, FishJunkKey[junk]);
+    if(!mysql_tquery(g_SQL, query, "Fish_OnJunkSaved", "ddd", playerid, playerdbid, junk))
+    {
+        printf("[FISH] Failed to enqueue junk save: player_db_id=%d junk=%d.", playerdbid, junk);
+        return 0;
+    }
+    return 1;
+}
+
+forward Fish_OnJunkSaved(playerid, playerdbid, junk);
+public Fish_OnJunkSaved(playerid, playerdbid, junk)
+{
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH] Junk save failed: player_db_id=%d junk=%d mysql_errno=%d.",
+            playerdbid, junk, mysql_errno(g_SQL));
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Fishing junk gagal disimpan ke database.");
+        return 0;
+    }
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid &&
+        junk >= 0 && junk < sizeof(FishJunkKey))
+        FishPlayerJunk[playerid][junk]++;
     return 1;
 }
 
@@ -1203,6 +1248,17 @@ stock FishCargo_CheckQuery(playerid, playerdbid, const stage[])
     return 0;
 }
 
+stock FishCargo_QueueStep(playerid, playerdbid, const query[], const callback[], const stage[])
+{
+    if(mysql_tquery(g_FishSQL, query, callback, "dd", playerid, playerdbid))
+        return 1;
+    printf("[FISH CARGO] Failed to enqueue SQL step at %s: player=%d vehicle_db_id=%d callback=%s.",
+        stage, playerdbid, FishCargoPendingVehicleDbId, callback);
+    FishCargoAbortReason[playerid] = FISH_CARGO_ABORT_GENERIC;
+    FishCargo_Abort(playerid, playerdbid);
+    return 0;
+}
+
 stock FishCargo_Start(playerid, direction)
 {
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
@@ -1264,7 +1320,7 @@ public FishCargo_OnStarted(playerid, playerdbid)
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnStarted")) return 1;
     new query[256];
     mysql_format(g_FishSQL, query, sizeof(query), "SELECT id FROM vehicle WHERE id=%d FOR UPDATE", FishCargoPendingVehicleDbId);
-    mysql_tquery(g_FishSQL, query, "FishCargo_OnVehicleLocked", "dd", playerid, playerdbid);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnVehicleLocked", "vehicle lock");
     return 1;
 }
 
@@ -1285,7 +1341,7 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "SELECT COALESCE(SUM(total_weight),0) AS cargo_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d",
             FishCargoPendingVehicleDbId);
-        mysql_tquery(g_FishSQL, query, "FishCargo_OnLoadCapacityChecked", "dd", playerid, playerdbid);
+        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLoadCapacityChecked", "load capacity");
     }
     else if(FishCargoPendingDirection == 3)
     {
@@ -1293,7 +1349,7 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "SELECT quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d AND species_key='%e' FOR UPDATE",
             FishCargoPendingVehicleDbId, FishCargoPendingSpecies[playerid]);
-        mysql_tquery(g_FishSQL, query, "FishCargo_OnSpeciesLocked", "dd", playerid, playerdbid);
+        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnSpeciesLocked", "species lock");
     }
     else
     {
@@ -1301,7 +1357,7 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "SELECT COALESCE(SUM(total_weight),0) AS cargo_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d",
             FishCargoPendingVehicleDbId);
-        mysql_tquery(g_FishSQL, query, "FishCargo_OnUnloadWeight", "dd", playerid, playerdbid);
+        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnUnloadWeight", "unload weight");
     }
     return 1;
 }
@@ -1331,7 +1387,7 @@ public FishCargo_OnLoadCapacityChecked(playerid, playerdbid)
         FishCargoPendingVehicleDbId,
         IsABoat(pvData[FishCargoPendingVehicleIndex][cVeh]) ? "boat" : (pvData[FishCargoPendingVehicleIndex][cRent] > 0 ? "rental" : "personal"),
         playerdbid);
-    mysql_tquery(g_FishSQL, query, "FishCargo_OnTransferWritten", "dd", playerid, playerdbid);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnTransferWritten", "transfer write");
     return 1;
 }
 
@@ -1350,7 +1406,7 @@ public FishCargo_OnUnloadWeight(playerid, playerdbid)
     mysql_format(g_FishSQL, query, sizeof(query),
         "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) SELECT %d, species_key, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
         playerdbid, FishCargoPendingVehicleDbId);
-    mysql_tquery(g_FishSQL, query, "FishCargo_OnTransferWritten", "dd", playerid, playerdbid);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnTransferWritten", "transfer write");
     return 1;
 }
 
@@ -1379,7 +1435,7 @@ public FishCargo_OnSpeciesLocked(playerid, playerdbid)
     mysql_format(g_FishSQL, query, sizeof(query),
         "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', %d, %d) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
         playerdbid, FishCargoPendingSpecies[playerid], FishCargoPendingTakeQuantity, FishCargoPendingTakeWeight);
-    mysql_tquery(g_FishSQL, query, "FishCargo_OnTransferWritten", "dd", playerid, playerdbid);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnTransferWritten", "transfer write");
     return 1;
 }
 
@@ -1413,7 +1469,7 @@ public FishCargo_OnTransferWritten(playerid, playerdbid)
     }
     else
         mysql_format(g_FishSQL, query, sizeof(query), "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", FishCargoPendingVehicleDbId);
-    mysql_tquery(g_FishSQL, query, "FishCargo_OnSourceRemoved", "dd", playerid, playerdbid);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnSourceRemoved", "source removal");
     return 1;
 }
 
@@ -1434,10 +1490,10 @@ public FishCargo_OnSourceRemoved(playerid, playerdbid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d AND species_key='%e' AND quantity<=0",
             FishCargoPendingVehicleDbId, FishCargoPendingSpecies[playerid]);
-        mysql_tquery(g_FishSQL, query, "FishCargo_OnSpeciesCleaned", "dd", playerid, playerdbid);
+        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnSpeciesCleaned", "species cleanup");
         return 1;
     }
-    mysql_tquery(g_FishSQL, "COMMIT", "FishCargo_OnCommitted", "dd", playerid, playerdbid);
+    FishCargo_QueueStep(playerid, playerdbid, "COMMIT", "FishCargo_OnCommitted", "commit");
     return 1;
 }
 
@@ -1446,24 +1502,39 @@ public FishCargo_OnSpeciesCleaned(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnSpeciesCleaned")) return 1;
-    mysql_tquery(g_FishSQL, "COMMIT", "FishCargo_OnCommitted", "dd", playerid, playerdbid);
+    FishCargo_QueueStep(playerid, playerdbid, "COMMIT", "FishCargo_OnCommitted", "commit");
     return 1;
 }
 
 forward FishCargo_OnCommitted(playerid, playerdbid);
 public FishCargo_OnCommitted(playerid, playerdbid)
 {
-    if(mysql_errno(g_FishSQL) != 0)
-        return FishCargo_CheckQuery(playerid, playerdbid, "COMMIT");
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    new error = mysql_errno(g_FishSQL);
+    if(error != 0)
+    {
+        printf("[FISH CARGO] COMMIT status uncertain; transaction lock retained: player=%d vehicle_db_id=%d mysql_errno=%d.",
+            playerdbid, FishCargoPendingVehicleDbId, error);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        {
+            FishCargo_HideBox(playerid);
+            Error(playerid, "Status commit cargo belum dapat dipastikan. Jangan ulangi transaksi; hubungi admin.");
+        }
+        return 1;
+    }
     new direction = FishCargoPendingDirection;
     new weight = FishCargoPendingWeight;
+    new takeQuantity = FishCargoPendingTakeQuantity;
+    new takeWeight = FishCargoPendingTakeWeight;
+    new species[32];
+    format(species, sizeof(species), "%s", FishCargoPendingSpecies[playerid]);
     if(!FishCargo_Release(playerid, playerdbid)) return 1;
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
     Fish_LoadPlayerStock(playerid);
     if(direction == 1)
         SendClientMessageEx(playerid, COLOR_GREEN, "Berhasil memindahkan %d kg ikan ke cargo kendaraan.", weight);
     else if(direction == 3)
-        SendClientMessageEx(playerid, COLOR_GREEN, "Berhasil mengambil %s sebanyak %d ekor (%d kg) dari Vehicle Storage.", FishCargoPendingSpecies[playerid], FishCargoPendingTakeQuantity, FishCargoPendingTakeWeight);
+        SendClientMessageEx(playerid, COLOR_GREEN, "Berhasil mengambil %s sebanyak %d ekor (%d kg) dari Vehicle Storage.", species, takeQuantity, takeWeight);
     else
         SendClientMessageEx(playerid, COLOR_GREEN, "Berhasil mengambil %d kg ikan dari cargo kendaraan.", weight);
     return 1;
