@@ -1284,7 +1284,6 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
     new rows = cache_num_rows(), text[3000], line[160];
     new type[16], name[32], quantity, weight, totalWeight;
     new weaponCount, component, material, money, seed, marijuana, gasoil;
-    strcat(text, "Weapon Storage\t0/5\nMoney Storage\t$0\nComponent Storage\t0\nMaterial Storage\t0\nSeed Storage\t0\nMarijuana Storage\t0 kg\n");
     for(new row = 0; row < rows && row < 30; row++)
     {
         cache_get_value_name(row, "cargo_type", type);
