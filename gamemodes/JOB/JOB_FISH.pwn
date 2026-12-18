@@ -1147,6 +1147,7 @@ new FishCargoPendingVehicleIndex;
 new FishCargoPendingVehicleDbId;
 new FishCargoPendingDirection; // 1 = load player stock into vehicle, 2 = unload vehicle into player
 new FishCargoPendingWeight;
+new FishCargoPendingPlayerWeight;
 new FishCargoPendingCapacity;
 new FishCargoPendingSpecies[MAX_PLAYERS][32];
 new FishCargoPendingSourceQuantity;
@@ -1209,6 +1210,7 @@ stock FishCargo_Release(playerid, playerdbid)
     FishCargoPendingVehicleDbId = 0;
     FishCargoPendingDirection = 0;
     FishCargoPendingWeight = 0;
+    FishCargoPendingPlayerWeight = 0;
     FishCargoPendingCapacity = 0;
     return 1;
 }
@@ -1344,7 +1346,7 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "SELECT species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d FOR UPDATE",
             playerdbid);
-        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnPlayerStockLocked", "player stock lock");
+        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLoadPlayerStockLocked", "load player stock lock");
     }
     else if(FishCargoPendingDirection == 3)
     {
@@ -1365,11 +1367,11 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
     return 1;
 }
 
-forward FishCargo_OnPlayerStockLocked(playerid, playerdbid);
-public FishCargo_OnPlayerStockLocked(playerid, playerdbid)
+forward FishCargo_OnLoadPlayerStockLocked(playerid, playerdbid);
+public FishCargo_OnLoadPlayerStockLocked(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
-    if(FishCargo_CheckQuery(playerid, playerdbid, "OnPlayerStockLocked")) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnLoadPlayerStockLocked")) return 1;
 
     new stockWeight;
     for(new row = 0; row < cache_num_rows(); row++)
@@ -1426,17 +1428,20 @@ public FishCargo_OnUnloadWeight(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnUnloadWeight")) return 1;
+    if(!cache_num_rows())
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     new cargoWeight;
     cache_get_value_name_int(0, "cargo_weight", cargoWeight);
-    if(cargoWeight < 1) return FishCargo_Abort(playerid, playerdbid);
-    if(Fish_GetPlayerWeight(playerid) + cargoWeight > 500)
-        return FishCargo_Abort(playerid, playerdbid);
+    if(cargoWeight < 1)
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     FishCargoPendingWeight = cargoWeight;
-    new query[512];
+
+    // Lock the destination stock before calculating the player's remaining capacity.
+    new query[256];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) SELECT %d, species_key, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
-        playerdbid, FishCargoPendingVehicleDbId);
-    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnTransferWritten", "transfer write");
+        "SELECT total_weight FROM fish_player_stock WHERE player_id=%d FOR UPDATE",
+        playerdbid);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnPlayerStockLocked", "unload player stock lock");
     return 1;
 }
 
@@ -1449,24 +1454,96 @@ public FishCargo_OnSpeciesLocked(playerid, playerdbid)
     new quantity, weight;
     cache_get_value_name_int(0, "quantity", quantity);
     cache_get_value_name_int(0, "total_weight", weight);
-    new freeWeight = 500 - Fish_GetPlayerWeight(playerid);
-    if(freeWeight <= 0) return FishCargo_Abort(playerid, playerdbid);
-    FishCargoPendingTakeWeight = (weight < freeWeight) ? weight : freeWeight;
-    if(FishCargoPendingTakeWeight >= weight) FishCargoPendingTakeQuantity = quantity;
-    else
-    {
-        FishCargoPendingTakeQuantity = (quantity * FishCargoPendingTakeWeight) / weight;
-        if(FishCargoPendingTakeQuantity < 1) FishCargoPendingTakeQuantity = 1;
-        if(FishCargoPendingTakeQuantity > quantity) FishCargoPendingTakeQuantity = quantity;
-    }
+    if(quantity < 1 || weight < 1)
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     FishCargoPendingSourceQuantity = quantity;
     FishCargoPendingWeight = weight;
-    new query[512];
+
+    // The destination player's stock is locked and measured in the next callback.
+    new query[256];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', %d, %d) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
-        playerdbid, FishCargoPendingSpecies[playerid], FishCargoPendingTakeQuantity, FishCargoPendingTakeWeight);
-    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnTransferWritten", "transfer write");
+        "SELECT total_weight FROM fish_player_stock WHERE player_id=%d FOR UPDATE",
+        playerdbid);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnPlayerStockLocked", "species take player stock lock");
     return 1;
+}
+
+forward FishCargo_OnPlayerStockLocked(playerid, playerdbid);
+public FishCargo_OnPlayerStockLocked(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnPlayerStockLocked")) return 1;
+
+    new stockWeight;
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        new rowWeight;
+        cache_get_value_name_int(row, "total_weight", rowWeight);
+        if(rowWeight > 0) stockWeight += rowWeight;
+    }
+    FishCargoPendingPlayerWeight = stockWeight;
+
+    // Legacy generic fish is stored separately and also counts toward the 500 kg limit.
+    new query[256];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT invQuantity FROM inventory WHERE ID=%d AND invItem='Ikan' FOR UPDATE",
+        playerdbid);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnPlayerInventoryLocked", "legacy fish stock lock");
+    return 1;
+}
+
+forward FishCargo_OnPlayerInventoryLocked(playerid, playerdbid);
+public FishCargo_OnPlayerInventoryLocked(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnPlayerInventoryLocked")) return 1;
+
+    new legacyWeight;
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        new rowWeight;
+        cache_get_value_name_int(row, "invQuantity", rowWeight);
+        if(rowWeight > 0) legacyWeight += rowWeight;
+    }
+    new playerWeight = FishCargoPendingPlayerWeight + legacyWeight;
+
+    if(FishCargoPendingDirection == 2)
+    {
+        if(playerWeight + FishCargoPendingWeight > 500)
+            return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
+
+        new query[512];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) SELECT %d, species_key, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
+            playerdbid, FishCargoPendingVehicleDbId);
+        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnTransferWritten", "unload transfer write");
+        return 1;
+    }
+
+    if(FishCargoPendingDirection == 3)
+    {
+        new freeWeight = 500 - playerWeight;
+        if(freeWeight <= 0)
+            return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
+        FishCargoPendingTakeWeight = (FishCargoPendingWeight < freeWeight) ? FishCargoPendingWeight : freeWeight;
+        if(FishCargoPendingTakeWeight >= FishCargoPendingWeight)
+            FishCargoPendingTakeQuantity = FishCargoPendingSourceQuantity;
+        else
+        {
+            FishCargoPendingTakeQuantity = (FishCargoPendingSourceQuantity * FishCargoPendingTakeWeight) / FishCargoPendingWeight;
+            if(FishCargoPendingTakeQuantity < 1) FishCargoPendingTakeQuantity = 1;
+            if(FishCargoPendingTakeQuantity > FishCargoPendingSourceQuantity)
+                FishCargoPendingTakeQuantity = FishCargoPendingSourceQuantity;
+        }
+
+        new query[512];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', %d, %d) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
+            playerdbid, FishCargoPendingSpecies[playerid], FishCargoPendingTakeQuantity, FishCargoPendingTakeWeight);
+        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnTransferWritten", "species take transfer write");
+        return 1;
+    }
+    return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_GENERIC);
 }
 
 forward FishCargo_OnTransferWritten(playerid, playerdbid);
