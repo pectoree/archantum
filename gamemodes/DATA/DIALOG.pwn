@@ -5,6 +5,25 @@ forward BoxItem_ShowNearestGPS(playerid);
 //----------[ Dialog Login Register]----------
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(dialogid == 0x7F37)
+    {
+        if(!response)
+        {
+            FishCargoDialogRequestToken[playerid]++;
+            FishCargoDialogCount[playerid] = 0;
+            return 1;
+        }
+        if(pData[playerid][pID] < 1 ||
+            FishCargoDialogPlayerDbId[playerid] != pData[playerid][pID] ||
+            listitem < 0 || listitem >= FishCargoDialogCount[playerid])
+            return Error(playerid, "Daftar cargo sudah kedaluwarsa. Buka kembali /unloadfish.");
+
+        new species[32];
+        format(species, sizeof(species), "%s", FishCargoDialogSpecies[playerid][listitem]);
+        if(!strlen(species))
+            return Error(playerid, "Pilihan jenis ikan tidak valid.");
+        return FishCargo_StartSpecies(playerid, species);
+    }
     if(dialogid == DIALOG_HELP_DESC_CATEGORY)
     {
         if(!response) return 1;
