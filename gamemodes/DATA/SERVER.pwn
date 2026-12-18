@@ -239,14 +239,12 @@ forward Server_Economy_OnWrite();
 public Server_Economy_OnWrite()
 {
     if(mysql_errno(g_SQL))
-    {
         printf("[SERVER ECONOMY] Atomic balance update failed: mysql_errno=%d. Reloading authoritative values.",
             mysql_errno(g_SQL));
-        if(!mysql_tquery(g_SQL,
-            "SELECT servermoney, food FROM server WHERE id=0 LIMIT 1",
-            "Server_Economy_OnRefresh"))
-            print("[SERVER ECONOMY] Could not enqueue balance refresh.");
-    }
+    if(!mysql_tquery(g_SQL,
+        "SELECT servermoney, food FROM server WHERE id=0 LIMIT 1",
+        "Server_Economy_OnRefresh"))
+        print("[SERVER ECONOMY] Could not enqueue balance refresh.");
     return 1;
 }
 
