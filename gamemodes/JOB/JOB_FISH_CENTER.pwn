@@ -854,6 +854,7 @@ public FishCenter_OnAdminPlayers(playerid, centerid)
 
 hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
+    FishGame_HandleClick(playerid, _:playertextid);
     for(new row = 0; row < 6; row++)
     {
         if(playertextid == FishCenterAdminTD[playerid][row + 1])
