@@ -705,11 +705,6 @@ public FishGame_HandleClick(playerid, playertextid)
     return 1;
 }
 
-hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
-{
-    return FishGame_HandleClick(playerid, _:playertextid);
-}
-
 hook OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
     if(clickedid == INVALID_TEXT_DRAW && FishGameActive[playerid])
