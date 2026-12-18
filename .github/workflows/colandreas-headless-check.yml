@@ -1,6 +1,12 @@
 name: Check ColAndreas headless builder
 
 on:
+  pull_request:
+    branches:
+      - feature/fishing-fishcenter-system
+    paths:
+      - "tools/colandreas/**"
+      - ".github/workflows/colandreas-headless-check.yml"
   push:
     branches:
       - tools/colandreas-headless-generator
