@@ -1344,7 +1344,9 @@ stock FishCargo_ContextValid(playerid, playerdbid)
     if(pvData[index][cID] != FishCargoPendingVehicleDbId ||
         !IsValidVehicle(vehicleid) || !GetTrunkStatus(vehicleid))
         return 0;
-    if(Vehicle_Nearest(playerid) != index)
+    new Float:vx, Float:vy, Float:vz;
+    GetVehiclePos(vehicleid, vx, vy, vz);
+    if(!IsPlayerInRangeOfPoint(playerid, 5.0, vx, vy, vz))
         return 0;
     if(!Vehicle_IsOwner(playerid, index) &&
         !(FishCargoPendingDirection == 3 && pData[playerid][pAdmin] >= 5))
