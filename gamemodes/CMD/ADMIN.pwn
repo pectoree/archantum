@@ -4468,7 +4468,7 @@ CMD:setstock(playerid, params[])
         if(stok < 0 || stok > 50000)
             return Error(playerid, "Kamu harus menspesifi setidaknya dari 0 sampai 50000.");
 
-        Food = stok;
+        Server_SetFood(stok);
 		Server_Save();
         SendAdminMessage(COLOR_RED, "%s set food stok to %d.", pData[playerid][pAdminname], stok);
     }
