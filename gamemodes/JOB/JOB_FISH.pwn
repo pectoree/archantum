@@ -603,7 +603,7 @@ new PlayerText:FishGameIcon[MAX_PLAYERS];
 new PlayerText:FishGameButton[MAX_PLAYERS];
 new FishGameTimer[MAX_PLAYERS];
 new bool:FishGameActive[MAX_PLAYERS];
-new bool:FishGamePhaseHandled[MAX_PLAYERS];
+new FishGameLastClickTick[MAX_PLAYERS];
 new Float:FishGamePosition[MAX_PLAYERS];
 new FishGameDirection[MAX_PLAYERS];
 new FishGamePhase[MAX_PLAYERS];
@@ -625,7 +625,7 @@ stock FishGame_Destroy(playerid)
         PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
     }
     FishGameActive[playerid] = false;
-    FishGamePhaseHandled[playerid] = false;
+    FishGameLastClickTick[playerid] = 0;
     CancelSelectTextDraw(playerid);
     pData[playerid][pInFish] = 0;
     TogglePlayerControllable(playerid, 1);
@@ -671,8 +671,11 @@ stock FishGame_Finish(playerid)
 
 stock FishGame_Advance(playerid)
 {
-    if(!FishGameActive[playerid] || FishGamePhaseHandled[playerid]) return 0;
-    FishGamePhaseHandled[playerid] = true;
+    if(!FishGameActive[playerid]) return 0;
+    new tick = GetTickCount();
+    if(FishGameLastClickTick[playerid] && tick - FishGameLastClickTick[playerid] < 250)
+        return 1;
+    FishGameLastClickTick[playerid] = tick;
     new Float:windowSize[5] = {16.0, 13.0, 10.0, 7.0, 4.0};
     if(FishGamePosition[playerid] >= (FISH_GAME_CENTER - windowSize[FishGamePhase[playerid]]) &&
         FishGamePosition[playerid] <= (FISH_GAME_CENTER + windowSize[FishGamePhase[playerid]]))
@@ -685,7 +688,6 @@ stock FishGame_Advance(playerid)
     new previousPhase = FishGamePhase[playerid];
     FishGamePhase[playerid]++;
     if(FishGamePhase[playerid] >= 5) return FishGame_Finish(playerid);
-    FishGamePhaseHandled[playerid] = false;
     PlayerTextDrawHide(playerid, FishGameZone[playerid][previousPhase]);
     PlayerTextDrawShow(playerid, FishGameZone[playerid][FishGamePhase[playerid]]);
     new Float:size = (FishGamePhase[playerid] == 1) ? 0.42 : 0.30;
@@ -729,7 +731,7 @@ stock FishGame_Start(playerid)
     FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
     FishGamePhase[playerid] = 0;
     FishGameFailures[playerid] = 0;
-    FishGamePhaseHandled[playerid] = false;
+    FishGameLastClickTick[playerid] = 0;
     FishGamePosition[playerid] = 0.0;
     FishGameDirection[playerid] = 1;
     FishGameActive[playerid] = true;
