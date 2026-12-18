@@ -1,5 +1,6 @@
 #include <cstdio>
 #include <exception>
+#include <stdexcept>
 #include <string>
 
 #include <BuildManager.h>
@@ -10,9 +11,9 @@ MainWindow *mainWindow = nullptr;
 static void print_usage(const char *program)
 {
     std::printf(
-        "ColAndreas headless CADB builder\\n"
-        "Usage: %s <GTA-SA-root> <output.cadb>\\n"
-        "GTA-SA-root must contain models/ and data/maps/.\\n",
+        "ColAndreas headless CADB builder\n"
+        "Usage: %s <GTA-SA-root> <output.cadb>\n"
+        "GTA-SA-root must contain models/ and data/maps/.\n",
         program ? program : "cadb-builder"
     );
 }
@@ -36,11 +37,11 @@ int main(int argc, char **argv)
 
     if (gamePath.empty() || outputPath.empty())
     {
-        std::fprintf(stderr, "ERROR: input and output paths must not be empty.\\n");
+        std::fprintf(stderr, "ERROR: input and output paths must not be empty.\n");
         return 2;
     }
 
-    if (gamePath.back() != '/' && gamePath.back() != '\\\\')
+    if (gamePath.back() != '/' && gamePath.back() != '\\')
         gamePath.push_back('/');
 
     MainWindow console;
@@ -78,7 +79,7 @@ int main(int argc, char **argv)
     }
     catch (const std::exception &error)
     {
-        std::fprintf(stderr, "ERROR: %s\\n", error.what());
+        std::fprintf(stderr, "ERROR: %s\n", error.what());
         return 1;
     }
 }
