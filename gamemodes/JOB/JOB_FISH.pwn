@@ -796,6 +796,7 @@ hook OnPlayerDeath(playerid, killerid, reason)
 hook OnPlayerDisconnect(playerid, reason)
 {
     if(FishGameActive[playerid]) FishGame_Destroy(playerid);
+    FishCenter_ResetPlayerState(playerid);
     return 1;
 }
 
