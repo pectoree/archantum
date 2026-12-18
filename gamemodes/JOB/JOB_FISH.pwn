@@ -45,6 +45,34 @@ new FishRadarLuck[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishRadarLayers[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishPlayerLuck[MAX_PLAYERS];
 new FishRadarLastChange;
+// Legacy water bounds retained from IsPlayerInWater(). These are approximate
+// rectangles, not shoreline polygons; radar hotspots are constrained to them.
+static const Float:FishRadarWaterBounds[11][4] =
+{
+    {1841.2656, 2032.1371, 1467.1099, 1703.1653},
+    {2065.8232, 2109.0725, 10.8547, 1962.5355},
+    {-1424.7122, -492.5810, 2001.8235, 2836.8284},
+    {-2762.1792, -2675.1492, -514.3894, -413.3973},
+    {-825.7167, -453.9256, -2072.8215, -1869.9600},
+    {1202.2368, 1281.0251, -2414.4492, -2346.7451},
+    {1928.9028, 2012.6154, -1221.4043, -1178.6207},
+    {2295.7471, 2326.4858, -1431.1266, -1400.2797},
+    {2513.7588, 2550.0454, 1553.0753, 1583.3751},
+    {1087.3705, 1102.3634, -682.5446, -663.1653},
+    {1270.4369, 1287.7906, -810.0527, -801.3882}
+};
+
+stock FishRadar_IsWaterCoordinate(Float:x, Float:y)
+{
+    for(new i = 0; i < sizeof(FishRadarWaterBounds); i++)
+    {
+        if(x >= FishRadarWaterBounds[i][0] && x <= FishRadarWaterBounds[i][1] &&
+            y >= FishRadarWaterBounds[i][2] && y <= FishRadarWaterBounds[i][3])
+            return 1;
+    }
+    return 0;
+}
+
 stock FishRadar_ResetBlocks()
 {
     for(new x = 0; x < FISH_RADAR_GRID_SIZE; x++)
@@ -64,16 +92,9 @@ stock FishRadar_ResetBlocks()
                 FishRadarLayers[x][y]++;
             }
         }
-    // Pick one verified water hotspot near each established fishing region.
-    FishRadar_SetRandomWaterHotspot(250.0, -2200.0, "Santa Maria Beach");
-    FishRadar_SetRandomWaterHotspot(-2550.0, -1700.0, "Mount Chiliad coast");
-    FishRadar_SetRandomWaterHotspot(-2650.0, -350.0, "San Fierro coast");
-    FishRadar_SetRandomWaterHotspot(-2450.0, 2350.0, "Bayside");
-    FishRadar_SetRandomWaterHotspot(2250.0, -150.0, "Palomino Creek");
-    FishRadar_SetRandomWaterHotspot(1450.0, 2250.0, "Las Venturas / Bone County");
-    FishRadar_SetRandomWaterHotspot(-650.0, -1850.0, "Flint County");
-    FishRadar_SetRandomWaterHotspot(-1550.0, -2600.0, "Whetstone");
-    FishRadar_SetRandomWaterHotspot(-500.0, 2550.0, "Tierra Robada");
+    // Generate hotspots only inside the legacy coordinate-based water regions.
+    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
+        FishRadar_SetRandomWaterHotspot(region);
     FishRadarLastChange = gettime();
     return 1;
 }
@@ -86,24 +107,26 @@ stock FishRadar_SetHotspot(Float:x, Float:y)
     FishRadarLayers[bx][by]++;
     return 1;
 }
-stock FishRadar_SetRandomWaterHotspot(Float:anchorX, Float:anchorY, const regionName[])
+stock FishRadar_SetRandomWaterHotspot(region)
 {
-    // Candidate coordinates are accepted only when ColAndreas confirms water.
-    for(new attempt = 0; attempt < 500; attempt++)
-    {
-        new Float:x = anchorX + float(RandomEx(-400, 400));
-        new Float:y = anchorY + float(RandomEx(-400, 400));
-        if(x < -3000.0 || x >= 3000.0 || y < -3000.0 || y >= 3000.0)
-            continue;
+    if(region < 0 || region >= sizeof(FishRadarWaterBounds)) return 0;
 
-        if(IsPointInWater(x, y, 0.0))
-        {
-            FishRadar_SetHotspot(x, y);
+    new Float:minX = FishRadarWaterBounds[region][0];
+    new Float:maxX = FishRadarWaterBounds[region][1];
+    new Float:minY = FishRadarWaterBounds[region][2];
+    new Float:maxY = FishRadarWaterBounds[region][3];
+
+    for(new attempt = 0; attempt < 100; attempt++)
+    {
+        new Float:x = minX + ((maxX - minX) * (float(RandomEx(0, 10000)) / 10000.0));
+        new Float:y = minY + ((maxY - minY) * (float(RandomEx(0, 10000)) / 10000.0));
+        if(!FishRadar_IsWaterCoordinate(x, y)) continue;
+
+        if(FishRadar_SetHotspot(x, y))
             return 1;
-        }
     }
 
-    printf("[FISH RADAR] Unable to find a verified water hotspot for region: %s", regionName);
+    printf("[FISH RADAR] No coordinate hotspot generated for legacy water region %d.", region + 1);
     return 0;
 }
 
@@ -196,10 +219,16 @@ stock FishRadar_OnPlayerConnect(playerid)
 
 IsPlayerInArea(playerid, Float:minx, Float:maxx, Float:miny, Float:maxy)
 {
-	new Float:x, Float:y, Float:z;
-	GetPlayerPos(playerid, x, y, z);
-	if (x > minx && x < maxx && y > miny && y < maxy) return 1;
-	return 0;
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+
+    // Normalize legacy bounds because several existing callers pass them reversed.
+    new Float:lowX = (minx < maxx) ? minx : maxx;
+    new Float:highX = (minx > maxx) ? minx : maxx;
+    new Float:lowY = (miny < maxy) ? miny : maxy;
+    new Float:highY = (miny > maxy) ? miny : maxy;
+
+    return (x > lowX && x < highX && y > lowY && y < highY);
 }
 
 IsAtFishPlace(playerid)
