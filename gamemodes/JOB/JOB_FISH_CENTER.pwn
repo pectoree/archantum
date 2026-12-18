@@ -517,6 +517,11 @@ stock FishCenter_QueueStep(playerid, playerdbid, const query[], const callback[]
 
 stock FishCenter_TransactionStart(playerid, playerdbid, errorcode)
 {
+    if(!FishTransactionRecoveryReady)
+    {
+        Error(playerid, "Pemulihan transaksi Fishing belum selesai. Fish Center sementara dinonaktifkan.");
+        return 0;
+    }
     if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy || FishCenter_HasActiveFishing()) return 0;
     FishCenterTransactionBusy = true;
     FishCenterTransactionPlayer = playerid;
