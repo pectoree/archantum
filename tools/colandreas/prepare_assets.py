@@ -10,7 +10,7 @@ import sys
 
 def locate_root(root: Path) -> Path:
     candidates = [root]
-    candidates.extend(p.parent for p in root.rglob("gta3.img"))
+    candidates.extend(p.parent.parent for p in root.rglob("gta3.img"))
     for candidate in candidates:
         if (candidate / "models" / "gta3.img").is_file() and (
             candidate / "data" / "maps"
@@ -50,7 +50,7 @@ def main() -> int:
     required = []
     pattern = re.compile(
         r'(ImageFileNames|CollisionFileNames|ItemPlacementFileNames|'
-        r'ItemDefinitionFileNames)\\.push_back\\("([^"]+)"\\)'
+        r'ItemDefinitionFileNames)\.push_back\("([^"]+)"\)'
     )
     for kind, raw in pattern.findall(source):
         if "\\\\SAMP\\\\" in raw:
