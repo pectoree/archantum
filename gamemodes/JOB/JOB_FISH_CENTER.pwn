@@ -9,6 +9,8 @@ new FishCenterPendingName[MAX_PLAYERS][MAX_PLAYER_NAME];
 new FishCenterPendingPlayerDbId[MAX_PLAYERS];
 new FishCenterPageIds[MAX_PLAYERS][10];
 new FishCenterPage[MAX_PLAYERS];
+new FishCenterGPSRequestToken[MAX_PLAYERS];
+new FishCenterGPSRequestDbId[MAX_PLAYERS];
 new PlayerText:FishCenterAdminTD[MAX_PLAYERS][10];
 new bool:FishCenterAdminTDActive[MAX_PLAYERS][10];
 new FishCenterAdminCenterId[MAX_PLAYERS][6];
@@ -1040,11 +1042,15 @@ stock FishCenter_ShowGPS(playerid, page)
 {
     if(page < 1) page = 1;
     FishCenterPage[playerid] = page;
+    FishCenterGPSRequestToken[playerid]++;
+    FishCenterGPSRequestDbId[playerid] = pData[playerid][pID];
+
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT id, capacity_kg, pos_x, pos_y, pos_z FROM fish_centers ORDER BY id ASC LIMIT 10 OFFSET %d",
+        "SELECT id, capacity_kg FROM fish_centers ORDER BY id ASC LIMIT 10 OFFSET %d",
         (page - 1) * 10);
-    if(!mysql_tquery(g_SQL, query, "FishCenter_OnGPSPage", "dd", playerid, page))
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnGPSPage", "dddd",
+        playerid, page, FishCenterGPSRequestToken[playerid], FishCenterGPSRequestDbId[playerid]))
         return Error(playerid, "Gagal memuat daftar GPS Fish Center.");
     return 1;
 }
@@ -1059,18 +1065,21 @@ CMD:fishcenter(playerid, params[])
         "Fish Center", "Deposit Ikan\nWithdraw Ikan\nInformation", "Pilih", "Tutup");
 }
 
-forward FishCenter_OnGPSPage(playerid, page);
-public FishCenter_OnGPSPage(playerid, page)
+forward FishCenter_OnGPSPage(playerid, page, token, playerdbid);
+public FishCenter_OnGPSPage(playerid, page, token, playerdbid)
 {
-    if(!IsPlayerConnected(playerid)) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
+        FishCenterGPSRequestToken[playerid] != token) return 1;
     if(mysql_errno(g_SQL) != 0)
         return Error(playerid, "Gagal membaca daftar GPS Fish Center.");
+
     new rows = cache_num_rows();
     if(!rows)
     {
         if(page > 1) return FishCenter_ShowGPS(playerid, page - 1);
-        return Error(playerid, "Tidak ada Fish Center pada halaman ini.");
+        return Error(playerid, "Tidak ada Fish Center yang tersedia.");
     }
+
     new text[1024], line[128], centerid, capacity;
     for(new i = 0; i < 10; i++) FishCenterPageIds[playerid][i] = 0;
     for(new row = 0; row < rows && row < 10; row++)
@@ -1081,33 +1090,80 @@ public FishCenter_OnGPSPage(playerid, page)
         format(line, sizeof(line), "#%d | Kapasitas %d kg\n", centerid, capacity);
         strcat(text, line);
     }
-    format(line, sizeof(line), "\nHalaman %d. Gunakan /fishcenter %d untuk halaman berikutnya.", page, page + 1);
-    strcat(text, line);
-    ShowPlayerDialog(playerid, 0x7F31, DIALOG_STYLE_LIST, "Fish Center - Pilih GPS", text, "Arahkan", "Tutup");
+    if(rows == 10)
+    {
+        format(line, sizeof(line), ">> Halaman berikutnya (%d)\n", page + 1);
+        strcat(text, line);
+    }
+    if(page > 1)
+    {
+        format(line, sizeof(line), "<< Halaman sebelumnya (%d)\n", page - 1);
+        strcat(text, line);
+    }
+    ShowPlayerDialog(playerid, 0x7F31, DIALOG_STYLE_LIST,
+        "GPS Public - Fish Center", text, "Arahkan", "Tutup");
     return 1;
 }
 
-forward FishCenter_OnGPSSelected(playerid, centerid);
-public FishCenter_OnGPSSelected(playerid, centerid)
+forward FishCenter_OnGPSSelected(playerid, centerid, token, playerdbid);
+public FishCenter_OnGPSSelected(playerid, centerid, token, playerdbid)
 {
-    if(!IsPlayerConnected(playerid)) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
+        FishCenterGPSRequestToken[playerid] != token) return 1;
+    if(mysql_errno(g_SQL) != 0)
+        return Error(playerid, "Gagal membaca lokasi Fish Center.");
+
     if(!cache_num_rows())
     {
-        SendClientMessageEx(playerid, COLOR_YELLOW, "Fish Center tersebut sudah dihapus. Daftar GPS diperbarui.");
+        SendClientMessageEx(playerid, COLOR_YELLOW,
+            "Fish Center tersebut sudah dihapus. Daftar GPS diperbarui.");
         return FishCenter_ShowGPS(playerid, FishCenterPage[playerid]);
     }
+
     new Float:x, Float:y, Float:z;
     cache_get_value_name_float(0, "pos_x", x);
     cache_get_value_name_float(0, "pos_y", y);
     cache_get_value_name_float(0, "pos_z", z);
-    SetPlayerCheckpoint(playerid, x, y, z, 4.0);
-    SendClientMessageEx(playerid, COLOR_GREEN, "GPS diarahkan ke Fish Center #%d.", centerid);
+    SetPlayerRaceCheckpoint(playerid, 1, x, y, z, 0.0, 0.0, 0.0, 4.0);
+    SendClientMessageEx(playerid, COLOR_GREEN,
+        "GPS diarahkan ke Fish Center #%d.", centerid);
     return 1;
 }
 
-
 hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(dialogid == 0x7F31)
+    {
+        if(!response) return 1;
+        new centerid;
+        if(listitem < 0) return 1;
+        if(listitem < 10)
+        {
+            centerid = FishCenterPageIds[playerid][listitem];
+            if(centerid < 1) return 1;
+        }
+        else if(listitem == 10 && FishCenterPage[playerid] > 0)
+        {
+            return FishCenter_ShowGPS(playerid, FishCenterPage[playerid] + 1);
+        }
+        else if(listitem == 10 + (FishCenterPage[playerid] > 1))
+        {
+            if(FishCenterPage[playerid] > 1)
+                return FishCenter_ShowGPS(playerid, FishCenterPage[playerid] - 1);
+            return 1;
+        }
+        else return 1;
+
+        FishCenterGPSRequestToken[playerid]++;
+        FishCenterGPSRequestDbId[playerid] = pData[playerid][pID];
+        new query[192];
+        mysql_format(g_SQL, query, sizeof(query),
+            "SELECT pos_x, pos_y, pos_z FROM fish_centers WHERE id=%d LIMIT 1", centerid);
+        if(!mysql_tquery(g_SQL, query, "FishCenter_OnGPSSelected", "dddd",
+            playerid, centerid, FishCenterGPSRequestToken[playerid], FishCenterGPSRequestDbId[playerid]))
+            return Error(playerid, "Gagal memproses tujuan GPS Fish Center.");
+        return 1;
+    }
     if(dialogid == 0x7F35)
     {
         if(!response) return 1;
