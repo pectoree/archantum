@@ -23,6 +23,7 @@ on:
   pull_request:
     branches:
       - main
+      - feature/fishing-fishcenter-system
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
