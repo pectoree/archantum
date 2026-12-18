@@ -433,7 +433,7 @@ stock Fish_AddCatch(playerid, species, weight)
         "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', 1, %d) ON DUPLICATE KEY UPDATE quantity=quantity+1, total_weight=total_weight+VALUES(total_weight)",
         playerdbid, FishSpeciesKey[species], weight);
     FishStockPendingWrites++;
-    if(!mysql_tquery(g_SQL, query, "Fish_OnCatchSaved", "dddd", playerid, playerdbid, species, weight))
+    if(!mysql_tquery(g_SQL, query, "Fish_OnCatchSaved", "ddddd", playerid, playerdbid, species, weight, FishStockLoadToken[playerid]))
     {
         FishStockPendingWrites--;
         Error(playerid, "Gagal mengantre penyimpanan hasil tangkapan. Silakan coba kembali.");
@@ -496,15 +496,16 @@ CMD:setfish(playerid, params[])
     return 1;
 }
 
-forward Fish_OnCatchSaved(playerid, playerdbid, species, weight);
-public Fish_OnCatchSaved(playerid, playerdbid, species, weight)
+forward Fish_OnCatchSaved(playerid, playerdbid, species, weight, token);
+public Fish_OnCatchSaved(playerid, playerdbid, species, weight, token)
 {
     if(FishStockPendingWrites > 0) FishStockPendingWrites--;
     if(mysql_errno(g_SQL) != 0)
     {
         printf("[FISH] Catch save failed: player_db_id=%d species=%d weight=%d mysql_errno=%d.",
             playerdbid, species, weight, mysql_errno(g_SQL));
-        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid &&
+            FishStockLoadToken[playerid] == token)
         {
             if(species >= 0 && species < sizeof(FishSpeciesName))
             {
@@ -528,7 +529,7 @@ stock Fish_AddJunk(playerid, junk)
     mysql_format(g_SQL, query, sizeof(query),
         "INSERT INTO fish_player_junk (player_id, junk_key, quantity) VALUES (%d, '%e', 1) ON DUPLICATE KEY UPDATE quantity=quantity+1",
         playerdbid, FishJunkKey[junk]);
-    if(!mysql_tquery(g_SQL, query, "Fish_OnJunkSaved", "ddd", playerid, playerdbid, junk))
+    if(!mysql_tquery(g_SQL, query, "Fish_OnJunkSaved", "dddd", playerid, playerdbid, junk, FishStockLoadToken[playerid]))
     {
         printf("[FISH] Failed to enqueue junk save: player_db_id=%d junk=%d.", playerdbid, junk);
         return 0;
@@ -536,19 +537,20 @@ stock Fish_AddJunk(playerid, junk)
     return 1;
 }
 
-forward Fish_OnJunkSaved(playerid, playerdbid, junk);
-public Fish_OnJunkSaved(playerid, playerdbid, junk)
+forward Fish_OnJunkSaved(playerid, playerdbid, junk, token);
+public Fish_OnJunkSaved(playerid, playerdbid, junk, token)
 {
     if(mysql_errno(g_SQL) != 0)
     {
         printf("[FISH] Junk save failed: player_db_id=%d junk=%d mysql_errno=%d.",
             playerdbid, junk, mysql_errno(g_SQL));
-        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid &&
+            FishStockLoadToken[playerid] == token)
             Error(playerid, "Fishing junk gagal disimpan ke database.");
         return 0;
     }
     if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid &&
-        junk >= 0 && junk < sizeof(FishJunkKey))
+        FishStockLoadToken[playerid] == token && junk >= 0 && junk < sizeof(FishJunkKey))
         FishPlayerJunk[playerid][junk]++;
     return 1;
 }
