@@ -73,6 +73,40 @@ stock FishRadar_IsWaterCoordinate(Float:x, Float:y)
     return 0;
 }
 
+stock Fish_IsWaterPosition(Float:x, Float:y, Float:z)
+{
+    static const Float:waterMaxZ[11] =
+    {
+        9.0484, 10.0792, 41.06, 4.24, 5.72, 9.3145,
+        18.45, 22.615, 9.4171, 112.45, 87.123
+    };
+    for(new i = 0; i < sizeof(FishRadarWaterBounds); i++)
+    {
+        if(x >= FishRadarWaterBounds[i][0] && x <= FishRadarWaterBounds[i][1] &&
+            y >= FishRadarWaterBounds[i][2] && y <= FishRadarWaterBounds[i][3] &&
+            z <= waterMaxZ[i])
+            return 1;
+    }
+    return 0;
+}
+
+stock Fish_IsBoatInWater(playerid)
+{
+    new vehicleid = INVALID_VEHICLE_ID;
+    if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER ||
+        GetPlayerState(playerid) == PLAYER_STATE_PASSENGER)
+        vehicleid = GetPlayerVehicleID(playerid);
+    else
+        vehicleid = GetPlayerSurfingVehicleID(playerid);
+
+    if(vehicleid == INVALID_VEHICLE_ID || !IsValidVehicle(vehicleid) || !IsABoat(vehicleid))
+        return 0;
+
+    new Float:x, Float:y, Float:z;
+    GetVehiclePos(vehicleid, x, y, z);
+    return Fish_IsWaterPosition(x, y, z);
+}
+
 stock FishRadar_ResetBlocks()
 {
     for(new x = 0; x < FISH_RADAR_GRID_SIZE; x++)
@@ -255,7 +289,7 @@ IsAtFishPlace(playerid)
 		{
 		    return 1;
 		}
-		else if(IsPlayerInWater(playerid) || Fish_IsOnBoat(playerid))
+		else if(IsPlayerInWater(playerid) || Fish_IsBoatInWater(playerid))
 		{
 			return 1;
 		}
@@ -604,6 +638,19 @@ stock FishGame_Finish(playerid)
     new catchChance[6] = {80, 65, 50, 30, 20, 10};
     new largeChance[6] = {50, 40, 30, 15, 5, 0};
     new failures = FishGameFailures[playerid];
+    if(failures < 0) failures = 0;
+    if(failures > 5) failures = 5;
+    new luck = FishPlayerLuck[playerid];
+    if(luck < 0) luck = 0;
+    if(luck > 100) luck = 100;
+    new catchBonus = (luck - 50) / 10;
+    new largeBonus = (luck - 50) / 20;
+    catchChance[failures] += catchBonus;
+    if(largeChance[failures] > 0) largeChance[failures] += largeBonus;
+    if(catchChance[failures] < 0) catchChance[failures] = 0;
+    if(catchChance[failures] > 100) catchChance[failures] = 100;
+    if(largeChance[failures] < 0) largeChance[failures] = 0;
+    if(largeChance[failures] > 100) largeChance[failures] = 100;
     FishGame_Destroy(playerid);
     if(pData[playerid][pWorm] > 0) pData[playerid][pWorm]--;
     if(RandomEx(1, 100) > catchChance[failures])
@@ -672,7 +719,7 @@ stock FishGame_Start(playerid)
     if(FishGameActive[playerid]) return Error(playerid, "Mini-game memancing sedang berjalan.");
     if(Fish_GetPlayerWeight(playerid) >= 500)
         return Error(playerid, "Kapasitas ikan sudah penuh (500 kg). Jual atau pindahkan sebagian stok terlebih dahulu.");
-    if(FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
+    if(FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy || FishCenterTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses.");
     if(pData[playerid][pWorm] < 1) return Error(playerid, "Anda tidak mempunyai umpan.");
     FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
@@ -751,7 +798,8 @@ stock FishGame_Start(playerid)
     PlayerTextDrawFont(playerid, FishGameButton[playerid], 2);
     PlayerTextDrawLetterSize(playerid, FishGameButton[playerid], 0.25, 1.0);
     PlayerTextDrawAlignment(playerid, FishGameButton[playerid], 2);
-    PlayerTextDrawTextSize(playerid, FishGameButton[playerid], 365.0, 400.0);
+    // Center-aligned TextDraw uses a compact width/height hitbox, not screen coordinates.
+    PlayerTextDrawTextSize(playerid, FishGameButton[playerid], 90.0, 22.0);
     PlayerTextDrawUseBox(playerid, FishGameButton[playerid], 1);
     PlayerTextDrawBoxColor(playerid, FishGameButton[playerid], 0x087F5BEE);
     PlayerTextDrawSetSelectable(playerid, FishGameButton[playerid], 1);
@@ -795,6 +843,7 @@ hook OnPlayerDeath(playerid, killerid, reason)
 hook OnPlayerDisconnect(playerid, reason)
 {
     if(FishGameActive[playerid]) FishGame_Destroy(playerid);
+    FishCenter_ResetPlayerState(playerid);
     return 1;
 }
 
@@ -845,6 +894,8 @@ CMD:fish(playerid,params[])
 	    {
 	        if(IsAtFishPlace(playerid))
 	        {
+	            if(Fish_IsOnBoat(playerid) && !Fish_IsBoatInWater(playerid))
+	                return Error(playerid, "Perahu harus berada di area perairan untuk memancing.");
 	            if(IsPlayerInWater(playerid) && !Fish_IsOnWatercraft(playerid))
 	                return Error(playerid, "Anda tidak dapat memancing sambil berenang. Gunakan perahu.");
 				if(pData[playerid][pInFish] == 0)
@@ -1166,6 +1217,19 @@ new FishCargoDialogSpecies[MAX_PLAYERS][20][32];
 new FishCargoDialogQuantity[MAX_PLAYERS][20];
 new FishCargoDialogWeight[MAX_PLAYERS][20];
 
+stock FishCargo_ValidVehicle()
+{
+    if(FishCargoPendingVehicleDbId < 1) return 0;
+    foreach(new i : PVehicles)
+    {
+        if(pvData[i][cID] != FishCargoPendingVehicleDbId) continue;
+        if(!IsValidVehicle(pvData[i][cVeh])) return 0;
+        FishCargoPendingVehicleIndex = i;
+        return 1;
+    }
+    return 0;
+}
+
 stock FishCargo_GetPlayerStockWeight(playerid)
 {
     new total;
@@ -1323,6 +1387,8 @@ public FishCargo_OnStarted(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnStarted")) return 1;
+    if(!FishCargo_ValidVehicle())
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     new query[256];
     mysql_format(g_FishSQL, query, sizeof(query), "SELECT id FROM vehicle WHERE id=%d FOR UPDATE", FishCargoPendingVehicleDbId);
     FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnVehicleLocked", "vehicle lock");
@@ -1334,6 +1400,8 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnVehicleLocked")) return 1;
+    if(!FishCargo_ValidVehicle())
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     if(!cache_num_rows())
     {
         printf("[FISH CARGO] Vehicle lock returned no row: player=%d vehicle_db_id=%d.",
@@ -1348,7 +1416,7 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "SELECT species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d FOR UPDATE",
             playerdbid);
-        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLoadPlayerStockLocked", "load player stock lock");
+        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLoadStockLock", "load player stock lock");
     }
     else if(FishCargoPendingDirection == 3)
     {
@@ -1369,8 +1437,8 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
     return 1;
 }
 
-forward FishCargo_OnLoadPlayerStockLocked(playerid, playerdbid);
-public FishCargo_OnLoadPlayerStockLocked(playerid, playerdbid)
+forward FishCargo_OnLoadStockLock(playerid, playerdbid);
+public FishCargo_OnLoadStockLock(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnLoadPlayerStockLocked")) return 1;
@@ -1415,6 +1483,8 @@ public FishCargo_OnLoadCapacityChecked(playerid, playerdbid)
             FishCargoPendingVehicleDbId, cargoWeight, FishCargoPendingWeight, FishCargoPendingCapacity);
         return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
     }
+    if(!FishCargo_ValidVehicle())
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     new query[768];
     mysql_format(g_FishSQL, query, sizeof(query),
         "INSERT INTO fish_vehicle_cargo (vehicle_db_id, vehicle_kind, species_key, quantity, total_weight) SELECT %d, '%e', species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
@@ -1490,12 +1560,12 @@ public FishCargo_OnPlayerStockLocked(playerid, playerdbid)
     mysql_format(g_FishSQL, query, sizeof(query),
         "SELECT invQuantity FROM inventory WHERE ID=%d AND invItem='Ikan' FOR UPDATE",
         playerdbid);
-    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnPlayerInventoryLocked", "legacy fish stock lock");
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnInvStockLock", "legacy fish stock lock");
     return 1;
 }
 
-forward FishCargo_OnPlayerInventoryLocked(playerid, playerdbid);
-public FishCargo_OnPlayerInventoryLocked(playerid, playerdbid)
+forward FishCargo_OnInvStockLock(playerid, playerdbid);
+public FishCargo_OnInvStockLock(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnPlayerInventoryLocked")) return 1;
@@ -1527,15 +1597,23 @@ public FishCargo_OnPlayerInventoryLocked(playerid, playerdbid)
         new freeWeight = 500 - playerWeight;
         if(freeWeight <= 0)
             return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
-        FishCargoPendingTakeWeight = (FishCargoPendingWeight < freeWeight) ? FishCargoPendingWeight : freeWeight;
-        if(FishCargoPendingTakeWeight >= FishCargoPendingWeight)
+        if(freeWeight >= FishCargoPendingWeight)
+        {
             FishCargoPendingTakeQuantity = FishCargoPendingSourceQuantity;
+            FishCargoPendingTakeWeight = FishCargoPendingWeight;
+        }
         else
         {
-            FishCargoPendingTakeQuantity = (FishCargoPendingSourceQuantity * FishCargoPendingTakeWeight) / FishCargoPendingWeight;
-            if(FishCargoPendingTakeQuantity < 1) FishCargoPendingTakeQuantity = 1;
+            FishCargoPendingTakeQuantity =
+                (FishCargoPendingSourceQuantity * freeWeight) / FishCargoPendingWeight;
+            if(FishCargoPendingTakeQuantity < 1)
+                return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
             if(FishCargoPendingTakeQuantity > FishCargoPendingSourceQuantity)
                 FishCargoPendingTakeQuantity = FishCargoPendingSourceQuantity;
+            FishCargoPendingTakeWeight =
+                (FishCargoPendingWeight * FishCargoPendingTakeQuantity) / FishCargoPendingSourceQuantity;
+            if(FishCargoPendingTakeWeight < 1 || FishCargoPendingTakeWeight > freeWeight)
+                return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
         }
 
         new query[512];
