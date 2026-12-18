@@ -993,6 +993,7 @@ stock FishCargo_Start(playerid, direction)
     FishCargoPendingVehicleIndex = index;
     FishCargoPendingVehicleDbId = pvData[index][cID];
     FishCargoPendingDirection = direction;
+    FishCargoAbortReason[playerid] = FISH_CARGO_ABORT_GENERIC;
     FishCargoPendingCapacity = capacity;
     FishCargoPendingWeight = FishCargo_GetPlayerStockWeight(playerid);
     FishCargo_ShowBox(playerid);
@@ -1325,6 +1326,7 @@ stock FishCargo_StartSpecies(playerid, species[])
     FishCargoPendingVehicleIndex = index;
     FishCargoPendingVehicleDbId = pvData[index][cID];
     FishCargoPendingDirection = 3;
+    FishCargoAbortReason[playerid] = FISH_CARGO_ABORT_GENERIC;
     FishCargoPendingCapacity = FishCargo_GetCapacity(vehicleid);
     format(FishCargoPendingSpecies[playerid], 32, "%s", species);
     FishCargo_ShowBox(playerid);
