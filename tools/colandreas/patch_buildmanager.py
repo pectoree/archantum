@@ -99,6 +99,14 @@ def main() -> int:
     path = Path(sys.argv[1])
     source = path.read_text(encoding="utf-8")
 
+    # The upstream translation unit uses memcpy/strcmp without declaring them.
+    if "#include <cstring>" not in source:
+        source = source.replace(
+            "#include <sstream>",
+            "#include <sstream>\n#include <cstring>",
+            1,
+        )
+
     source = patch_function(
         source,
         "bool BuildManager::ExtractImageFiles()",
