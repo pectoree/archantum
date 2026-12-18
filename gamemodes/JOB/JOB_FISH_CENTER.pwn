@@ -1133,3 +1133,11 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     return 1;
 }
+
+hook OnPlayerDisconnect(playerid, reason)
+{
+    FishCenterAdminRequestToken[playerid]++;
+    for(new i = 0; i < 10; i++) FishCenterAdminTDActive[playerid][i] = false;
+    for(new i = 0; i < 6; i++) FishCenterAdminCenterId[playerid][i] = 0;
+    return 1;
+}
