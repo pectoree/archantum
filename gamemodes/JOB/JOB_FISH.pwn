@@ -548,7 +548,7 @@ stock FishGame_Finish(playerid)
         return Error(playerid, "Tangkapan gagal disimpan ke database.");
     SendClientMessageEx(playerid, COLOR_GREEN,
         "Anda mendapatkan %s seberat %d kg. Akurasi: %d/5. Total stok: %d/500 kg.",
-        FishSpeciesName[species], weight, 3 - failures, Fish_GetPlayerWeight(playerid));
+        FishSpeciesName[species], weight, 5 - failures, Fish_GetPlayerWeight(playerid));
     return 1;
 }
 
@@ -630,7 +630,7 @@ stock FishGame_Start(playerid)
     PlayerTextDrawSetOutline(playerid, FishGameTitle[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameTitle[playerid]);
 
-    FishGameInfo[playerid] = CreatePlayerTextDraw(playerid, 320.0, 327.0, "FASE 1/5  |  AKURASI 5/5");
+    FishGameInfo[playerid] = CreatePlayerTextDraw(playerid, 320.0, 327.0, "FASE 1/5  |  AKURASI 0/5");
     PlayerTextDrawFont(playerid, FishGameInfo[playerid], 1);
     PlayerTextDrawLetterSize(playerid, FishGameInfo[playerid], 0.18, 0.9);
     PlayerTextDrawAlignment(playerid, FishGameInfo[playerid], 2);
