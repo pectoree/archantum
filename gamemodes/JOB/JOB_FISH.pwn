@@ -603,6 +603,7 @@ new PlayerText:FishGameIcon[MAX_PLAYERS];
 new PlayerText:FishGameButton[MAX_PLAYERS];
 new FishGameTimer[MAX_PLAYERS];
 new bool:FishGameActive[MAX_PLAYERS];
+new FishGameLastClickTick[MAX_PLAYERS];
 new Float:FishGamePosition[MAX_PLAYERS];
 new FishGameDirection[MAX_PLAYERS];
 new FishGamePhase[MAX_PLAYERS];
@@ -624,6 +625,7 @@ stock FishGame_Destroy(playerid)
         PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
     }
     FishGameActive[playerid] = false;
+    FishGameLastClickTick[playerid] = 0;
     CancelSelectTextDraw(playerid);
     pData[playerid][pInFish] = 0;
     TogglePlayerControllable(playerid, 1);
@@ -670,6 +672,10 @@ stock FishGame_Finish(playerid)
 stock FishGame_Advance(playerid)
 {
     if(!FishGameActive[playerid]) return 0;
+    new tick = GetTickCount();
+    if(FishGameLastClickTick[playerid] && tick - FishGameLastClickTick[playerid] < 250)
+        return 1;
+    FishGameLastClickTick[playerid] = tick;
     new Float:windowSize[5] = {16.0, 13.0, 10.0, 7.0, 4.0};
     if(FishGamePosition[playerid] >= (FISH_GAME_CENTER - windowSize[FishGamePhase[playerid]]) &&
         FishGamePosition[playerid] <= (FISH_GAME_CENTER + windowSize[FishGamePhase[playerid]]))
@@ -725,6 +731,7 @@ stock FishGame_Start(playerid)
     FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
     FishGamePhase[playerid] = 0;
     FishGameFailures[playerid] = 0;
+    FishGameLastClickTick[playerid] = 0;
     FishGamePosition[playerid] = 0.0;
     FishGameDirection[playerid] = 1;
     FishGameActive[playerid] = true;
@@ -843,6 +850,7 @@ hook OnPlayerDeath(playerid, killerid, reason)
 hook OnPlayerDisconnect(playerid, reason)
 {
     if(FishGameActive[playerid]) FishGame_Destroy(playerid);
+    FishCargo_ResetDialogState(playerid);
     FishCenter_ResetPlayerState(playerid);
     return 1;
 }
@@ -1218,6 +1226,24 @@ new FishCargoDialogCount[MAX_PLAYERS];
 new FishCargoDialogSpecies[MAX_PLAYERS][20][32];
 new FishCargoDialogQuantity[MAX_PLAYERS][20];
 new FishCargoDialogWeight[MAX_PLAYERS][20];
+new FishCargoDialogShownToken[MAX_PLAYERS];
+
+stock FishCargo_ResetDialogState(playerid)
+{
+    FishCargoDialogRequestToken[playerid]++;
+    FishCargoDialogShownToken[playerid] = 0;
+    FishCargoDialogCount[playerid] = 0;
+    FishCargoDialogVehicleId[playerid] = INVALID_VEHICLE_ID;
+    FishCargoDialogDbId[playerid] = 0;
+    FishCargoDialogPlayerDbId[playerid] = 0;
+    for(new row = 0; row < 20; row++)
+    {
+        FishCargoDialogSpecies[playerid][row][0] = '\0';
+        FishCargoDialogQuantity[playerid][row] = 0;
+        FishCargoDialogWeight[playerid][row] = 0;
+    }
+    return 1;
+}
 
 stock FishCargo_ValidVehicle()
 {
@@ -1607,7 +1633,8 @@ public FishCargo_OnInvStockLock(playerid, playerdbid)
         else
         {
             FishCargoPendingTakeQuantity =
-                (FishCargoPendingSourceQuantity * freeWeight) / FishCargoPendingWeight;
+                (FishCargoPendingSourceQuantity / FishCargoPendingWeight) * freeWeight +
+                ((FishCargoPendingSourceQuantity % FishCargoPendingWeight) * freeWeight) / FishCargoPendingWeight;
             if(FishCargoPendingTakeQuantity < 1)
                 return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
             if(FishCargoPendingTakeQuantity > FishCargoPendingSourceQuantity)
@@ -1800,6 +1827,7 @@ stock FishCargo_ShowUnloadList(playerid, vehicleid)
     if(!IsPlayerInRangeOfPoint(playerid, 5.0, vx, vy, vz))
         return Error(playerid, "Kamu harus berada di dekat kendaraan.");
     FishCargoDialogRequestToken[playerid]++;
+    FishCargoDialogShownToken[playerid] = 0;
     FishCargoDialogCount[playerid] = 0;
     for(new row = 0; row < 20; row++)
     {
@@ -1817,7 +1845,10 @@ stock FishCargo_ShowUnloadList(playerid, vehicleid)
     if(!mysql_tquery(g_FishSQL, query, "FishCargo_OnUnloadList", "dddd",
         playerid, FishCargoDialogDbId[playerid], FishCargoDialogPlayerDbId[playerid],
         FishCargoDialogRequestToken[playerid]))
+    {
+        FishCargo_ResetDialogState(playerid);
         return Error(playerid, "Gagal memuat daftar cargo kendaraan.");
+    }
     return 1;
 }
 
@@ -1832,12 +1863,41 @@ public FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid, request_token
     {
         printf("[FISH CARGO] Unload list query failed: player=%d vehicle_db_id=%d mysql_errno=%d.",
             playerdbid, vehicle_db_id, mysql_errno(g_FishSQL));
+        FishCargo_ResetDialogState(playerid);
         return Error(playerid, "Gagal membaca daftar cargo kendaraan.");
     }
+
+    new vehicleid = FishCargoDialogVehicleId[playerid], vehicleIndex = -1;
+    foreach(new i : PVehicles)
+    {
+        if(pvData[i][cID] == vehicle_db_id && pvData[i][cVeh] == vehicleid)
+        {
+            vehicleIndex = i;
+            break;
+        }
+    }
+    if(vehicleIndex < 0 || !IsValidVehicle(vehicleid) || !GetTrunkStatus(vehicleid))
+    {
+        FishCargo_ResetDialogState(playerid);
+        return Error(playerid, "Kendaraan atau bagasi berubah saat daftar dimuat. Buka ulang /unloadfish.");
+    }
+    if(!Vehicle_IsOwner(playerid, vehicleIndex) && pData[playerid][pAdmin] < 5)
+    {
+        FishCargo_ResetDialogState(playerid);
+        return PermissionError(playerid);
+    }
+    new Float:vx, Float:vy, Float:vz;
+    GetVehiclePos(vehicleid, vx, vy, vz);
+    if(!IsPlayerInRangeOfPoint(playerid, 5.0, vx, vy, vz))
+    {
+        FishCargo_ResetDialogState(playerid);
+        return Error(playerid, "Kamu sudah terlalu jauh dari kendaraan.");
+    }
+
     new rows = cache_num_rows(), text[1200], line[128];
     if(!rows)
     {
-        FishCargoDialogCount[playerid] = 0;
+        FishCargo_ResetDialogState(playerid);
         return Error(playerid, "Cargo ikan kendaraan kosong.");
     }
     if(rows > 20) rows = 20;
@@ -1853,6 +1913,7 @@ public FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid, request_token
             FishCargoDialogWeight[playerid][row]);
         strcat(text, line);
     }
+    FishCargoDialogShownToken[playerid] = request_token;
     ShowPlayerDialog(playerid, 0x7F37, DIALOG_STYLE_TABLIST_HEADERS,
         "Vehicle Storage - Ambil Ikan", text, "Ambil", "Tutup");
     return 1;
@@ -1861,6 +1922,7 @@ public FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid, request_token
 stock FishCargo_StartSpecies(playerid, species[])
 {
     FishCargoDialogRequestToken[playerid]++;
+    FishCargoDialogShownToken[playerid] = 0;
     if(g_FishSQL == MYSQL_INVALID_HANDLE || !FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data atau koneksi ikan belum siap.");
     if(FishCargoDialogPlayerDbId[playerid] < 1 ||
