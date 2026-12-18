@@ -1158,6 +1158,7 @@ new FishCargoAbortReason[MAX_PLAYERS];
 #define FISH_CARGO_ABORT_STOCK (2)
 new FishCargoDialogVehicleId[MAX_PLAYERS];
 new FishCargoDialogDbId[MAX_PLAYERS];
+new FishCargoDialogPlayerDbId[MAX_PLAYERS];
 new FishCargoDialogSpecies[MAX_PLAYERS][20][32];
 new FishCargoDialogQuantity[MAX_PLAYERS][20];
 new FishCargoDialogWeight[MAX_PLAYERS][20];
@@ -1584,6 +1585,7 @@ CMD:loadfish(playerid, params[])
 stock FishCargo_ShowUnloadList(playerid, vehicleid)
 {
     if(g_FishSQL == MYSQL_INVALID_HANDLE) return Error(playerid, "Koneksi cargo ikan belum tersedia.");
+    if(pData[playerid][pID] < 1) return Error(playerid, "Data karakter tidak valid.");
     if(FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi ikan sedang diproses.");
     new index = -1;
@@ -1611,18 +1613,29 @@ stock FishCargo_ShowUnloadList(playerid, vehicleid)
         return Error(playerid, "Kamu harus berada di dekat kendaraan.");
     FishCargoDialogVehicleId[playerid] = vehicleid;
     FishCargoDialogDbId[playerid] = pvData[index][cID];
+    FishCargoDialogPlayerDbId[playerid] = pData[playerid][pID];
     new query[256];
     mysql_format(g_FishSQL, query, sizeof(query),
         "SELECT species_key, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d ORDER BY species_key ASC LIMIT 20",
         FishCargoDialogDbId[playerid]);
-    mysql_tquery(g_FishSQL, query, "FishCargo_OnUnloadList", "dd", playerid, FishCargoDialogDbId[playerid]);
+    if(!mysql_tquery(g_FishSQL, query, "FishCargo_OnUnloadList", "ddd",
+        playerid, FishCargoDialogDbId[playerid], FishCargoDialogPlayerDbId[playerid]))
+        return Error(playerid, "Gagal memuat daftar cargo kendaraan.");
     return 1;
 }
 
-forward FishCargo_OnUnloadList(playerid, vehicle_db_id);
-public FishCargo_OnUnloadList(playerid, vehicle_db_id)
+forward FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid);
+public FishCargo_OnUnloadList(playerid, vehicle_dbid, playerdbid)
 {
-    if(!IsPlayerConnected(playerid) || FishCargoDialogDbId[playerid] != vehicle_db_id) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
+        FishCargoDialogDbId[playerid] != vehicle_dbid ||
+        FishCargoDialogPlayerDbId[playerid] != playerdbid) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        printf("[FISH CARGO] Unload list query failed: player=%d vehicle_db_id=%d mysql_errno=%d.",
+            playerdbid, vehicle_dbid, mysql_errno(g_FishSQL));
+        return Error(playerid, "Gagal membaca daftar cargo kendaraan.");
+    }
     new rows = cache_num_rows(), text[1200], line[128];
     if(!rows) return Error(playerid, "Cargo ikan kendaraan kosong.");
     strcat(text, "Jenis ikan\tJumlah\tBerat\n");
@@ -1645,6 +1658,9 @@ stock FishCargo_StartSpecies(playerid, species[])
 {
     if(g_FishSQL == MYSQL_INVALID_HANDLE || !FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data atau koneksi ikan belum siap.");
+    if(FishCargoDialogPlayerDbId[playerid] < 1 ||
+        FishCargoDialogPlayerDbId[playerid] != pData[playerid][pID])
+        return Error(playerid, "Sesi daftar cargo sudah tidak berlaku. Buka ulang /unloadfish.");
     if(FishStockPendingWrites > 0 || FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi ikan sedang diproses.");
     for(new activePlayer = 0; activePlayer < MAX_PLAYERS; activePlayer++)
@@ -1697,6 +1713,7 @@ CMD:unloadfish(playerid, params[])
 
 // Read-only inspection of the complete vehicle trunk, including legacy items and fishing cargo.
 new FishCargoInspectDbId[MAX_PLAYERS];
+new FishCargoInspectPlayerDbId[MAX_PLAYERS];
 
 CMD:avstorage(playerid, params[])
 {
@@ -1705,6 +1722,8 @@ CMD:avstorage(playerid, params[])
         return Usage(playerid, "/avstorage [vehicleid]");
     if(pData[playerid][pAdmin] < 2)
         return PermissionError(playerid);
+    if(pData[playerid][pID] < 1)
+        return Error(playerid, "Data karakter tidak valid.");
     if(!IsValidVehicle(vehicleid))
         return Error(playerid, "Vehicle ID tidak valid.");
 
@@ -1720,18 +1739,29 @@ CMD:avstorage(playerid, params[])
     if(index == -1) return Error(playerid, "Data kendaraan tidak ditemukan.");
     // Admin inspection is read-only and may target any loaded player vehicle.
     FishCargoInspectDbId[playerid] = pvData[index][cID];
+    FishCargoInspectPlayerDbId[playerid] = pData[playerid][pID];
     new query[3000];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT 'item' AS cargo_type, itemName AS cargo_name, itemQuantity AS quantity, 0 AS total_weight, 0 AS component, 0 AS material, 0 AS money, 0 AS seed, 0 AS marijuana, 0 AS gasoil, 0 AS Weapon1, 0 AS Ammo1, 0 AS Weapon2, 0 AS Ammo2, 0 AS Weapon3, 0 AS Ammo3, 0 AS Weapon4, 0 AS Ammo4, 0 AS Weapon5, 0 AS Ammo5 FROM carstorage WHERE itemVehicle=%d UNION ALL SELECT 'fish', species_key, quantity, total_weight, 0 AS component, 0 AS material, 0 AS money, 0 AS seed, 0 AS marijuana, 0 AS gasoil, 0 AS Weapon1, 0 AS Ammo1, 0 AS Weapon2, 0 AS Ammo2, 0 AS Weapon3, 0 AS Ammo3, 0 AS Weapon4, 0 AS Ammo4, 0 AS Weapon5, 0 AS Ammo5 FROM fish_vehicle_cargo WHERE vehicle_db_id=%d UNION ALL SELECT 'junk', junk_key, quantity, 0, 0 AS component, 0 AS material, 0 AS money, 0 AS seed, 0 AS marijuana, 0 AS gasoil, 0 AS Weapon1, 0 AS Ammo1, 0 AS Weapon2, 0 AS Ammo2, 0 AS Weapon3, 0 AS Ammo3, 0 AS Weapon4, 0 AS Ammo4, 0 AS Weapon5, 0 AS Ammo5 FROM fish_vehicle_junk WHERE vehicle_db_id=%d UNION ALL SELECT 'vehicle', 'Vehicle Resources', 0, 0, component, material, money, seed, marijuana, gasoil, Weapon1, Ammo1, Weapon2, Ammo2, Weapon3, Ammo3, Weapon4, Ammo4, Weapon5, Ammo5 FROM vehicle WHERE id=%d ORDER BY cargo_type ASC, cargo_name ASC",
         pvData[index][cID], pvData[index][cID], pvData[index][cID], pvData[index][cID]);
-    mysql_tquery(g_SQL, query, "FishCargo_OnInspect", "dd", playerid, pvData[index][cID]);
+    if(!mysql_tquery(g_SQL, query, "FishCargo_OnInspect", "ddd",
+        playerid, pvData[index][cID], FishCargoInspectPlayerDbId[playerid]))
+        return Error(playerid, "Gagal memuat data Vehicle Storage.");
     return 1;
 }
 
-forward FishCargo_OnInspect(playerid, vehicle_db_id);
-public FishCargo_OnInspect(playerid, vehicle_db_id)
+forward FishCargo_OnInspect(playerid, vehicle_db_id, playerdbid);
+public FishCargo_OnInspect(playerid, vehicle_db_id, playerdbid)
 {
-    if(!IsPlayerConnected(playerid) || FishCargoInspectDbId[playerid] != vehicle_db_id) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
+        pData[playerid][pAdmin] < 2 || FishCargoInspectDbId[playerid] != vehicle_db_id ||
+        FishCargoInspectPlayerDbId[playerid] != playerdbid) return 1;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH STORAGE] Admin inspection failed: player=%d vehicle_db_id=%d mysql_errno=%d.",
+            playerdbid, vehicle_db_id, mysql_errno(g_SQL));
+        return Error(playerid, "Gagal membaca data Vehicle Storage.");
+    }
     new rows = cache_num_rows(), text[3000], line[160];
     new type[16], name[32], quantity, weight, totalWeight;
     new weaponCount, component, material, money, seed, marijuana, gasoil;
