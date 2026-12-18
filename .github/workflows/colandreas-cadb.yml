@@ -74,7 +74,7 @@ jobs:
       - name: Compile headless generator
         shell: bash
         run: |
-          g++ -std=c++11 -O2 -Wall -Wextra \
+          g++ -std=c++11 -O2 -Wall -Wextra -DCA_DATABASE_VERSION=2 \
             -I tools/colandreas/headless \
             -I "$UPSTREAM_DIR/WizardApp/include" \
             -I "$UPSTREAM_DIR/WizardApp/src" \
