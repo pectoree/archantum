@@ -1328,6 +1328,7 @@ stock FishCenter_ResetPlayerState(playerid)
     FishCenterWithdrawDialogToken[playerid] = 0;
     FishCenterWithdrawDialogDbId[playerid] = 0;
     FishCenterWithdrawDlgCenter[playerid] = 0;
+    FishCenterWithdrawPage[playerid] = 0;
     FishCenterMenuCenterId[playerid] = 0;
     for(new i = 0; i < 20; i++)
     {
@@ -1335,6 +1336,7 @@ stock FishCenter_ResetPlayerState(playerid)
         FishCenterWithdrawSpecies[playerid][i][0] = EOS;
         FishCenterWithdrawQuantity[playerid][i] = 0;
         FishCenterWithdrawWeight[playerid][i] = 0;
+        FishCenterWithdrawRowType[playerid][i] = 0;
     }
     for(new i = 0; i < 10; i++)
     {
