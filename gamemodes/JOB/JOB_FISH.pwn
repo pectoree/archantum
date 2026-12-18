@@ -1214,6 +1214,7 @@ new FishCargoDialogVehicleId[MAX_PLAYERS];
 new FishCargoDialogDbId[MAX_PLAYERS];
 new FishCargoDialogPlayerDbId[MAX_PLAYERS];
 new FishCargoDialogRequestToken[MAX_PLAYERS];
+new FishCargoDialogCount[MAX_PLAYERS];
 new FishCargoDialogSpecies[MAX_PLAYERS][20][32];
 new FishCargoDialogQuantity[MAX_PLAYERS][20];
 new FishCargoDialogWeight[MAX_PLAYERS][20];
@@ -1799,6 +1800,13 @@ stock FishCargo_ShowUnloadList(playerid, vehicleid)
     if(!IsPlayerInRangeOfPoint(playerid, 5.0, vx, vy, vz))
         return Error(playerid, "Kamu harus berada di dekat kendaraan.");
     FishCargoDialogRequestToken[playerid]++;
+    FishCargoDialogCount[playerid] = 0;
+    for(new row = 0; row < 20; row++)
+    {
+        FishCargoDialogSpecies[playerid][row][0] = '\0';
+        FishCargoDialogQuantity[playerid][row] = 0;
+        FishCargoDialogWeight[playerid][row] = 0;
+    }
     FishCargoDialogVehicleId[playerid] = vehicleid;
     FishCargoDialogDbId[playerid] = pvData[index][cID];
     FishCargoDialogPlayerDbId[playerid] = pData[playerid][pID];
@@ -1827,9 +1835,15 @@ public FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid, request_token
         return Error(playerid, "Gagal membaca daftar cargo kendaraan.");
     }
     new rows = cache_num_rows(), text[1200], line[128];
-    if(!rows) return Error(playerid, "Cargo ikan kendaraan kosong.");
+    if(!rows)
+    {
+        FishCargoDialogCount[playerid] = 0;
+        return Error(playerid, "Cargo ikan kendaraan kosong.");
+    }
+    if(rows > 20) rows = 20;
+    FishCargoDialogCount[playerid] = rows;
     strcat(text, "Jenis ikan\tJumlah\tBerat\n");
-    for(new row = 0; row < rows && row < 20; row++)
+    for(new row = 0; row < rows; row++)
     {
         cache_get_value_name(row, "species_key", FishCargoDialogSpecies[playerid][row]);
         cache_get_value_name_int(row, "quantity", FishCargoDialogQuantity[playerid][row]);
