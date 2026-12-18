@@ -20,6 +20,8 @@ new FishCenterWithdrawDialogDbId[MAX_PLAYERS];
 new FishCenterWithdrawDialogCenterId[MAX_PLAYERS];
 new FishCenterInfoRequestToken[MAX_PLAYERS];
 new FishCenterGPSRequestToken[MAX_PLAYERS];
+new FishCenterGPSDialogToken[MAX_PLAYERS];
+new FishCenterGPSDialogDbId[MAX_PLAYERS];
 new FishCenterAdminMutationToken[MAX_PLAYERS];
 new FishCenterAdminMutationDbId[MAX_PLAYERS];
 
@@ -1075,8 +1077,11 @@ hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 
 stock FishCenter_ShowGPS(playerid, page)
 {
+    if(pData[playerid][pID] < 1) return Error(playerid, "Data karakter tidak valid.");
     if(page < 1) page = 1;
     FishCenterGPSRequestToken[playerid]++;
+    FishCenterGPSDialogToken[playerid] = 0;
+    FishCenterGPSDialogDbId[playerid] = 0;
     FishCenterPage[playerid] = page;
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
@@ -1122,6 +1127,8 @@ public FishCenter_OnGPSPage(playerid, page, playerdbid, requestToken)
     }
     format(line, sizeof(line), "\nHalaman %d. Gunakan /fishcenter %d untuk halaman berikutnya.", page, page + 1);
     strcat(text, line);
+    FishCenterGPSDialogToken[playerid] = requestToken;
+    FishCenterGPSDialogDbId[playerid] = playerdbid;
     ShowPlayerDialog(playerid, 0x7F31, DIALOG_STYLE_LIST, "Fish Center - Pilih GPS", text, "Arahkan", "Tutup");
     return 1;
 }
@@ -1189,12 +1196,19 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if(!response)
         {
             FishCenterGPSRequestToken[playerid]++;
+            FishCenterGPSDialogToken[playerid] = 0;
+            FishCenterGPSDialogDbId[playerid] = 0;
             return 1;
         }
+        if(FishCenterGPSDialogToken[playerid] < 1 ||
+            FishCenterGPSDialogToken[playerid] != FishCenterGPSRequestToken[playerid] ||
+            FishCenterGPSDialogDbId[playerid] != pData[playerid][pID])
+            return Error(playerid, "Daftar GPS sudah kedaluwarsa. Buka kembali daftar GPS.");
         if(listitem < 0 || listitem >= 10 || FishCenterPageIds[playerid][listitem] < 1)
             return Error(playerid, "Pilihan GPS Fish Center tidak valid.");
         new centerid = FishCenterPageIds[playerid][listitem];
         FishCenterGPSRequestToken[playerid]++;
+        FishCenterGPSDialogToken[playerid] = 0;
         new requestToken = FishCenterGPSRequestToken[playerid];
         new query[256];
         mysql_format(g_SQL, query, sizeof(query),
@@ -1212,6 +1226,8 @@ hook OnPlayerDisconnect(playerid, reason)
     FishCenterWithdrawRequestToken[playerid]++;
     FishCenterInfoRequestToken[playerid]++;
     FishCenterGPSRequestToken[playerid]++;
+    FishCenterGPSDialogToken[playerid] = 0;
+    FishCenterGPSDialogDbId[playerid] = 0;
     FishCenterAdminMutationToken[playerid]++;
     FishCenterWithdrawDialogToken[playerid] = 0;
     FishCenterWithdrawDialogDbId[playerid] = 0;
