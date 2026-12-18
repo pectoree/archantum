@@ -1,8 +1,8 @@
 -- Fishing transaction recovery ledger.
 -- Additive migration: apply once to s9_vedusa.
--- The ledger intent is inserted in autocommit mode before a Fishing transaction.
--- State changes to COMMITTED/PAYOUT_PENDING are committed atomically with InnoDB stock changes.
--- PREPARED rows are reconciled only after the transaction connection is known to be idle/dead.
+-- Ledger rows are inserted inside the same InnoDB transaction as the stock changes.
+-- COMMITTED/PAYOUT_PENDING is written before COMMIT, in that same transaction.
+-- A separate connection can inspect the row after an uncertain COMMIT; an absent row means rollback.
 
 CREATE TABLE IF NOT EXISTS `fish_transaction_ledger` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
