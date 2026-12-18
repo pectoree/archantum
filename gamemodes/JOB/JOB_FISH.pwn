@@ -1338,11 +1338,13 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
     }
     if(FishCargoPendingDirection == 1)
     {
+        // Lock the player's source rows before reading or transferring them.
+        // This prevents concurrent stock changes from being copied and deleted inconsistently.
         new query[256];
         mysql_format(g_FishSQL, query, sizeof(query),
-            "SELECT COALESCE(SUM(total_weight),0) AS cargo_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d",
-            FishCargoPendingVehicleDbId);
-        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLoadCapacityChecked", "load capacity");
+            "SELECT species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d FOR UPDATE",
+            playerdbid);
+        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnPlayerStockLocked", "player stock lock");
     }
     else if(FishCargoPendingDirection == 3)
     {
@@ -1360,6 +1362,33 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
             FishCargoPendingVehicleDbId);
         FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnUnloadWeight", "unload weight");
     }
+    return 1;
+}
+
+forward FishCargo_OnPlayerStockLocked(playerid, playerdbid);
+public FishCargo_OnPlayerStockLocked(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnPlayerStockLocked")) return 1;
+
+    new stockWeight;
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        new rowWeight;
+        cache_get_value_name_int(row, "total_weight", rowWeight);
+        if(rowWeight > 0) stockWeight += rowWeight;
+    }
+    if(stockWeight < 1)
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
+
+    // Use the locked database value, not the potentially stale local cache.
+    FishCargoPendingWeight = stockWeight;
+
+    new query[256];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT COALESCE(SUM(total_weight),0) AS cargo_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d",
+        FishCargoPendingVehicleDbId);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLoadCapacityChecked", "load capacity");
     return 1;
 }
 
