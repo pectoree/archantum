@@ -974,7 +974,7 @@ stock FishTransactionRecovery_Start()
     }
     if(!mysql_tquery(g_SQL,
         "SELECT id, player_id, amount, total_weight FROM fish_transaction_ledger WHERE transaction_type='SELL' AND state='PAYOUT_PENDING' ORDER BY id ASC LIMIT 2",
-        "FishTransactionRecovery_OnPendingLoaded"))
+        "FishTxnRec_OnPending"))
     {
         print("[FISH RECOVERY] Could not enqueue pending payout scan; Fishing transactions remain disabled.");
         return 0;
@@ -982,8 +982,8 @@ stock FishTransactionRecovery_Start()
     return 1;
 }
 
-forward FishTransactionRecovery_OnPendingLoaded();
-public FishTransactionRecovery_OnPendingLoaded()
+forward FishTxnRec_OnPending();
+public FishTxnRec_OnPending()
 {
     if(mysql_errno(g_SQL))
     {
@@ -1018,13 +1018,13 @@ public FishTransactionRecovery_OnPendingLoaded()
         "UPDATE players SET money=money+%d, fish=0, fish_sell_txn=%d WHERE reg_id=%d AND fish_sell_txn<%d AND money<=%d",
         FishRecoveryAmount, FishRecoveryLedgerId, FishRecoveryPlayerDbId,
         FishRecoveryLedgerId, 2147483647 - FishRecoveryAmount);
-    if(!mysql_tquery(g_SQL, query, "FishTransactionRecovery_OnPlayerUpdated"))
+    if(!mysql_tquery(g_SQL, query, "FishTxnRec_OnPlayerPaid"))
         print("[FISH RECOVERY] Could not enqueue idempotent player payout. Transactions remain disabled.");
     return 1;
 }
 
-forward FishTransactionRecovery_OnPlayerUpdated();
-public FishTransactionRecovery_OnPlayerUpdated()
+forward FishTxnRec_OnPlayerPaid();
+public FishTxnRec_OnPlayerPaid()
 {
     if(mysql_errno(g_SQL))
     {
@@ -1033,17 +1033,17 @@ public FishTransactionRecovery_OnPlayerUpdated()
         return 1;
     }
     if(cache_affected_rows() == 1)
-        return FishTransactionRecovery_MarkPaid();
+        return FishTxnRec_MarkPaid();
     new query[192];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT fish_sell_txn FROM players WHERE reg_id=%d", FishRecoveryPlayerDbId);
-    if(!mysql_tquery(g_SQL, query, "FishTransactionRecovery_OnMarkerChecked"))
+    if(!mysql_tquery(g_SQL, query, "FishTxnRec_OnMarker"))
         print("[FISH RECOVERY] Could not enqueue payout marker check. Transactions remain disabled.");
     return 1;
 }
 
-forward FishTransactionRecovery_OnMarkerChecked();
-public FishTransactionRecovery_OnMarkerChecked()
+forward FishTxnRec_OnMarker();
+public FishTxnRec_OnMarker()
 {
     if(mysql_errno(g_SQL) || !cache_num_rows())
     {
@@ -1058,16 +1058,16 @@ public FishTransactionRecovery_OnMarkerChecked()
             FishRecoveryLedgerId, FishRecoveryPlayerDbId, marker);
         return 1;
     }
-    return FishTransactionRecovery_MarkPaid();
+    return FishTxnRec_MarkPaid();
 }
 
-stock FishTransactionRecovery_MarkPaid()
+stock FishTxnRec_MarkPaid()
 {
     new query[224];
     mysql_format(g_FishSQL, query, sizeof(query),
         "UPDATE fish_transaction_ledger SET state='PAID', updated_at=UNIX_TIMESTAMP(), reconciled_at=UNIX_TIMESTAMP() WHERE id=%d AND transaction_type='SELL' AND state='PAYOUT_PENDING'",
         FishRecoveryLedgerId);
-    if(!mysql_tquery(g_FishSQL, query, "FishTransactionRecovery_OnLedgerPaid"))
+    if(!mysql_tquery(g_FishSQL, query, "FishTxnRec_OnLedgerPaid"))
     {
         print("[FISH RECOVERY] Could not enqueue ledger finalization. Transactions remain disabled.");
         return 0;
@@ -1075,8 +1075,8 @@ stock FishTransactionRecovery_MarkPaid()
     return 1;
 }
 
-forward FishTransactionRecovery_OnLedgerPaid();
-public FishTransactionRecovery_OnLedgerPaid()
+forward FishTxnRec_OnLedgerPaid();
+public FishTxnRec_OnLedgerPaid()
 {
     if(mysql_errno(g_FishSQL) || cache_affected_rows() != 1)
     {
@@ -1301,12 +1301,12 @@ public FishSell_OnCommitLedgerChecked(playerid, playerdbid)
             Error(playerid, "Penjualan ikan dibatalkan oleh database. Stok tetap aman dan saldo tidak berubah.");
         return 1;
     }
-    new state[24];
-    cache_get_value_name(0, "state", state, sizeof(state));
-    if(strcmp(state, "PAYOUT_PENDING", true))
+    new ledgerState[24];
+    cache_get_value_name(0, "state", ledgerState, sizeof(ledgerState));
+    if(strcmp(ledgerState, "PAYOUT_PENDING", true))
     {
         printf("[FISH SELL] Ledger=%d has unexpected committed state=%s; keep lock for manual review.",
-            FishSellTransactionLedgerId, state);
+            FishSellTransactionLedgerId, ledgerState);
         return 1;
     }
     return FishSell_ApplyPayout(playerid, playerdbid);
@@ -2214,12 +2214,12 @@ public FishCargo_OnLedgerReconciled(playerid, playerdbid)
             Error(playerid, "Pemindahan cargo dibatalkan database. Stok tidak berubah.");
         return 1;
     }
-    new state[24];
-    cache_get_value_name(0, "state", state, sizeof(state));
-    if(strcmp(state, "COMMITTED", true))
+    new ledgerState[24];
+    cache_get_value_name(0, "state", ledgerState, sizeof(ledgerState));
+    if(strcmp(ledgerState, "COMMITTED", true))
     {
         printf("[FISH CARGO] Ledger=%d unexpected state=%s; keep transaction locked.",
-            FishCargoPendingLedgerId, state);
+            FishCargoPendingLedgerId, ledgerState);
         return 1;
     }
     return FishCargo_CompleteCommitted(playerid, playerdbid);
