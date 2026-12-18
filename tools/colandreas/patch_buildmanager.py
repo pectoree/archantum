@@ -51,6 +51,46 @@ def patch_function(source: str, signature: str, next_signature: str,
     return source[:start] + block + source[end:]
 
 
+def patch_empty_line_guards(source: str) -> str:
+    for stream in ("IPLFile", "IDEFile"):
+        old = (
+            f"while(std::getline({stream}, thisLine))\n"
+            "\t\t\t{\n"
+            "\t\t\t\tif(thisLine.at(0) == '#') continue;"
+        )
+        new = (
+            f"while(std::getline({stream}, thisLine))\n"
+            "\t\t\t{\n"
+            "\t\t\t\tif(thisLine.empty()) continue;\n"
+            "\t\t\t\tif(thisLine.at(0) == '#') continue;"
+        )
+        if old in source:
+            source = source.replace(old, new, 1)
+    return source
+
+
+def patch_output_status(source: str) -> str:
+    signature = "bool BuildManager::WriteBinaryFile(const char fname[])"
+    start = source.find(signature)
+    if start < 0:
+        raise RuntimeError(f"Upstream signature not found: {signature}")
+    end = source.find("\n}", start)
+    if end < 0:
+        raise RuntimeError("WriteBinaryFile end not found")
+    block = source[start:end + 2]
+    if "ColAndreasBinaryfile.flush();" in block:
+        return source
+    pos = block.rfind("return true;")
+    if pos < 0:
+        raise RuntimeError("WriteBinaryFile success return not found")
+    replacement = (
+        "ColAndreasBinaryfile.flush();\n"
+        "\t\treturn ColAndreasBinaryfile.good();"
+    )
+    block = block[:pos] + replacement + block[pos + len("return true;"):]
+    return source[:start] + block + source[end + 2:]
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print("Usage: patch_buildmanager.py <BuildManager.cpp>", file=sys.stderr)
@@ -76,9 +116,14 @@ def main() -> int:
         "bool BuildManager::ExtractItemPlacementFiles()",
         "bool BuildManager::ExtractItemDefinitionFiles",
     )
+    source = patch_empty_line_guards(source)
+    source = patch_output_status(source)
 
     path.write_text(source, encoding="utf-8")
-    print("BuildManager.cpp patched: IMG/COL/IPL failures now propagate.")
+    print(
+        "BuildManager.cpp patched: IMG/COL/IPL failures propagate, blank "
+        "IPL/IDE lines are safe, and output write status is checked."
+    )
     return 0
 
 
