@@ -992,7 +992,7 @@ public FishEconomy_OnUpdated()
     }
     new query[320];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "SELECT l.economy_applied, s.food, s.servermoney FROM fish_transaction_ledger l INNER JOIN server s ON s.id=0 WHERE l.id=%d AND l.transaction_type='SELL'",
+        "SELECT l.economy_applied, s.food, s.servermoney FROM fish_transaction_ledger l INNER JOIN server s ON s.id=0 WHERE l.id=%d AND l.transaction_type='SELL' FOR UPDATE",
         FishEconomyPendingLedgerId);
     if(!mysql_tquery(g_SQL, query, "FishEconomy_OnVerified"))
         printf("[FISH ECONOMY] Could not enqueue ledger verification for transaction=%d.",
