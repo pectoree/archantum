@@ -362,8 +362,6 @@ new FishRecoveryAmount;
 new FishRecoveryWeight;
 new bool:FishRecoveryPayoutAppliedNow;
 new FishEconomyPendingLedgerId;
-new FishEconomyPendingAmount;
-new FishEconomyPendingWeight;
 new bool:FishEconomyRecoveryMode;
 
 stock Fish_LoadPlayerStock(playerid)
@@ -969,8 +967,6 @@ stock FishEconomy_Apply(ledgerid, weight, amount, bool:recovery)
 {
     if(ledgerid < 1 || weight < 1 || amount < 1) return 0;
     FishEconomyPendingLedgerId = ledgerid;
-    FishEconomyPendingWeight = weight;
-    FishEconomyPendingAmount = amount;
     FishEconomyRecoveryMode = recovery;
 
     new query[512];
@@ -998,7 +994,7 @@ public FishEconomy_OnUpdated()
     mysql_format(g_FishSQL, query, sizeof(query),
         "SELECT l.economy_applied, s.food, s.servermoney FROM fish_transaction_ledger l INNER JOIN server s ON s.id=0 WHERE l.id=%d AND l.transaction_type='SELL'",
         FishEconomyPendingLedgerId);
-    if(!mysql_tquery(g_FishSQL, query, "FishEconomy_OnVerified"))
+    if(!mysql_tquery(g_SQL, query, "FishEconomy_OnVerified"))
         printf("[FISH ECONOMY] Could not enqueue ledger verification for transaction=%d.",
             FishEconomyPendingLedgerId);
     return 1;
@@ -1007,10 +1003,10 @@ public FishEconomy_OnUpdated()
 forward FishEconomy_OnVerified();
 public FishEconomy_OnVerified()
 {
-    if(mysql_errno(g_FishSQL) || !cache_num_rows())
+    if(mysql_errno(g_SQL) || !cache_num_rows())
     {
         printf("[FISH ECONOMY] Could not verify durable economy state for ledger=%d: mysql_errno=%d.",
-            FishEconomyPendingLedgerId, mysql_errno(g_FishSQL));
+            FishEconomyPendingLedgerId, mysql_errno(g_SQL));
         return 1;
     }
     new applied, food, servermoney;
