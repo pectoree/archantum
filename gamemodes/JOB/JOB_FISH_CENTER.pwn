@@ -801,12 +801,12 @@ public FishCenter_OnLedgerReconciled(playerid, playerdbid)
         }
         return 1;
     }
-    new state[24];
-    cache_get_value_name(0, "state", state, sizeof(state));
-    if(strcmp(state, "COMMITTED", true))
+    new ledgerState[24];
+    cache_get_value_name(0, "state", ledgerState, sizeof(ledgerState));
+    if(strcmp(ledgerState, "COMMITTED", true))
     {
         printf("[FISH CENTER] Ledger=%d unexpected state=%s; keep transaction locked.",
-            FishCenterTransactionLedgerId, state);
+            FishCenterTransactionLedgerId, ledgerState);
         return 1;
     }
     if(FishCenterTransactionError == FC_TX_ERROR_DEPOSIT)
