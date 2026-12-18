@@ -1110,7 +1110,7 @@ public FishCenter_OnAdminPlayers(playerid, centerid, playerdbid, requestToken)
     return 1;
 }
 
-hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
+public FishCenter_HandleAdminClick(playerid, PlayerText:playertextid)
 {
     for(new row = 0; row < 6; row++)
     {
