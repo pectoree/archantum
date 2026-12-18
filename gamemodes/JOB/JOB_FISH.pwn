@@ -1515,6 +1515,8 @@ new FishCargoPendingSpecies[MAX_PLAYERS][32];
 new FishCargoPendingSourceQuantity;
 new FishCargoPendingTakeQuantity;
 new FishCargoPendingTakeWeight;
+new FishCargoPendingLedgerId;
+new bool:FishCargoRecoveryCheckBusy;
 new FishCargoAbortReason[MAX_PLAYERS];
 #define FISH_CARGO_ABORT_GENERIC (0)
 #define FISH_CARGO_ABORT_CAPACITY (1)
@@ -1669,6 +1671,8 @@ stock FishCargo_Release(playerid, playerdbid)
     FishCargoPendingWeight = 0;
     FishCargoPendingPlayerWeight = 0;
     FishCargoPendingCapacity = 0;
+    FishCargoPendingLedgerId = 0;
+    FishCargoRecoveryCheckBusy = false;
     return 1;
 }
 
@@ -1790,8 +1794,25 @@ public FishCargo_OnStarted(playerid, playerdbid)
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnStarted")) return 1;
     if(!FishCargo_ValidVehicle())
         return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
+    new query[320];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "INSERT INTO fish_transaction_ledger (transaction_type, state, player_id, entity_id, direction, created_at, updated_at) VALUES ('CARGO', 'PREPARED', %d, %d, %d, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
+        playerdbid, FishCargoPendingVehicleDbId, FishCargoPendingDirection);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLedgerCreated", "ledger insert");
+    return 1;
+}
+
+forward FishCargo_OnLedgerCreated(playerid, playerdbid);
+public FishCargo_OnLedgerCreated(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnLedgerCreated")) return 1;
+    FishCargoPendingLedgerId = cache_insert_id();
+    if(FishCargoPendingLedgerId < 1)
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_GENERIC);
     new query[256];
-    mysql_format(g_FishSQL, query, sizeof(query), "SELECT id FROM vehicle WHERE id=%d FOR UPDATE", FishCargoPendingVehicleDbId);
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT id FROM vehicle WHERE id=%d FOR UPDATE", FishCargoPendingVehicleDbId);
     FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnVehicleLocked", "vehicle lock");
     return 1;
 }
@@ -2085,8 +2106,7 @@ public FishCargo_OnSourceRemoved(playerid, playerdbid)
         FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnSpeciesCleaned", "species cleanup");
         return 1;
     }
-    FishCargo_QueueStep(playerid, playerdbid, "COMMIT", "FishCargo_OnCommitted", "commit");
-    return 1;
+    return FishCargo_Commit(playerid, playerdbid);
 }
 
 forward FishCargo_OnSpeciesCleaned(playerid, playerdbid);
@@ -2094,6 +2114,28 @@ public FishCargo_OnSpeciesCleaned(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnSpeciesCleaned")) return 1;
+    return FishCargo_Commit(playerid, playerdbid);
+}
+
+stock FishCargo_Commit(playerid, playerdbid)
+{
+    if(FishCargoPendingLedgerId < 1)
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_GENERIC);
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE fish_transaction_ledger SET state='COMMITTED', updated_at=UNIX_TIMESTAMP() WHERE id=%d AND transaction_type='CARGO' AND state='PREPARED'",
+        FishCargoPendingLedgerId);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLedgerCommitted", "ledger commit marker");
+    return 1;
+}
+
+forward FishCargo_OnLedgerCommitted(playerid, playerdbid);
+public FishCargo_OnLedgerCommitted(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnLedgerCommitted")) return 1;
+    if(cache_affected_rows() != 1)
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_GENERIC);
     FishCargo_QueueStep(playerid, playerdbid, "COMMIT", "FishCargo_OnCommitted", "commit");
     return 1;
 }
@@ -2102,18 +2144,22 @@ forward FishCargo_OnCommitted(playerid, playerdbid);
 public FishCargo_OnCommitted(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
-    new error = mysql_errno(g_FishSQL);
-    if(error != 0)
+    if(mysql_errno(g_FishSQL) != 0)
     {
-        printf("[FISH CARGO] COMMIT status uncertain; transaction lock retained: player=%d vehicle_db_id=%d mysql_errno=%d.",
-            playerdbid, FishCargoPendingVehicleDbId, error);
+        printf("[FISH CARGO] COMMIT status uncertain; checking ledger=%d.", FishCargoPendingLedgerId);
         if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
         {
             FishCargo_HideBox(playerid);
-            Error(playerid, "Status commit cargo belum dapat dipastikan. Jangan ulangi transaksi; hubungi admin.");
+            Error(playerid, "Status commit cargo sedang diverifikasi. Jangan ulangi transaksi.");
         }
+        FishCargo_CheckCommitLedger(playerid, playerdbid);
         return 1;
     }
+    return FishCargo_CompleteCommitted(playerid, playerdbid);
+}
+
+stock FishCargo_CompleteCommitted(playerid, playerdbid)
+{
     new direction = FishCargoPendingDirection;
     new weight = FishCargoPendingWeight;
     new takeQuantity = FishCargoPendingTakeQuantity;
@@ -2132,6 +2178,53 @@ public FishCargo_OnCommitted(playerid, playerdbid)
     return 1;
 }
 
+stock FishCargo_CheckCommitLedger(playerid, playerdbid)
+{
+    if(FishCargoPendingLedgerId < 1 || FishCargoRecoveryCheckBusy) return 0;
+    FishCargoRecoveryCheckBusy = true;
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT id, state FROM fish_transaction_ledger WHERE id=%d AND transaction_type='CARGO' FOR UPDATE",
+        FishCargoPendingLedgerId);
+    if(!mysql_tquery(g_SQL, query, "FishCargo_OnLedgerReconciled", "dd", playerid, playerdbid))
+    {
+        FishCargoRecoveryCheckBusy = false;
+        print("[FISH CARGO] Could not enqueue locking ledger read; transaction remains quarantined.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishCargo_OnLedgerReconciled(playerid, playerdbid);
+public FishCargo_OnLedgerReconciled(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    FishCargoRecoveryCheckBusy = false;
+    if(mysql_errno(g_SQL))
+    {
+        print("[FISH CARGO] Locking ledger read failed; transaction remains quarantined.");
+        return 1;
+    }
+    if(!cache_num_rows())
+    {
+        printf("[FISH CARGO] Ledger=%d absent after locking read; transaction rolled back.",
+            FishCargoPendingLedgerId);
+        FishCargo_Release(playerid, playerdbid);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Pemindahan cargo dibatalkan database. Stok tidak berubah.");
+        return 1;
+    }
+    new state[24];
+    cache_get_value_name(0, "state", state, sizeof(state));
+    if(strcmp(state, "COMMITTED", true))
+    {
+        printf("[FISH CARGO] Ledger=%d unexpected state=%s; keep transaction locked.",
+            FishCargoPendingLedgerId, state);
+        return 1;
+    }
+    return FishCargo_CompleteCommitted(playerid, playerdbid);
+}
+
 forward FishCargo_OnRollback(playerid, playerdbid);
 public FishCargo_OnRollback(playerid, playerdbid)
 {
@@ -2141,15 +2234,14 @@ public FishCargo_OnRollback(playerid, playerdbid)
     new error = mysql_errno(g_FishSQL);
     if(error != 0)
     {
-        printf("[FISH CARGO] ROLLBACK failed; transaction lock retained: player=%d vehicle_db_id=%d mysql_errno=%d.",
-            playerdbid, FishCargoPendingVehicleDbId, error);
-        // Keep the global transaction lock until the database state is reconciled.
-        // Only remove the carry prop; do not permit another cargo transaction.
+        printf("[FISH CARGO] ROLLBACK status uncertain; checking ledger=%d.",
+            FishCargoPendingLedgerId);
         if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
         {
             FishCargo_HideBox(playerid);
-            Error(playerid, "Rollback cargo gagal. Transaksi dikunci demi keamanan data; hubungi admin.");
+            Error(playerid, "Status rollback cargo sedang diverifikasi. Transaksi tetap dikunci.");
         }
+        FishCargo_CheckCommitLedger(playerid, playerdbid);
         return 1;
     }
 
