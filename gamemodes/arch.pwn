@@ -1534,6 +1534,11 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
         print("[FISH SELL] ROLLBACK query failed; transaction lock remains held for safety.");
         return 1;
     }
+    if(!strcmp(callback, "FishSell_OnLedgerPaid", true))
+    {
+        print("[FISH SELL] PAID ledger update failed after payout stage; do not ROLLBACK. Keep transaction locked for reconciliation.");
+        return 1;
+    }
 	if(!strcmp(callback, "BoxItem_OnClaimRollback", true))
 	{
 		print("[BOX ITEM] ROLLBACK query failed; transaction lock remains held for safety.");
