@@ -668,7 +668,7 @@ stock FishCenter_StartDeposit(playerid, centerid)
         return Error(playerid, "Data ikan masih dimuat.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi transaksi Fish Center belum tersedia.");
-    if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy)
+    if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi Fish Center sedang diproses.");
     if(FishCenter_HasActiveFishing())
         return Error(playerid, "Tunggu semua aktivitas memancing dan penyimpanan tangkapan selesai sebelum transaksi Fish Center.");
