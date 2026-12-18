@@ -704,8 +704,13 @@ public FishGame_Tick(playerid)
     FishGamePosition[playerid] += (FishGameDirection[playerid] * FISH_GAME_SPEED);
     if(FishGamePosition[playerid] >= 270.0) { FishGamePosition[playerid] = 270.0; FishGameDirection[playerid] = -1; }
     else if(FishGamePosition[playerid] <= 0.0) { FishGamePosition[playerid] = 0.0; FishGameDirection[playerid] = 1; }
-    PlayerTextDrawSetPos(playerid, FishGameIcon[playerid],
-        FISH_GAME_BAR_LEFT + FishGamePosition[playerid], 345.0);
+    new iconText[128];
+    new spaces = floatround(FishGamePosition[playerid] / 3.0, floatround_floor);
+    if(spaces > 90) spaces = 90;
+    for(new i = 0; i < spaces; i++) iconText[i] = ' ';
+    iconText[spaces] = '>';
+    iconText[spaces + 1] = '\0';
+    PlayerTextDrawSetString(playerid, FishGameIcon[playerid], iconText);
     return 1;
 }
 
