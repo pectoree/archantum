@@ -1428,10 +1428,11 @@ public FishCargo_OnUnloadWeight(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnUnloadWeight")) return 1;
+    if(!cache_num_rows())
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     new cargoWeight;
     cache_get_value_name_int(0, "cargo_weight", cargoWeight);
-    if(cargoWeight < 1) return FishCargo_Abort(playerid, playerdbid);
-    if(!cache_num_rows())
+    if(cargoWeight < 1)
         return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     FishCargoPendingWeight = cargoWeight;
 
