@@ -495,7 +495,7 @@ new PlayerText:FishGamePanel[MAX_PLAYERS];
 new PlayerText:FishGameTitle[MAX_PLAYERS];
 new PlayerText:FishGameInfo[MAX_PLAYERS];
 new PlayerText:FishGameBar[MAX_PLAYERS];
-new PlayerText:FishGameZone[MAX_PLAYERS];
+new PlayerText:FishGameZone[MAX_PLAYERS][5];
 new PlayerText:FishGameTarget[MAX_PLAYERS];
 new PlayerText:FishGameIcon[MAX_PLAYERS];
 new PlayerText:FishGameButton[MAX_PLAYERS];
@@ -515,7 +515,8 @@ stock FishGame_Destroy(playerid)
         PlayerTextDrawDestroy(playerid, FishGameTitle[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameInfo[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameBar[playerid]);
-        PlayerTextDrawDestroy(playerid, FishGameZone[playerid]);
+        for(new phase = 0; phase < 5; phase++)
+            PlayerTextDrawDestroy(playerid, FishGameZone[playerid][phase]);
         PlayerTextDrawDestroy(playerid, FishGameTarget[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameIcon[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
@@ -563,14 +564,13 @@ stock FishGame_Advance(playerid)
         FishGameFailures[playerid]++;
         SendClientMessageEx(playerid, COLOR_YELLOW, "Fase %d/5 meleset.", FishGamePhase[playerid] + 1);
     }
+    new previousPhase = FishGamePhase[playerid];
     FishGamePhase[playerid]++;
     if(FishGamePhase[playerid] >= 5) return FishGame_Finish(playerid);
+    PlayerTextDrawHide(playerid, FishGameZone[playerid][previousPhase]);
+    PlayerTextDrawShow(playerid, FishGameZone[playerid][FishGamePhase[playerid]]);
     new Float:size = (FishGamePhase[playerid] == 1) ? 0.42 : 0.30;
     PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], size, 1.0);
-    PlayerTextDrawSetPos(playerid, FishGameZone[playerid],
-        FISH_GAME_BAR_LEFT + FISH_GAME_CENTER - windowSize[FishGamePhase[playerid]], 356.0);
-    PlayerTextDrawTextSize(playerid, FishGameZone[playerid],
-        FISH_GAME_BAR_LEFT + FISH_GAME_CENTER + windowSize[FishGamePhase[playerid]], 364.0);
     new status[64];
     format(status, sizeof(status), "FASE %d/5  |  AKURASI %d/5",
         FishGamePhase[playerid] + 1, FishGamePhase[playerid] - FishGameFailures[playerid]);
@@ -589,8 +589,13 @@ public FishGame_Tick(playerid)
     FishGamePosition[playerid] += (FishGameDirection[playerid] * FISH_GAME_SPEED);
     if(FishGamePosition[playerid] >= 270.0) { FishGamePosition[playerid] = 270.0; FishGameDirection[playerid] = -1; }
     else if(FishGamePosition[playerid] <= 0.0) { FishGamePosition[playerid] = 0.0; FishGameDirection[playerid] = 1; }
-    PlayerTextDrawSetPos(playerid, FishGameIcon[playerid],
-        FISH_GAME_BAR_LEFT + FishGamePosition[playerid], 345.0);
+    new iconText[128];
+    new spaces = floatround(FishGamePosition[playerid] / 3.0, floatround_floor);
+    if(spaces > 90) spaces = 90;
+    for(new i = 0; i < spaces; i++) iconText[i] = ' ';
+    iconText[spaces] = '>';
+    iconText[spaces + 1] = '\0';
+    PlayerTextDrawSetString(playerid, FishGameIcon[playerid], iconText);
     return 1;
 }
 
@@ -641,16 +646,21 @@ stock FishGame_Start(playerid)
     PlayerTextDrawBoxColor(playerid, FishGameBar[playerid], 0x34495ECC);
     PlayerTextDrawShow(playerid, FishGameBar[playerid]);
 
-    FishGameZone[playerid] = CreatePlayerTextDraw(playerid,
-        FISH_GAME_BAR_LEFT + FISH_GAME_CENTER - 16.0, 356.0, "_");
-    PlayerTextDrawFont(playerid, FishGameZone[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, FishGameZone[playerid], 0.0, 1.0);
-    PlayerTextDrawTextSize(playerid, FishGameZone[playerid],
-        FISH_GAME_BAR_LEFT + FISH_GAME_CENTER + 16.0, 364.0);
-    PlayerTextDrawUseBox(playerid, FishGameZone[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, FishGameZone[playerid], 0x35D07F77);
-    PlayerTextDrawSetOutline(playerid, FishGameZone[playerid], 0);
-    PlayerTextDrawShow(playerid, FishGameZone[playerid]);
+    static const Float:windowSize[5] = {16.0, 13.0, 10.0, 7.0, 4.0};
+    for(new phase = 0; phase < 5; phase++)
+    {
+        FishGameZone[playerid][phase] = CreatePlayerTextDraw(playerid,
+            FISH_GAME_BAR_LEFT + FISH_GAME_CENTER - windowSize[phase], 356.0, "_");
+        PlayerTextDrawFont(playerid, FishGameZone[playerid][phase], 1);
+        PlayerTextDrawLetterSize(playerid, FishGameZone[playerid][phase], 0.0, 1.0);
+        PlayerTextDrawTextSize(playerid, FishGameZone[playerid][phase],
+            FISH_GAME_BAR_LEFT + FISH_GAME_CENTER + windowSize[phase], 364.0);
+        PlayerTextDrawUseBox(playerid, FishGameZone[playerid][phase], 1);
+        PlayerTextDrawBoxColor(playerid, FishGameZone[playerid][phase], 0x35D07F77);
+        PlayerTextDrawSetOutline(playerid, FishGameZone[playerid][phase], 0);
+        if(phase == 0) PlayerTextDrawShow(playerid, FishGameZone[playerid][phase]);
+        else PlayerTextDrawHide(playerid, FishGameZone[playerid][phase]);
+    }
 
     FishGameTarget[playerid] = CreatePlayerTextDraw(playerid,
         FISH_GAME_BAR_LEFT + FISH_GAME_CENTER, 345.0, "|");
