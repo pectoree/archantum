@@ -426,9 +426,13 @@ public FishCenter_OnDepositLocked(playerid, playerdbid)
     if(!cache_num_rows())
         return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
 
-    new query[1024];
+    new query[1400];
+    // Aggregate the player's stock in a derived table. This avoids GROUP BY
+    // functional-dependency differences between MySQL and MariaDB versions.
+    // All capacity and slot checks remain inside the INSERT statement so the
+    // locked center row and the insert are part of the same transaction.
     mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) SELECT c.id, %d, '%e', SUM(s.total_weight), UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 FROM fish_centers c INNER JOIN fish_player_stock s ON s.player_id=%d WHERE c.id=%d GROUP BY c.id HAVING (SELECT COUNT(DISTINCT d2.player_id) FROM fish_center_deposits d2 WHERE d2.center_id=c.id AND d2.expires_at>UNIX_TIMESTAMP()) + IF(EXISTS(SELECT 1 FROM fish_center_deposits d3 WHERE d3.center_id=c.id AND d3.player_id= %d AND d3.expires_at>UNIX_TIMESTAMP()),0,1)<=c.maxplayer AND COALESCE((SELECT SUM(d4.total_weight) FROM fish_center_deposits d4 WHERE d4.center_id=c.id AND d4.player_id= %d AND d4.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=5000 AND COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+SUM(s.total_weight)<=c.capacity_kg",
+        "INSERT INTO fish_center_deposits (center_id, player_id, player_name, total_weight, deposited_at, expires_at) SELECT c.id, %d, '%e', stock.total_weight, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+86400 FROM fish_centers c INNER JOIN (SELECT COALESCE(SUM(total_weight),0) AS total_weight FROM fish_player_stock WHERE player_id=%d) AS stock ON stock.total_weight>0 WHERE c.id=%d AND (SELECT COUNT(DISTINCT d2.player_id) FROM fish_center_deposits d2 WHERE d2.center_id=c.id AND d2.expires_at>UNIX_TIMESTAMP()) + IF(EXISTS(SELECT 1 FROM fish_center_deposits d3 WHERE d3.center_id=c.id AND d3.player_id=%d AND d3.expires_at>UNIX_TIMESTAMP()),0,1)<=c.maxplayer AND COALESCE((SELECT SUM(d4.total_weight) FROM fish_center_deposits d4 WHERE d4.center_id=c.id AND d4.player_id=%d AND d4.expires_at>UNIX_TIMESTAMP()),0)+stock.total_weight<=5000 AND COALESCE((SELECT SUM(d.total_weight) FROM fish_center_deposits d WHERE d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP()),0)+stock.total_weight<=c.capacity_kg",
         playerdbid, FishCenterPendingName[playerid], playerdbid, FishCenterPendingCenterId[playerid], playerdbid, playerdbid);
     FishCenter_QueueStep(playerid, playerdbid, query, "FC_OnDepositHeader");
     return 1;
