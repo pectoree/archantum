@@ -45,13 +45,22 @@ new FishCenterLoadedCount;
 
 stock FishCenter_LoadPoint()
 {
-    mysql_tquery(g_SQL, "SELECT id, maxplayer, capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world FROM fish_centers ORDER BY id ASC", "FishCenter_OnPointLoaded");
+    if(!mysql_tquery(g_SQL, "SELECT id, maxplayer, capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world FROM fish_centers ORDER BY id ASC", "FishCenter_OnPointLoaded"))
+    {
+        printf("[FISH CENTER] Failed to enqueue location reload.");
+        return 0;
+    }
     return 1;
 }
 
 forward FishCenter_OnPointLoaded();
 public FishCenter_OnPointLoaded()
 {
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH CENTER] Location reload failed: mysql_errno=%d. Existing pickups retained.", mysql_errno(g_SQL));
+        return 1;
+    }
     for(new i = 0; i < FishCenterLoadedCount; i++)
     {
         if(IsValidDynamicPickup(FishCenterPickup[i]))
@@ -120,7 +129,8 @@ stock FishCenter_ShowInfo(playerid, centerid)
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT c.capacity_kg, c.maxplayer, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count, COUNT(d.id) AS deposit_count, MIN(d.expires_at - UNIX_TIMESTAMP()) AS next_expiry_seconds FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() WHERE c.id=%d GROUP BY c.id",
         centerid);
-    mysql_tquery(g_SQL, query, "FishCenter_OnInfo", "dd", playerid, centerid);
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnInfo", "dd", playerid, centerid))
+        return Error(playerid, "Gagal memuat informasi Fish Center. Coba kembali.");
     return 1;
 }
 
@@ -130,7 +140,8 @@ stock FishCenter_ShowWithdrawList(playerid, centerid)
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT d.id, i.species_key, i.quantity, i.total_weight, (d.expires_at-UNIX_TIMESTAMP()) AS remaining_seconds FROM fish_center_deposits d INNER JOIN fish_center_deposit_items i ON i.deposit_id=d.id WHERE d.center_id=%d AND d.player_id=%d AND d.expires_at>UNIX_TIMESTAMP() ORDER BY d.expires_at ASC, i.species_key ASC LIMIT 20",
         centerid, pData[playerid][pID]);
-    mysql_tquery(g_SQL, query, "FishCenter_OnWithdrawList", "dd", playerid, centerid);
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnWithdrawList", "dd", playerid, centerid))
+        return Error(playerid, "Gagal memuat daftar deposit Fish Center. Coba kembali.");
     return 1;
 }
 
@@ -138,6 +149,11 @@ forward FishCenter_OnWithdrawList(playerid, centerid);
 public FishCenter_OnWithdrawList(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH CENTER] Withdraw list query failed: player=%d mysql_errno=%d.", playerid, mysql_errno(g_SQL));
+        return Error(playerid, "Gagal membaca daftar deposit Fish Center.");
+    }
     new rows = cache_num_rows(), text[1400], line[160];
     if(!rows) return Error(playerid, "Tidak ada deposit aktif milikmu di Fish Center ini.");
     strcat(text, "Fish Name\tQuantity\tWeight\tTime Left\n");
@@ -213,17 +229,30 @@ CMD:createfc(playerid, params[])
     FishCenterCreateZ[playerid] = z;
     FishCenterCreateInterior[playerid] = GetPlayerInterior(playerid);
     FishCenterCreateWorld[playerid] = GetPlayerVirtualWorld(playerid);
-    mysql_tquery(g_SQL, "SELECT id FROM fish_centers ORDER BY id ASC", "FishCenter_OnCreateIdScan", "d", playerid);
+    if(!mysql_tquery(g_SQL, "SELECT id FROM fish_centers ORDER BY id ASC", "FishCenter_OnCreateIdScan", "d", playerid))
+    {
+        FishCenterCreateBusy = false;
+        FishCenterCreatePlayer = INVALID_PLAYER_ID;
+        return Error(playerid, "Gagal memulai pembuatan Fish Center. Coba kembali.");
+    }
     return 1;
 }
 
 forward FishCenter_OnCreateIdScan(playerid);
 public FishCenter_OnCreateIdScan(playerid)
 {
+    if(!FishCenterCreateBusy || FishCenterCreatePlayer != playerid) return 1;
     if(!IsPlayerConnected(playerid))
     {
         FishCenterCreateBusy = false;
         return 1;
+    }
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH CENTER] ID scan failed: player=%d mysql_errno=%d.", playerid, mysql_errno(g_SQL));
+        FishCenterCreateBusy = false;
+        FishCenterCreatePlayer = INVALID_PLAYER_ID;
+        return Error(playerid, "Gagal membaca ID Fish Center dari database.");
     }
     new nextid = 1, existing;
     for(new row = 0; row < cache_num_rows(); row++)
@@ -239,15 +268,27 @@ public FishCenter_OnCreateIdScan(playerid)
         "INSERT INTO fish_centers (id, maxplayer, capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) VALUES (%d, %d, %d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
         nextid, maxplayer, capacity, FishCenterCreateX[playerid], FishCenterCreateY[playerid],
         FishCenterCreateZ[playerid], FishCenterCreateInterior[playerid], FishCenterCreateWorld[playerid], pData[playerid][pName]);
-    mysql_tquery(g_SQL, query, "FishCenter_OnCreated", "dddd", playerid, maxplayer, capacity, nextid);
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnCreated", "dddd", playerid, maxplayer, capacity, nextid))
+    {
+        FishCenterCreateBusy = false;
+        FishCenterCreatePlayer = INVALID_PLAYER_ID;
+        return Error(playerid, "Gagal mengantre pembuatan Fish Center. Tidak ada perubahan database.");
+    }
     return 1;
 }
 
 forward FishCenter_OnCreated(playerid, maxplayer, capacity, centerid);
 public FishCenter_OnCreated(playerid, maxplayer, capacity, centerid)
 {
+    if(!FishCenterCreateBusy || FishCenterCreatePlayer != playerid) return 1;
     FishCenterCreateBusy = false;
     FishCenterCreatePlayer = INVALID_PLAYER_ID;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH CENTER] Create failed: player=%d center=%d mysql_errno=%d.", playerid, centerid, mysql_errno(g_SQL));
+        if(IsPlayerConnected(playerid)) Error(playerid, "Pembuatan Fish Center gagal karena database mengalami error.");
+        return 1;
+    }
     if(cache_affected_rows() < 1)
     {
         if(IsPlayerConnected(playerid)) Error(playerid, "Fish Center gagal dibuat. ID %d mungkin sedang digunakan.", centerid);
@@ -274,7 +315,8 @@ CMD:editfc(playerid, params[])
         mysql_format(g_SQL, query, sizeof(query),
             "UPDATE fish_centers SET pos_x=%f, pos_y=%f, pos_z=%f, interior=%d, virtual_world=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d",
             x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), centerid);
-        mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dd", playerid, centerid);
+        if(!mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dd", playerid, centerid))
+            return Error(playerid, "Gagal mengantre perubahan Fish Center.");
     }
     else if(!strcmp(action, "maxplayer", true))
     {
@@ -284,7 +326,8 @@ CMD:editfc(playerid, params[])
         mysql_format(g_SQL, query, sizeof(query),
             "UPDATE fish_centers SET maxplayer=%d, capacity_kg=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d AND (SELECT COUNT(DISTINCT player_id) FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP())<=%d AND (SELECT COALESCE(SUM(total_weight),0) FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP())<=%d",
             amount, capacity, centerid, centerid, amount, centerid, capacity);
-        mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dd", playerid, centerid);
+        if(!mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dd", playerid, centerid))
+            return Error(playerid, "Gagal mengantre perubahan Fish Center.");
     }
     else return Usage(playerid, "/editfc [id] [location|maxplayer] [jumlah]");
     return 1;
@@ -294,6 +337,11 @@ forward FishCenter_OnEdited(playerid, centerid);
 public FishCenter_OnEdited(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH CENTER] Edit failed: center=%d player=%d mysql_errno=%d.", centerid, playerid, mysql_errno(g_SQL));
+        return Error(playerid, "Perubahan Fish Center gagal karena database mengalami error.");
+    }
     if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan atau tidak ada perubahan.");
     FishCenter_LoadPoint();
     SendClientMessageEx(playerid, COLOR_GREEN, "Data Fish Center #%d berhasil diperbarui.", centerid);
@@ -309,7 +357,8 @@ CMD:deletefc(playerid, params[])
     mysql_format(g_SQL, query, sizeof(query),
         "DELETE FROM fish_centers WHERE id=%d AND NOT EXISTS (SELECT 1 FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP())",
         centerid, centerid);
-    mysql_tquery(g_SQL, query, "FishCenter_OnDeleted", "dd", playerid, centerid);
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnDeleted", "dd", playerid, centerid))
+        return Error(playerid, "Gagal mengantre penghapusan Fish Center.");
     return 1;
 }
 
@@ -317,6 +366,11 @@ forward FishCenter_OnDeleted(playerid, centerid);
 public FishCenter_OnDeleted(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH CENTER] Delete failed: center=%d player=%d mysql_errno=%d.", centerid, playerid, mysql_errno(g_SQL));
+        return Error(playerid, "Penghapusan Fish Center gagal karena database mengalami error.");
+    }
     if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan atau masih memiliki deposit aktif.");
     FishCenter_LoadPoint();
     SendClientMessageEx(playerid, COLOR_GREEN, "Lokasi Fish Center #%d dihapus. Riwayat deposit lama tetap disimpan.", centerid);
@@ -735,6 +789,11 @@ forward FishCenter_OnInfo(playerid, centerid);
 public FishCenter_OnInfo(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH CENTER] Info query failed: center=%d player=%d mysql_errno=%d.", centerid, playerid, mysql_errno(g_SQL));
+        return Error(playerid, "Gagal membaca informasi Fish Center.");
+    }
     if(!cache_num_rows()) return Error(playerid, "Fish Center tidak ditemukan.");
     new capacity, maxplayer, used, players, deposits, expirySeconds;
     cache_get_value_name_int(0, "capacity_kg", capacity);
@@ -750,7 +809,8 @@ public FishCenter_OnInfo(playerid, centerid)
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT player_name, total_weight, (expires_at - UNIX_TIMESTAMP()) AS remaining_seconds FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() ORDER BY expires_at ASC",
         centerid);
-    mysql_tquery(g_SQL, query, "FishCenter_OnInfoDeposits", "d", playerid);
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnInfoDeposits", "d", playerid))
+        return Error(playerid, "Gagal memuat daftar deposit Fish Center.");
     return 1;
 }
 
@@ -758,6 +818,8 @@ forward FishCenter_OnInfoDeposits(playerid);
 public FishCenter_OnInfoDeposits(playerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
+    if(mysql_errno(g_SQL) != 0)
+        return Error(playerid, "Gagal membaca daftar pemain yang menitipkan ikan.");
     if(!cache_num_rows()) return SendClientMessageEx(playerid, COLOR_GREEN, "Belum ada pemain yang menitipkan ikan di Fish Center ini.");
     new name[MAX_PLAYER_NAME], weight, remainingSeconds;
     for(new row = 0; row < cache_num_rows(); row++)
@@ -816,7 +878,8 @@ stock FishCenter_AdminShow(playerid, page)
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT c.id, c.maxplayer, c.capacity_kg, c.pos_x, c.pos_y, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() GROUP BY c.id ORDER BY c.id ASC LIMIT 6 OFFSET %d",
         (page - 1) * 6);
-    mysql_tquery(g_SQL, query, "FishCenter_OnAdminList", "dd", playerid, page);
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminList", "dd", playerid, page))
+        return Error(playerid, "Gagal memuat direktori Fish Center.");
     return 1;
 }
 
@@ -833,6 +896,8 @@ forward FishCenter_OnAdminList(playerid, page);
 public FishCenter_OnAdminList(playerid, page)
 {
     if(!IsPlayerConnected(playerid)) return 1;
+    if(mysql_errno(g_SQL) != 0)
+        return Error(playerid, "Gagal membaca direktori Fish Center dari database.");
     new rows = cache_num_rows();
     if(!rows)
     {
@@ -871,6 +936,8 @@ forward FishCenter_OnAdminPlayers(playerid, centerid);
 public FishCenter_OnAdminPlayers(playerid, centerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
+    if(mysql_errno(g_SQL) != 0)
+        return Error(playerid, "Gagal membaca daftar pemain Fish Center.");
     new rows = cache_num_rows(), text[2048], line[96], name[MAX_PLAYER_NAME];
     strcat(text, "Player Name\tStored Fish (KG)\n");
     for(new row = 0; row < rows && row < 40; row++)
@@ -902,7 +969,8 @@ hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
             mysql_format(g_SQL, query, sizeof(query),
                 "SELECT player_name, SUM(total_weight) AS stored_kg FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() GROUP BY player_id, player_name ORDER BY player_name ASC",
                 centerid);
-            mysql_tquery(g_SQL, query, "FishCenter_OnAdminPlayers", "dd", playerid, centerid);
+            if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminPlayers", "dd", playerid, centerid))
+                return Error(playerid, "Gagal memuat daftar pemain Fish Center.");
             return 1;
         }
     }
@@ -932,7 +1000,8 @@ stock FishCenter_ShowGPS(playerid, page)
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT id, capacity_kg, pos_x, pos_y, pos_z FROM fish_centers ORDER BY id ASC LIMIT 10 OFFSET %d",
         (page - 1) * 10);
-    mysql_tquery(g_SQL, query, "FishCenter_OnGPSPage", "dd", playerid, page);
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnGPSPage", "dd", playerid, page))
+        return Error(playerid, "Gagal memuat daftar GPS Fish Center.");
     return 1;
 }
 
@@ -950,6 +1019,8 @@ forward FishCenter_OnGPSPage(playerid, page);
 public FishCenter_OnGPSPage(playerid, page)
 {
     if(!IsPlayerConnected(playerid)) return 1;
+    if(mysql_errno(g_SQL) != 0)
+        return Error(playerid, "Gagal membaca daftar GPS Fish Center.");
     new rows = cache_num_rows();
     if(!rows)
     {
