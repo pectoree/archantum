@@ -221,6 +221,23 @@ public FishCenter_OnCleanupExpired()
     return 1;
 }
 
+hook OnPlayerConnect(playerid)
+{
+    FishCenterGPSRequestToken[playerid]++;
+    FishCenterGPSRequestDbId[playerid] = 0;
+    FishCenterPageCount[playerid] = 0;
+    return 1;
+}
+
+hook OnPlayerDisconnect(playerid, reason)
+{
+    FishCenterGPSRequestToken[playerid]++;
+    FishCenterGPSRequestDbId[playerid] = 0;
+    FishCenterPageCount[playerid] = 0;
+    for(new i = 0; i < 10; i++) FishCenterPageIds[playerid][i] = 0;
+    return 1;
+}
+
 hook OnGameModeInit()
 {
     FishRadar_ResetBlocks();
