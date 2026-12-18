@@ -10,6 +10,7 @@ new FishCenterPendingPlayerDbId[MAX_PLAYERS];
 new FishCenterPageIds[MAX_PLAYERS][10];
 new FishCenterPage[MAX_PLAYERS];
 new PlayerText:FishCenterAdminTD[MAX_PLAYERS][10];
+new bool:FishCenterAdminTDActive[MAX_PLAYERS][10];
 new FishCenterAdminCenterId[MAX_PLAYERS][6];
 new FishCenterAdminPage[MAX_PLAYERS];
 
@@ -733,11 +734,11 @@ stock FishCenter_AdminHide(playerid)
 {
     for(new i = 0; i < 10; i++)
     {
-        if(FishCenterAdminTD[playerid][i] != PlayerText:INVALID_TEXT_DRAW)
+        if(FishCenterAdminTDActive[playerid][i])
         {
             PlayerTextDrawHide(playerid, FishCenterAdminTD[playerid][i]);
             PlayerTextDrawDestroy(playerid, FishCenterAdminTD[playerid][i]);
-            FishCenterAdminTD[playerid][i] = PlayerText:INVALID_TEXT_DRAW;
+            FishCenterAdminTDActive[playerid][i] = false;
         }
     }
     for(new i = 0; i < 6; i++) FishCenterAdminCenterId[playerid][i] = 0;
@@ -748,6 +749,7 @@ stock FishCenter_AdminHide(playerid)
 stock FishCenter_AdminCreateText(playerid, slot, Float:x, Float:y, const value[], bool:selectable = false)
 {
     FishCenterAdminTD[playerid][slot] = CreatePlayerTextDraw(playerid, x, y, value);
+    FishCenterAdminTDActive[playerid][slot] = true;
     PlayerTextDrawLetterSize(playerid, FishCenterAdminTD[playerid][slot], 0.20, 0.20);
     PlayerTextDrawTextSize(playerid, FishCenterAdminTD[playerid][slot], 545.0, 0.0);
     PlayerTextDrawAlignment(playerid, FishCenterAdminTD[playerid][slot], 1);
