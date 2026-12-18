@@ -5,15 +5,15 @@
 -- A separate connection can inspect the row after an uncertain COMMIT; an absent row means rollback.
 
 CREATE TABLE IF NOT EXISTS `fish_transaction_ledger` (
-  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `id` INT NOT NULL AUTO_INCREMENT,
   `transaction_type` ENUM('SELL','CARGO','FISH_CENTER') NOT NULL,
   `state` ENUM('PREPARED','COMMITTED','PAYOUT_PENDING','PAID','ABORTED','RECOVERY_REQUIRED') NOT NULL DEFAULT 'PREPARED',
   `player_id` INT NOT NULL,
   `player_name` VARCHAR(24) NOT NULL DEFAULT '',
-  `entity_id` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `entity_id` INT NOT NULL DEFAULT 0,
   `direction` TINYINT UNSIGNED NOT NULL DEFAULT 0,
-  `amount` BIGINT UNSIGNED NOT NULL DEFAULT 0,
-  `total_weight` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `amount` INT NOT NULL DEFAULT 0,
+  `total_weight` INT NOT NULL DEFAULT 0,
   `created_at` INT UNSIGNED NOT NULL,
   `updated_at` INT UNSIGNED NOT NULL,
   `reconciled_at` INT UNSIGNED NOT NULL DEFAULT 0,
@@ -27,5 +27,5 @@ CREATE TABLE IF NOT EXISTS `fish_transaction_ledger` (
 -- MyISAM players cannot participate in an InnoDB transaction. This marker makes
 -- the final payout UPDATE idempotent if the server loses the callback after it ran.
 ALTER TABLE `players`
-  ADD COLUMN `fish_sell_txn` BIGINT UNSIGNED NOT NULL DEFAULT 0
+  ADD COLUMN `fish_sell_txn` INT NOT NULL DEFAULT 0
   AFTER `fish`;
