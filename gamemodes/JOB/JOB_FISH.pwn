@@ -615,7 +615,9 @@ stock FishGame_Finish(playerid)
     new catchBonus = (luck - 50) / 10;
     new largeBonus = (luck - 50) / 20;
     catchChance[failures] += catchBonus;
-    largeChance[failures] += largeBonus;
+    // A zero base chance is a deliberate hard limit for a fully missed minigame.
+    if(largeChance[failures] > 0)
+        largeChance[failures] += largeBonus;
 
     if(catchChance[failures] < 0) catchChance[failures] = 0;
     if(catchChance[failures] > 100) catchChance[failures] = 100;
