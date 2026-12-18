@@ -705,6 +705,11 @@ public FishGame_HandleClick(playerid, playertextid)
     return 1;
 }
 
+hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
+{
+    return FishGame_HandleClick(playerid, _:playertextid);
+}
+
 hook OnPlayerDisconnect(playerid, reason)
 {
     if(FishGameActive[playerid]) FishGame_Destroy(playerid);
