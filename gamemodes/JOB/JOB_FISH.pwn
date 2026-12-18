@@ -495,6 +495,7 @@ new PlayerText:FishGamePanel[MAX_PLAYERS];
 new PlayerText:FishGameTitle[MAX_PLAYERS];
 new PlayerText:FishGameInfo[MAX_PLAYERS];
 new PlayerText:FishGameBar[MAX_PLAYERS];
+new PlayerText:FishGameZone[MAX_PLAYERS];
 new PlayerText:FishGameTarget[MAX_PLAYERS];
 new PlayerText:FishGameIcon[MAX_PLAYERS];
 new PlayerText:FishGameButton[MAX_PLAYERS];
@@ -514,6 +515,7 @@ stock FishGame_Destroy(playerid)
         PlayerTextDrawDestroy(playerid, FishGameTitle[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameInfo[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameBar[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameZone[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameTarget[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameIcon[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
@@ -565,6 +567,10 @@ stock FishGame_Advance(playerid)
     if(FishGamePhase[playerid] >= 5) return FishGame_Finish(playerid);
     new Float:size = (FishGamePhase[playerid] == 1) ? 0.42 : 0.30;
     PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], size, 1.0);
+    PlayerTextDrawSetPos(playerid, FishGameZone[playerid],
+        FISH_GAME_BAR_LEFT + FISH_GAME_CENTER - windowSize[FishGamePhase[playerid]], 356.0);
+    PlayerTextDrawTextSize(playerid, FishGameZone[playerid],
+        FISH_GAME_BAR_LEFT + FISH_GAME_CENTER + windowSize[FishGamePhase[playerid]], 364.0);
     new status[64];
     format(status, sizeof(status), "FASE %d/5  |  AKURASI %d/5",
         FishGamePhase[playerid] + 1, FishGamePhase[playerid] - FishGameFailures[playerid]);
@@ -634,6 +640,17 @@ stock FishGame_Start(playerid)
     PlayerTextDrawUseBox(playerid, FishGameBar[playerid], 1);
     PlayerTextDrawBoxColor(playerid, FishGameBar[playerid], 0x34495ECC);
     PlayerTextDrawShow(playerid, FishGameBar[playerid]);
+
+    FishGameZone[playerid] = CreatePlayerTextDraw(playerid,
+        FISH_GAME_BAR_LEFT + FISH_GAME_CENTER - 16.0, 356.0, "_");
+    PlayerTextDrawFont(playerid, FishGameZone[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameZone[playerid], 0.0, 1.0);
+    PlayerTextDrawTextSize(playerid, FishGameZone[playerid],
+        FISH_GAME_BAR_LEFT + FISH_GAME_CENTER + 16.0, 364.0);
+    PlayerTextDrawUseBox(playerid, FishGameZone[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, FishGameZone[playerid], 0x35D07F77);
+    PlayerTextDrawSetOutline(playerid, FishGameZone[playerid], 0);
+    PlayerTextDrawShow(playerid, FishGameZone[playerid]);
 
     FishGameTarget[playerid] = CreatePlayerTextDraw(playerid,
         FISH_GAME_BAR_LEFT + FISH_GAME_CENTER, 345.0, "|");
@@ -723,8 +740,6 @@ CMD:fish(playerid,params[])
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses. Memancing ditahan sementara.");
     if(FishCenterPlayerBusy[playerid])
         return Error(playerid, "Transaksi Fish Center sedang diproses.");
-    if(FishCargoTransactionBusy || FishStorageTransactionBusy)
-        return Error(playerid, "Transaksi penyimpanan ikan sedang diproses.");
     if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan sedang dimuat. Coba beberapa saat lagi.");
 	if(Inventory_Count(playerid, "Fish Rod") > 0)
