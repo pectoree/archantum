@@ -360,6 +360,7 @@ new FishRecoveryLedgerId;
 new FishRecoveryPlayerDbId;
 new FishRecoveryAmount;
 new FishRecoveryWeight;
+new bool:FishRecoveryPayoutAppliedNow;
 
 stock Fish_LoadPlayerStock(playerid)
 {
@@ -967,18 +968,33 @@ stock FishTransactionRecovery_Start()
     FishRecoveryPlayerDbId = 0;
     FishRecoveryAmount = 0;
     FishRecoveryWeight = 0;
+    FishRecoveryPayoutAppliedNow = false;
     if(g_SQL == MYSQL_INVALID_HANDLE || g_FishSQL == MYSQL_INVALID_HANDLE)
     {
         print("[FISH RECOVERY] Database handles unavailable; Fishing transactions remain disabled.");
         return 0;
     }
+    if(!mysql_tquery(g_SQL, "SELECT fish_sell_txn FROM players LIMIT 0", "FishTxnRec_OnSchemaChecked"))
+    {
+        print("[FISH RECOVERY] Could not validate payout marker schema; Fishing transactions remain disabled.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishTxnRec_OnSchemaChecked();
+public FishTxnRec_OnSchemaChecked()
+{
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH RECOVERY] Required players.fish_sell_txn column is unavailable: mysql_errno=%d. Transactions remain disabled.",
+            mysql_errno(g_SQL));
+        return 1;
+    }
     if(!mysql_tquery(g_SQL,
         "SELECT id, player_id, amount, total_weight FROM fish_transaction_ledger WHERE transaction_type='SELL' AND state='PAYOUT_PENDING' ORDER BY id ASC LIMIT 2",
         "FishTxnRec_OnPending"))
-    {
         print("[FISH RECOVERY] Could not enqueue pending payout scan; Fishing transactions remain disabled.");
-        return 0;
-    }
     return 1;
 }
 
@@ -1033,7 +1049,10 @@ public FishTxnRec_OnPlayerPaid()
         return 1;
     }
     if(cache_affected_rows() == 1)
+    {
+        FishRecoveryPayoutAppliedNow = true;
         return FishTxnRec_MarkPaid();
+    }
     new query[192];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT fish_sell_txn FROM players WHERE reg_id=%d", FishRecoveryPlayerDbId);
@@ -1084,6 +1103,15 @@ public FishTxnRec_OnLedgerPaid()
             FishRecoveryLedgerId);
         return 1;
     }
+    if(FishRecoveryPayoutAppliedNow)
+    {
+        for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+        {
+            if(IsPlayerConnected(playerid) && pData[playerid][pID] == FishRecoveryPlayerDbId)
+                GivePlayerMoneyEx(playerid, FishRecoveryAmount);
+        }
+    }
+    FishRecoveryPayoutAppliedNow = false;
     Food += FishRecoveryWeight;
     Server_MinMoney(FishRecoveryAmount);
     printf("[FISH RECOVERY] Reconciled Fish Sell transaction=%d player=%d amount=%d weight=%d.",
