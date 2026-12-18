@@ -355,6 +355,11 @@ new FishSellTransactionWeight;
 new FishSellTransactionPay;
 new FishSellTransactionLedgerId;
 new bool:FishSellRecoveryCheckBusy;
+new bool:FishTransactionRecoveryReady;
+new FishRecoveryLedgerId;
+new FishRecoveryPlayerDbId;
+new FishRecoveryAmount;
+new FishRecoveryWeight;
 
 stock Fish_LoadPlayerStock(playerid)
 {
@@ -949,6 +954,145 @@ CMD:fish(playerid,params[])
 	return 1;
 }
 
+
+// -----------------------------------------------------------------------------
+// Startup recovery for committed Fish Sell payouts.
+// The InnoDB ledger is authoritative; players.fish_sell_txn makes MyISAM payout
+// updates idempotent across a lost callback or server restart.
+// -----------------------------------------------------------------------------
+stock FishTransactionRecovery_Start()
+{
+    FishTransactionRecoveryReady = false;
+    FishRecoveryLedgerId = 0;
+    FishRecoveryPlayerDbId = 0;
+    FishRecoveryAmount = 0;
+    FishRecoveryWeight = 0;
+    if(g_SQL == MYSQL_INVALID_HANDLE || g_FishSQL == MYSQL_INVALID_HANDLE)
+    {
+        print("[FISH RECOVERY] Database handles unavailable; Fishing transactions remain disabled.");
+        return 0;
+    }
+    if(!mysql_tquery(g_SQL,
+        "SELECT id, player_id, amount, total_weight FROM fish_transaction_ledger WHERE transaction_type='SELL' AND state='PAYOUT_PENDING' ORDER BY id ASC LIMIT 2",
+        "FishTransactionRecovery_OnPendingLoaded"))
+    {
+        print("[FISH RECOVERY] Could not enqueue pending payout scan; Fishing transactions remain disabled.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishTransactionRecovery_OnPendingLoaded();
+public FishTransactionRecovery_OnPendingLoaded()
+{
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH RECOVERY] Pending payout scan failed: mysql_errno=%d. Transactions remain disabled.", mysql_errno(g_SQL));
+        return 1;
+    }
+    new rows = cache_num_rows();
+    if(rows == 0)
+    {
+        FishTransactionRecoveryReady = true;
+        print("[FISH RECOVERY] No pending Fish Sell payouts. Fishing transaction gate opened.");
+        return 1;
+    }
+    if(rows != 1)
+    {
+        printf("[FISH RECOVERY] Found %d pending payouts; expected at most one. Manual reconciliation required.", rows);
+        return 1;
+    }
+    cache_get_value_name_int(0, "id", FishRecoveryLedgerId);
+    cache_get_value_name_int(0, "player_id", FishRecoveryPlayerDbId);
+    cache_get_value_name_int(0, "amount", FishRecoveryAmount);
+    cache_get_value_name_int(0, "total_weight", FishRecoveryWeight);
+    if(FishRecoveryLedgerId < 1 || FishRecoveryPlayerDbId < 1 ||
+        FishRecoveryAmount < 1 || FishRecoveryWeight < 1 ||
+        FishRecoveryAmount > 2147483647)
+    {
+        print("[FISH RECOVERY] Pending payout row contains invalid values. Manual reconciliation required.");
+        return 1;
+    }
+    new query[320];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE players SET money=money+%d, fish=0, fish_sell_txn=%d WHERE reg_id=%d AND fish_sell_txn<%d AND money<=%d",
+        FishRecoveryAmount, FishRecoveryLedgerId, FishRecoveryPlayerDbId,
+        FishRecoveryLedgerId, 2147483647 - FishRecoveryAmount);
+    if(!mysql_tquery(g_SQL, query, "FishTransactionRecovery_OnPlayerUpdated"))
+        print("[FISH RECOVERY] Could not enqueue idempotent player payout. Transactions remain disabled.");
+    return 1;
+}
+
+forward FishTransactionRecovery_OnPlayerUpdated();
+public FishTransactionRecovery_OnPlayerUpdated()
+{
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH RECOVERY] Player payout update failed: ledger=%d mysql_errno=%d.",
+            FishRecoveryLedgerId, mysql_errno(g_SQL));
+        return 1;
+    }
+    if(cache_affected_rows() == 1)
+        return FishTransactionRecovery_MarkPaid();
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT fish_sell_txn FROM players WHERE reg_id=%d", FishRecoveryPlayerDbId);
+    if(!mysql_tquery(g_SQL, query, "FishTransactionRecovery_OnMarkerChecked"))
+        print("[FISH RECOVERY] Could not enqueue payout marker check. Transactions remain disabled.");
+    return 1;
+}
+
+forward FishTransactionRecovery_OnMarkerChecked();
+public FishTransactionRecovery_OnMarkerChecked()
+{
+    if(mysql_errno(g_SQL) || !cache_num_rows())
+    {
+        print("[FISH RECOVERY] Player payout marker could not be verified. Transactions remain disabled.");
+        return 1;
+    }
+    new marker;
+    cache_get_value_name_int(0, "fish_sell_txn", marker);
+    if(marker < FishRecoveryLedgerId)
+    {
+        printf("[FISH RECOVERY] Player payout is not confirmed: ledger=%d player=%d marker=%d.",
+            FishRecoveryLedgerId, FishRecoveryPlayerDbId, marker);
+        return 1;
+    }
+    return FishTransactionRecovery_MarkPaid();
+}
+
+stock FishTransactionRecovery_MarkPaid()
+{
+    new query[224];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE fish_transaction_ledger SET state='PAID', updated_at=UNIX_TIMESTAMP(), reconciled_at=UNIX_TIMESTAMP() WHERE id=%d AND transaction_type='SELL' AND state='PAYOUT_PENDING'",
+        FishRecoveryLedgerId);
+    if(!mysql_tquery(g_FishSQL, query, "FishTransactionRecovery_OnLedgerPaid"))
+    {
+        print("[FISH RECOVERY] Could not enqueue ledger finalization. Transactions remain disabled.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishTransactionRecovery_OnLedgerPaid();
+public FishTransactionRecovery_OnLedgerPaid()
+{
+    if(mysql_errno(g_FishSQL) || cache_affected_rows() != 1)
+    {
+        printf("[FISH RECOVERY] Ledger finalization failed for transaction=%d. Transactions remain disabled.",
+            FishRecoveryLedgerId);
+        return 1;
+    }
+    Food += FishRecoveryWeight;
+    Server_MinMoney(FishRecoveryAmount);
+    printf("[FISH RECOVERY] Reconciled Fish Sell transaction=%d player=%d amount=%d weight=%d.",
+        FishRecoveryLedgerId, FishRecoveryPlayerDbId, FishRecoveryAmount, FishRecoveryWeight);
+    FishTransactionRecoveryReady = true;
+    print("[FISH RECOVERY] Pending payout reconciled. Fishing transaction gate opened.");
+    return 1;
+}
+
 stock FishSell_IsCurrent(playerid, playerdbid)
 {
     return FishSellTransactionBusy &&
@@ -1123,7 +1267,7 @@ stock FishSell_ApplyPayout(playerid, playerdbid)
     if(!FishSell_IsCurrent(playerid, playerdbid) || FishSellTransactionLedgerId < 1) return 0;
     new query[320];
     mysql_format(g_SQL, query, sizeof(query),
-        "UPDATE players SET money=money+%d, fish_sell_txn=%d WHERE reg_id=%d AND fish_sell_txn<%d AND money<=%d",
+        "UPDATE players SET money=money+%d, fish=0, fish_sell_txn=%d WHERE reg_id=%d AND fish_sell_txn<%d AND money<=%d",
         FishSellTransactionPay, FishSellTransactionLedgerId, playerdbid,
         FishSellTransactionLedgerId, 2147483647 - FishSellTransactionPay);
     if(!mysql_tquery(g_SQL, query, "FishSell_OnPayoutUpdated", "dd", playerid, playerdbid))
@@ -1247,6 +1391,8 @@ public FishSell_OnRollback(playerid, playerdbid)
 
 CMD:sellfish(playerid, params[])
 {
+    if(!FishTransactionRecoveryReady)
+        return Error(playerid, "Pemulihan transaksi Fishing belum selesai. Penjualan sementara dinonaktifkan.");
     if(FishStockPendingWrites > 0)
         return Error(playerid, "Tunggu penyimpanan hasil tangkapan selesai sebelum menjual ikan.");
     if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
@@ -1533,6 +1679,8 @@ stock FishCargo_QueueStep(playerid, playerdbid, const query[], const callback[],
 
 stock FishCargo_Start(playerid, direction)
 {
+    if(!FishTransactionRecoveryReady)
+        return Error(playerid, "Pemulihan transaksi Fishing belum selesai. Cargo sementara dinonaktifkan.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi cargo ikan belum tersedia.");
     if(!FishPlayerStockLoaded[playerid])
