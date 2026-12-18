@@ -353,6 +353,8 @@ new FishSellTransactionPlayer = INVALID_PLAYER_ID;
 new FishSellTransactionDbId;
 new FishSellTransactionWeight;
 new FishSellTransactionPay;
+new FishSellTransactionLedgerId;
+new bool:FishSellRecoveryCheckBusy;
 
 stock Fish_LoadPlayerStock(playerid)
 {
@@ -962,6 +964,8 @@ stock FishSell_Release(playerid, playerdbid)
     FishSellTransactionDbId = 0;
     FishSellTransactionWeight = 0;
     FishSellTransactionPay = 0;
+    FishSellTransactionLedgerId = 0;
+    FishSellRecoveryCheckBusy = false;
     FishSellTransactionPlayerBusy[playerid] = false;
     return 1;
 }
@@ -1033,23 +1037,27 @@ public FishSell_OnInventoryLocked(playerid, playerdbid)
         return FishSell_Abort(playerid, playerdbid);
 
     FishSellTransactionPay = FishSellTransactionWeight * FishPrice;
-    new query[192];
+    new query[512];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "UPDATE players SET money=money+%d, fish=0 WHERE reg_id=%d AND money<=%d",
-        FishSellTransactionPay, playerdbid, 2147483647 - FishSellTransactionPay);
-    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnMoneyUpdated", "dd", playerid, playerdbid))
+        "INSERT INTO fish_transaction_ledger (transaction_type, state, player_id, amount, total_weight, created_at, updated_at) VALUES ('SELL', 'PREPARED', %d, %d, %d, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
+        playerdbid, FishSellTransactionPay, FishSellTransactionWeight);
+    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnLedgerCreated", "dd", playerid, playerdbid))
         FishSell_Abort(playerid, playerdbid);
     return 1;
 }
 
-forward FishSell_OnMoneyUpdated(playerid, playerdbid);
-public FishSell_OnMoneyUpdated(playerid, playerdbid)
+forward FishSell_OnLedgerCreated(playerid, playerdbid);
+public FishSell_OnLedgerCreated(playerid, playerdbid)
 {
     if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
-    if(mysql_errno(g_FishSQL) || cache_affected_rows() < 1)
+    if(mysql_errno(g_FishSQL)) return FishSell_Abort(playerid, playerdbid);
+    FishSellTransactionLedgerId = cache_insert_id();
+    if(FishSellTransactionLedgerId < 1)
+    {
+        printf("[FISH SELL] Ledger insert returned invalid ID for player=%d.", playerdbid);
         return FishSell_Abort(playerid, playerdbid);
-
-    new query[160];
+    }
+    new query[192];
     mysql_format(g_FishSQL, query, sizeof(query),
         "DELETE FROM fish_player_stock WHERE player_id=%d", playerdbid);
     if(!mysql_tquery(g_FishSQL, query, "FishSell_OnStockDeleted", "dd", playerid, playerdbid))
@@ -1076,6 +1084,21 @@ public FishSell_OnInventoryDeleted(playerid, playerdbid)
 {
     if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
     if(mysql_errno(g_FishSQL)) return FishSell_Abort(playerid, playerdbid);
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE fish_transaction_ledger SET state='PAYOUT_PENDING', updated_at=UNIX_TIMESTAMP() WHERE id=%d AND transaction_type='SELL' AND state='PREPARED'",
+        FishSellTransactionLedgerId);
+    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnLedgerPending", "dd", playerid, playerdbid))
+        FishSell_Abort(playerid, playerdbid);
+    return 1;
+}
+
+forward FishSell_OnLedgerPending(playerid, playerdbid);
+public FishSell_OnLedgerPending(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL) || cache_affected_rows() != 1)
+        return FishSell_Abort(playerid, playerdbid);
     if(!mysql_tquery(g_FishSQL, "COMMIT", "FishSell_OnCommitted", "dd", playerid, playerdbid))
         FishSell_Abort(playerid, playerdbid);
     return 1;
@@ -1087,12 +1110,94 @@ public FishSell_OnCommitted(playerid, playerdbid)
     if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
     if(mysql_errno(g_FishSQL))
     {
-        print("[FISH SELL] COMMIT returned a database error; player money save remains protected pending reconciliation.");
+        print("[FISH SELL] COMMIT status uncertain; ledger reconciliation is required.");
         if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
             Error(playerid, "Status transaksi belum dapat dipastikan. Jangan ulangi penjualan; hubungi admin.");
         return 1;
     }
+    return FishSell_ApplyPayout(playerid, playerdbid);
+}
 
+stock FishSell_ApplyPayout(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid) || FishSellTransactionLedgerId < 1) return 0;
+    new query[320];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE players SET money=money+%d, fish_sell_txn=%d WHERE reg_id=%d AND fish_sell_txn<%d AND money<=%d",
+        FishSellTransactionPay, FishSellTransactionLedgerId, playerdbid,
+        FishSellTransactionLedgerId, 2147483647 - FishSellTransactionPay);
+    if(!mysql_tquery(g_SQL, query, "FishSell_OnPayoutUpdated", "dd", playerid, playerdbid))
+    {
+        print("[FISH SELL] Could not enqueue idempotent payout; transaction remains locked.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishSell_OnPayoutUpdated(playerid, playerdbid);
+public FishSell_OnPayoutUpdated(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH SELL] Payout query failed; ledger=%d remains pending for recovery.",
+            FishSellTransactionLedgerId);
+        return 1;
+    }
+    if(cache_affected_rows() == 1)
+        return FishSell_MarkPaid(playerid, playerdbid);
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT fish_sell_txn FROM players WHERE reg_id=%d", playerdbid);
+    if(!mysql_tquery(g_SQL, query, "FishSell_OnPayoutMarkerChecked", "dd", playerid, playerdbid))
+        print("[FISH SELL] Could not verify payout marker; transaction remains locked.");
+    return 1;
+}
+
+forward FishSell_OnPayoutMarkerChecked(playerid, playerdbid);
+public FishSell_OnPayoutMarkerChecked(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_SQL) || !cache_num_rows())
+    {
+        print("[FISH SELL] Payout marker lookup failed; transaction remains locked.");
+        return 1;
+    }
+    new marker;
+    cache_get_value_name_int(0, "fish_sell_txn", marker);
+    if(marker < FishSellTransactionLedgerId)
+    {
+        printf("[FISH SELL] Payout not applied: ledger=%d player=%d marker=%d.",
+            FishSellTransactionLedgerId, playerdbid, marker);
+        return 1;
+    }
+    return FishSell_MarkPaid(playerid, playerdbid);
+}
+
+stock FishSell_MarkPaid(playerid, playerdbid)
+{
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE fish_transaction_ledger SET state='PAID', updated_at=UNIX_TIMESTAMP(), reconciled_at=UNIX_TIMESTAMP() WHERE id=%d AND transaction_type='SELL' AND state='PAYOUT_PENDING'",
+        FishSellTransactionLedgerId);
+    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnLedgerPaid", "dd", playerid, playerdbid))
+    {
+        print("[FISH SELL] Could not enqueue PAID ledger update; transaction remains locked.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishSell_OnLedgerPaid(playerid, playerdbid);
+public FishSell_OnLedgerPaid(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL) || cache_affected_rows() != 1)
+    {
+        printf("[FISH SELL] Could not finalize ledger=%d; keep transaction locked.",
+            FishSellTransactionLedgerId);
+        return 1;
+    }
     new fishKg = FishSellTransactionWeight;
     new pay = FishSellTransactionPay;
     if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
