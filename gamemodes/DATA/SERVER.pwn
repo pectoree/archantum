@@ -186,20 +186,82 @@ Server_Percent(price)
 Server_AddPercent(price)
 {
     new money = (price - Server_Percent(price));
-    ServerMoney = ServerMoney + money;
-    Server_Save();
+    return Server_AddMoney(money);
 }
 
 Server_AddMoney(amount)
 {
-    ServerMoney = ServerMoney + amount;
-    Server_Save();
+    ServerMoney += amount;
+    CreateServerPoint();
+
+    new query[128];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE server SET servermoney=servermoney+%d WHERE id=0", amount);
+    return mysql_tquery(g_SQL, query, "Server_Economy_OnWrite");
 }
 
 Server_MinMoney(amount)
 {
     ServerMoney -= amount;
-    Server_Save();
+    CreateServerPoint();
+
+    new query[128];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE server SET servermoney=servermoney-%d WHERE id=0", amount);
+    return mysql_tquery(g_SQL, query, "Server_Economy_OnWrite");
+}
+
+Server_AddFood(amount)
+{
+    if(amount <= 0) return 0;
+    Food += amount;
+    CreateServerPoint();
+
+    new query[128];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE server SET food=food+%d WHERE id=0", amount);
+    return mysql_tquery(g_SQL, query, "Server_Economy_OnWrite");
+}
+
+Server_SetFood(amount)
+{
+    if(amount < 0) return 0;
+    Food = amount;
+    CreateServerPoint();
+
+    new query[128];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE server SET food=%d WHERE id=0", amount);
+    return mysql_tquery(g_SQL, query, "Server_Economy_OnWrite");
+}
+
+forward Server_Economy_OnWrite();
+public Server_Economy_OnWrite()
+{
+    if(mysql_errno(g_SQL))
+    {
+        printf("[SERVER ECONOMY] Atomic balance update failed: mysql_errno=%d. Reloading authoritative values.",
+            mysql_errno(g_SQL));
+        if(!mysql_tquery(g_SQL,
+            "SELECT servermoney, food FROM server WHERE id=0 LIMIT 1",
+            "Server_Economy_OnRefresh"))
+            print("[SERVER ECONOMY] Could not enqueue balance refresh.");
+    }
+    return 1;
+}
+
+forward Server_Economy_OnRefresh();
+public Server_Economy_OnRefresh()
+{
+    if(mysql_errno(g_SQL) || !cache_num_rows())
+    {
+        printf("[SERVER ECONOMY] Balance refresh failed: mysql_errno=%d.", mysql_errno(g_SQL));
+        return 1;
+    }
+    cache_get_value_name_int(0, "servermoney", ServerMoney);
+    cache_get_value_name_int(0, "food", Food);
+    CreateServerPoint();
+    return 1;
 }
 
 Server_Save()
@@ -207,9 +269,9 @@ Server_Save()
     new str[2024];
 
 	CreateServerPoint();
-    format(str, sizeof(str), "UPDATE server SET servermoney='%d', material='%d', materialprice='%d', lumberprice='%d', component='%d', componentprice='%d', product='%d', productprice='%d', medicineprice='%d', medkitprice='%d', food='%d', foodprice='%d', seedprice='%d', potatoprice='%d', gandum='%d', gandumprice='%d', wheatprice='%d', orangeprice='%d', marijuana='%d', marijuanaprice='%d', ephedrine='%d', ephedrineprice='%d', cocaine='%d', cocaineprice='%d', fishprice='%d', gstationprice='%d', firstspawnprice='%d', daging='%d', dagingprice='%d', susu='%d', susuprice='%d', milkprice='%d' WHERE id=0",
-	ServerMoney, Material, MaterialPrice, LumberPrice, Component, ComponentPrice, Product, ProductPrice, MedicinePrice, MedkitPrice, 
-	Food, FoodPrice, SeedPrice, PotatoPrice, Gandum, GandumPrice, WheatPrice, OrangePrice, Marijuana, MarijuanaPrice, Ephedrine, EphedrinePrice, Cocaine, CocainePrice, FishPrice, GStationPrice, FirstSpawnPrice, Daging, DagingPrice, Susu, SusuPrice, MilkPrice);
+    format(str, sizeof(str), "UPDATE server SET material='%d', materialprice='%d', lumberprice='%d', component='%d', componentprice='%d', product='%d', productprice='%d', medicineprice='%d', medkitprice='%d', foodprice='%d', seedprice='%d', potatoprice='%d', gandum='%d', gandumprice='%d', wheatprice='%d', orangeprice='%d', marijuana='%d', marijuanaprice='%d', ephedrine='%d', ephedrineprice='%d', cocaine='%d', cocaineprice='%d', fishprice='%d', gstationprice='%d', firstspawnprice='%d', daging='%d', dagingprice='%d', susu='%d', susuprice='%d', milkprice='%d' WHERE id=0",
+	Material, MaterialPrice, LumberPrice, Component, ComponentPrice, Product, ProductPrice, MedicinePrice, MedkitPrice,
+	FoodPrice, SeedPrice, PotatoPrice, Gandum, GandumPrice, WheatPrice, OrangePrice, Marijuana, MarijuanaPrice, Ephedrine, EphedrinePrice, Cocaine, CocainePrice, FishPrice, GStationPrice, FirstSpawnPrice, Daging, DagingPrice, Susu, SusuPrice, MilkPrice);
     return mysql_tquery(g_SQL, str);
 }
 
