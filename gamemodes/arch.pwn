@@ -1480,6 +1480,13 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
 			printf("[FISH] Failed to save catch to database: #%d %s | %s", errorid, error, query);
 			return 1;
 		}
+        if(!strcmp(callback, "FishSell_OnPayoutUpdated", true) ||
+           !strcmp(callback, "FishSell_OnPayoutMarkerChecked", true))
+        {
+            printf("[FISH SELL] Payout query failed on primary SQL connection: #%d %s. Pending ledger remains for recovery.",
+                errorid, error);
+            return 1;
+        }
         if(!strcmp(callback, "FishCenter_OnInfo", true) ||
            !strcmp(callback, "FishCenter_OnInfoDeposits", true))
         {
@@ -1510,21 +1517,56 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
 	if(handle != g_FishSQL) return 1;
 
 	printf("[FISH STORAGE SQL ERROR] #%d: %s | callback=%s | query=%s", errorid, error, callback, query);
-	if(!strcmp(callback, "FishCargo_OnRollback", true))
-	{
-		print("[FISH CARGO] ROLLBACK query failed; transaction lock remains held for safety.");
-		return 1;
-	}
+    if(!strcmp(callback, "FishCargo_OnCommitted", true) ||
+       !strcmp(callback, "FishCargo_OnRollback", true))
+    {
+        printf("[FISH CARGO] %s query error; reconciling ledger through a separate locking read.",
+            callback);
+        if(FishCargoTransactionBusy)
+            FishCargo_CheckCommitLedger(FishCargoPendingPlayer, FishCargoPendingPlayerDbId);
+        return 1;
+    }
+    if(!strcmp(callback, "FishSell_OnCommitted", true))
+    {
+        print("[FISH SELL] COMMIT query error; checking transaction ledger through a separate locking read.");
+        if(FishSellTransactionBusy)
+            FishSell_CheckCommitLedger(FishSellTransactionPlayer, FishSellTransactionDbId);
+        return 1;
+    }
+    if(!strcmp(callback, "FishSell_OnRollback", true))
+    {
+        print("[FISH SELL] ROLLBACK query error; reconciling ledger through a separate locking read.");
+        if(FishSellTransactionBusy)
+            FishSell_CheckCommitLedger(FishSellTransactionPlayer, FishSellTransactionDbId);
+        return 1;
+    }
+    if(!strcmp(callback, "FishSell_OnLedgerPaid", true))
+    {
+        print("[FISH SELL] PAID ledger update failed after payout stage; do not ROLLBACK. Keep transaction locked for reconciliation.");
+        return 1;
+    }
 	if(!strcmp(callback, "BoxItem_OnClaimRollback", true))
 	{
 		print("[BOX ITEM] ROLLBACK query failed; transaction lock remains held for safety.");
 		return 1;
 	}
-	if(!strcmp(callback, "FishCenter_OnRollback", true))
-	{
-		print("[FISH CENTER] ROLLBACK query failed; transaction lock remains held for safety.");
-		return 1;
-	}
+    if(!strcmp(callback, "FishCenter_OnDepositCommitted", true) ||
+       !strcmp(callback, "FishCenter_OnWithdrawCommitted", true) ||
+       !strcmp(callback, "FishCenter_OnRollback", true))
+    {
+        printf("[FISH CENTER] %s query error; reconciling ledger through a separate locking read.",
+            callback);
+        if(FishCenterTransactionBusy)
+            FishCenter_CheckCommitLedger(FishCenterTransactionPlayer, FishCenterTransactionDbId);
+        return 1;
+    }
+    if(FishSellTransactionBusy)
+    {
+        if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishSell_OnRollback", "dd",
+            FishSellTransactionPlayer, FishSellTransactionDbId))
+            print("[FISH SELL] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
+        return 1;
+    }
 	if(FishCargoTransactionBusy)
 	{
 		if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishCargo_OnRollback", "dd",
@@ -1583,6 +1625,9 @@ public OnGameModeInit()
 		g_FishSQL = MYSQL_INVALID_HANDLE;
 	}
 	else print("[FISH CENTER] Dedicated transaction connection is ready.");
+
+    // Reconcile committed-but-unpaid Fish Sell transactions before enabling any fish transaction.
+    FishTransactionRecovery_Start();
 
 	// Load persistent Fishing and Box Item data only after database handles are ready.
 	FishCenter_LoadPoint();

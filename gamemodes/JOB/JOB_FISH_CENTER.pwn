@@ -490,6 +490,8 @@ public FishCenter_OnDeleted(playerid, centerid, playerdbid, requestToken)
 new FishCenterTransactionPlayer = INVALID_PLAYER_ID;
 new FishCenterTransactionDbId;
 new FishCenterTransactionError;
+new FishCenterTransactionLedgerId;
+new bool:FishCenterRecoveryCheckBusy;
 
 #define FC_TX_ERROR_NONE       (0)
 #define FC_TX_ERROR_DEPOSIT    (1)
@@ -517,6 +519,11 @@ stock FishCenter_QueueStep(playerid, playerdbid, const query[], const callback[]
 
 stock FishCenter_TransactionStart(playerid, playerdbid, errorcode)
 {
+    if(!FishTransactionRecoveryReady)
+    {
+        Error(playerid, "Pemulihan transaksi Fishing belum selesai. Fish Center sementara dinonaktifkan.");
+        return 0;
+    }
     if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy || FishCenter_HasActiveFishing()) return 0;
     FishCenterTransactionBusy = true;
     FishCenterTransactionPlayer = playerid;
@@ -553,6 +560,8 @@ stock FishCenter_TransactionRelease(playerid, playerdbid)
     FishCenterTransactionBusy = false;
     FishCenterTransactionPlayer = INVALID_PLAYER_ID;
     FishCenterTransactionDbId = 0;
+    FishCenterTransactionLedgerId = 0;
+    FishCenterRecoveryCheckBusy = false;
     if(playerid >= 0 && playerid < MAX_PLAYERS)
         FishCenterPlayerBusy[playerid] = false;
     return 1;
@@ -562,6 +571,28 @@ forward FishCenter_OnTransactionStarted(playerid, playerdbid);
 public FishCenter_OnTransactionStarted(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL))
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
+    new entityid = FishCenterTransactionError == FC_TX_ERROR_DEPOSIT ?
+        FishCenterPendingCenterId[playerid] : FishCenterPendingId[playerid];
+    new direction = FishCenterTransactionError == FC_TX_ERROR_DEPOSIT ? 1 : 2;
+    new query[320];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "INSERT INTO fish_transaction_ledger (transaction_type, state, player_id, entity_id, direction, created_at, updated_at) VALUES ('FISH_CENTER', 'PREPARED', %d, %d, %d, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
+        playerdbid, entityid, direction);
+    FishCenter_QueueStep(playerid, playerdbid, query, "FishCenter_OnLedgerCreated");
+    return 1;
+}
+
+forward FishCenter_OnLedgerCreated(playerid, playerdbid);
+public FishCenter_OnLedgerCreated(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL))
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
+    FishCenterTransactionLedgerId = cache_insert_id();
+    if(FishCenterTransactionLedgerId < 1)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
     if(FishCenterTransactionError == FC_TX_ERROR_DEPOSIT)
     {
         new query[160];
@@ -700,23 +731,106 @@ public FC_OnDepositStock(playerid, playerdbid)
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
     if(cache_affected_rows() < 1)
         return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DEPOSIT);
-    FishCenter_QueueStep(playerid, playerdbid, "COMMIT", "FishCenter_OnDepositCommitted");
+    return FishCenter_Commit(playerid, playerdbid, "FishCenter_OnDepositCommitted");
+}
+
+stock FishCenter_Commit(playerid, playerdbid, const callback[])
+{
+    if(FishCenterTransactionLedgerId < 1)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE fish_transaction_ledger SET state='COMMITTED', updated_at=UNIX_TIMESTAMP() WHERE id=%d AND transaction_type='FISH_CENTER' AND state='PREPARED'",
+        FishCenterTransactionLedgerId);
+    if(!mysql_tquery(g_FishSQL, query, "FishCenter_OnLedgerCommitted", "dds",
+        playerid, playerdbid, callback))
+        FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
     return 1;
+}
+
+forward FishCenter_OnLedgerCommitted(playerid, playerdbid, const callback[]);
+public FishCenter_OnLedgerCommitted(playerid, playerdbid, const callback[])
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL) || cache_affected_rows() != 1)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_DATABASE);
+    FishCenter_QueueStep(playerid, playerdbid, "COMMIT", callback);
+    return 1;
+}
+
+stock FishCenter_CheckCommitLedger(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid) ||
+        FishCenterTransactionLedgerId < 1 || FishCenterRecoveryCheckBusy) return 0;
+    FishCenterRecoveryCheckBusy = true;
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT id, state FROM fish_transaction_ledger WHERE id=%d AND transaction_type='FISH_CENTER' FOR UPDATE",
+        FishCenterTransactionLedgerId);
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnLedgerReconciled", "dd", playerid, playerdbid))
+    {
+        FishCenterRecoveryCheckBusy = false;
+        print("[FISH CENTER] Could not enqueue locking ledger read; transaction remains quarantined.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishCenter_OnLedgerReconciled(playerid, playerdbid);
+public FishCenter_OnLedgerReconciled(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    FishCenterRecoveryCheckBusy = false;
+    if(mysql_errno(g_SQL))
+    {
+        print("[FISH CENTER] Locking ledger read failed; transaction remains quarantined.");
+        return 1;
+    }
+    if(!cache_num_rows())
+    {
+        printf("[FISH CENTER] Ledger=%d absent after locking read; transaction rolled back.",
+            FishCenterTransactionLedgerId);
+        new errorcode = FishCenterTransactionError;
+        FishCenter_TransactionRelease(playerid, playerdbid);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        {
+            if(errorcode == FC_TX_ERROR_DEPOSIT)
+                Error(playerid, "Setoran Fish Center dibatalkan database. Stok tetap aman.");
+            else
+                Error(playerid, "Penarikan Fish Center dibatalkan database. Deposit tetap aman.");
+        }
+        return 1;
+    }
+    new ledgerState[24];
+    cache_get_value_name(0, "state", ledgerState, sizeof(ledgerState));
+    if(strcmp(ledgerState, "COMMITTED", true))
+    {
+        printf("[FISH CENTER] Ledger=%d unexpected state=%s; keep transaction locked.",
+            FishCenterTransactionLedgerId, ledgerState);
+        return 1;
+    }
+    if(FishCenterTransactionError == FC_TX_ERROR_DEPOSIT)
+        return FishCenter_CompleteDeposit(playerid, playerdbid);
+    return FishCenter_CompleteWithdraw(playerid, playerdbid);
 }
 
 forward FishCenter_OnDepositCommitted(playerid, playerdbid);
 public FishCenter_OnDepositCommitted(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
-    new error = mysql_errno(g_FishSQL);
-    if(error != 0)
+    if(mysql_errno(g_FishSQL) != 0)
     {
-        printf("[FISH CENTER] Deposit COMMIT status uncertain; transaction lock retained: player=%d mysql_errno=%d.",
-            playerdbid, error);
+        printf("[FISH CENTER] Deposit COMMIT status uncertain; checking ledger=%d.", FishCenterTransactionLedgerId);
         if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
-            Error(playerid, "Status commit Fish Center belum dapat dipastikan. Jangan ulangi transaksi; hubungi admin.");
+            Error(playerid, "Status commit Fish Center sedang diverifikasi. Jangan ulangi transaksi.");
+        FishCenter_CheckCommitLedger(playerid, playerdbid);
         return 1;
     }
+    return FishCenter_CompleteDeposit(playerid, playerdbid);
+}
+
+stock FishCenter_CompleteDeposit(playerid, playerdbid)
+{
     new depositedWeight = FishCenterPendingWeight[playerid];
     new centerid = FishCenterPendingCenterId[playerid];
     if(!FishCenter_TransactionRelease(playerid, playerdbid)) return 1;
@@ -870,23 +984,26 @@ forward FC_OnWithdrawHeaderCleaned(playerid, playerdbid);
 public FC_OnWithdrawHeaderCleaned(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
-    FishCenter_QueueStep(playerid, playerdbid, "COMMIT", "FishCenter_OnWithdrawCommitted");
-    return 1;
+    return FishCenter_Commit(playerid, playerdbid, "FishCenter_OnWithdrawCommitted");
 }
 
 forward FishCenter_OnWithdrawCommitted(playerid, playerdbid);
 public FishCenter_OnWithdrawCommitted(playerid, playerdbid)
 {
     if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
-    new error = mysql_errno(g_FishSQL);
-    if(error != 0)
+    if(mysql_errno(g_FishSQL) != 0)
     {
-        printf("[FISH CENTER] Withdraw COMMIT status uncertain; transaction lock retained: player=%d mysql_errno=%d.",
-            playerdbid, error);
+        printf("[FISH CENTER] Withdraw COMMIT status uncertain; checking ledger=%d.", FishCenterTransactionLedgerId);
         if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
-            Error(playerid, "Status commit penarikan Fish Center belum dapat dipastikan. Jangan ulangi transaksi; hubungi admin.");
+            Error(playerid, "Status commit penarikan Fish Center sedang diverifikasi. Jangan ulangi transaksi.");
+        FishCenter_CheckCommitLedger(playerid, playerdbid);
         return 1;
     }
+    return FishCenter_CompleteWithdraw(playerid, playerdbid);
+}
+
+stock FishCenter_CompleteWithdraw(playerid, playerdbid)
+{
     new takeQuantity = FishCenterPendingTakeQuantity[playerid];
     new takeWeight = FishCenterPendingTakeWeight[playerid];
     new species[32];
@@ -907,10 +1024,10 @@ public FishCenter_OnRollback(playerid, playerdbid)
     new error = mysql_errno(g_FishSQL);
     if(error != 0)
     {
-        printf("[FISH CENTER] ROLLBACK failed; transaction lock retained: player=%d mysql_errno=%d.",
-            playerdbid, error);
+        printf("[FISH CENTER] ROLLBACK status uncertain; checking ledger=%d.", FishCenterTransactionLedgerId);
         if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
-            Error(playerid, "Rollback Fish Center gagal. Transaksi dikunci demi keamanan data; hubungi admin.");
+            Error(playerid, "Status rollback Fish Center sedang diverifikasi. Transaksi tetap dikunci.");
+        FishCenter_CheckCommitLedger(playerid, playerdbid);
         return 1;
     }
     new transactionError = FishCenterTransactionError;

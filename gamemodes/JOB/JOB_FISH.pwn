@@ -353,6 +353,16 @@ new FishSellTransactionPlayer = INVALID_PLAYER_ID;
 new FishSellTransactionDbId;
 new FishSellTransactionWeight;
 new FishSellTransactionPay;
+new FishSellTransactionLedgerId;
+new bool:FishSellRecoveryCheckBusy;
+new bool:FishTransactionRecoveryReady;
+new FishRecoveryLedgerId;
+new FishRecoveryPlayerDbId;
+new FishRecoveryAmount;
+new FishRecoveryWeight;
+new bool:FishRecoveryPayoutAppliedNow;
+new FishEconomyPendingLedgerId;
+new bool:FishEconomyRecoveryMode;
 
 stock Fish_LoadPlayerStock(playerid)
 {
@@ -947,6 +957,311 @@ CMD:fish(playerid,params[])
 	return 1;
 }
 
+
+// -----------------------------------------------------------------------------
+// Startup recovery for committed Fish Sell payouts.
+// The InnoDB ledger is authoritative; players.fish_sell_txn makes MyISAM payout
+// updates idempotent across a lost callback or server restart.
+// -----------------------------------------------------------------------------
+stock FishEconomy_Apply(ledgerid, weight, amount, bool:recovery)
+{
+    if(ledgerid < 1 || weight < 1 || amount < 1) return 0;
+    FishEconomyPendingLedgerId = ledgerid;
+    FishEconomyRecoveryMode = recovery;
+
+    new query[512];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE server s INNER JOIN fish_transaction_ledger l ON l.id=%d SET s.food=s.food+l.total_weight, s.servermoney=s.servermoney-l.amount, l.economy_applied=1, l.updated_at=UNIX_TIMESTAMP(), l.reconciled_at=UNIX_TIMESTAMP() WHERE s.id=0 AND l.transaction_type='SELL' AND l.state='PAID' AND l.economy_applied=0",
+        ledgerid);
+    if(!mysql_tquery(g_FishSQL, query, "FishEconomy_OnUpdated"))
+    {
+        printf("[FISH ECONOMY] Could not enqueue atomic economy update for ledger=%d. Recovery remains pending.",
+            ledgerid);
+        return 0;
+    }
+    return 1;
+}
+
+forward FishEconomy_OnUpdated();
+public FishEconomy_OnUpdated()
+{
+    if(mysql_errno(g_FishSQL))
+    {
+        printf("[FISH ECONOMY] Atomic update returned mysql_errno=%d for ledger=%d; verifying marker.",
+            mysql_errno(g_FishSQL), FishEconomyPendingLedgerId);
+    }
+    new query[320];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT l.economy_applied, s.food, s.servermoney FROM fish_transaction_ledger l INNER JOIN server s ON s.id=0 WHERE l.id=%d AND l.transaction_type='SELL' FOR UPDATE",
+        FishEconomyPendingLedgerId);
+    if(!mysql_tquery(g_SQL, query, "FishEconomy_OnVerified"))
+        printf("[FISH ECONOMY] Could not enqueue ledger verification for transaction=%d.",
+            FishEconomyPendingLedgerId);
+    return 1;
+}
+
+forward FishEconomy_OnVerified();
+public FishEconomy_OnVerified()
+{
+    if(mysql_errno(g_SQL) || !cache_num_rows())
+    {
+        printf("[FISH ECONOMY] Could not verify durable economy state for ledger=%d: mysql_errno=%d.",
+            FishEconomyPendingLedgerId, mysql_errno(g_SQL));
+        return 1;
+    }
+    new applied, food, servermoney;
+    cache_get_value_name_int(0, "economy_applied", applied);
+    cache_get_value_name_int(0, "food", food);
+    cache_get_value_name_int(0, "servermoney", servermoney);
+    if(!applied)
+    {
+        printf("[FISH ECONOMY] Economy effect remains unapplied for ledger=%d; transaction gate stays closed.",
+            FishEconomyPendingLedgerId);
+        return 1;
+    }
+
+    Food = food;
+    ServerMoney = servermoney;
+    CreateServerPoint();
+    printf("[FISH ECONOMY] Durable server effects confirmed for ledger=%d: Food=%d ServerMoney=%d.",
+        FishEconomyPendingLedgerId, Food, ServerMoney);
+
+    if(FishEconomyRecoveryMode)
+        return FishTxnRec_ScanEconomy();
+
+    FishSell_Release(FishSellTransactionPlayer, FishSellTransactionDbId);
+    return 1;
+}
+
+stock FishTransactionRecovery_Start()
+{
+    FishTransactionRecoveryReady = false;
+    FishRecoveryLedgerId = 0;
+    FishRecoveryPlayerDbId = 0;
+    FishRecoveryAmount = 0;
+    FishRecoveryWeight = 0;
+    FishRecoveryPayoutAppliedNow = false;
+    if(g_SQL == MYSQL_INVALID_HANDLE || g_FishSQL == MYSQL_INVALID_HANDLE)
+    {
+        print("[FISH RECOVERY] Database handles unavailable; Fishing transactions remain disabled.");
+        return 0;
+    }
+    if(!mysql_tquery(g_SQL, "SELECT fish_sell_txn FROM players LIMIT 0", "FishTxnRec_OnSchemaChecked"))
+    {
+        print("[FISH RECOVERY] Could not validate payout marker schema; Fishing transactions remain disabled.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishTxnRec_OnSchemaChecked();
+public FishTxnRec_OnSchemaChecked()
+{
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH RECOVERY] Required players.fish_sell_txn column is unavailable: mysql_errno=%d. Transactions remain disabled.",
+            mysql_errno(g_SQL));
+        return 1;
+    }
+    if(!mysql_tquery(g_FishSQL, "SELECT economy_applied FROM fish_transaction_ledger LIMIT 0",
+        "FishTxnRec_OnLedSchema"))
+        print("[FISH RECOVERY] Could not validate economy ledger schema; transactions remain disabled.");
+    return 1;
+}
+
+forward FishTxnRec_OnLedSchema();
+public FishTxnRec_OnLedSchema()
+{
+    if(mysql_errno(g_FishSQL))
+    {
+        printf("[FISH RECOVERY] Required economy_applied column is unavailable: mysql_errno=%d.",
+            mysql_errno(g_FishSQL));
+        return 1;
+    }
+    if(!mysql_tquery(g_FishSQL,
+        "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='server' LIMIT 1",
+        "FishTxnRec_OnEngCheck"))
+        print("[FISH RECOVERY] Could not validate server table engine; transactions remain disabled.");
+    return 1;
+}
+
+forward FishTxnRec_OnEngCheck();
+public FishTxnRec_OnEngCheck()
+{
+    if(mysql_errno(g_FishSQL) || !cache_num_rows())
+    {
+        printf("[FISH RECOVERY] Could not verify server table engine: mysql_errno=%d.",
+            mysql_errno(g_FishSQL));
+        return 1;
+    }
+    new engine[24];
+    cache_get_value_name(0, "ENGINE", engine, sizeof(engine));
+    if(strcmp(engine, "InnoDB", true))
+    {
+        printf("[FISH RECOVERY] server table engine is %s, expected InnoDB. Fishing transactions remain disabled.", engine);
+        return 1;
+    }
+    return FishTxnRec_ScanEconomy();
+}
+
+stock FishTxnRec_ScanEconomy()
+{
+    new query[320];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT id, amount, total_weight FROM fish_transaction_ledger WHERE transaction_type='SELL' AND state='PAID' AND economy_applied=0 ORDER BY id ASC LIMIT 1");
+    if(!mysql_tquery(g_SQL, query, "FishTxnRec_OnEconomyPending"))
+        print("[FISH RECOVERY] Could not enqueue unapplied economy scan; transactions remain disabled.");
+    return 1;
+}
+
+forward FishTxnRec_OnEconomyPending();
+public FishTxnRec_OnEconomyPending()
+{
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH RECOVERY] Economy recovery scan failed: mysql_errno=%d.", mysql_errno(g_SQL));
+        return 1;
+    }
+    if(!cache_num_rows())
+    {
+        if(!mysql_tquery(g_SQL,
+            "SELECT id, player_id, amount, total_weight FROM fish_transaction_ledger WHERE transaction_type='SELL' AND state='PAYOUT_PENDING' ORDER BY id ASC LIMIT 2",
+            "FishTxnRec_OnPending"))
+            print("[FISH RECOVERY] Could not enqueue pending payout scan; transactions remain disabled.");
+        return 1;
+    }
+
+    new ledgerid, amount, weight;
+    cache_get_value_name_int(0, "id", ledgerid);
+    cache_get_value_name_int(0, "amount", amount);
+    cache_get_value_name_int(0, "total_weight", weight);
+    if(ledgerid < 1 || amount < 1 || weight < 1)
+    {
+        print("[FISH RECOVERY] Unapplied economy row contains invalid values. Manual reconciliation required.");
+        return 1;
+    }
+    return FishEconomy_Apply(ledgerid, weight, amount, true);
+}
+
+forward FishTxnRec_OnPending();
+public FishTxnRec_OnPending()
+{
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH RECOVERY] Pending payout scan failed: mysql_errno=%d. Transactions remain disabled.", mysql_errno(g_SQL));
+        return 1;
+    }
+    new rows = cache_num_rows();
+    if(rows == 0)
+    {
+        FishTransactionRecoveryReady = true;
+        print("[FISH RECOVERY] No pending Fish Sell payouts. Fishing transaction gate opened.");
+        return 1;
+    }
+    if(rows != 1)
+    {
+        printf("[FISH RECOVERY] Found %d pending payouts; expected at most one. Manual reconciliation required.", rows);
+        return 1;
+    }
+    cache_get_value_name_int(0, "id", FishRecoveryLedgerId);
+    cache_get_value_name_int(0, "player_id", FishRecoveryPlayerDbId);
+    cache_get_value_name_int(0, "amount", FishRecoveryAmount);
+    cache_get_value_name_int(0, "total_weight", FishRecoveryWeight);
+    if(FishRecoveryLedgerId < 1 || FishRecoveryPlayerDbId < 1 ||
+        FishRecoveryAmount < 1 || FishRecoveryWeight < 1 ||
+        FishRecoveryAmount > 2147483647)
+    {
+        print("[FISH RECOVERY] Pending payout row contains invalid values. Manual reconciliation required.");
+        return 1;
+    }
+    new query[320];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE players SET money=money+%d, fish=0, fish_sell_txn=%d WHERE reg_id=%d AND fish_sell_txn<%d AND money<=%d",
+        FishRecoveryAmount, FishRecoveryLedgerId, FishRecoveryPlayerDbId,
+        FishRecoveryLedgerId, 2147483647 - FishRecoveryAmount);
+    if(!mysql_tquery(g_SQL, query, "FishTxnRec_OnPlayerPaid"))
+        print("[FISH RECOVERY] Could not enqueue idempotent player payout. Transactions remain disabled.");
+    return 1;
+}
+
+forward FishTxnRec_OnPlayerPaid();
+public FishTxnRec_OnPlayerPaid()
+{
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH RECOVERY] Player payout update failed: ledger=%d mysql_errno=%d.",
+            FishRecoveryLedgerId, mysql_errno(g_SQL));
+        return 1;
+    }
+    if(cache_affected_rows() == 1)
+    {
+        FishRecoveryPayoutAppliedNow = true;
+        return FishTxnRec_MarkPaid();
+    }
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT fish_sell_txn FROM players WHERE reg_id=%d", FishRecoveryPlayerDbId);
+    if(!mysql_tquery(g_SQL, query, "FishTxnRec_OnMarker"))
+        print("[FISH RECOVERY] Could not enqueue payout marker check. Transactions remain disabled.");
+    return 1;
+}
+
+forward FishTxnRec_OnMarker();
+public FishTxnRec_OnMarker()
+{
+    if(mysql_errno(g_SQL) || !cache_num_rows())
+    {
+        print("[FISH RECOVERY] Player payout marker could not be verified. Transactions remain disabled.");
+        return 1;
+    }
+    new marker;
+    cache_get_value_name_int(0, "fish_sell_txn", marker);
+    if(marker < FishRecoveryLedgerId)
+    {
+        printf("[FISH RECOVERY] Player payout is not confirmed: ledger=%d player=%d marker=%d.",
+            FishRecoveryLedgerId, FishRecoveryPlayerDbId, marker);
+        return 1;
+    }
+    return FishTxnRec_MarkPaid();
+}
+
+stock FishTxnRec_MarkPaid()
+{
+    new query[224];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE fish_transaction_ledger SET state='PAID', updated_at=UNIX_TIMESTAMP(), reconciled_at=UNIX_TIMESTAMP() WHERE id=%d AND transaction_type='SELL' AND state='PAYOUT_PENDING'",
+        FishRecoveryLedgerId);
+    if(!mysql_tquery(g_FishSQL, query, "FishTxnRec_OnLedgerPaid"))
+    {
+        print("[FISH RECOVERY] Could not enqueue ledger finalization. Transactions remain disabled.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishTxnRec_OnLedgerPaid();
+public FishTxnRec_OnLedgerPaid()
+{
+    if(mysql_errno(g_FishSQL) || cache_affected_rows() != 1)
+    {
+        printf("[FISH RECOVERY] Ledger finalization failed for transaction=%d. Transactions remain disabled.",
+            FishRecoveryLedgerId);
+        return 1;
+    }
+    if(FishRecoveryPayoutAppliedNow)
+    {
+        for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+        {
+            if(IsPlayerConnected(playerid) && pData[playerid][pID] == FishRecoveryPlayerDbId)
+                GivePlayerMoneyEx(playerid, FishRecoveryAmount);
+        }
+    }
+    FishRecoveryPayoutAppliedNow = false;
+    printf("[FISH RECOVERY] Player payout reconciled for Fish Sell transaction=%d player=%d amount=%d weight=%d.",
+        FishRecoveryLedgerId, FishRecoveryPlayerDbId, FishRecoveryAmount, FishRecoveryWeight);
+    return FishEconomy_Apply(FishRecoveryLedgerId, FishRecoveryWeight, FishRecoveryAmount, true);
+}
+
 stock FishSell_IsCurrent(playerid, playerdbid)
 {
     return FishSellTransactionBusy &&
@@ -962,6 +1277,8 @@ stock FishSell_Release(playerid, playerdbid)
     FishSellTransactionDbId = 0;
     FishSellTransactionWeight = 0;
     FishSellTransactionPay = 0;
+    FishSellTransactionLedgerId = 0;
+    FishSellRecoveryCheckBusy = false;
     FishSellTransactionPlayerBusy[playerid] = false;
     return 1;
 }
@@ -1033,23 +1350,27 @@ public FishSell_OnInventoryLocked(playerid, playerdbid)
         return FishSell_Abort(playerid, playerdbid);
 
     FishSellTransactionPay = FishSellTransactionWeight * FishPrice;
-    new query[192];
+    new query[512];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "UPDATE players SET money=money+%d, fish=0 WHERE reg_id=%d AND money<=%d",
-        FishSellTransactionPay, playerdbid, 2147483647 - FishSellTransactionPay);
-    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnMoneyUpdated", "dd", playerid, playerdbid))
+        "INSERT INTO fish_transaction_ledger (transaction_type, state, player_id, amount, total_weight, created_at, updated_at) VALUES ('SELL', 'PREPARED', %d, %d, %d, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
+        playerdbid, FishSellTransactionPay, FishSellTransactionWeight);
+    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnLedgerCreated", "dd", playerid, playerdbid))
         FishSell_Abort(playerid, playerdbid);
     return 1;
 }
 
-forward FishSell_OnMoneyUpdated(playerid, playerdbid);
-public FishSell_OnMoneyUpdated(playerid, playerdbid)
+forward FishSell_OnLedgerCreated(playerid, playerdbid);
+public FishSell_OnLedgerCreated(playerid, playerdbid)
 {
     if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
-    if(mysql_errno(g_FishSQL) || cache_affected_rows() < 1)
+    if(mysql_errno(g_FishSQL)) return FishSell_Abort(playerid, playerdbid);
+    FishSellTransactionLedgerId = cache_insert_id();
+    if(FishSellTransactionLedgerId < 1)
+    {
+        printf("[FISH SELL] Ledger insert returned invalid ID for player=%d.", playerdbid);
         return FishSell_Abort(playerid, playerdbid);
-
-    new query[160];
+    }
+    new query[192];
     mysql_format(g_FishSQL, query, sizeof(query),
         "DELETE FROM fish_player_stock WHERE player_id=%d", playerdbid);
     if(!mysql_tquery(g_FishSQL, query, "FishSell_OnStockDeleted", "dd", playerid, playerdbid))
@@ -1076,6 +1397,21 @@ public FishSell_OnInventoryDeleted(playerid, playerdbid)
 {
     if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
     if(mysql_errno(g_FishSQL)) return FishSell_Abort(playerid, playerdbid);
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE fish_transaction_ledger SET state='PAYOUT_PENDING', updated_at=UNIX_TIMESTAMP() WHERE id=%d AND transaction_type='SELL' AND state='PREPARED'",
+        FishSellTransactionLedgerId);
+    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnLedgerPending", "dd", playerid, playerdbid))
+        FishSell_Abort(playerid, playerdbid);
+    return 1;
+}
+
+forward FishSell_OnLedgerPending(playerid, playerdbid);
+public FishSell_OnLedgerPending(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL) || cache_affected_rows() != 1)
+        return FishSell_Abort(playerid, playerdbid);
     if(!mysql_tquery(g_FishSQL, "COMMIT", "FishSell_OnCommitted", "dd", playerid, playerdbid))
         FishSell_Abort(playerid, playerdbid);
     return 1;
@@ -1087,12 +1423,144 @@ public FishSell_OnCommitted(playerid, playerdbid)
     if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
     if(mysql_errno(g_FishSQL))
     {
-        print("[FISH SELL] COMMIT returned a database error; player money save remains protected pending reconciliation.");
+        print("[FISH SELL] COMMIT status uncertain; checking ledger with a separate locking read.");
         if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
-            Error(playerid, "Status transaksi belum dapat dipastikan. Jangan ulangi penjualan; hubungi admin.");
+            Error(playerid, "Status transaksi sedang diverifikasi. Jangan ulangi penjualan.");
+        FishSell_CheckCommitLedger(playerid, playerdbid);
         return 1;
     }
+    return FishSell_ApplyPayout(playerid, playerdbid);
+}
 
+stock FishSell_CheckCommitLedger(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid) || FishSellRecoveryCheckBusy ||
+        FishSellTransactionLedgerId < 1) return 0;
+    FishSellRecoveryCheckBusy = true;
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT id, state FROM fish_transaction_ledger WHERE id=%d AND transaction_type='SELL' FOR UPDATE",
+        FishSellTransactionLedgerId);
+    if(!mysql_tquery(g_SQL, query, "FishSell_OnCommitLedgerChecked", "dd", playerid, playerdbid))
+    {
+        FishSellRecoveryCheckBusy = false;
+        print("[FISH SELL] Could not enqueue locking ledger read; transaction remains quarantined.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishSell_OnCommitLedgerChecked(playerid, playerdbid);
+public FishSell_OnCommitLedgerChecked(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    FishSellRecoveryCheckBusy = false;
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH SELL] Locking ledger read failed for transaction=%d; keep lock.",
+            FishSellTransactionLedgerId);
+        return 1;
+    }
+    if(!cache_num_rows())
+    {
+        printf("[FISH SELL] Ledger=%d absent after locking read; original transaction rolled back.",
+            FishSellTransactionLedgerId);
+        FishSell_Release(playerid, playerdbid);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Penjualan ikan dibatalkan oleh database. Stok tetap aman dan saldo tidak berubah.");
+        return 1;
+    }
+    new ledgerState[24];
+    cache_get_value_name(0, "state", ledgerState, sizeof(ledgerState));
+    if(strcmp(ledgerState, "PAYOUT_PENDING", true))
+    {
+        printf("[FISH SELL] Ledger=%d has unexpected committed state=%s; keep lock for manual review.",
+            FishSellTransactionLedgerId, ledgerState);
+        return 1;
+    }
+    return FishSell_ApplyPayout(playerid, playerdbid);
+}
+
+stock FishSell_ApplyPayout(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid) || FishSellTransactionLedgerId < 1) return 0;
+    new query[320];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE players SET money=money+%d, fish=0, fish_sell_txn=%d WHERE reg_id=%d AND fish_sell_txn<%d AND money<=%d",
+        FishSellTransactionPay, FishSellTransactionLedgerId, playerdbid,
+        FishSellTransactionLedgerId, 2147483647 - FishSellTransactionPay);
+    if(!mysql_tquery(g_SQL, query, "FishSell_OnPayoutUpdated", "dd", playerid, playerdbid))
+    {
+        print("[FISH SELL] Could not enqueue idempotent payout; transaction remains locked.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishSell_OnPayoutUpdated(playerid, playerdbid);
+public FishSell_OnPayoutUpdated(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH SELL] Payout query failed; ledger=%d remains pending for recovery.",
+            FishSellTransactionLedgerId);
+        return 1;
+    }
+    if(cache_affected_rows() == 1)
+        return FishSell_MarkPaid(playerid, playerdbid);
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT fish_sell_txn FROM players WHERE reg_id=%d", playerdbid);
+    if(!mysql_tquery(g_SQL, query, "FishSell_OnPayoutMarkerChecked", "dd", playerid, playerdbid))
+        print("[FISH SELL] Could not verify payout marker; transaction remains locked.");
+    return 1;
+}
+
+forward FishSell_OnPayoutMarkerChecked(playerid, playerdbid);
+public FishSell_OnPayoutMarkerChecked(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_SQL) || !cache_num_rows())
+    {
+        print("[FISH SELL] Payout marker lookup failed; transaction remains locked.");
+        return 1;
+    }
+    new marker;
+    cache_get_value_name_int(0, "fish_sell_txn", marker);
+    if(marker < FishSellTransactionLedgerId)
+    {
+        printf("[FISH SELL] Payout not applied: ledger=%d player=%d marker=%d.",
+            FishSellTransactionLedgerId, playerdbid, marker);
+        return 1;
+    }
+    return FishSell_MarkPaid(playerid, playerdbid);
+}
+
+stock FishSell_MarkPaid(playerid, playerdbid)
+{
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE fish_transaction_ledger SET state='PAID', updated_at=UNIX_TIMESTAMP(), reconciled_at=UNIX_TIMESTAMP() WHERE id=%d AND transaction_type='SELL' AND state='PAYOUT_PENDING'",
+        FishSellTransactionLedgerId);
+    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnLedgerPaid", "dd", playerid, playerdbid))
+    {
+        print("[FISH SELL] Could not enqueue PAID ledger update; transaction remains locked.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishSell_OnLedgerPaid(playerid, playerdbid);
+public FishSell_OnLedgerPaid(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL) || cache_affected_rows() != 1)
+    {
+        printf("[FISH SELL] Could not finalize ledger=%d; keep transaction locked.",
+            FishSellTransactionLedgerId);
+        return 1;
+    }
     new fishKg = FishSellTransactionWeight;
     new pay = FishSellTransactionPay;
     if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
@@ -1119,10 +1587,7 @@ public FishSell_OnCommitted(playerid, playerdbid)
             "Anda menjual %d kg ikan dengan total uang "GREEN_E"%s",
             fishKg, FormatMoney(pay));
     }
-    Food += fishKg;
-    Server_MinMoney(pay);
-    FishSell_Release(playerid, playerdbid);
-    return 1;
+    return FishEconomy_Apply(FishSellTransactionLedgerId, fishKg, pay, false);
 }
 
 forward FishSell_OnRollback(playerid, playerdbid);
@@ -1130,7 +1595,10 @@ public FishSell_OnRollback(playerid, playerdbid)
 {
     if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
     if(mysql_errno(g_FishSQL))
-        print("[FISH SELL] ROLLBACK failed; transaction lock remains held.");
+    {
+        print("[FISH SELL] ROLLBACK status uncertain; checking ledger through a separate locking read.");
+        FishSell_CheckCommitLedger(playerid, playerdbid);
+    }
     else
     {
         FishSell_Release(playerid, playerdbid);
@@ -1142,6 +1610,8 @@ public FishSell_OnRollback(playerid, playerdbid)
 
 CMD:sellfish(playerid, params[])
 {
+    if(!FishTransactionRecoveryReady)
+        return Error(playerid, "Pemulihan transaksi Fishing belum selesai. Penjualan sementara dinonaktifkan.");
     if(FishStockPendingWrites > 0)
         return Error(playerid, "Tunggu penyimpanan hasil tangkapan selesai sebelum menjual ikan.");
     if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
@@ -1214,6 +1684,8 @@ new FishCargoPendingSpecies[MAX_PLAYERS][32];
 new FishCargoPendingSourceQuantity;
 new FishCargoPendingTakeQuantity;
 new FishCargoPendingTakeWeight;
+new FishCargoPendingLedgerId;
+new bool:FishCargoRecoveryCheckBusy;
 new FishCargoAbortReason[MAX_PLAYERS];
 #define FISH_CARGO_ABORT_GENERIC (0)
 #define FISH_CARGO_ABORT_CAPACITY (1)
@@ -1368,6 +1840,8 @@ stock FishCargo_Release(playerid, playerdbid)
     FishCargoPendingWeight = 0;
     FishCargoPendingPlayerWeight = 0;
     FishCargoPendingCapacity = 0;
+    FishCargoPendingLedgerId = 0;
+    FishCargoRecoveryCheckBusy = false;
     return 1;
 }
 
@@ -1428,6 +1902,8 @@ stock FishCargo_QueueStep(playerid, playerdbid, const query[], const callback[],
 
 stock FishCargo_Start(playerid, direction)
 {
+    if(!FishTransactionRecoveryReady)
+        return Error(playerid, "Pemulihan transaksi Fishing belum selesai. Cargo sementara dinonaktifkan.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi cargo ikan belum tersedia.");
     if(!FishPlayerStockLoaded[playerid])
@@ -1487,8 +1963,25 @@ public FishCargo_OnStarted(playerid, playerdbid)
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnStarted")) return 1;
     if(!FishCargo_ValidVehicle())
         return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
+    new query[320];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "INSERT INTO fish_transaction_ledger (transaction_type, state, player_id, entity_id, direction, created_at, updated_at) VALUES ('CARGO', 'PREPARED', %d, %d, %d, UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
+        playerdbid, FishCargoPendingVehicleDbId, FishCargoPendingDirection);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLedgerCreated", "ledger insert");
+    return 1;
+}
+
+forward FishCargo_OnLedgerCreated(playerid, playerdbid);
+public FishCargo_OnLedgerCreated(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnLedgerCreated")) return 1;
+    FishCargoPendingLedgerId = cache_insert_id();
+    if(FishCargoPendingLedgerId < 1)
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_GENERIC);
     new query[256];
-    mysql_format(g_FishSQL, query, sizeof(query), "SELECT id FROM vehicle WHERE id=%d FOR UPDATE", FishCargoPendingVehicleDbId);
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT id FROM vehicle WHERE id=%d FOR UPDATE", FishCargoPendingVehicleDbId);
     FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnVehicleLocked", "vehicle lock");
     return 1;
 }
@@ -1782,8 +2275,7 @@ public FishCargo_OnSourceRemoved(playerid, playerdbid)
         FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnSpeciesCleaned", "species cleanup");
         return 1;
     }
-    FishCargo_QueueStep(playerid, playerdbid, "COMMIT", "FishCargo_OnCommitted", "commit");
-    return 1;
+    return FishCargo_Commit(playerid, playerdbid);
 }
 
 forward FishCargo_OnSpeciesCleaned(playerid, playerdbid);
@@ -1791,6 +2283,28 @@ public FishCargo_OnSpeciesCleaned(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnSpeciesCleaned")) return 1;
+    return FishCargo_Commit(playerid, playerdbid);
+}
+
+stock FishCargo_Commit(playerid, playerdbid)
+{
+    if(FishCargoPendingLedgerId < 1)
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_GENERIC);
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE fish_transaction_ledger SET state='COMMITTED', updated_at=UNIX_TIMESTAMP() WHERE id=%d AND transaction_type='CARGO' AND state='PREPARED'",
+        FishCargoPendingLedgerId);
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLedgerCommitted", "ledger commit marker");
+    return 1;
+}
+
+forward FishCargo_OnLedgerCommitted(playerid, playerdbid);
+public FishCargo_OnLedgerCommitted(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnLedgerCommitted")) return 1;
+    if(cache_affected_rows() != 1)
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_GENERIC);
     FishCargo_QueueStep(playerid, playerdbid, "COMMIT", "FishCargo_OnCommitted", "commit");
     return 1;
 }
@@ -1799,18 +2313,22 @@ forward FishCargo_OnCommitted(playerid, playerdbid);
 public FishCargo_OnCommitted(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
-    new error = mysql_errno(g_FishSQL);
-    if(error != 0)
+    if(mysql_errno(g_FishSQL) != 0)
     {
-        printf("[FISH CARGO] COMMIT status uncertain; transaction lock retained: player=%d vehicle_db_id=%d mysql_errno=%d.",
-            playerdbid, FishCargoPendingVehicleDbId, error);
+        printf("[FISH CARGO] COMMIT status uncertain; checking ledger=%d.", FishCargoPendingLedgerId);
         if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
         {
             FishCargo_HideBox(playerid);
-            Error(playerid, "Status commit cargo belum dapat dipastikan. Jangan ulangi transaksi; hubungi admin.");
+            Error(playerid, "Status commit cargo sedang diverifikasi. Jangan ulangi transaksi.");
         }
+        FishCargo_CheckCommitLedger(playerid, playerdbid);
         return 1;
     }
+    return FishCargo_CompleteCommitted(playerid, playerdbid);
+}
+
+stock FishCargo_CompleteCommitted(playerid, playerdbid)
+{
     new direction = FishCargoPendingDirection;
     new weight = FishCargoPendingWeight;
     new takeQuantity = FishCargoPendingTakeQuantity;
@@ -1829,6 +2347,53 @@ public FishCargo_OnCommitted(playerid, playerdbid)
     return 1;
 }
 
+stock FishCargo_CheckCommitLedger(playerid, playerdbid)
+{
+    if(FishCargoPendingLedgerId < 1 || FishCargoRecoveryCheckBusy) return 0;
+    FishCargoRecoveryCheckBusy = true;
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT id, state FROM fish_transaction_ledger WHERE id=%d AND transaction_type='CARGO' FOR UPDATE",
+        FishCargoPendingLedgerId);
+    if(!mysql_tquery(g_SQL, query, "FishCargo_OnLedgerReconciled", "dd", playerid, playerdbid))
+    {
+        FishCargoRecoveryCheckBusy = false;
+        print("[FISH CARGO] Could not enqueue locking ledger read; transaction remains quarantined.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishCargo_OnLedgerReconciled(playerid, playerdbid);
+public FishCargo_OnLedgerReconciled(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    FishCargoRecoveryCheckBusy = false;
+    if(mysql_errno(g_SQL))
+    {
+        print("[FISH CARGO] Locking ledger read failed; transaction remains quarantined.");
+        return 1;
+    }
+    if(!cache_num_rows())
+    {
+        printf("[FISH CARGO] Ledger=%d absent after locking read; transaction rolled back.",
+            FishCargoPendingLedgerId);
+        FishCargo_Release(playerid, playerdbid);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Pemindahan cargo dibatalkan database. Stok tidak berubah.");
+        return 1;
+    }
+    new ledgerState[24];
+    cache_get_value_name(0, "state", ledgerState, sizeof(ledgerState));
+    if(strcmp(ledgerState, "COMMITTED", true))
+    {
+        printf("[FISH CARGO] Ledger=%d unexpected state=%s; keep transaction locked.",
+            FishCargoPendingLedgerId, ledgerState);
+        return 1;
+    }
+    return FishCargo_CompleteCommitted(playerid, playerdbid);
+}
+
 forward FishCargo_OnRollback(playerid, playerdbid);
 public FishCargo_OnRollback(playerid, playerdbid)
 {
@@ -1838,15 +2403,14 @@ public FishCargo_OnRollback(playerid, playerdbid)
     new error = mysql_errno(g_FishSQL);
     if(error != 0)
     {
-        printf("[FISH CARGO] ROLLBACK failed; transaction lock retained: player=%d vehicle_db_id=%d mysql_errno=%d.",
-            playerdbid, FishCargoPendingVehicleDbId, error);
-        // Keep the global transaction lock until the database state is reconciled.
-        // Only remove the carry prop; do not permit another cargo transaction.
+        printf("[FISH CARGO] ROLLBACK status uncertain; checking ledger=%d.",
+            FishCargoPendingLedgerId);
         if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
         {
             FishCargo_HideBox(playerid);
-            Error(playerid, "Rollback cargo gagal. Transaksi dikunci demi keamanan data; hubungi admin.");
+            Error(playerid, "Status rollback cargo sedang diverifikasi. Transaksi tetap dikunci.");
         }
+        FishCargo_CheckCommitLedger(playerid, playerdbid);
         return 1;
     }
 
