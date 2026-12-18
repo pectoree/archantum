@@ -1283,7 +1283,8 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
     if(!IsPlayerConnected(playerid) || FishCargoInspectDbId[playerid] != vehicle_db_id) return 1;
     new rows = cache_num_rows(), text[3000], line[160];
     new type[16], name[32], quantity, weight, totalWeight;
-    strcat(text, "Jenis\tNama\tJumlah\tBerat\n");
+    new weaponCount, component, material, money, seed, marijuana, gasoil;
+    strcat(text, "Weapon Storage\t0/5\nMoney Storage\t$0\nComponent Storage\t0\nMaterial Storage\t0\nSeed Storage\t0\nMarijuana Storage\t0 kg\n");
     for(new row = 0; row < rows && row < 30; row++)
     {
         cache_get_value_name(row, "cargo_type", type);
@@ -1295,51 +1296,51 @@ public FishCargo_OnInspect(playerid, vehicle_db_id)
             for(new i = 0; i < sizeof(FishSpeciesKey); i++)
                 if(!strcmp(name, FishSpeciesKey[i], true)) { format(name, sizeof(name), "%s", FishSpeciesName[i]); break; }
             totalWeight += weight;
-            format(line, sizeof(line), "Ikan\t%s\t%d ekor\t%d kg\n", name, quantity, weight);
+            format(line, sizeof(line), "Fish Storage\t%s - %d ekor (%d kg)\n", name, quantity, weight);
+            strcat(text, line);
         }
         else if(!strcmp(type, "junk", true))
         {
             for(new i = 0; i < sizeof(FishJunkKey); i++)
                 if(!strcmp(name, FishJunkKey[i], true)) { format(name, sizeof(name), "%s", FishJunkName[i]); break; }
-            format(line, sizeof(line), "Fishing Junk\t%s\t%d unit\t-\n", name, quantity);
+            format(line, sizeof(line), "Fishing Junk\t%s - %d unit\n", name, quantity);
+            strcat(text, line);
         }
         else if(!strcmp(type, "vehicle", true))
         {
-            new component, material, money, seed, marijuana, gasoil;
             cache_get_value_name_int(row, "component", component);
             cache_get_value_name_int(row, "material", material);
             cache_get_value_name_int(row, "money", money);
             cache_get_value_name_int(row, "seed", seed);
             cache_get_value_name_int(row, "marijuana", marijuana);
             cache_get_value_name_int(row, "gasoil", gasoil);
-            if(component > 0) { format(line, sizeof(line), "Resource\tComponent\t%d unit\t-\n", component); strcat(text, line); }
-            if(material > 0) { format(line, sizeof(line), "Resource\tMaterial\t%d unit\t-\n", material); strcat(text, line); }
-            if(money > 0) { format(line, sizeof(line), "Resource\tMoney\t$%d\t-\n", money); strcat(text, line); }
-            if(seed > 0) { format(line, sizeof(line), "Resource\tSeed\t%d unit\t-\n", seed); strcat(text, line); }
-            if(marijuana > 0) { format(line, sizeof(line), "Resource\tMarijuana\t%d unit\t-\n", marijuana); strcat(text, line); }
-            if(gasoil > 0) { format(line, sizeof(line), "Resource\tGasoil\t%d unit\t-\n", gasoil); strcat(text, line); }
+            weaponCount = 0;
             for(new slot = 1; slot <= 5; slot++)
             {
-                new weapon, ammo;
-                new weaponField[16], ammoField[16];
+                new weapon, ammo, weaponField[16], ammoField[16];
                 format(weaponField, sizeof(weaponField), "Weapon%d", slot);
                 format(ammoField, sizeof(ammoField), "Ammo%d", slot);
                 cache_get_value_name_int(row, weaponField, weapon);
                 cache_get_value_name_int(row, ammoField, ammo);
-                if(weapon > 0)
-                {
-                    format(line, sizeof(line), "Weapon\tID %d\t%d ammo\t-\n", weapon, ammo);
-                    strcat(text, line);
-                }
+                if(weapon > 0) weaponCount++;
             }
+            format(line, sizeof(line), "Weapon Storage\t%d/5\n", weaponCount); strcat(text, line);
+            format(line, sizeof(line), "Money Storage\t$%s\n", FormatMoney(money)); strcat(text, line);
+            format(line, sizeof(line), "Component Storage\t%d\n", component); strcat(text, line);
+            format(line, sizeof(line), "Material Storage\t%d\n", material); strcat(text, line);
+            format(line, sizeof(line), "Seed Storage\t%d\n", seed); strcat(text, line);
+            format(line, sizeof(line), "Marijuana Storage\t%d kg\n", marijuana); strcat(text, line);
+            if(gasoil > 0) { format(line, sizeof(line), "Gasoil Storage\t%d\n", gasoil); strcat(text, line); }
         }
-        else format(line, sizeof(line), "Item\t%s\t%d unit\t-\n", name, quantity);
-        if(strcmp(type, "vehicle", true)) strcat(text, line);
+        else
+        {
+            format(line, sizeof(line), "Item Storage\t%s - %d unit\n", name, quantity);
+            strcat(text, line);
+        }
     }
-    if(!rows) strcat(text, "Kosong\t-\t-\t-\n");
-    format(line, sizeof(line), "\nTotal berat ikan: %d kg", totalWeight);
+    format(line, sizeof(line), "\nFish Total\t%d kg", totalWeight);
     strcat(text, line);
-    ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS,
-        "Admin Vehicle Storage - Read Only", text, "Tutup", "");
+    ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST,
+        "Vehicle Storage - Admin Read Only", text, "Tutup", "");
     return 1;
 }
