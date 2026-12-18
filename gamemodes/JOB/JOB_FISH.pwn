@@ -1429,7 +1429,10 @@ public FishSell_OnRollback(playerid, playerdbid)
 {
     if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
     if(mysql_errno(g_FishSQL))
-        print("[FISH SELL] ROLLBACK failed; transaction lock remains held.");
+    {
+        print("[FISH SELL] ROLLBACK status uncertain; checking ledger through a separate locking read.");
+        FishSell_CheckCommitLedger(playerid, playerdbid);
+    }
     else
     {
         FishSell_Release(playerid, playerdbid);
