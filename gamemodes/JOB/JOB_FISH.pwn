@@ -1252,7 +1252,7 @@ CMD:avstorage(playerid, params[])
     new vehicleid;
     if(sscanf(params, "d", vehicleid))
         return Usage(playerid, "/avstorage [vehicleid]");
-    if(pData[playerid][pAdmin] < 5)
+    if(pData[playerid][pAdmin] < 2)
         return PermissionError(playerid);
     if(!IsValidVehicle(vehicleid))
         return Error(playerid, "Vehicle ID tidak valid.");
