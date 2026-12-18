@@ -1548,11 +1548,16 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
 		print("[BOX ITEM] ROLLBACK query failed; transaction lock remains held for safety.");
 		return 1;
 	}
-	if(!strcmp(callback, "FishCenter_OnRollback", true))
-	{
-		print("[FISH CENTER] ROLLBACK query failed; transaction lock remains held for safety.");
-		return 1;
-	}
+    if(!strcmp(callback, "FishCenter_OnDepositCommitted", true) ||
+       !strcmp(callback, "FishCenter_OnWithdrawCommitted", true) ||
+       !strcmp(callback, "FishCenter_OnRollback", true))
+    {
+        printf("[FISH CENTER] %s query error; reconciling ledger through a separate locking read.",
+            callback);
+        if(FishCenterTransactionBusy)
+            FishCenter_CheckCommitLedger(FishCenterTransactionPlayer, FishCenterTransactionDbId);
+        return 1;
+    }
     if(FishSellTransactionBusy)
     {
         if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishSell_OnRollback", "dd",
