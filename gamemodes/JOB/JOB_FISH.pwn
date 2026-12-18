@@ -1245,6 +1245,46 @@ stock FishCargo_ResetDialogState(playerid)
     return 1;
 }
 
+// Exact integer floor(value * multiplier / divisor) without 32-bit product overflow.
+// Contract: all inputs are non-negative and multiplier <= divisor.
+stock Fish_MulDivFloor(value, multiplier, divisor)
+{
+    if(value < 0 || multiplier < 0 || divisor < 1 || multiplier > divisor)
+        return -1;
+    if(value == 0 || multiplier == 0) return 0;
+
+    new quotient, remainder;
+    new valueQuotient = value / divisor;
+    new valueRemainder = value % divisor;
+
+    for(new bit = 30; bit >= 0; bit--)
+    {
+        // Double the current quotient/remainder without overflowing remainder.
+        quotient *= 2;
+        if(remainder >= divisor - remainder)
+        {
+            remainder -= (divisor - remainder);
+            quotient++;
+        }
+        else remainder += remainder;
+
+        if(multiplier & (1 << bit))
+        {
+            quotient += valueQuotient;
+            if(valueRemainder > 0)
+            {
+                if(remainder >= divisor - valueRemainder)
+                {
+                    remainder -= (divisor - valueRemainder);
+                    quotient++;
+                }
+                else remainder += valueRemainder;
+            }
+        }
+    }
+    return quotient;
+}
+
 stock FishCargo_ValidVehicle()
 {
     if(FishCargoPendingVehicleDbId < 1) return 0;
@@ -1289,6 +1329,28 @@ stock FishCargo_HideBox(playerid)
     RemovePlayerAttachedObject(playerid, 8);
     SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
     ClearAnimations(playerid);
+    return 1;
+}
+
+stock FishCargo_ContextValid(playerid, playerdbid)
+{
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid ||
+        !IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid)
+        return 0;
+    if(!FishCargo_ValidVehicle()) return 0;
+
+    new index = FishCargoPendingVehicleIndex;
+    new vehicleid = pvData[index][cVeh];
+    if(pvData[index][cID] != FishCargoPendingVehicleDbId ||
+        !IsValidVehicle(vehicleid) || !GetTrunkStatus(vehicleid))
+        return 0;
+    new Float:vx, Float:vy, Float:vz;
+    GetVehiclePos(vehicleid, vx, vy, vz);
+    if(!IsPlayerInRangeOfPoint(playerid, 5.0, vx, vy, vz))
+        return 0;
+    if(!Vehicle_IsOwner(playerid, index) &&
+        !(FishCargoPendingDirection == 3 && pData[playerid][pAdmin] >= 5))
+        return 0;
     return 1;
 }
 
@@ -1347,6 +1409,14 @@ stock FishCargo_CheckQuery(playerid, playerdbid, const stage[])
 
 stock FishCargo_QueueStep(playerid, playerdbid, const query[], const callback[], const stage[])
 {
+    if(!FishCargo_ContextValid(playerid, playerdbid))
+    {
+        printf("[FISH CARGO] Player/vehicle context changed before %s; transaction will roll back: player=%d vehicle_db_id=%d.",
+            stage, playerdbid, FishCargoPendingVehicleDbId);
+        FishCargoAbortReason[playerid] = FISH_CARGO_ABORT_STOCK;
+        FishCargo_Abort(playerid, playerdbid);
+        return 0;
+    }
     if(mysql_tquery(g_FishSQL, query, callback, "dd", playerid, playerdbid))
         return 1;
     printf("[FISH CARGO] Failed to enqueue SQL step at %s: player=%d vehicle_db_id=%d callback=%s.",
@@ -1632,15 +1702,18 @@ public FishCargo_OnInvStockLock(playerid, playerdbid)
         }
         else
         {
-            FishCargoPendingTakeQuantity =
-                (FishCargoPendingSourceQuantity / FishCargoPendingWeight) * freeWeight +
-                ((FishCargoPendingSourceQuantity % FishCargoPendingWeight) * freeWeight) / FishCargoPendingWeight;
+            FishCargoPendingTakeQuantity = Fish_MulDivFloor(
+                FishCargoPendingSourceQuantity, freeWeight, FishCargoPendingWeight);
+            if(FishCargoPendingTakeQuantity < 0)
+                return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_GENERIC);
             if(FishCargoPendingTakeQuantity < 1)
                 return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
             if(FishCargoPendingTakeQuantity > FishCargoPendingSourceQuantity)
                 FishCargoPendingTakeQuantity = FishCargoPendingSourceQuantity;
-            FishCargoPendingTakeWeight =
-                (FishCargoPendingWeight * FishCargoPendingTakeQuantity) / FishCargoPendingSourceQuantity;
+            FishCargoPendingTakeWeight = Fish_MulDivFloor(
+                FishCargoPendingWeight, FishCargoPendingTakeQuantity, FishCargoPendingSourceQuantity);
+            if(FishCargoPendingTakeWeight < 0)
+                return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_GENERIC);
             if(FishCargoPendingTakeWeight < 1 || FishCargoPendingTakeWeight > freeWeight)
                 return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
         }
