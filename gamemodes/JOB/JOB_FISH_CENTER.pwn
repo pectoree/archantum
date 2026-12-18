@@ -23,6 +23,7 @@ new FishCenterCreateInterior[MAX_PLAYERS];
 new FishCenterCreateWorld[MAX_PLAYERS];
 new bool:FishCenterCreateBusy;
 new FishCenterCreatePlayer = INVALID_PLAYER_ID;
+new FishCenterCreatePlayerDbId;
 new FishCenterWithdrawIds[MAX_PLAYERS][20];
 new FishCenterWithdrawSpecies[MAX_PLAYERS][20][32];
 new FishCenterWithdrawQuantity[MAX_PLAYERS][20];
@@ -236,6 +237,7 @@ CMD:createfc(playerid, params[])
     if(FishCenterCreateBusy) return Error(playerid, "Pembuatan Fish Center lain sedang diproses.");
     FishCenterCreateBusy = true;
     FishCenterCreatePlayer = playerid;
+    FishCenterCreatePlayerDbId = pData[playerid][pID];
     FishCenterCreateMaxPlayers[playerid] = maxplayer;
     GetPlayerPos(playerid, x, y, z);
     FishCenterCreateX[playerid] = x;
@@ -243,22 +245,26 @@ CMD:createfc(playerid, params[])
     FishCenterCreateZ[playerid] = z;
     FishCenterCreateInterior[playerid] = GetPlayerInterior(playerid);
     FishCenterCreateWorld[playerid] = GetPlayerVirtualWorld(playerid);
-    if(!mysql_tquery(g_SQL, "SELECT id FROM fish_centers ORDER BY id ASC", "FishCenter_OnCreateIdScan", "d", playerid))
+    if(!mysql_tquery(g_SQL, "SELECT id FROM fish_centers ORDER BY id ASC", "FishCenter_OnCreateIdScan", "dd", playerid, FishCenterCreatePlayerDbId))
     {
         FishCenterCreateBusy = false;
         FishCenterCreatePlayer = INVALID_PLAYER_ID;
+        FishCenterCreatePlayerDbId = 0;
         return Error(playerid, "Gagal memulai pembuatan Fish Center. Coba kembali.");
     }
     return 1;
 }
 
-forward FishCenter_OnCreateIdScan(playerid);
-public FishCenter_OnCreateIdScan(playerid)
+forward FishCenter_OnCreateIdScan(playerid, playerdbid);
+public FishCenter_OnCreateIdScan(playerid, playerdbid)
 {
-    if(!FishCenterCreateBusy || FishCenterCreatePlayer != playerid) return 1;
-    if(!IsPlayerConnected(playerid))
+    if(!FishCenterCreateBusy || FishCenterCreatePlayer != playerid ||
+        FishCenterCreatePlayerDbId != playerdbid) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid)
     {
         FishCenterCreateBusy = false;
+        FishCenterCreatePlayer = INVALID_PLAYER_ID;
+        FishCenterCreatePlayerDbId = 0;
         return 1;
     }
     if(mysql_errno(g_SQL) != 0)
@@ -266,6 +272,7 @@ public FishCenter_OnCreateIdScan(playerid)
         printf("[FISH CENTER] ID scan failed: player=%d mysql_errno=%d.", playerid, mysql_errno(g_SQL));
         FishCenterCreateBusy = false;
         FishCenterCreatePlayer = INVALID_PLAYER_ID;
+        FishCenterCreatePlayerDbId = 0;
         return Error(playerid, "Gagal membaca ID Fish Center dari database.");
     }
     new nextid = 1, existing;
@@ -282,34 +289,39 @@ public FishCenter_OnCreateIdScan(playerid)
         "INSERT INTO fish_centers (id, maxplayer, capacity_kg, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) VALUES (%d, %d, %d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())",
         nextid, maxplayer, capacity, FishCenterCreateX[playerid], FishCenterCreateY[playerid],
         FishCenterCreateZ[playerid], FishCenterCreateInterior[playerid], FishCenterCreateWorld[playerid], pData[playerid][pName]);
-    if(!mysql_tquery(g_SQL, query, "FishCenter_OnCreated", "dddd", playerid, maxplayer, capacity, nextid))
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnCreated", "ddddd", playerid, playerdbid, maxplayer, capacity, nextid))
     {
         FishCenterCreateBusy = false;
         FishCenterCreatePlayer = INVALID_PLAYER_ID;
+        FishCenterCreatePlayerDbId = 0;
         return Error(playerid, "Gagal mengantre pembuatan Fish Center. Tidak ada perubahan database.");
     }
     return 1;
 }
 
-forward FishCenter_OnCreated(playerid, maxplayer, capacity, centerid);
-public FishCenter_OnCreated(playerid, maxplayer, capacity, centerid)
+forward FishCenter_OnCreated(playerid, playerdbid, maxplayer, capacity, centerid);
+public FishCenter_OnCreated(playerid, playerdbid, maxplayer, capacity, centerid)
 {
-    if(!FishCenterCreateBusy || FishCenterCreatePlayer != playerid) return 1;
+    if(!FishCenterCreateBusy || FishCenterCreatePlayer != playerid ||
+        FishCenterCreatePlayerDbId != playerdbid) return 1;
     FishCenterCreateBusy = false;
     FishCenterCreatePlayer = INVALID_PLAYER_ID;
+    FishCenterCreatePlayerDbId = 0;
     if(mysql_errno(g_SQL) != 0)
     {
         printf("[FISH CENTER] Create failed: player=%d center=%d mysql_errno=%d.", playerid, centerid, mysql_errno(g_SQL));
-        if(IsPlayerConnected(playerid)) Error(playerid, "Pembuatan Fish Center gagal karena database mengalami error.");
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Pembuatan Fish Center gagal karena database mengalami error.");
         return 1;
     }
     if(cache_affected_rows() < 1)
     {
-        if(IsPlayerConnected(playerid)) Error(playerid, "Fish Center gagal dibuat. ID %d mungkin sedang digunakan.", centerid);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Fish Center gagal dibuat. ID %d mungkin sedang digunakan.", centerid);
         return 1;
     }
     FishCenter_LoadPoint();
-    if(IsPlayerConnected(playerid))
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
         SendClientMessageEx(playerid, COLOR_GREEN, "Fish Center #%d dibuat: %d slot pemain, kapasitas %d kg (%d kg per pemain).", centerid, maxplayer, capacity, FISH_CENTER_PLAYER_CAPACITY);
     return 1;
 }
@@ -898,6 +910,8 @@ stock FishCenter_AdminCreateText(playerid, slot, Float:x, Float:y, value[], bool
 
 stock FishCenter_AdminShow(playerid, page)
 {
+    if(pData[playerid][pAdmin] < 5 || pData[playerid][pID] < 1)
+        return PermissionError(playerid);
     if(page < 1) page = 1;
     if(page > 84) page = 84;
     FishCenter_AdminHide(playerid);
@@ -906,7 +920,7 @@ stock FishCenter_AdminShow(playerid, page)
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT c.id, c.maxplayer, c.capacity_kg, c.pos_x, c.pos_y, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() GROUP BY c.id ORDER BY c.id ASC LIMIT 6 OFFSET %d",
         (page - 1) * 6);
-    if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminList", "dd", playerid, page))
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminList", "ddd", playerid, page, pData[playerid][pID]))
         return Error(playerid, "Gagal memuat direktori Fish Center.");
     return 1;
 }
@@ -920,10 +934,11 @@ CMD:checkfc(playerid, params[])
     return FishCenter_AdminShow(playerid, page);
 }
 
-forward FishCenter_OnAdminList(playerid, page);
-public FishCenter_OnAdminList(playerid, page)
+forward FishCenter_OnAdminList(playerid, page, playerdbid);
+public FishCenter_OnAdminList(playerid, page, playerdbid)
 {
-    if(!IsPlayerConnected(playerid)) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
+        pData[playerid][pAdmin] < 5) return 1;
     if(mysql_errno(g_SQL) != 0)
         return Error(playerid, "Gagal membaca direktori Fish Center dari database.");
     new rows = cache_num_rows();
@@ -960,10 +975,11 @@ public FishCenter_OnAdminList(playerid, page)
     return 1;
 }
 
-forward FishCenter_OnAdminPlayers(playerid, centerid);
-public FishCenter_OnAdminPlayers(playerid, centerid)
+forward FishCenter_OnAdminPlayers(playerid, centerid, playerdbid);
+public FishCenter_OnAdminPlayers(playerid, centerid, playerdbid)
 {
-    if(!IsPlayerConnected(playerid)) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
+        pData[playerid][pAdmin] < 5) return 1;
     if(mysql_errno(g_SQL) != 0)
         return Error(playerid, "Gagal membaca daftar pemain Fish Center.");
     new rows = cache_num_rows(), text[2048], line[96], name[MAX_PLAYER_NAME];
@@ -997,7 +1013,7 @@ hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
             mysql_format(g_SQL, query, sizeof(query),
                 "SELECT player_name, SUM(total_weight) AS stored_kg FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() GROUP BY player_id, player_name ORDER BY player_name ASC",
                 centerid);
-            if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminPlayers", "dd", playerid, centerid))
+            if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminPlayers", "ddd", playerid, centerid, pData[playerid][pID]))
                 return Error(playerid, "Gagal memuat daftar pemain Fish Center.");
             return 1;
         }
