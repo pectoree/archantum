@@ -1407,7 +1407,7 @@ stock FishCargo_CheckQuery(playerid, playerdbid, const stage[])
 
 stock FishCargo_QueueStep(playerid, playerdbid, const query[], const callback[], const stage[])
 {
-    if(strcmp(query, "COMMIT", true) != 0 && !FishCargo_ContextValid(playerid, playerdbid))
+    if(!FishCargo_ContextValid(playerid, playerdbid))
     {
         printf("[FISH CARGO] Player/vehicle context changed before %s; transaction will roll back: player=%d vehicle_db_id=%d.",
             stage, playerdbid, FishCargoPendingVehicleDbId);
