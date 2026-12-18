@@ -710,6 +710,23 @@ hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
     return FishGame_HandleClick(playerid, _:playertextid);
 }
 
+hook OnPlayerClickTextDraw(playerid, Text:clickedid)
+{
+    if(clickedid == INVALID_TEXT_DRAW && FishGameActive[playerid])
+    {
+        FishGame_Destroy(playerid);
+        SendClientMessage(playerid, COLOR_YELLOW, "Mini-game memancing dibatalkan. Umpan tidak digunakan.");
+    }
+    return 1;
+}
+
+hook OnPlayerDeath(playerid, killerid, reason)
+{
+    if(FishGameActive[playerid])
+        FishGame_Destroy(playerid);
+    return 1;
+}
+
 hook OnPlayerDisconnect(playerid, reason)
 {
     if(FishGameActive[playerid]) FishGame_Destroy(playerid);
