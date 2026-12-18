@@ -13,6 +13,7 @@ new PlayerText:FishCenterAdminTD[MAX_PLAYERS][10];
 new bool:FishCenterAdminTDActive[MAX_PLAYERS][10];
 new FishCenterAdminCenterId[MAX_PLAYERS][6];
 new FishCenterAdminPage[MAX_PLAYERS];
+new FishCenterAdminRequestToken[MAX_PLAYERS];
 
 new FishCenterMenuCenterId[MAX_PLAYERS];
 new FishCenterCreateMaxPlayers[MAX_PLAYERS];
@@ -874,6 +875,7 @@ public FishCenter_OnInfoDeposits(playerid)
 
 stock FishCenter_AdminHide(playerid)
 {
+    FishCenterAdminRequestToken[playerid]++;
     for(new i = 0; i < 10; i++)
     {
         if(FishCenterAdminTDActive[playerid][i])
@@ -920,7 +922,7 @@ stock FishCenter_AdminShow(playerid, page)
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT c.id, c.maxplayer, c.capacity_kg, c.pos_x, c.pos_y, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() GROUP BY c.id ORDER BY c.id ASC LIMIT 6 OFFSET %d",
         (page - 1) * 6);
-    if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminList", "ddd", playerid, page, pData[playerid][pID]))
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminList", "dddd", playerid, page, pData[playerid][pID], FishCenterAdminRequestToken[playerid]))
         return Error(playerid, "Gagal memuat direktori Fish Center.");
     return 1;
 }
@@ -934,11 +936,12 @@ CMD:checkfc(playerid, params[])
     return FishCenter_AdminShow(playerid, page);
 }
 
-forward FishCenter_OnAdminList(playerid, page, playerdbid);
-public FishCenter_OnAdminList(playerid, page, playerdbid)
+forward FishCenter_OnAdminList(playerid, page, playerdbid, requestToken);
+public FishCenter_OnAdminList(playerid, page, playerdbid, requestToken)
 {
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
-        pData[playerid][pAdmin] < 5) return 1;
+        pData[playerid][pAdmin] < 5 || requestToken != FishCenterAdminRequestToken[playerid] ||
+        page != FishCenterAdminPage[playerid]) return 1;
     if(mysql_errno(g_SQL) != 0)
         return Error(playerid, "Gagal membaca direktori Fish Center dari database.");
     new rows = cache_num_rows();
@@ -975,11 +978,11 @@ public FishCenter_OnAdminList(playerid, page, playerdbid)
     return 1;
 }
 
-forward FishCenter_OnAdminPlayers(playerid, centerid, playerdbid);
-public FishCenter_OnAdminPlayers(playerid, centerid, playerdbid)
+forward FishCenter_OnAdminPlayers(playerid, centerid, playerdbid, requestToken);
+public FishCenter_OnAdminPlayers(playerid, centerid, playerdbid, requestToken)
 {
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
-        pData[playerid][pAdmin] < 5) return 1;
+        pData[playerid][pAdmin] < 5 || requestToken != FishCenterAdminRequestToken[playerid]) return 1;
     if(mysql_errno(g_SQL) != 0)
         return Error(playerid, "Gagal membaca daftar pemain Fish Center.");
     new rows = cache_num_rows(), text[2048], line[96], name[MAX_PLAYER_NAME];
@@ -1013,7 +1016,7 @@ hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
             mysql_format(g_SQL, query, sizeof(query),
                 "SELECT player_name, SUM(total_weight) AS stored_kg FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() GROUP BY player_id, player_name ORDER BY player_name ASC",
                 centerid);
-            if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminPlayers", "ddd", playerid, centerid, pData[playerid][pID]))
+            if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminPlayers", "dddd", playerid, centerid, pData[playerid][pID], FishCenterAdminRequestToken[playerid]))
                 return Error(playerid, "Gagal memuat daftar pemain Fish Center.");
             return 1;
         }
