@@ -2,7 +2,9 @@
 -- Additive migration: apply once to s9_vedusa.
 -- Ledger rows are inserted inside the same InnoDB transaction as the stock changes.
 -- COMMITTED/PAYOUT_PENDING is written before COMMIT, in that same transaction.
--- A separate connection can inspect the row after an uncertain COMMIT; an absent row means rollback.
+-- Resolve an uncertain COMMIT through a separate connection using SELECT ... FOR UPDATE.
+-- The locking read must wait for the original transaction, then observe the committed row
+-- or no row after rollback; a plain consistent SELECT is not sufficient.
 
 CREATE TABLE IF NOT EXISTS `fish_transaction_ledger` (
   `id` INT NOT NULL AUTO_INCREMENT,
