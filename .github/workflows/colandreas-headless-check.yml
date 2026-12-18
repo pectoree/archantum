@@ -1,0 +1,51 @@
+name: Check ColAndreas headless builder
+
+on:
+  push:
+    branches:
+      - tools/colandreas-headless-generator
+    paths:
+      - "tools/colandreas/**"
+      - ".github/workflows/colandreas-headless-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile-headless:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download pinned upstream source
+        run: |
+          curl --fail --location --retry 3 \
+            https://github.com/Pottus/ColAndreas/archive/afe3da7e6ba170777fdb021f8b8d5b7e20752523.zip \
+            -o colandreas-source.zip
+          unzip -q colandreas-source.zip -d upstream
+          echo "UPSTREAM_DIR=$PWD/upstream/ColAndreas-afe3da7e6ba170777fdb021f8b8d5b7e20752523" >> "$GITHUB_ENV"
+
+      - name: Apply headless compatibility and safety patches
+        run: |
+          python3 tools/colandreas/patch_buildmanager.py \
+            "$UPSTREAM_DIR/WizardApp/src/BuildManager.cpp"
+
+      - name: Compile without Qt
+        run: |
+          g++ -std=c++11 -O2 -Wall -Wextra \
+            -I tools/colandreas/headless \
+            -I "$UPSTREAM_DIR/WizardApp/include" \
+            -I "$UPSTREAM_DIR/WizardApp/src" \
+            -I "$UPSTREAM_DIR/src" \
+            -I "$UPSTREAM_DIR/src/SDK" \
+            -I "$UPSTREAM_DIR/src/SDK/amx" \
+            tools/colandreas/headless/main.cpp \
+            "$UPSTREAM_DIR/WizardApp/src/BuildManager.cpp" \
+            "$UPSTREAM_DIR/WizardApp/src/ImgManager.cpp" \
+            "$UPSTREAM_DIR/WizardApp/src/ColManager.cpp" \
+            -o cadb-builder
+
+      - name: Verify CLI entry point
+        run: ./cadb-builder --help
