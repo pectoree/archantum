@@ -314,6 +314,11 @@ new FishStockPendingWrites;
 new bool:FishCenterTransactionBusy;
 new bool:FishCargoTransactionBusy;
 new bool:FishStorageTransactionBusy;
+new bool:FishSellTransactionBusy;
+new FishSellTransactionPlayer = INVALID_PLAYER_ID;
+new FishSellTransactionDbId;
+new FishSellTransactionWeight;
+new FishSellTransactionPay;
 
 stock Fish_LoadPlayerStock(playerid)
 {
@@ -397,7 +402,7 @@ stock Fish_AddCatch(playerid, species, weight)
         return 0;
     if(!FishPlayerStockLoaded[playerid] || pData[playerid][pID] < 1)
         return Error(playerid, "Data stok ikan belum siap.");
-    if(FishCargoTransactionBusy || FishStorageTransactionBusy || FishCenterTransactionBusy)
+    if(FishCargoTransactionBusy || FishStorageTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses.");
     if(Fish_GetPlayerWeight(playerid) + weight > 500)
         return Error(playerid, "Kapasitas ikan maksimal 500 kg. Jual atau pindahkan sebagian stok terlebih dahulu.");
@@ -620,7 +625,7 @@ stock FishGame_Start(playerid)
     if(FishGameActive[playerid]) return Error(playerid, "Mini-game memancing sedang berjalan.");
     if(Fish_GetPlayerWeight(playerid) >= 500)
         return Error(playerid, "Kapasitas ikan sudah penuh (500 kg). Jual atau pindahkan sebagian stok terlebih dahulu.");
-    if(FishCargoTransactionBusy || FishStorageTransactionBusy)
+    if(FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses.");
     if(pData[playerid][pWorm] < 1) return Error(playerid, "Anda tidak mempunyai umpan.");
     FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
@@ -781,7 +786,7 @@ CMD:myfish(playerid, params[])
 
 CMD:fish(playerid,params[])
 {
-    if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy)
+    if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses. Memancing ditahan sementara.");
     if(FishCenterPlayerBusy[playerid])
         return Error(playerid, "Transaksi Fish Center sedang diproses.");
@@ -836,41 +841,228 @@ CMD:fish(playerid,params[])
 	return 1;
 }
 
+stock FishSell_IsCurrent(playerid, playerdbid)
+{
+    return FishSellTransactionBusy &&
+        FishSellTransactionPlayer == playerid &&
+        FishSellTransactionDbId == playerdbid;
+}
+
+stock FishSell_Release(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 0;
+    FishSellTransactionBusy = false;
+    FishSellTransactionPlayer = INVALID_PLAYER_ID;
+    FishSellTransactionDbId = 0;
+    FishSellTransactionWeight = 0;
+    FishSellTransactionPay = 0;
+    FishSellTransactionPlayerBusy[playerid] = false;
+    return 1;
+}
+
+stock FishSell_Abort(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 0;
+    if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishSell_OnRollback", "dd", playerid, playerdbid))
+    {
+        print("[FISH SELL] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
+    }
+    return 1;
+}
+
+forward FishSell_OnStarted(playerid, playerdbid);
+public FishSell_OnStarted(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL))
+    {
+        FishSell_Release(playerid, playerdbid);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Transaksi penjualan ikan gagal dimulai. Stok tidak berubah.");
+        return 1;
+    }
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT total_weight FROM fish_player_stock WHERE player_id=%d FOR UPDATE", playerdbid);
+    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnStockLocked", "dd", playerid, playerdbid))
+        FishSell_Abort(playerid, playerdbid);
+    return 1;
+}
+
+forward FishSell_OnStockLocked(playerid, playerdbid);
+public FishSell_OnStockLocked(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL)) return FishSell_Abort(playerid, playerdbid);
+    new weight;
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        new rowWeight;
+        cache_get_value_name_int(row, "total_weight", rowWeight);
+        weight += rowWeight;
+    }
+    FishSellTransactionWeight = weight;
+
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT invQuantity FROM inventory WHERE ID=%d AND invItem='Ikan' FOR UPDATE", playerdbid);
+    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnInventoryLocked", "dd", playerid, playerdbid))
+        FishSell_Abort(playerid, playerdbid);
+    return 1;
+}
+
+forward FishSell_OnInventoryLocked(playerid, playerdbid);
+public FishSell_OnInventoryLocked(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL)) return FishSell_Abort(playerid, playerdbid);
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        new quantity;
+        cache_get_value_name_int(row, "invQuantity", quantity);
+        FishSellTransactionWeight += quantity;
+    }
+    if(FishSellTransactionWeight < 1 || FishPrice < 1 ||
+        FishSellTransactionWeight > (2147483647 / FishPrice))
+        return FishSell_Abort(playerid, playerdbid);
+
+    FishSellTransactionPay = FishSellTransactionWeight * FishPrice;
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE players SET money=money+%d, fish=0 WHERE reg_id=%d",
+        FishSellTransactionPay, playerdbid);
+    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnMoneyUpdated", "dd", playerid, playerdbid))
+        FishSell_Abort(playerid, playerdbid);
+    return 1;
+}
+
+forward FishSell_OnMoneyUpdated(playerid, playerdbid);
+public FishSell_OnMoneyUpdated(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL) || cache_affected_rows() < 1)
+        return FishSell_Abort(playerid, playerdbid);
+
+    new query[160];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "DELETE FROM fish_player_stock WHERE player_id=%d", playerdbid);
+    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnStockDeleted", "dd", playerid, playerdbid))
+        FishSell_Abort(playerid, playerdbid);
+    return 1;
+}
+
+forward FishSell_OnStockDeleted(playerid, playerdbid);
+public FishSell_OnStockDeleted(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL)) return FishSell_Abort(playerid, playerdbid);
+
+    new query[160];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "DELETE FROM inventory WHERE ID=%d AND invItem='Ikan'", playerdbid);
+    if(!mysql_tquery(g_FishSQL, query, "FishSell_OnInventoryDeleted", "dd", playerid, playerdbid))
+        FishSell_Abort(playerid, playerdbid);
+    return 1;
+}
+
+forward FishSell_OnInventoryDeleted(playerid, playerdbid);
+public FishSell_OnInventoryDeleted(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL)) return FishSell_Abort(playerid, playerdbid);
+    if(!mysql_tquery(g_FishSQL, "COMMIT", "FishSell_OnCommitted", "dd", playerid, playerdbid))
+        FishSell_Abort(playerid, playerdbid);
+    return 1;
+}
+
+forward FishSell_OnCommitted(playerid, playerdbid);
+public FishSell_OnCommitted(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL))
+    {
+        print("[FISH SELL] COMMIT returned a database error; player money save remains protected pending reconciliation.");
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Status transaksi belum dapat dipastikan. Jangan ulangi penjualan; hubungi admin.");
+        return 1;
+    }
+
+    new fishKg = FishSellTransactionWeight;
+    new pay = FishSellTransactionPay;
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+    {
+        for(new i = 0; i < sizeof(FishSpeciesName); i++)
+        {
+            FishPlayerQuantity[playerid][i] = 0;
+            FishPlayerWeight[playerid][i] = 0;
+        }
+        for(new slot = 0; slot < MAX_INVENTORY; slot++)
+        {
+            if(InventoryData[playerid][slot][invExists] &&
+                !strcmp(InventoryData[playerid][slot][invItem], "Ikan", true))
+            {
+                InventoryData[playerid][slot][invExists] = false;
+                InventoryData[playerid][slot][invModel] = 0;
+                InventoryData[playerid][slot][invQuantity] = 0;
+                strpack(InventoryData[playerid][slot][invItem], "", 32 char);
+            }
+        }
+        pData[playerid][pFish] = 0;
+        GivePlayerMoneyEx(playerid, pay);
+        SendClientMessageEx(playerid, COLOR_GREEN,
+            "Anda menjual %d kg ikan dengan total uang "GREEN_E"%s",
+            fishKg, FormatMoney(pay));
+    }
+    Food += fishKg;
+    Server_MinMoney(pay);
+    FishSell_Release(playerid, playerdbid);
+    return 1;
+}
+
+forward FishSell_OnRollback(playerid, playerdbid);
+public FishSell_OnRollback(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    if(mysql_errno(g_FishSQL))
+        print("[FISH SELL] ROLLBACK failed; transaction lock remains held.");
+    else
+    {
+        FishSell_Release(playerid, playerdbid);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Penjualan ikan gagal. Stok dan saldo tidak diubah.");
+    }
+    return 1;
+}
+
 CMD:sellfish(playerid, params[])
 {
     if(FishStockPendingWrites > 0)
         return Error(playerid, "Tunggu penyimpanan hasil tangkapan selesai sebelum menjual ikan.");
-    if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy)
+    if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses. Penjualan ditahan sementara.");
-    if(FishCenterPlayerBusy[playerid])
+    if(FishCenterPlayerBusy[playerid] || FishSellTransactionPlayerBusy[playerid])
         return Error(playerid, "Transaksi Fish Center sedang diproses.");
     if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan sedang dimuat. Coba beberapa saat lagi.");
     if(!IsPlayerInRangeOfPoint(playerid, 3.0, 359.63, -2032.09, 7.83))
         return Error(playerid, "You're not near a food & farmer warehouse.");
 
-    new fishKg = Fish_GetPlayerWeight(playerid);
-    if(fishKg < 1)
-        return Error(playerid, "Anda tidak mempunyai ikan.");
+    new playerdbid = pData[playerid][pID];
+    if(playerdbid < 1) return Error(playerid, "Data karakter tidak valid.");
 
-    new pay = fishKg * FishPrice;
-    for(new i = 0; i < sizeof(FishSpeciesName); i++)
+    FishSellTransactionBusy = true;
+    FishSellTransactionPlayer = playerid;
+    FishSellTransactionDbId = playerdbid;
+    FishSellTransactionWeight = 0;
+    FishSellTransactionPay = 0;
+    FishSellTransactionPlayerBusy[playerid] = true;
+
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "FishSell_OnStarted", "dd", playerid, playerdbid))
     {
-        FishPlayerQuantity[playerid][i] = 0;
-        FishPlayerWeight[playerid][i] = 0;
+        FishSell_Release(playerid, playerdbid);
+        return Error(playerid, "Gagal memulai transaksi penjualan ikan.");
     }
-    new query[192];
-    mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_player_stock WHERE player_id=%d", pData[playerid][pID]);
-    mysql_tquery(g_SQL, query);
-    new legacyFish = Inventory_Count(playerid, "Ikan");
-    if(legacyFish > 0)
-        Inventory_Remove(playerid, "Ikan", legacyFish);
-
-    GivePlayerMoneyEx(playerid, pay);
-    SendClientMessageEx(playerid, COLOR_GREEN, "Anda menjual %d kg ikan dengan total uang "GREEN_E"%s", fishKg, FormatMoney(pay));
-    Food += fishKg;
-    Server_MinMoney(pay);
-    pData[playerid][pFish] = 0;
+    SendClientMessage(playerid, COLOR_YELLOW, "Penjualan ikan sedang diproses. Tunggu konfirmasi transaksi.");
     return 1;
 }
 
@@ -1010,7 +1202,7 @@ stock FishCargo_Start(playerid, direction)
         return Error(playerid, "Data ikan masih dimuat.");
     if(FishStockPendingWrites > 0)
         return Error(playerid, "Tunggu penyimpanan hasil pancing selesai.");
-    if(FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy)
+    if(FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi ikan sedang diproses.");
     for(new activePlayer = 0; activePlayer < MAX_PLAYERS; activePlayer++)
     {
@@ -1296,7 +1488,7 @@ CMD:loadfish(playerid, params[])
 stock FishCargo_ShowUnloadList(playerid, vehicleid)
 {
     if(g_FishSQL == MYSQL_INVALID_HANDLE) return Error(playerid, "Koneksi cargo ikan belum tersedia.");
-    if(FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy)
+    if(FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi ikan sedang diproses.");
     new index = -1;
     if(vehicleid == INVALID_VEHICLE_ID)
@@ -1357,7 +1549,7 @@ stock FishCargo_StartSpecies(playerid, species[])
 {
     if(g_FishSQL == MYSQL_INVALID_HANDLE || !FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data atau koneksi ikan belum siap.");
-    if(FishStockPendingWrites > 0 || FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy)
+    if(FishStockPendingWrites > 0 || FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi ikan sedang diproses.");
     for(new activePlayer = 0; activePlayer < MAX_PLAYERS; activePlayer++)
     {

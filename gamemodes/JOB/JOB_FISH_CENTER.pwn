@@ -355,7 +355,7 @@ stock FishCenter_QueueStep(playerid, playerdbid, const query[], const callback[]
 
 stock FishCenter_TransactionStart(playerid, playerdbid, errorcode)
 {
-    if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy || FishCenter_HasActiveFishing()) return 0;
+    if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy || FishCenter_HasActiveFishing()) return 0;
     FishCenterTransactionBusy = true;
     FishCenterTransactionPlayer = playerid;
     FishCenterTransactionDbId = playerdbid;
@@ -654,7 +654,7 @@ stock FishCenter_StartWithdraw(playerid, depositid, const species[])
 {
     if(!FishPlayerStockLoaded[playerid]) return Error(playerid, "Data ikan masih dimuat.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE) return Error(playerid, "Koneksi transaksi Fish Center belum tersedia.");
-    if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy) return Error(playerid, "Transaksi Fish Center sedang diproses.");
+    if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy || FishSellTransactionBusy) return Error(playerid, "Transaksi Fish Center sedang diproses.");
     if(depositid < 1 || isnull(species)) return Error(playerid, "Data penarikan tidak valid.");
     FishCenterPendingId[playerid] = depositid;
     format(FishCenterPendingSpecies[playerid], 32, "%s", species);
@@ -668,7 +668,7 @@ stock FishCenter_StartDeposit(playerid, centerid)
         return Error(playerid, "Data ikan masih dimuat.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi transaksi Fish Center belum tersedia.");
-    if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy)
+    if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi Fish Center sedang diproses.");
     if(FishCenter_HasActiveFishing())
         return Error(playerid, "Tunggu semua aktivitas memancing dan penyimpanan tangkapan selesai sebelum transaksi Fish Center.");
