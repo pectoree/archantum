@@ -1213,6 +1213,7 @@ new FishCargoAbortReason[MAX_PLAYERS];
 new FishCargoDialogVehicleId[MAX_PLAYERS];
 new FishCargoDialogDbId[MAX_PLAYERS];
 new FishCargoDialogPlayerDbId[MAX_PLAYERS];
+new FishCargoDialogRequestToken[MAX_PLAYERS];
 new FishCargoDialogSpecies[MAX_PLAYERS][20][32];
 new FishCargoDialogQuantity[MAX_PLAYERS][20];
 new FishCargoDialogWeight[MAX_PLAYERS][20];
@@ -1797,6 +1798,7 @@ stock FishCargo_ShowUnloadList(playerid, vehicleid)
     GetVehiclePos(vehicleid, vx, vy, vz);
     if(!IsPlayerInRangeOfPoint(playerid, 5.0, vx, vy, vz))
         return Error(playerid, "Kamu harus berada di dekat kendaraan.");
+    FishCargoDialogRequestToken[playerid]++;
     FishCargoDialogVehicleId[playerid] = vehicleid;
     FishCargoDialogDbId[playerid] = pvData[index][cID];
     FishCargoDialogPlayerDbId[playerid] = pData[playerid][pID];
@@ -1804,18 +1806,20 @@ stock FishCargo_ShowUnloadList(playerid, vehicleid)
     mysql_format(g_FishSQL, query, sizeof(query),
         "SELECT species_key, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d ORDER BY species_key ASC LIMIT 20",
         FishCargoDialogDbId[playerid]);
-    if(!mysql_tquery(g_FishSQL, query, "FishCargo_OnUnloadList", "ddd",
-        playerid, FishCargoDialogDbId[playerid], FishCargoDialogPlayerDbId[playerid]))
+    if(!mysql_tquery(g_FishSQL, query, "FishCargo_OnUnloadList", "dddd",
+        playerid, FishCargoDialogDbId[playerid], FishCargoDialogPlayerDbId[playerid],
+        FishCargoDialogRequestToken[playerid]))
         return Error(playerid, "Gagal memuat daftar cargo kendaraan.");
     return 1;
 }
 
-forward FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid);
-public FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid)
+forward FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid, request_token);
+public FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid, request_token)
 {
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
         FishCargoDialogDbId[playerid] != vehicle_db_id ||
-        FishCargoDialogPlayerDbId[playerid] != playerdbid) return 1;
+        FishCargoDialogPlayerDbId[playerid] != playerdbid ||
+        FishCargoDialogRequestToken[playerid] != request_token) return 1;
     if(mysql_errno(g_FishSQL) != 0)
     {
         printf("[FISH CARGO] Unload list query failed: player=%d vehicle_db_id=%d mysql_errno=%d.",
@@ -1842,6 +1846,7 @@ public FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid)
 
 stock FishCargo_StartSpecies(playerid, species[])
 {
+    FishCargoDialogRequestToken[playerid]++;
     if(g_FishSQL == MYSQL_INVALID_HANDLE || !FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data atau koneksi ikan belum siap.");
     if(FishCargoDialogPlayerDbId[playerid] < 1 ||
