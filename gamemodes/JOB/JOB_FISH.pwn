@@ -393,25 +393,28 @@ public Fish_OnPlayerJunkLoaded(playerid, playerdbid, token)
 
 stock Fish_AddCatch(playerid, species, weight)
 {
+    if(species < 0 || species >= sizeof(FishSpeciesName) || weight < 1)
+        return 0;
+    if(!FishPlayerStockLoaded[playerid] || pData[playerid][pID] < 1)
+        return Error(playerid, "Data stok ikan belum siap.");
     if(FishCargoTransactionBusy || FishStorageTransactionBusy || FishCenterTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses.");
-
-    FishPlayerQuantity[playerid][species]++;
-    FishPlayerWeight[playerid][species] += weight;
+    if(Fish_GetPlayerWeight(playerid) + weight > 500)
+        return Error(playerid, "Kapasitas ikan maksimal 500 kg. Jual atau pindahkan sebagian stok terlebih dahulu.");
 
     new playerdbid = pData[playerid][pID], query[256];
     mysql_format(g_SQL, query, sizeof(query),
         "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', 1, %d) ON DUPLICATE KEY UPDATE quantity=quantity+1, total_weight=total_weight+VALUES(total_weight)",
         playerdbid, FishSpeciesKey[species], weight);
     FishStockPendingWrites++;
-    if(!mysql_tquery(g_SQL, query, "Fish_OnCatchSaved", "dd", playerid, playerdbid))
+    if(!mysql_tquery(g_SQL, query, "Fish_OnCatchSaved", "dddd", playerid, playerdbid, species, weight))
     {
         FishStockPendingWrites--;
-        FishPlayerQuantity[playerid][species]--;
-        FishPlayerWeight[playerid][species] -= weight;
-        Error(playerid, "Gagal menyimpan hasil tangkapan. Silakan coba memancing kembali.");
+        Error(playerid, "Gagal mengantre penyimpanan hasil tangkapan. Silakan coba kembali.");
         return 0;
     }
+    FishPlayerQuantity[playerid][species]++;
+    FishPlayerWeight[playerid][species] += weight;
     return 1;
 }
 
@@ -467,12 +470,25 @@ CMD:setfish(playerid, params[])
     return 1;
 }
 
-forward Fish_OnCatchSaved(playerid, playerdbid);
-public Fish_OnCatchSaved(playerid, playerdbid)
+forward Fish_OnCatchSaved(playerid, playerdbid, species, weight);
+public Fish_OnCatchSaved(playerid, playerdbid, species, weight)
 {
     if(FishStockPendingWrites > 0) FishStockPendingWrites--;
-    if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
-        return 1;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH] Catch save failed: player_db_id=%d species=%d weight=%d mysql_errno=%d.",
+            playerdbid, species, weight, mysql_errno(g_SQL));
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        {
+            if(species >= 0 && species < sizeof(FishSpeciesName))
+            {
+                if(FishPlayerQuantity[playerid][species] > 0) FishPlayerQuantity[playerid][species]--;
+                if(FishPlayerWeight[playerid][species] >= weight) FishPlayerWeight[playerid][species] -= weight;
+            }
+            Error(playerid, "Hasil tangkapan gagal disimpan ke database. Stok lokal telah dikoreksi.");
+        }
+        return 0;
+    }
     return 1;
 }
 
