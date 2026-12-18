@@ -1535,7 +1535,9 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
     }
     if(!strcmp(callback, "FishSell_OnRollback", true))
     {
-        print("[FISH SELL] ROLLBACK query failed; transaction lock remains held for safety.");
+        print("[FISH SELL] ROLLBACK query error; reconciling ledger through a separate locking read.");
+        if(FishSellTransactionBusy)
+            FishSell_CheckCommitLedger(FishSellTransactionPlayer, FishSellTransactionDbId);
         return 1;
     }
     if(!strcmp(callback, "FishSell_OnLedgerPaid", true))
