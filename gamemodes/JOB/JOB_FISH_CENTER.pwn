@@ -221,15 +221,16 @@ public FishCenter_OnCleanupExpired()
     return 1;
 }
 
-hook OnPlayerConnect(playerid)
+stock FishCenter_OnPlayerConnect(playerid)
 {
     FishCenterGPSRequestToken[playerid]++;
     FishCenterGPSRequestDbId[playerid] = 0;
     FishCenterPageCount[playerid] = 0;
+    for(new i = 0; i < 10; i++) FishCenterPageIds[playerid][i] = 0;
     return 1;
 }
 
-hook OnPlayerDisconnect(playerid, reason)
+stock FishCenter_OnPlayerDisconnect(playerid)
 {
     FishCenterGPSRequestToken[playerid]++;
     FishCenterGPSRequestDbId[playerid] = 0;
