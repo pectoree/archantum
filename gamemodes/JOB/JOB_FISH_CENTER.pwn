@@ -746,7 +746,7 @@ stock FishCenter_AdminHide(playerid)
     return 1;
 }
 
-stock FishCenter_AdminCreateText(playerid, slot, Float:x, Float:y, const value[], bool:selectable = false)
+stock FishCenter_AdminCreateText(playerid, slot, Float:x, Float:y, value[], bool:selectable = false)
 {
     FishCenterAdminTD[playerid][slot] = CreatePlayerTextDraw(playerid, x, y, value);
     FishCenterAdminTDActive[playerid][slot] = true;
