@@ -9,12 +9,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     {
         if(!response)
         {
-            FishCargoDialogRequestToken[playerid]++;
-            FishCargoDialogCount[playerid] = 0;
+            FishCargo_ResetDialogState(playerid);
             return 1;
         }
         if(pData[playerid][pID] < 1 ||
             FishCargoDialogPlayerDbId[playerid] != pData[playerid][pID] ||
+            FishCargoDialogShownToken[playerid] < 1 ||
+            FishCargoDialogShownToken[playerid] != FishCargoDialogRequestToken[playerid] ||
             listitem < 0 || listitem >= FishCargoDialogCount[playerid])
             return Error(playerid, "Daftar cargo sudah kedaluwarsa. Buka kembali /unloadfish.");
 

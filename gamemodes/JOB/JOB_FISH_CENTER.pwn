@@ -40,6 +40,8 @@ new FishCenterWithdrawIds[MAX_PLAYERS][20];
 new FishCenterWithdrawSpecies[MAX_PLAYERS][20][32];
 new FishCenterWithdrawQuantity[MAX_PLAYERS][20];
 new FishCenterWithdrawWeight[MAX_PLAYERS][20];
+new FishCenterWithdrawPage[MAX_PLAYERS];
+new FishCenterWithdrawRowType[MAX_PLAYERS][20];
 new FishCenterPendingSpecies[MAX_PLAYERS][32];
 new FishCenterPendingQuantity[MAX_PLAYERS];
 new FishCenterPendingTakeQuantity[MAX_PLAYERS];
@@ -137,6 +139,12 @@ stock FishCenter_GetNearest(playerid)
     return nearest;
 }
 
+stock FishCenter_IsAt(playerid, centerid)
+{
+    new slot = FishCenter_GetNearest(playerid);
+    return (slot >= 0 && FishCenterIds[slot] == centerid);
+}
+
 stock FishCenter_ShowInfo(playerid, centerid)
 {
     new playerdbid = pData[playerid][pID];
@@ -152,8 +160,11 @@ stock FishCenter_ShowInfo(playerid, centerid)
     return 1;
 }
 
-stock FishCenter_ShowWithdrawList(playerid, centerid)
+stock FishCenter_ShowWithdrawList(playerid, centerid, page)
 {
+    if(!FishCenter_IsAt(playerid, centerid))
+        return Error(playerid, "Kamu harus tetap berada di titik Fish Center yang sama untuk membuka Withdraw.");
+    if(page < 0) page = 0;
     new playerdbid = pData[playerid][pID];
     if(playerdbid < 1) return Error(playerid, "Data karakter tidak valid.");
     FishCenterWithdrawRequestToken[playerid]++;
@@ -168,17 +179,22 @@ stock FishCenter_ShowWithdrawList(playerid, centerid)
     FishCenterWithdrawDialogToken[playerid] = 0;
     FishCenterWithdrawDialogDbId[playerid] = 0;
     FishCenterWithdrawDlgCenter[playerid] = 0;
-    new query[384];
+    FishCenterWithdrawPage[playerid] = page;
+    for(new i = 0; i < 20; i++) FishCenterWithdrawRowType[playerid][i] = 0;
+    new query[448];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT d.id, i.species_key, i.quantity, i.total_weight, (d.expires_at-UNIX_TIMESTAMP()) AS remaining_seconds FROM fish_center_deposits d INNER JOIN fish_center_deposit_items i ON i.deposit_id=d.id WHERE d.center_id=%d AND d.player_id=%d AND d.expires_at>UNIX_TIMESTAMP() ORDER BY d.expires_at ASC, i.species_key ASC LIMIT 20",
-        centerid, playerdbid);
-    if(!mysql_tquery(g_SQL, query, "FishCenter_OnWithdrawList", "dddd", playerid, centerid, playerdbid, requestToken))
+        "SELECT d.id, i.species_key, i.quantity, i.total_weight, (d.expires_at-UNIX_TIMESTAMP()) AS remaining_seconds FROM fish_center_deposits d INNER JOIN fish_center_deposit_items i ON i.deposit_id=d.id WHERE d.center_id=%d AND d.player_id=%d AND d.expires_at>UNIX_TIMESTAMP() ORDER BY d.expires_at ASC, i.species_key ASC LIMIT 19 OFFSET %d",
+        centerid, playerdbid, page * 18);
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnWithdrawList", "ddddd", playerid, centerid, playerdbid, requestToken, page))
+    {
+        FishCenterWithdrawRequestToken[playerid]++;
         return Error(playerid, "Gagal memuat daftar deposit Fish Center. Coba kembali.");
+    }
     return 1;
 }
 
-forward FishCenter_OnWithdrawList(playerid, centerid, playerdbid, requestToken);
-public FishCenter_OnWithdrawList(playerid, centerid, playerdbid, requestToken)
+forward FishCenter_OnWithdrawList(playerid, centerid, playerdbid, requestToken, page);
+public FishCenter_OnWithdrawList(playerid, centerid, playerdbid, requestToken, page)
 {
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
         requestToken != FishCenterWithdrawRequestToken[playerid]) return 1;
@@ -187,25 +203,43 @@ public FishCenter_OnWithdrawList(playerid, centerid, playerdbid, requestToken)
         printf("[FISH CENTER] Withdraw list query failed: player=%d mysql_errno=%d.", playerid, mysql_errno(g_SQL));
         return Error(playerid, "Gagal membaca daftar deposit Fish Center.");
     }
-    new rows = cache_num_rows(), text[1400], line[160];
-    if(!rows) return Error(playerid, "Tidak ada deposit aktif milikmu di Fish Center ini.");
+    new rows = cache_num_rows(), text[1600], line[160];
+    if(!rows)
+    {
+        if(page > 0) return FishCenter_ShowWithdrawList(playerid, centerid, page - 1);
+        return Error(playerid, "Tidak ada deposit aktif milikmu di Fish Center ini.");
+    }
     strcat(text, "Fish Name\tQuantity\tWeight\tTime Left\n");
-    for(new row = 0; row < rows && row < 20; row++)
+    new displayRow = 0;
+    if(page > 0)
+    {
+        strcat(text, "< Halaman sebelumnya\t\t\t\n");
+        FishCenterWithdrawRowType[playerid][displayRow++] = 1;
+    }
+    new itemRows = rows < 18 ? rows : 18;
+    for(new row = 0; row < itemRows; row++)
     {
         new depositid, quantity, weight, seconds;
         cache_get_value_name_int(row, "id", depositid);
-        cache_get_value_name(row, "species_key", FishCenterWithdrawSpecies[playerid][row]);
+        cache_get_value_name(row, "species_key", FishCenterWithdrawSpecies[playerid][displayRow]);
         cache_get_value_name_int(row, "quantity", quantity);
         cache_get_value_name_int(row, "total_weight", weight);
         cache_get_value_name_int(row, "remaining_seconds", seconds);
-        FishCenterWithdrawIds[playerid][row] = depositid;
-        FishCenterWithdrawQuantity[playerid][row] = quantity;
-        FishCenterWithdrawWeight[playerid][row] = weight;
+        FishCenterWithdrawIds[playerid][displayRow] = depositid;
+        FishCenterWithdrawQuantity[playerid][displayRow] = quantity;
+        FishCenterWithdrawWeight[playerid][displayRow] = weight;
+        FishCenterWithdrawRowType[playerid][displayRow] = 2;
         new displaySpecies[24];
-        Fish_GetSpeciesDisplayName(FishCenterWithdrawSpecies[playerid][row], displaySpecies, sizeof(displaySpecies));
+        Fish_GetSpeciesDisplayName(FishCenterWithdrawSpecies[playerid][displayRow], displaySpecies, sizeof(displaySpecies));
         format(line, sizeof(line), "%s\t%d fish\t%d kg\t%d h %d m\n",
             displaySpecies, quantity, weight, seconds/3600, (seconds%3600)/60);
         strcat(text, line);
+        displayRow++;
+    }
+    if(rows > 18)
+    {
+        strcat(text, "> Halaman berikutnya\t\t\t\n");
+        FishCenterWithdrawRowType[playerid][displayRow] = 3;
     }
     FishCenterWithdrawDialogToken[playerid] = requestToken;
     FishCenterWithdrawDialogDbId[playerid] = playerdbid;
@@ -719,7 +753,8 @@ public FC_OnWithdrawItemLocked(playerid, playerdbid)
         // Keep quantity and weight proportional. Never force one fish into
         // inventory when its proportional weight would exceed free capacity.
         FishCenterPendingTakeQuantity[playerid] =
-            (quantity * freeWeight) / weight;
+            (quantity / weight) * freeWeight +
+            ((quantity % weight) * freeWeight) / weight;
         if(FishCenterPendingTakeQuantity[playerid] < 1)
             return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
         if(FishCenterPendingTakeQuantity[playerid] > quantity)
@@ -850,6 +885,8 @@ public FishCenter_OnRollback(playerid, playerdbid)
 
 stock FishCenter_StartWithdraw(playerid, depositid, const species[])
 {
+    if(!FishCenter_IsAt(playerid, FishCenterWithdrawDlgCenter[playerid]))
+        return Error(playerid, "Kamu harus berada di titik Fish Center yang sama untuk menarik ikan.");
     if(!FishPlayerStockLoaded[playerid]) return Error(playerid, "Data ikan masih dimuat.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE) return Error(playerid, "Koneksi transaksi Fish Center belum tersedia.");
     if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy || FishSellTransactionBusy) return Error(playerid, "Transaksi Fish Center sedang diproses.");
@@ -862,6 +899,8 @@ stock FishCenter_StartWithdraw(playerid, depositid, const species[])
 }
 stock FishCenter_StartDeposit(playerid, centerid)
 {
+    if(!FishCenter_IsAt(playerid, centerid))
+        return Error(playerid, "Kamu harus berada di titik Fish Center untuk menyetorkan ikan.");
     if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan masih dimuat.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
@@ -1071,7 +1110,8 @@ public FishCenter_OnAdminPlayers(playerid, centerid, playerdbid, requestToken)
     return 1;
 }
 
-hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
+forward FishCenter_HandleAdminClick(playerid, PlayerText:playertextid);
+public FishCenter_HandleAdminClick(playerid, PlayerText:playertextid)
 {
     for(new row = 0; row < 6; row++)
     {
@@ -1211,7 +1251,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         switch(listitem)
         {
             case 0: return FishCenter_StartDeposit(playerid, centerid);
-            case 1: return FishCenter_ShowWithdrawList(playerid, centerid);
+            case 1: return FishCenter_ShowWithdrawList(playerid, centerid, 0);
             case 2: return FishCenter_ShowInfo(playerid, centerid);
         }
         return 1;
@@ -1231,11 +1271,20 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             FishCenterWithdrawDialogDbId[playerid] != pData[playerid][pID] ||
             FishCenterWithdrawDlgCenter[playerid] < 1)
             return Error(playerid, "Daftar deposit sudah kedaluwarsa. Buka kembali menu Withdraw.");
-        if(listitem < 0 || listitem >= 20 || FishCenterWithdrawIds[playerid][listitem] < 1)
+        if(listitem < 0 || listitem >= 20 || FishCenterWithdrawRowType[playerid][listitem] == 0)
             return Error(playerid, "Pilihan deposit tidak valid.");
+        if(FishCenterWithdrawRowType[playerid][listitem] == 1)
+            return FishCenter_ShowWithdrawList(playerid, FishCenterWithdrawDlgCenter[playerid], FishCenterWithdrawPage[playerid] - 1);
+        if(FishCenterWithdrawRowType[playerid][listitem] == 3)
+            return FishCenter_ShowWithdrawList(playerid, FishCenterWithdrawDlgCenter[playerid], FishCenterWithdrawPage[playerid] + 1);
+        new depositid = FishCenterWithdrawIds[playerid][listitem];
+        new species[32];
+        format(species, sizeof(species), "%s", FishCenterWithdrawSpecies[playerid][listitem]);
+        if(depositid < 1 || isnull(species))
+            return Error(playerid, "Data deposit tidak valid.");
         FishCenterWithdrawRequestToken[playerid]++;
         FishCenterWithdrawDialogToken[playerid] = 0;
-        return FishCenter_StartWithdraw(playerid, FishCenterWithdrawIds[playerid][listitem], FishCenterWithdrawSpecies[playerid][listitem]);
+        return FishCenter_StartWithdraw(playerid, depositid, species);
     }
     if(dialogid == 0x7F31)
     {
@@ -1292,6 +1341,7 @@ stock FishCenter_ResetPlayerState(playerid)
     FishCenterWithdrawDialogToken[playerid] = 0;
     FishCenterWithdrawDialogDbId[playerid] = 0;
     FishCenterWithdrawDlgCenter[playerid] = 0;
+    FishCenterWithdrawPage[playerid] = 0;
     FishCenterMenuCenterId[playerid] = 0;
     for(new i = 0; i < 20; i++)
     {
@@ -1299,6 +1349,7 @@ stock FishCenter_ResetPlayerState(playerid)
         FishCenterWithdrawSpecies[playerid][i][0] = EOS;
         FishCenterWithdrawQuantity[playerid][i] = 0;
         FishCenterWithdrawWeight[playerid][i] = 0;
+        FishCenterWithdrawRowType[playerid][i] = 0;
     }
     for(new i = 0; i < 10; i++)
     {
