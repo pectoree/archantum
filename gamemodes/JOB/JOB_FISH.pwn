@@ -361,6 +361,10 @@ new FishRecoveryPlayerDbId;
 new FishRecoveryAmount;
 new FishRecoveryWeight;
 new bool:FishRecoveryPayoutAppliedNow;
+new FishEconomyPendingLedgerId;
+new FishEconomyPendingAmount;
+new FishEconomyPendingWeight;
+new bool:FishEconomyRecoveryMode;
 
 stock Fish_LoadPlayerStock(playerid)
 {
@@ -961,6 +965,78 @@ CMD:fish(playerid,params[])
 // The InnoDB ledger is authoritative; players.fish_sell_txn makes MyISAM payout
 // updates idempotent across a lost callback or server restart.
 // -----------------------------------------------------------------------------
+stock FishEconomy_Apply(ledgerid, weight, amount, bool:recovery)
+{
+    if(ledgerid < 1 || weight < 1 || amount < 1) return 0;
+    FishEconomyPendingLedgerId = ledgerid;
+    FishEconomyPendingWeight = weight;
+    FishEconomyPendingAmount = amount;
+    FishEconomyRecoveryMode = recovery;
+
+    new query[512];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE server s INNER JOIN fish_transaction_ledger l ON l.id=%d SET s.food=s.food+l.total_weight, s.servermoney=s.servermoney-l.amount, l.economy_applied=1, l.updated_at=UNIX_TIMESTAMP(), l.reconciled_at=UNIX_TIMESTAMP() WHERE s.id=0 AND l.transaction_type='SELL' AND l.state='PAID' AND l.economy_applied=0",
+        ledgerid);
+    if(!mysql_tquery(g_FishSQL, query, "FishEconomy_OnUpdated"))
+    {
+        printf("[FISH ECONOMY] Could not enqueue atomic economy update for ledger=%d. Recovery remains pending.",
+            ledgerid);
+        return 0;
+    }
+    return 1;
+}
+
+forward FishEconomy_OnUpdated();
+public FishEconomy_OnUpdated()
+{
+    if(mysql_errno(g_FishSQL))
+    {
+        printf("[FISH ECONOMY] Atomic update returned mysql_errno=%d for ledger=%d; verifying marker.",
+            mysql_errno(g_FishSQL), FishEconomyPendingLedgerId);
+    }
+    new query[320];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT l.economy_applied, s.food, s.servermoney FROM fish_transaction_ledger l INNER JOIN server s ON s.id=0 WHERE l.id=%d AND l.transaction_type='SELL'",
+        FishEconomyPendingLedgerId);
+    if(!mysql_tquery(g_FishSQL, query, "FishEconomy_OnVerified"))
+        printf("[FISH ECONOMY] Could not enqueue ledger verification for transaction=%d.",
+            FishEconomyPendingLedgerId);
+    return 1;
+}
+
+forward FishEconomy_OnVerified();
+public FishEconomy_OnVerified()
+{
+    if(mysql_errno(g_FishSQL) || !cache_num_rows())
+    {
+        printf("[FISH ECONOMY] Could not verify durable economy state for ledger=%d: mysql_errno=%d.",
+            FishEconomyPendingLedgerId, mysql_errno(g_FishSQL));
+        return 1;
+    }
+    new applied, food, servermoney;
+    cache_get_value_name_int(0, "economy_applied", applied);
+    cache_get_value_name_int(0, "food", food);
+    cache_get_value_name_int(0, "servermoney", servermoney);
+    if(!applied)
+    {
+        printf("[FISH ECONOMY] Economy effect remains unapplied for ledger=%d; transaction gate stays closed.",
+            FishEconomyPendingLedgerId);
+        return 1;
+    }
+
+    Food = food;
+    ServerMoney = servermoney;
+    CreateServerPoint();
+    printf("[FISH ECONOMY] Durable server effects confirmed for ledger=%d: Food=%d ServerMoney=%d.",
+        FishEconomyPendingLedgerId, Food, ServerMoney);
+
+    if(FishEconomyRecoveryMode)
+        return FishTxnRec_ScanEconomy();
+
+    FishSell_Release(FishSellTransactionPlayer, FishSellTransactionDbId);
+    return 1;
+}
+
 stock FishTransactionRecovery_Start()
 {
     FishTransactionRecoveryReady = false;
@@ -991,11 +1067,84 @@ public FishTxnRec_OnSchemaChecked()
             mysql_errno(g_SQL));
         return 1;
     }
-    if(!mysql_tquery(g_SQL,
-        "SELECT id, player_id, amount, total_weight FROM fish_transaction_ledger WHERE transaction_type='SELL' AND state='PAYOUT_PENDING' ORDER BY id ASC LIMIT 2",
-        "FishTxnRec_OnPending"))
-        print("[FISH RECOVERY] Could not enqueue pending payout scan; Fishing transactions remain disabled.");
+    if(!mysql_tquery(g_FishSQL, "SELECT economy_applied FROM fish_transaction_ledger LIMIT 0",
+        "FishTxnRec_OnLedgerSchemaChecked"))
+        print("[FISH RECOVERY] Could not validate economy ledger schema; transactions remain disabled.");
     return 1;
+}
+
+forward FishTxnRec_OnLedgerSchemaChecked();
+public FishTxnRec_OnLedgerSchemaChecked()
+{
+    if(mysql_errno(g_FishSQL))
+    {
+        printf("[FISH RECOVERY] Required economy_applied column is unavailable: mysql_errno=%d.",
+            mysql_errno(g_FishSQL));
+        return 1;
+    }
+    if(!mysql_tquery(g_FishSQL,
+        "SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='server' LIMIT 1",
+        "FishTxnRec_OnServerEngineChecked"))
+        print("[FISH RECOVERY] Could not validate server table engine; transactions remain disabled.");
+    return 1;
+}
+
+forward FishTxnRec_OnServerEngineChecked();
+public FishTxnRec_OnServerEngineChecked()
+{
+    if(mysql_errno(g_FishSQL) || !cache_num_rows())
+    {
+        printf("[FISH RECOVERY] Could not verify server table engine: mysql_errno=%d.",
+            mysql_errno(g_FishSQL));
+        return 1;
+    }
+    new engine[24];
+    cache_get_value_name(0, "ENGINE", engine, sizeof(engine));
+    if(strcmp(engine, "InnoDB", true))
+    {
+        printf("[FISH RECOVERY] server table engine is %s, expected InnoDB. Fishing transactions remain disabled.", engine);
+        return 1;
+    }
+    return FishTxnRec_ScanEconomy();
+}
+
+stock FishTxnRec_ScanEconomy()
+{
+    new query[320];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT id, amount, total_weight FROM fish_transaction_ledger WHERE transaction_type='SELL' AND state='PAID' AND economy_applied=0 ORDER BY id ASC LIMIT 1");
+    if(!mysql_tquery(g_SQL, query, "FishTxnRec_OnEconomyPending"))
+        print("[FISH RECOVERY] Could not enqueue unapplied economy scan; transactions remain disabled.");
+    return 1;
+}
+
+forward FishTxnRec_OnEconomyPending();
+public FishTxnRec_OnEconomyPending()
+{
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH RECOVERY] Economy recovery scan failed: mysql_errno=%d.", mysql_errno(g_SQL));
+        return 1;
+    }
+    if(!cache_num_rows())
+    {
+        if(!mysql_tquery(g_SQL,
+            "SELECT id, player_id, amount, total_weight FROM fish_transaction_ledger WHERE transaction_type='SELL' AND state='PAYOUT_PENDING' ORDER BY id ASC LIMIT 2",
+            "FishTxnRec_OnPending"))
+            print("[FISH RECOVERY] Could not enqueue pending payout scan; transactions remain disabled.");
+        return 1;
+    }
+
+    new ledgerid, amount, weight;
+    cache_get_value_name_int(0, "id", ledgerid);
+    cache_get_value_name_int(0, "amount", amount);
+    cache_get_value_name_int(0, "total_weight", weight);
+    if(ledgerid < 1 || amount < 1 || weight < 1)
+    {
+        print("[FISH RECOVERY] Unapplied economy row contains invalid values. Manual reconciliation required.");
+        return 1;
+    }
+    return FishEconomy_Apply(ledgerid, weight, amount, true);
 }
 
 forward FishTxnRec_OnPending();
@@ -1112,13 +1261,9 @@ public FishTxnRec_OnLedgerPaid()
         }
     }
     FishRecoveryPayoutAppliedNow = false;
-    Food += FishRecoveryWeight;
-    Server_MinMoney(FishRecoveryAmount);
-    printf("[FISH RECOVERY] Reconciled Fish Sell transaction=%d player=%d amount=%d weight=%d.",
+    printf("[FISH RECOVERY] Player payout reconciled for Fish Sell transaction=%d player=%d amount=%d weight=%d.",
         FishRecoveryLedgerId, FishRecoveryPlayerDbId, FishRecoveryAmount, FishRecoveryWeight);
-    FishTransactionRecoveryReady = true;
-    print("[FISH RECOVERY] Pending payout reconciled. Fishing transaction gate opened.");
-    return 1;
+    return FishEconomy_Apply(FishRecoveryLedgerId, FishRecoveryWeight, FishRecoveryAmount, true);
 }
 
 stock FishSell_IsCurrent(playerid, playerdbid)
@@ -1446,10 +1591,7 @@ public FishSell_OnLedgerPaid(playerid, playerdbid)
             "Anda menjual %d kg ikan dengan total uang "GREEN_E"%s",
             fishKg, FormatMoney(pay));
     }
-    Food += fishKg;
-    Server_MinMoney(pay);
-    FishSell_Release(playerid, playerdbid);
-    return 1;
+    return FishEconomy_Apply(FishSellTransactionLedgerId, fishKg, pay, false);
 }
 
 forward FishSell_OnRollback(playerid, playerdbid);
