@@ -139,6 +139,12 @@ stock FishCenter_GetNearest(playerid)
     return nearest;
 }
 
+stock FishCenter_IsAt(playerid, centerid)
+{
+    new slot = FishCenter_GetNearest(playerid);
+    return (slot >= 0 && FishCenterIds[slot] == centerid);
+}
+
 stock FishCenter_ShowInfo(playerid, centerid)
 {
     new playerdbid = pData[playerid][pID];
@@ -156,6 +162,8 @@ stock FishCenter_ShowInfo(playerid, centerid)
 
 stock FishCenter_ShowWithdrawList(playerid, centerid, page)
 {
+    if(!FishCenter_IsAt(playerid, centerid))
+        return Error(playerid, "Kamu harus tetap berada di titik Fish Center yang sama untuk membuka Withdraw.");
     if(page < 0) page = 0;
     new playerdbid = pData[playerid][pID];
     if(playerdbid < 1) return Error(playerid, "Data karakter tidak valid.");
@@ -877,6 +885,8 @@ public FishCenter_OnRollback(playerid, playerdbid)
 
 stock FishCenter_StartWithdraw(playerid, depositid, const species[])
 {
+    if(!FishCenter_IsAt(playerid, FishCenterWithdrawDlgCenter[playerid]))
+        return Error(playerid, "Kamu harus berada di titik Fish Center yang sama untuk menarik ikan.");
     if(!FishPlayerStockLoaded[playerid]) return Error(playerid, "Data ikan masih dimuat.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE) return Error(playerid, "Koneksi transaksi Fish Center belum tersedia.");
     if(FishCenterPlayerBusy[playerid] || FishCenterTransactionBusy || FishSellTransactionBusy) return Error(playerid, "Transaksi Fish Center sedang diproses.");
@@ -889,6 +899,8 @@ stock FishCenter_StartWithdraw(playerid, depositid, const species[])
 }
 stock FishCenter_StartDeposit(playerid, centerid)
 {
+    if(!FishCenter_IsAt(playerid, centerid))
+        return Error(playerid, "Kamu harus berada di titik Fish Center untuk menyetorkan ikan.");
     if(!FishPlayerStockLoaded[playerid])
         return Error(playerid, "Data ikan masih dimuat.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
