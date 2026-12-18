@@ -1607,7 +1607,8 @@ public FishCargo_OnInvStockLock(playerid, playerdbid)
         else
         {
             FishCargoPendingTakeQuantity =
-                (FishCargoPendingSourceQuantity * freeWeight) / FishCargoPendingWeight;
+                (FishCargoPendingSourceQuantity / FishCargoPendingWeight) * freeWeight +
+                ((FishCargoPendingSourceQuantity % FishCargoPendingWeight) * freeWeight) / FishCargoPendingWeight;
             if(FishCargoPendingTakeQuantity < 1)
                 return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
             if(FishCargoPendingTakeQuantity > FishCargoPendingSourceQuantity)
