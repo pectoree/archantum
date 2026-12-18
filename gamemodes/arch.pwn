@@ -1517,11 +1517,15 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
 	if(handle != g_FishSQL) return 1;
 
 	printf("[FISH STORAGE SQL ERROR] #%d: %s | callback=%s | query=%s", errorid, error, callback, query);
-	if(!strcmp(callback, "FishCargo_OnRollback", true))
-	{
-		print("[FISH CARGO] ROLLBACK query failed; transaction lock remains held for safety.");
-		return 1;
-	}
+    if(!strcmp(callback, "FishCargo_OnCommitted", true) ||
+       !strcmp(callback, "FishCargo_OnRollback", true))
+    {
+        printf("[FISH CARGO] %s query error; reconciling ledger through a separate locking read.",
+            callback);
+        if(FishCargoTransactionBusy)
+            FishCargo_CheckCommitLedger(FishCargoPendingPlayer, FishCargoPendingPlayerDbId);
+        return 1;
+    }
     if(!strcmp(callback, "FishSell_OnCommitted", true))
     {
         print("[FISH SELL] COMMIT query error; checking transaction ledger through a separate locking read.");
