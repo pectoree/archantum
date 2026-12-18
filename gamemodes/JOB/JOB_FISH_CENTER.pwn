@@ -508,16 +508,27 @@ public FC_OnDepositStock(playerid, playerdbid)
 forward FishCenter_OnDepositCommitted(playerid, playerdbid);
 public FishCenter_OnDepositCommitted(playerid, playerdbid)
 {
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    new error = mysql_errno(g_FishSQL);
+    if(error != 0)
+    {
+        printf("[FISH CENTER] Deposit COMMIT status uncertain; transaction lock retained: player=%d mysql_errno=%d.",
+            playerdbid, error);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Status commit Fish Center belum dapat dipastikan. Jangan ulangi transaksi; hubungi admin.");
+        return 1;
+    }
+    new depositedWeight = FishCenterPendingWeight[playerid];
+    new centerid = FishCenterPendingCenterId[playerid];
     if(!FishCenter_TransactionRelease(playerid, playerdbid)) return 1;
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
-
     for(new i = 0; i < 10; i++)
     {
         FishPlayerQuantity[playerid][i] = 0;
         FishPlayerWeight[playerid][i] = 0;
     }
     SendClientMessageEx(playerid, COLOR_GREEN, "Berhasil menyetorkan %d kg ikan ke Fish Center #%d. Berlaku 24 jam.",
-        FishCenterPendingWeight[playerid], FishCenterPendingCenterId[playerid]);
+        depositedWeight, centerid);
     return 1;
 }
 
@@ -629,23 +640,48 @@ public FC_OnWithdrawHeaderCleaned(playerid, playerdbid)
 forward FishCenter_OnWithdrawCommitted(playerid, playerdbid);
 public FishCenter_OnWithdrawCommitted(playerid, playerdbid)
 {
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    new error = mysql_errno(g_FishSQL);
+    if(error != 0)
+    {
+        printf("[FISH CENTER] Withdraw COMMIT status uncertain; transaction lock retained: player=%d mysql_errno=%d.",
+            playerdbid, error);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Status commit penarikan Fish Center belum dapat dipastikan. Jangan ulangi transaksi; hubungi admin.");
+        return 1;
+    }
+    new takeQuantity = FishCenterPendingTakeQuantity[playerid];
+    new takeWeight = FishCenterPendingTakeWeight[playerid];
+    new species[32];
+    format(species, sizeof(species), "%s", FishCenterPendingSpecies[playerid]);
     if(!FishCenter_TransactionRelease(playerid, playerdbid)) return 1;
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
     Fish_LoadPlayerStock(playerid);
     new displaySpecies[24];
-    Fish_GetSpeciesDisplayName(FishCenterPendingSpecies[playerid], displaySpecies, sizeof(displaySpecies));
-    SendClientMessageEx(playerid, COLOR_GREEN, "Successfully withdrew %s: %d fish (%d kg). Your stock is updating.", displaySpecies, FishCenterPendingTakeQuantity[playerid], FishCenterPendingTakeWeight[playerid]);
+    Fish_GetSpeciesDisplayName(species, displaySpecies, sizeof(displaySpecies));
+    SendClientMessageEx(playerid, COLOR_GREEN, "Successfully withdrew %s: %d fish (%d kg). Your stock is updating.", displaySpecies, takeQuantity, takeWeight);
     return 1;
 }
 
 forward FishCenter_OnRollback(playerid, playerdbid);
 public FishCenter_OnRollback(playerid, playerdbid)
 {
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    new error = mysql_errno(g_FishSQL);
+    if(error != 0)
+    {
+        printf("[FISH CENTER] ROLLBACK failed; transaction lock retained: player=%d mysql_errno=%d.",
+            playerdbid, error);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Rollback Fish Center gagal. Transaksi dikunci demi keamanan data; hubungi admin.");
+        return 1;
+    }
+    new transactionError = FishCenterTransactionError;
     if(!FishCenter_TransactionRelease(playerid, playerdbid)) return 1;
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
-    if(FishCenterTransactionError == FC_TX_ERROR_DEPOSIT)
+    if(transactionError == FC_TX_ERROR_DEPOSIT)
         return Error(playerid, "Setoran dibatalkan: Fish Center tidak ditemukan, kapasitas penuh, atau stok berubah.");
-    if(FishCenterTransactionError == FC_TX_ERROR_WITHDRAW)
+    if(transactionError == FC_TX_ERROR_WITHDRAW)
         return Error(playerid, "Penarikan dibatalkan: deposit tidak ditemukan, kedaluwarsa, atau stok berubah.");
     return Error(playerid, "Transaksi Fish Center gagal dan telah dibatalkan.");
 }
