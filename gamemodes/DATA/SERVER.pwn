@@ -183,6 +183,8 @@ Server_Percent(price)
     return floatround((float(price) / 100) * 85);
 }
 
+forward Server_AddMoney(amount);
+
 Server_AddPercent(price)
 {
     new money = (price - Server_Percent(price));
