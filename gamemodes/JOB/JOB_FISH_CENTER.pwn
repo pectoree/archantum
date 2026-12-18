@@ -17,13 +17,12 @@ new FishCenterAdminRequestToken[MAX_PLAYERS];
 new FishCenterWithdrawRequestToken[MAX_PLAYERS];
 new FishCenterWithdrawDialogToken[MAX_PLAYERS];
 new FishCenterWithdrawDialogDbId[MAX_PLAYERS];
-new FishCenterWithdrawDialogCenterId[MAX_PLAYERS];
+new FishCenterWithdrawDlgCenter[MAX_PLAYERS];
 new FishCenterInfoRequestToken[MAX_PLAYERS];
 new FishCenterGPSRequestToken[MAX_PLAYERS];
 new FishCenterGPSDialogToken[MAX_PLAYERS];
 new FishCenterGPSDialogDbId[MAX_PLAYERS];
 new FishCenterAdminMutationToken[MAX_PLAYERS];
-new FishCenterAdminMutationDbId[MAX_PLAYERS];
 
 new FishCenterMenuCenterId[MAX_PLAYERS];
 new FishCenterCreateMaxPlayers[MAX_PLAYERS];
@@ -165,7 +164,7 @@ stock FishCenter_ShowWithdrawList(playerid, centerid)
     }
     FishCenterWithdrawDialogToken[playerid] = 0;
     FishCenterWithdrawDialogDbId[playerid] = 0;
-    FishCenterWithdrawDialogCenterId[playerid] = 0;
+    FishCenterWithdrawDlgCenter[playerid] = 0;
     new query[384];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT d.id, i.species_key, i.quantity, i.total_weight, (d.expires_at-UNIX_TIMESTAMP()) AS remaining_seconds FROM fish_center_deposits d INNER JOIN fish_center_deposit_items i ON i.deposit_id=d.id WHERE d.center_id=%d AND d.player_id=%d AND d.expires_at>UNIX_TIMESTAMP() ORDER BY d.expires_at ASC, i.species_key ASC LIMIT 20",
@@ -207,7 +206,7 @@ public FishCenter_OnWithdrawList(playerid, centerid, playerdbid, requestToken)
     }
     FishCenterWithdrawDialogToken[playerid] = requestToken;
     FishCenterWithdrawDialogDbId[playerid] = playerdbid;
-    FishCenterWithdrawDialogCenterId[playerid] = centerid;
+    FishCenterWithdrawDlgCenter[playerid] = centerid;
     ShowPlayerDialog(playerid, 0x7F36, DIALOG_STYLE_TABLIST_HEADERS,
         "Fish Center - Pilih Ikan", text, "Ambil", "Kembali");
     return 1;
@@ -373,8 +372,7 @@ CMD:editfc(playerid, params[])
             "UPDATE fish_centers SET pos_x=%f, pos_y=%f, pos_z=%f, interior=%d, virtual_world=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d",
             x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), centerid);
         FishCenterAdminMutationToken[playerid]++;
-        FishCenterAdminMutationDbId[playerid] = pData[playerid][pID];
-        if(!mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dddd", playerid, centerid, FishCenterAdminMutationDbId[playerid], FishCenterAdminMutationToken[playerid]))
+        if(!mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dddd", playerid, centerid, pData[playerid][pID], FishCenterAdminMutationToken[playerid]))
             return Error(playerid, "Gagal mengantre perubahan Fish Center.");
     }
     else if(!strcmp(action, "maxplayer", true))
@@ -386,8 +384,7 @@ CMD:editfc(playerid, params[])
             "UPDATE fish_centers SET maxplayer=%d, capacity_kg=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d AND (SELECT COUNT(DISTINCT player_id) FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP())<=%d AND (SELECT COALESCE(SUM(total_weight),0) FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP())<=%d",
             amount, capacity, centerid, centerid, amount, centerid, capacity);
         FishCenterAdminMutationToken[playerid]++;
-        FishCenterAdminMutationDbId[playerid] = pData[playerid][pID];
-        if(!mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dddd", playerid, centerid, FishCenterAdminMutationDbId[playerid], FishCenterAdminMutationToken[playerid]))
+            if(!mysql_tquery(g_SQL, query, "FishCenter_OnEdited", "dddd", playerid, centerid, pData[playerid][pID], FishCenterAdminMutationToken[playerid]))
             return Error(playerid, "Gagal mengantre perubahan Fish Center.");
     }
     else return Usage(playerid, "/editfc [id] [location|maxplayer] [jumlah]");
@@ -426,7 +423,7 @@ CMD:deletefc(playerid, params[])
         centerid, centerid);
     FishCenterAdminMutationToken[playerid]++;
     FishCenterAdminMutationDbId[playerid] = pData[playerid][pID];
-    if(!mysql_tquery(g_SQL, query, "FishCenter_OnDeleted", "dddd", playerid, centerid, FishCenterAdminMutationDbId[playerid], FishCenterAdminMutationToken[playerid]))
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnDeleted", "dddd", playerid, centerid, pData[playerid][pID], FishCenterAdminMutationToken[playerid]))
         return Error(playerid, "Gagal mengantre penghapusan Fish Center.");
     return 1;
 }
@@ -1177,13 +1174,13 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             FishCenterWithdrawRequestToken[playerid]++;
             FishCenterWithdrawDialogToken[playerid] = 0;
             FishCenterWithdrawDialogDbId[playerid] = 0;
-            FishCenterWithdrawDialogCenterId[playerid] = 0;
+            FishCenterWithdrawDlgCenter[playerid] = 0;
             return 1;
         }
         if(FishCenterWithdrawDialogToken[playerid] < 1 ||
             FishCenterWithdrawDialogToken[playerid] != FishCenterWithdrawRequestToken[playerid] ||
             FishCenterWithdrawDialogDbId[playerid] != pData[playerid][pID] ||
-            FishCenterWithdrawDialogCenterId[playerid] < 1)
+            FishCenterWithdrawDlgCenter[playerid] < 1)
             return Error(playerid, "Daftar deposit sudah kedaluwarsa. Buka kembali menu Withdraw.");
         if(listitem < 0 || listitem >= 20 || FishCenterWithdrawIds[playerid][listitem] < 1)
             return Error(playerid, "Pilihan deposit tidak valid.");
@@ -1220,7 +1217,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     return 1;
 }
 
-hook OnPlayerDisconnect(playerid, reason)
+stock FishCenter_ResetPlayerState(playerid)
 {
     FishCenterAdminRequestToken[playerid]++;
     FishCenterWithdrawRequestToken[playerid]++;
@@ -1231,7 +1228,7 @@ hook OnPlayerDisconnect(playerid, reason)
     FishCenterAdminMutationToken[playerid]++;
     FishCenterWithdrawDialogToken[playerid] = 0;
     FishCenterWithdrawDialogDbId[playerid] = 0;
-    FishCenterWithdrawDialogCenterId[playerid] = 0;
+    FishCenterWithdrawDlgCenter[playerid] = 0;
     FishCenterMenuCenterId[playerid] = 0;
     for(new i = 0; i < 20; i++)
     {
