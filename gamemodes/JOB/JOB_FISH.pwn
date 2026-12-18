@@ -87,7 +87,7 @@ stock Fish_IsWaterPosition(Float:x, Float:y, Float:z)
             z <= waterMaxZ[i])
             return 1;
     }
-    return (z < 1.5);
+    return 0;
 }
 
 stock Fish_IsBoatInWater(playerid)
@@ -1217,7 +1217,7 @@ new FishCargoDialogSpecies[MAX_PLAYERS][20][32];
 new FishCargoDialogQuantity[MAX_PLAYERS][20];
 new FishCargoDialogWeight[MAX_PLAYERS][20];
 
-stock FishCargo_ValidatePendingVehicle()
+stock FishCargo_ValidVehicle()
 {
     if(FishCargoPendingVehicleDbId < 1) return 0;
     foreach(new i : PVehicles)
@@ -1387,7 +1387,7 @@ public FishCargo_OnStarted(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnStarted")) return 1;
-    if(!FishCargo_ValidatePendingVehicle())
+    if(!FishCargo_ValidVehicle())
         return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     new query[256];
     mysql_format(g_FishSQL, query, sizeof(query), "SELECT id FROM vehicle WHERE id=%d FOR UPDATE", FishCargoPendingVehicleDbId);
@@ -1400,7 +1400,7 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnVehicleLocked")) return 1;
-    if(!FishCargo_ValidatePendingVehicle())
+    if(!FishCargo_ValidVehicle())
         return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     if(!cache_num_rows())
     {
@@ -1416,7 +1416,7 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "SELECT species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d FOR UPDATE",
             playerdbid);
-        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLoadPlayerStockLocked", "load player stock lock");
+        FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnLoadStockLock", "load player stock lock");
     }
     else if(FishCargoPendingDirection == 3)
     {
@@ -1437,8 +1437,8 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
     return 1;
 }
 
-forward FishCargo_OnLoadPlayerStockLocked(playerid, playerdbid);
-public FishCargo_OnLoadPlayerStockLocked(playerid, playerdbid)
+forward FishCargo_OnLoadStockLock(playerid, playerdbid);
+public FishCargo_OnLoadStockLock(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnLoadPlayerStockLocked")) return 1;
@@ -1483,7 +1483,7 @@ public FishCargo_OnLoadCapacityChecked(playerid, playerdbid)
             FishCargoPendingVehicleDbId, cargoWeight, FishCargoPendingWeight, FishCargoPendingCapacity);
         return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
     }
-    if(!FishCargo_ValidatePendingVehicle())
+    if(!FishCargo_ValidVehicle())
         return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     new query[768];
     mysql_format(g_FishSQL, query, sizeof(query),
@@ -1560,12 +1560,12 @@ public FishCargo_OnPlayerStockLocked(playerid, playerdbid)
     mysql_format(g_FishSQL, query, sizeof(query),
         "SELECT invQuantity FROM inventory WHERE ID=%d AND invItem='Ikan' FOR UPDATE",
         playerdbid);
-    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnPlayerInventoryLocked", "legacy fish stock lock");
+    FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnInvStockLock", "legacy fish stock lock");
     return 1;
 }
 
-forward FishCargo_OnPlayerInventoryLocked(playerid, playerdbid);
-public FishCargo_OnPlayerInventoryLocked(playerid, playerdbid)
+forward FishCargo_OnInvStockLock(playerid, playerdbid);
+public FishCargo_OnInvStockLock(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnPlayerInventoryLocked")) return 1;
