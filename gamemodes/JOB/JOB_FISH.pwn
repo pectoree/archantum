@@ -1254,9 +1254,59 @@ public FishSell_OnCommitted(playerid, playerdbid)
     if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
     if(mysql_errno(g_FishSQL))
     {
-        print("[FISH SELL] COMMIT status uncertain; ledger reconciliation is required.");
+        print("[FISH SELL] COMMIT status uncertain; checking ledger with a separate locking read.");
         if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
-            Error(playerid, "Status transaksi belum dapat dipastikan. Jangan ulangi penjualan; hubungi admin.");
+            Error(playerid, "Status transaksi sedang diverifikasi. Jangan ulangi penjualan.");
+        FishSell_CheckCommitLedger(playerid, playerdbid);
+        return 1;
+    }
+    return FishSell_ApplyPayout(playerid, playerdbid);
+}
+
+stock FishSell_CheckCommitLedger(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid) || FishSellRecoveryCheckBusy ||
+        FishSellTransactionLedgerId < 1) return 0;
+    FishSellRecoveryCheckBusy = true;
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT id, state FROM fish_transaction_ledger WHERE id=%d AND transaction_type='SELL' FOR UPDATE",
+        FishSellTransactionLedgerId);
+    if(!mysql_tquery(g_SQL, query, "FishSell_OnCommitLedgerChecked", "dd", playerid, playerdbid))
+    {
+        FishSellRecoveryCheckBusy = false;
+        print("[FISH SELL] Could not enqueue locking ledger read; transaction remains quarantined.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishSell_OnCommitLedgerChecked(playerid, playerdbid);
+public FishSell_OnCommitLedgerChecked(playerid, playerdbid)
+{
+    if(!FishSell_IsCurrent(playerid, playerdbid)) return 1;
+    FishSellRecoveryCheckBusy = false;
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FISH SELL] Locking ledger read failed for transaction=%d; keep lock.",
+            FishSellTransactionLedgerId);
+        return 1;
+    }
+    if(!cache_num_rows())
+    {
+        printf("[FISH SELL] Ledger=%d absent after locking read; original transaction rolled back.",
+            FishSellTransactionLedgerId);
+        FishSell_Release(playerid, playerdbid);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+            Error(playerid, "Penjualan ikan dibatalkan oleh database. Stok tetap aman dan saldo tidak berubah.");
+        return 1;
+    }
+    new state[24];
+    cache_get_value_name(0, "state", state, sizeof(state));
+    if(strcmp(state, "PAYOUT_PENDING", true))
+    {
+        printf("[FISH SELL] Ledger=%d has unexpected committed state=%s; keep lock for manual review.",
+            FishSellTransactionLedgerId, state);
         return 1;
     }
     return FishSell_ApplyPayout(playerid, playerdbid);
