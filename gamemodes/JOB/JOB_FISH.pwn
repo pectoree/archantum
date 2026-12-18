@@ -1625,15 +1625,15 @@ stock FishCargo_ShowUnloadList(playerid, vehicleid)
 }
 
 forward FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid);
-public FishCargo_OnUnloadList(playerid, vehicle_dbid, playerdbid)
+public FishCargo_OnUnloadList(playerid, vehicle_db_id, playerdbid)
 {
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
-        FishCargoDialogDbId[playerid] != vehicle_dbid ||
+        FishCargoDialogDbId[playerid] != vehicle_db_id ||
         FishCargoDialogPlayerDbId[playerid] != playerdbid) return 1;
     if(mysql_errno(g_FishSQL) != 0)
     {
         printf("[FISH CARGO] Unload list query failed: player=%d vehicle_db_id=%d mysql_errno=%d.",
-            playerdbid, vehicle_dbid, mysql_errno(g_FishSQL));
+            playerdbid, vehicle_db_id, mysql_errno(g_FishSQL));
         return Error(playerid, "Gagal membaca daftar cargo kendaraan.");
     }
     new rows = cache_num_rows(), text[1200], line[128];
