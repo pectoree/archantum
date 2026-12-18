@@ -879,7 +879,9 @@ CMD:fish(playerid,params[])
 	    {
 	        if(IsAtFishPlace(playerid))
 	        {
-	            if(IsPlayerInWater(playerid) && !Fish_IsOnWatercraft(playerid))
+	                        if(Fish_IsOnBoat(playerid) && !Fish_IsBoatInWater(playerid))
+                return Error(playerid, "Perahu harus berada di area perairan untuk memancing.");
+if(IsPlayerInWater(playerid) && !Fish_IsOnWatercraft(playerid))
 	                return Error(playerid, "Anda tidak dapat memancing sambil berenang. Gunakan perahu.");
 				if(pData[playerid][pInFish] == 0)
 				{
