@@ -618,6 +618,8 @@ public FishGame_Tick(playerid)
 stock FishGame_Start(playerid)
 {
     if(FishGameActive[playerid]) return Error(playerid, "Mini-game memancing sedang berjalan.");
+    if(Fish_GetPlayerWeight(playerid) >= 500)
+        return Error(playerid, "Kapasitas ikan sudah penuh (500 kg). Jual atau pindahkan sebagian stok terlebih dahulu.");
     if(FishCargoTransactionBusy || FishStorageTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses.");
     if(pData[playerid][pWorm] < 1) return Error(playerid, "Anda tidak mempunyai umpan.");
@@ -836,6 +838,8 @@ CMD:fish(playerid,params[])
 
 CMD:sellfish(playerid, params[])
 {
+    if(FishStockPendingWrites > 0)
+        return Error(playerid, "Tunggu penyimpanan hasil tangkapan selesai sebelum menjual ikan.");
     if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses. Penjualan ditahan sementara.");
     if(FishCenterPlayerBusy[playerid])
