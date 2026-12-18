@@ -1271,6 +1271,11 @@ stock FishCargo_StartSpecies(playerid, species[])
         return Error(playerid, "Data atau koneksi ikan belum siap.");
     if(FishStockPendingWrites > 0 || FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy)
         return Error(playerid, "Transaksi ikan sedang diproses.");
+    for(new activePlayer = 0; activePlayer < MAX_PLAYERS; activePlayer++)
+    {
+        if(IsPlayerConnected(activePlayer) && pData[activePlayer][pInFish])
+            return Error(playerid, "Tunggu semua proses memancing selesai sebelum mengambil cargo.");
+    }
     new vehicleid = FishCargoDialogVehicleId[playerid];
     new index = -1;
     foreach(new i : PVehicles)
