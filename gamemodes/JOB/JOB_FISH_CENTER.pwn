@@ -11,6 +11,7 @@ new FishCenterPageIds[MAX_PLAYERS][10];
 new FishCenterPage[MAX_PLAYERS];
 new FishCenterGPSRequestToken[MAX_PLAYERS];
 new FishCenterGPSRequestDbId[MAX_PLAYERS];
+new FishCenterPageCount[MAX_PLAYERS];
 new PlayerText:FishCenterAdminTD[MAX_PLAYERS][10];
 new bool:FishCenterAdminTDActive[MAX_PLAYERS][10];
 new FishCenterAdminCenterId[MAX_PLAYERS][6];
@@ -1076,11 +1077,13 @@ public FishCenter_OnGPSPage(playerid, page, token, playerdbid)
     new rows = cache_num_rows();
     if(!rows)
     {
+        FishCenterPageCount[playerid] = 0;
         if(page > 1) return FishCenter_ShowGPS(playerid, page - 1);
         return Error(playerid, "Tidak ada Fish Center yang tersedia.");
     }
 
     new text[1024], line[128], centerid, capacity;
+    FishCenterPageCount[playerid] = rows;
     for(new i = 0; i < 10; i++) FishCenterPageIds[playerid][i] = 0;
     for(new row = 0; row < rows && row < 10; row++)
     {
@@ -1137,20 +1140,20 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if(!response) return 1;
         new centerid;
         if(listitem < 0) return 1;
-        if(listitem < 10)
+        if(listitem < FishCenterPageCount[playerid])
         {
             centerid = FishCenterPageIds[playerid][listitem];
             if(centerid < 1) return 1;
         }
-        else if(listitem == 10 && FishCenterPage[playerid] > 0)
+        else if(FishCenterPageCount[playerid] == 10 &&
+            listitem == FishCenterPageCount[playerid])
         {
             return FishCenter_ShowGPS(playerid, FishCenterPage[playerid] + 1);
         }
-        else if(listitem == 10 + (FishCenterPage[playerid] > 1))
+        else if(FishCenterPage[playerid] > 1 &&
+            listitem == FishCenterPageCount[playerid] + (FishCenterPageCount[playerid] == 10))
         {
-            if(FishCenterPage[playerid] > 1)
-                return FishCenter_ShowGPS(playerid, FishCenterPage[playerid] - 1);
-            return 1;
+            return FishCenter_ShowGPS(playerid, FishCenterPage[playerid] - 1);
         }
         else return 1;
 
