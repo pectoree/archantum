@@ -136,19 +136,21 @@ stock FishCenter_ShowInfo(playerid, centerid)
 
 stock FishCenter_ShowWithdrawList(playerid, centerid)
 {
+    new playerdbid = pData[playerid][pID];
+    if(playerdbid < 1) return Error(playerid, "Data karakter tidak valid.");
     new query[384];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT d.id, i.species_key, i.quantity, i.total_weight, (d.expires_at-UNIX_TIMESTAMP()) AS remaining_seconds FROM fish_center_deposits d INNER JOIN fish_center_deposit_items i ON i.deposit_id=d.id WHERE d.center_id=%d AND d.player_id=%d AND d.expires_at>UNIX_TIMESTAMP() ORDER BY d.expires_at ASC, i.species_key ASC LIMIT 20",
-        centerid, pData[playerid][pID]);
-    if(!mysql_tquery(g_SQL, query, "FishCenter_OnWithdrawList", "dd", playerid, centerid))
+        centerid, playerdbid);
+    if(!mysql_tquery(g_SQL, query, "FishCenter_OnWithdrawList", "ddd", playerid, centerid, playerdbid))
         return Error(playerid, "Gagal memuat daftar deposit Fish Center. Coba kembali.");
     return 1;
 }
 
-forward FishCenter_OnWithdrawList(playerid, centerid);
-public FishCenter_OnWithdrawList(playerid, centerid)
+forward FishCenter_OnWithdrawList(playerid, centerid, playerdbid);
+public FishCenter_OnWithdrawList(playerid, centerid, playerdbid)
 {
-    if(!IsPlayerConnected(playerid)) return 1;
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
     if(mysql_errno(g_SQL) != 0)
     {
         printf("[FISH CENTER] Withdraw list query failed: player=%d mysql_errno=%d.", playerid, mysql_errno(g_SQL));
@@ -198,8 +200,20 @@ public FishCenter_CleanupExpired()
 {
     // Delete parent and child rows in one statement to avoid a race between
     // asynchronous queries. UNIX_TIMESTAMP advances while owners are offline.
-    mysql_tquery(g_SQL,
-        "DELETE d, i FROM fish_center_deposits AS d LEFT JOIN fish_center_deposit_items AS i ON i.deposit_id = d.id WHERE d.expires_at <= UNIX_TIMESTAMP()");
+    if(!mysql_tquery(g_SQL,
+        "DELETE d, i FROM fish_center_deposits AS d LEFT JOIN fish_center_deposit_items AS i ON i.deposit_id = d.id WHERE d.expires_at <= UNIX_TIMESTAMP()",
+        "FishCenter_OnCleanupExpired"))
+    {
+        print("[FISH CENTER] Failed to enqueue expired deposit cleanup.");
+    }
+    return 1;
+}
+
+forward FishCenter_OnCleanupExpired();
+public FishCenter_OnCleanupExpired()
+{
+    if(mysql_errno(g_SQL) != 0)
+        printf("[FISH CENTER] Expired deposit cleanup failed: mysql_errno=%d.", mysql_errno(g_SQL));
     return 1;
 }
 
@@ -336,15 +350,22 @@ CMD:editfc(playerid, params[])
 forward FishCenter_OnEdited(playerid, centerid);
 public FishCenter_OnEdited(playerid, centerid)
 {
-    if(!IsPlayerConnected(playerid)) return 1;
     if(mysql_errno(g_SQL) != 0)
     {
         printf("[FISH CENTER] Edit failed: center=%d player=%d mysql_errno=%d.", centerid, playerid, mysql_errno(g_SQL));
-        return Error(playerid, "Perubahan Fish Center gagal karena database mengalami error.");
+        if(IsPlayerConnected(playerid))
+            Error(playerid, "Perubahan Fish Center gagal karena database mengalami error.");
+        return 1;
     }
-    if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan atau tidak ada perubahan.");
+    if(cache_affected_rows() < 1)
+    {
+        if(IsPlayerConnected(playerid))
+            Error(playerid, "Fish Center tidak ditemukan atau tidak ada perubahan.");
+        return 1;
+    }
     FishCenter_LoadPoint();
-    SendClientMessageEx(playerid, COLOR_GREEN, "Data Fish Center #%d berhasil diperbarui.", centerid);
+    if(IsPlayerConnected(playerid))
+        SendClientMessageEx(playerid, COLOR_GREEN, "Data Fish Center #%d berhasil diperbarui.", centerid);
     return 1;
 }
 
@@ -365,15 +386,22 @@ CMD:deletefc(playerid, params[])
 forward FishCenter_OnDeleted(playerid, centerid);
 public FishCenter_OnDeleted(playerid, centerid)
 {
-    if(!IsPlayerConnected(playerid)) return 1;
     if(mysql_errno(g_SQL) != 0)
     {
         printf("[FISH CENTER] Delete failed: center=%d player=%d mysql_errno=%d.", centerid, playerid, mysql_errno(g_SQL));
-        return Error(playerid, "Penghapusan Fish Center gagal karena database mengalami error.");
+        if(IsPlayerConnected(playerid))
+            Error(playerid, "Penghapusan Fish Center gagal karena database mengalami error.");
+        return 1;
     }
-    if(cache_affected_rows() < 1) return Error(playerid, "Fish Center tidak ditemukan atau masih memiliki deposit aktif.");
+    if(cache_affected_rows() < 1)
+    {
+        if(IsPlayerConnected(playerid))
+            Error(playerid, "Fish Center tidak ditemukan atau masih memiliki deposit aktif.");
+        return 1;
+    }
     FishCenter_LoadPoint();
-    SendClientMessageEx(playerid, COLOR_GREEN, "Lokasi Fish Center #%d dihapus. Riwayat deposit lama tetap disimpan.", centerid);
+    if(IsPlayerConnected(playerid))
+        SendClientMessageEx(playerid, COLOR_GREEN, "Lokasi Fish Center #%d dihapus. Riwayat deposit lama tetap disimpan.", centerid);
     return 1;
 }
 
