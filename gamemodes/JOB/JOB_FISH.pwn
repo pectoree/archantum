@@ -1169,7 +1169,16 @@ stock FishCargo_Release(playerid, playerdbid)
 
 stock FishCargo_Abort(playerid, playerdbid)
 {
-    mysql_tquery(g_FishSQL, "ROLLBACK", "FishCargo_OnRollback", "dd", playerid, playerdbid);
+    if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishCargo_OnRollback", "dd", playerid, playerdbid))
+    {
+        printf("[FISH CARGO] Failed to enqueue ROLLBACK; transaction lock remains held: player=%d vehicle_db_id=%d.",
+            playerdbid, FishCargoPendingVehicleDbId);
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        {
+            FishCargo_HideBox(playerid);
+            Error(playerid, "Status transaksi cargo belum aman. Transaksi dikunci; hubungi admin.");
+        }
+    }
     return 1;
 }
 stock FishCargo_AbortWithReason(playerid, playerdbid, reason)
@@ -1463,8 +1472,24 @@ public FishCargo_OnCommitted(playerid, playerdbid)
 forward FishCargo_OnRollback(playerid, playerdbid);
 public FishCargo_OnRollback(playerid, playerdbid)
 {
-    if(mysql_errno(g_FishSQL) != 0)
-        printf("[FISH CARGO] ROLLBACK failed: player=%d mysql_errno=%d.", playerdbid, mysql_errno(g_FishSQL));
+    if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid)
+        return 1;
+
+    new error = mysql_errno(g_FishSQL);
+    if(error != 0)
+    {
+        printf("[FISH CARGO] ROLLBACK failed; transaction lock retained: player=%d vehicle_db_id=%d mysql_errno=%d.",
+            playerdbid, FishCargoPendingVehicleDbId, error);
+        // Keep the global transaction lock until the database state is reconciled.
+        // Only remove the carry prop; do not permit another cargo transaction.
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        {
+            FishCargo_HideBox(playerid);
+            Error(playerid, "Rollback cargo gagal. Transaksi dikunci demi keamanan data; hubungi admin.");
+        }
+        return 1;
+    }
+
     if(!FishCargo_Release(playerid, playerdbid)) return 1;
     if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
     {
