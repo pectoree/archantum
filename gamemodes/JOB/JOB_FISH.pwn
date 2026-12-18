@@ -604,6 +604,24 @@ stock FishGame_Finish(playerid)
     new catchChance[6] = {80, 65, 50, 30, 20, 10};
     new largeChance[6] = {50, 40, 30, 15, 5, 0};
     new failures = FishGameFailures[playerid];
+    if(failures < 0) failures = 0;
+    if(failures > 5) failures = 5;
+
+    // Radar Luck adjusts the result modestly: up to +/-5 points for a catch
+    // and +/-2 points for a large-fish roll. The five-phase difficulty remains intact.
+    new luck = FishPlayerLuck[playerid];
+    if(luck < 0) luck = 0;
+    if(luck > 100) luck = 100;
+    new catchBonus = (luck - 50) / 10;
+    new largeBonus = (luck - 50) / 20;
+    catchChance[failures] += catchBonus;
+    largeChance[failures] += largeBonus;
+
+    if(catchChance[failures] < 0) catchChance[failures] = 0;
+    if(catchChance[failures] > 100) catchChance[failures] = 100;
+    if(largeChance[failures] < 0) largeChance[failures] = 0;
+    if(largeChance[failures] > 100) largeChance[failures] = 100;
+
     FishGame_Destroy(playerid);
     if(pData[playerid][pWorm] > 0) pData[playerid][pWorm]--;
     if(RandomEx(1, 100) > catchChance[failures])
