@@ -393,25 +393,28 @@ public Fish_OnPlayerJunkLoaded(playerid, playerdbid, token)
 
 stock Fish_AddCatch(playerid, species, weight)
 {
+    if(species < 0 || species >= sizeof(FishSpeciesName) || weight < 1)
+        return 0;
+    if(!FishPlayerStockLoaded[playerid] || pData[playerid][pID] < 1)
+        return Error(playerid, "Data stok ikan belum siap.");
     if(FishCargoTransactionBusy || FishStorageTransactionBusy || FishCenterTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses.");
-
-    FishPlayerQuantity[playerid][species]++;
-    FishPlayerWeight[playerid][species] += weight;
+    if(Fish_GetPlayerWeight(playerid) + weight > 500)
+        return Error(playerid, "Kapasitas ikan maksimal 500 kg. Jual atau pindahkan sebagian stok terlebih dahulu.");
 
     new playerdbid = pData[playerid][pID], query[256];
     mysql_format(g_SQL, query, sizeof(query),
         "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', 1, %d) ON DUPLICATE KEY UPDATE quantity=quantity+1, total_weight=total_weight+VALUES(total_weight)",
         playerdbid, FishSpeciesKey[species], weight);
     FishStockPendingWrites++;
-    if(!mysql_tquery(g_SQL, query, "Fish_OnCatchSaved", "dd", playerid, playerdbid))
+    if(!mysql_tquery(g_SQL, query, "Fish_OnCatchSaved", "dddd", playerid, playerdbid, species, weight))
     {
         FishStockPendingWrites--;
-        FishPlayerQuantity[playerid][species]--;
-        FishPlayerWeight[playerid][species] -= weight;
-        Error(playerid, "Gagal menyimpan hasil tangkapan. Silakan coba memancing kembali.");
+        Error(playerid, "Gagal mengantre penyimpanan hasil tangkapan. Silakan coba kembali.");
         return 0;
     }
+    FishPlayerQuantity[playerid][species]++;
+    FishPlayerWeight[playerid][species] += weight;
     return 1;
 }
 
@@ -467,12 +470,25 @@ CMD:setfish(playerid, params[])
     return 1;
 }
 
-forward Fish_OnCatchSaved(playerid, playerdbid);
-public Fish_OnCatchSaved(playerid, playerdbid)
+forward Fish_OnCatchSaved(playerid, playerdbid, species, weight);
+public Fish_OnCatchSaved(playerid, playerdbid, species, weight)
 {
     if(FishStockPendingWrites > 0) FishStockPendingWrites--;
-    if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
-        return 1;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH] Catch save failed: player_db_id=%d species=%d weight=%d mysql_errno=%d.",
+            playerdbid, species, weight, mysql_errno(g_SQL));
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        {
+            if(species >= 0 && species < sizeof(FishSpeciesName))
+            {
+                if(FishPlayerQuantity[playerid][species] > 0) FishPlayerQuantity[playerid][species]--;
+                if(FishPlayerWeight[playerid][species] >= weight) FishPlayerWeight[playerid][species] -= weight;
+            }
+            Error(playerid, "Hasil tangkapan gagal disimpan ke database. Stok lokal telah dikoreksi.");
+        }
+        return 0;
+    }
     return 1;
 }
 
@@ -602,6 +618,8 @@ public FishGame_Tick(playerid)
 stock FishGame_Start(playerid)
 {
     if(FishGameActive[playerid]) return Error(playerid, "Mini-game memancing sedang berjalan.");
+    if(Fish_GetPlayerWeight(playerid) >= 500)
+        return Error(playerid, "Kapasitas ikan sudah penuh (500 kg). Jual atau pindahkan sebagian stok terlebih dahulu.");
     if(FishCargoTransactionBusy || FishStorageTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses.");
     if(pData[playerid][pWorm] < 1) return Error(playerid, "Anda tidak mempunyai umpan.");
@@ -820,6 +838,8 @@ CMD:fish(playerid,params[])
 
 CMD:sellfish(playerid, params[])
 {
+    if(FishStockPendingWrites > 0)
+        return Error(playerid, "Tunggu penyimpanan hasil tangkapan selesai sebelum menjual ikan.");
     if(FishCenterTransactionBusy || FishCargoTransactionBusy || FishStorageTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan sedang diproses. Penjualan ditahan sementara.");
     if(FishCenterPlayerBusy[playerid])
@@ -969,6 +989,19 @@ stock FishCargo_AbortWithReason(playerid, playerdbid, reason)
     return FishCargo_Abort(playerid, playerdbid);
 }
 
+stock FishCargo_CheckQuery(playerid, playerdbid, const stage[])
+{
+    new error = mysql_errno(g_FishSQL);
+    if(error != 0)
+    {
+        printf("[FISH CARGO] SQL error at %s: player=%d vehicle_db_id=%d mysql_errno=%d.",
+            stage, playerdbid, FishCargoPendingVehicleDbId, error);
+        FishCargoAbortReason[playerid] = FISH_CARGO_ABORT_GENERIC;
+        return FishCargo_Abort(playerid, playerdbid);
+    }
+    return 0;
+}
+
 stock FishCargo_Start(playerid, direction)
 {
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
@@ -1027,6 +1060,7 @@ forward FishCargo_OnStarted(playerid, playerdbid);
 public FishCargo_OnStarted(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnStarted")) return 1;
     new query[256];
     mysql_format(g_FishSQL, query, sizeof(query), "SELECT id FROM vehicle WHERE id=%d FOR UPDATE", FishCargoPendingVehicleDbId);
     mysql_tquery(g_FishSQL, query, "FishCargo_OnVehicleLocked", "dd", playerid, playerdbid);
@@ -1037,6 +1071,7 @@ forward FishCargo_OnVehicleLocked(playerid, playerdbid);
 public FishCargo_OnVehicleLocked(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnVehicleLocked")) return 1;
     if(!cache_num_rows())
     {
         printf("[FISH CARGO] Vehicle lock returned no row: player=%d vehicle_db_id=%d.",
@@ -1074,6 +1109,7 @@ forward FishCargo_OnLoadCapacityChecked(playerid, playerdbid);
 public FishCargo_OnLoadCapacityChecked(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnLoadCapacityChecked")) return 1;
     if(!cache_num_rows())
     {
         printf("[FISH CARGO] Capacity query returned no rows: player=%d vehicle_db_id=%d.",
@@ -1102,6 +1138,7 @@ forward FishCargo_OnUnloadWeight(playerid, playerdbid);
 public FishCargo_OnUnloadWeight(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnUnloadWeight")) return 1;
     new cargoWeight;
     cache_get_value_name_int(0, "cargo_weight", cargoWeight);
     if(cargoWeight < 1) return FishCargo_Abort(playerid, playerdbid);
@@ -1120,6 +1157,7 @@ forward FishCargo_OnSpeciesLocked(playerid, playerdbid);
 public FishCargo_OnSpeciesLocked(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnSpeciesLocked")) return 1;
     if(!cache_num_rows()) return FishCargo_Abort(playerid, playerdbid);
     new quantity, weight;
     cache_get_value_name_int(0, "quantity", quantity);
@@ -1148,6 +1186,7 @@ forward FishCargo_OnTransferWritten(playerid, playerdbid);
 public FishCargo_OnTransferWritten(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnTransferWritten")) return 1;
     if(cache_affected_rows() < 1)
     {
         printf("[FISH CARGO] Transfer insert returned zero rows: direction=%d player=%d vehicle=%d playerWeight=%d.",
@@ -1181,6 +1220,7 @@ forward FishCargo_OnSourceRemoved(playerid, playerdbid);
 public FishCargo_OnSourceRemoved(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnSourceRemoved")) return 1;
     if(cache_affected_rows() < 1)
     {
         printf("[FISH CARGO] Source removal affected zero rows: direction=%d player=%d vehicle_db_id=%d.",
@@ -1204,6 +1244,7 @@ forward FishCargo_OnSpeciesCleaned(playerid, playerdbid);
 public FishCargo_OnSpeciesCleaned(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
+    if(FishCargo_CheckQuery(playerid, playerdbid, "OnSpeciesCleaned")) return 1;
     mysql_tquery(g_FishSQL, "COMMIT", "FishCargo_OnCommitted", "dd", playerid, playerdbid);
     return 1;
 }
@@ -1211,6 +1252,8 @@ public FishCargo_OnSpeciesCleaned(playerid, playerdbid)
 forward FishCargo_OnCommitted(playerid, playerdbid);
 public FishCargo_OnCommitted(playerid, playerdbid)
 {
+    if(mysql_errno(g_FishSQL) != 0)
+        return FishCargo_CheckQuery(playerid, playerdbid, "COMMIT");
     new direction = FishCargoPendingDirection;
     new weight = FishCargoPendingWeight;
     if(!FishCargo_Release(playerid, playerdbid)) return 1;
@@ -1228,6 +1271,8 @@ public FishCargo_OnCommitted(playerid, playerdbid)
 forward FishCargo_OnRollback(playerid, playerdbid);
 public FishCargo_OnRollback(playerid, playerdbid)
 {
+    if(mysql_errno(g_FishSQL) != 0)
+        printf("[FISH CARGO] ROLLBACK failed: player=%d mysql_errno=%d.", playerdbid, mysql_errno(g_FishSQL));
     if(!FishCargo_Release(playerid, playerdbid)) return 1;
     if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
     {
