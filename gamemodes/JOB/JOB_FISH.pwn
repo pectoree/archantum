@@ -1166,6 +1166,19 @@ new FishCargoDialogSpecies[MAX_PLAYERS][20][32];
 new FishCargoDialogQuantity[MAX_PLAYERS][20];
 new FishCargoDialogWeight[MAX_PLAYERS][20];
 
+stock FishCargo_ValidatePendingVehicle()
+{
+    if(FishCargoPendingVehicleDbId < 1) return 0;
+    foreach(new i : PVehicles)
+    {
+        if(pvData[i][cID] != FishCargoPendingVehicleDbId) continue;
+        if(!IsValidVehicle(pvData[i][cVeh])) return 0;
+        FishCargoPendingVehicleIndex = i;
+        return 1;
+    }
+    return 0;
+}
+
 stock FishCargo_GetPlayerStockWeight(playerid)
 {
     new total;
@@ -1323,6 +1336,8 @@ public FishCargo_OnStarted(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnStarted")) return 1;
+    if(!FishCargo_ValidatePendingVehicle())
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     new query[256];
     mysql_format(g_FishSQL, query, sizeof(query), "SELECT id FROM vehicle WHERE id=%d FOR UPDATE", FishCargoPendingVehicleDbId);
     FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnVehicleLocked", "vehicle lock");
@@ -1334,6 +1349,8 @@ public FishCargo_OnVehicleLocked(playerid, playerdbid)
 {
     if(FishCargoPendingPlayer != playerid || FishCargoPendingPlayerDbId != playerdbid) return 1;
     if(FishCargo_CheckQuery(playerid, playerdbid, "OnVehicleLocked")) return 1;
+    if(!FishCargo_ValidatePendingVehicle())
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     if(!cache_num_rows())
     {
         printf("[FISH CARGO] Vehicle lock returned no row: player=%d vehicle_db_id=%d.",
@@ -1415,6 +1432,8 @@ public FishCargo_OnLoadCapacityChecked(playerid, playerdbid)
             FishCargoPendingVehicleDbId, cargoWeight, FishCargoPendingWeight, FishCargoPendingCapacity);
         return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
     }
+    if(!FishCargo_ValidatePendingVehicle())
+        return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     new query[768];
     mysql_format(g_FishSQL, query, sizeof(query),
         "INSERT INTO fish_vehicle_cargo (vehicle_db_id, vehicle_kind, species_key, quantity, total_weight) SELECT %d, '%e', species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
@@ -1527,15 +1546,26 @@ public FishCargo_OnPlayerInventoryLocked(playerid, playerdbid)
         new freeWeight = 500 - playerWeight;
         if(freeWeight <= 0)
             return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
-        FishCargoPendingTakeWeight = (FishCargoPendingWeight < freeWeight) ? FishCargoPendingWeight : freeWeight;
-        if(FishCargoPendingTakeWeight >= FishCargoPendingWeight)
+        if(freeWeight >= FishCargoPendingWeight)
+        {
             FishCargoPendingTakeQuantity = FishCargoPendingSourceQuantity;
+            FishCargoPendingTakeWeight = FishCargoPendingWeight;
+        }
         else
         {
-            FishCargoPendingTakeQuantity = (FishCargoPendingSourceQuantity * FishCargoPendingTakeWeight) / FishCargoPendingWeight;
-            if(FishCargoPendingTakeQuantity < 1) FishCargoPendingTakeQuantity = 1;
+            // Allocate whole fish first, then derive their proportional integer weight.
+            // This keeps the transfer within the remaining capacity and preserves the
+            // source row's total quantity/weight when the remainder is subtracted.
+            FishCargoPendingTakeQuantity =
+                (FishCargoPendingSourceQuantity * freeWeight) / FishCargoPendingWeight;
+            if(FishCargoPendingTakeQuantity < 1)
+                return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
             if(FishCargoPendingTakeQuantity > FishCargoPendingSourceQuantity)
                 FishCargoPendingTakeQuantity = FishCargoPendingSourceQuantity;
+            FishCargoPendingTakeWeight =
+                (FishCargoPendingWeight * FishCargoPendingTakeQuantity) / FishCargoPendingSourceQuantity;
+            if(FishCargoPendingTakeWeight < 1 || FishCargoPendingTakeWeight > freeWeight)
+                return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_CAPACITY);
         }
 
         new query[512];
