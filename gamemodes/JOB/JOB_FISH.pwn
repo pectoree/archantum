@@ -929,8 +929,8 @@ public FishSell_OnInventoryLocked(playerid, playerdbid)
     FishSellTransactionPay = FishSellTransactionWeight * FishPrice;
     new query[192];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "UPDATE players SET money=money+%d, fish=0 WHERE reg_id=%d",
-        FishSellTransactionPay, playerdbid);
+        "UPDATE players SET money=money+%d, fish=0 WHERE reg_id=%d AND money<=%d",
+        FishSellTransactionPay, playerdbid, 2147483647 - FishSellTransactionPay);
     if(!mysql_tquery(g_FishSQL, query, "FishSell_OnMoneyUpdated", "dd", playerid, playerdbid))
         FishSell_Abort(playerid, playerdbid);
     return 1;
