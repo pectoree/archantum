@@ -64,16 +64,16 @@ stock FishRadar_ResetBlocks()
                 FishRadarLayers[x][y]++;
             }
         }
-    // Randomize a 100% hotspot near each established coastal-region anchor on every reset.
-    FishRadar_SetHotspot(250.0 + RandomEx(-100, 100), -2200.0 + RandomEx(-100, 100));    // Santa Maria Beach
-    FishRadar_SetHotspot(-2550.0 + RandomEx(-100, 100), -1700.0 + RandomEx(-100, 100));  // Mount Chiliad coast
-    FishRadar_SetHotspot(-2650.0 + RandomEx(-100, 100), -350.0 + RandomEx(-100, 100));   // San Fierro coast
-    FishRadar_SetHotspot(-2450.0 + RandomEx(-100, 100), 2350.0 + RandomEx(-100, 100));   // Bayside
-    FishRadar_SetHotspot(2250.0 + RandomEx(-100, 100), -150.0 + RandomEx(-100, 100));    // Palomino Creek
-    FishRadar_SetHotspot(1450.0 + RandomEx(-100, 100), 2250.0 + RandomEx(-100, 100));   // Las Venturas / Bone County
-    FishRadar_SetHotspot(-650.0 + RandomEx(-100, 100), -1850.0 + RandomEx(-100, 100));  // Flint County
-    FishRadar_SetHotspot(-1550.0 + RandomEx(-100, 100), -2600.0 + RandomEx(-100, 100)); // Whetstone
-    FishRadar_SetHotspot(-500.0 + RandomEx(-100, 100), 2550.0 + RandomEx(-100, 100));   // Tierra Robada
+    // Pick one verified water hotspot near each established fishing region.
+    FishRadar_SetRandomWaterHotspot(250.0, -2200.0, "Santa Maria Beach");
+    FishRadar_SetRandomWaterHotspot(-2550.0, -1700.0, "Mount Chiliad coast");
+    FishRadar_SetRandomWaterHotspot(-2650.0, -350.0, "San Fierro coast");
+    FishRadar_SetRandomWaterHotspot(-2450.0, 2350.0, "Bayside");
+    FishRadar_SetRandomWaterHotspot(2250.0, -150.0, "Palomino Creek");
+    FishRadar_SetRandomWaterHotspot(1450.0, 2250.0, "Las Venturas / Bone County");
+    FishRadar_SetRandomWaterHotspot(-650.0, -1850.0, "Flint County");
+    FishRadar_SetRandomWaterHotspot(-1550.0, -2600.0, "Whetstone");
+    FishRadar_SetRandomWaterHotspot(-500.0, 2550.0, "Tierra Robada");
     FishRadarLastChange = gettime();
     return 1;
 }
@@ -86,6 +86,27 @@ stock FishRadar_SetHotspot(Float:x, Float:y)
     FishRadarLayers[bx][by]++;
     return 1;
 }
+stock FishRadar_SetRandomWaterHotspot(Float:anchorX, Float:anchorY, const regionName[])
+{
+    // Candidate coordinates are accepted only when ColAndreas confirms water.
+    for(new attempt = 0; attempt < 500; attempt++)
+    {
+        new Float:x = anchorX + float(RandomEx(-400, 400));
+        new Float:y = anchorY + float(RandomEx(-400, 400));
+        if(x < -3000.0 || x >= 3000.0 || y < -3000.0 || y >= 3000.0)
+            continue;
+
+        if(IsPointInWater(x, y, 0.0))
+        {
+            FishRadar_SetHotspot(x, y);
+            return 1;
+        }
+    }
+
+    printf("[FISH RADAR] Unable to find a verified water hotspot for region: %s", regionName);
+    return 0;
+}
+
 stock FishRadar_GetPlayerLuck(playerid)
 {
     new Float:x, Float:y, Float:z;
