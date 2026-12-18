@@ -29,7 +29,7 @@ def patch_function(source: str, signature: str, next_signature: str,
 
     if mark_img_failure:
         old = (
-            'else\n\t\t{\n'
+            '\t\telse\n\t\t{\n'
             '\t\t\tmainWindow->addMessage("\\t\\tERROR: Failed to open file!\\n");\n'
             '\t\t}'
         )
