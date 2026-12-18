@@ -44,6 +44,7 @@ new FishCenterPendingSpecies[MAX_PLAYERS][32];
 new FishCenterPendingQuantity[MAX_PLAYERS];
 new FishCenterPendingTakeQuantity[MAX_PLAYERS];
 new FishCenterPendingTakeWeight[MAX_PLAYERS];
+new FishCenterPendingPlayerWeight[MAX_PLAYERS];
 new Float:FishCenterPosX[MAX_FISH_CENTERS];
 new Float:FishCenterPosY[MAX_FISH_CENTERS];
 new Float:FishCenterPosZ[MAX_FISH_CENTERS];
@@ -668,6 +669,27 @@ public FC_OnWithdrawLock(playerid, playerdbid)
 
     new query[256];
     mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT total_weight FROM fish_player_stock WHERE player_id=%d FOR UPDATE", playerdbid);
+    FishCenter_QueueStep(playerid, playerdbid, query, "FC_OnWithdrawPlayerStockLocked");
+    return 1;
+}
+
+forward FC_OnWithdrawPlayerStockLocked(playerid, playerdbid);
+public FC_OnWithdrawPlayerStockLocked(playerid, playerdbid)
+{
+    if(!FishCenter_TransactionIsCurrent(playerid, playerdbid)) return 1;
+    FishCenterPendingPlayerWeight[playerid] = 0;
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        new rowWeight;
+        cache_get_value_name_int(row, "total_weight", rowWeight);
+        if(rowWeight > 0) FishCenterPendingPlayerWeight[playerid] += rowWeight;
+    }
+    if(FishCenterPendingPlayerWeight[playerid] > 500)
+        return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
+
+    new query[256];
+    mysql_format(g_FishSQL, query, sizeof(query),
         "SELECT quantity, total_weight FROM fish_center_deposit_items WHERE deposit_id=%d AND species_key='%e' FOR UPDATE",
         FishCenterPendingId[playerid], FishCenterPendingSpecies[playerid]);
     FishCenter_QueueStep(playerid, playerdbid, query, "FC_OnWithdrawItemLocked");
@@ -683,17 +705,30 @@ public FC_OnWithdrawItemLocked(playerid, playerdbid)
     new quantity, weight;
     cache_get_value_name_int(0, "quantity", quantity);
     cache_get_value_name_int(0, "total_weight", weight);
-    new freeWeight = 500 - FishCenter_GetPlayerWeight(playerid);
-    if(freeWeight <= 0)
+    new freeWeight = 500 - FishCenterPendingPlayerWeight[playerid];
+    if(freeWeight <= 0 || quantity < 1 || weight < 1)
         return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
-    FishCenterPendingTakeWeight[playerid] = (weight < freeWeight) ? weight : freeWeight;
-    if(FishCenterPendingTakeWeight[playerid] >= weight)
+
+    if(weight <= freeWeight)
+    {
         FishCenterPendingTakeQuantity[playerid] = quantity;
+        FishCenterPendingTakeWeight[playerid] = weight;
+    }
     else
     {
-        FishCenterPendingTakeQuantity[playerid] = (quantity * FishCenterPendingTakeWeight[playerid]) / weight;
-        if(FishCenterPendingTakeQuantity[playerid] < 1) FishCenterPendingTakeQuantity[playerid] = 1;
-        if(FishCenterPendingTakeQuantity[playerid] > quantity) FishCenterPendingTakeQuantity[playerid] = quantity;
+        // Keep quantity and weight proportional. Never force one fish into
+        // inventory when its proportional weight would exceed free capacity.
+        FishCenterPendingTakeQuantity[playerid] =
+            (quantity * freeWeight) / weight;
+        if(FishCenterPendingTakeQuantity[playerid] < 1)
+            return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
+        if(FishCenterPendingTakeQuantity[playerid] > quantity)
+            FishCenterPendingTakeQuantity[playerid] = quantity;
+        FishCenterPendingTakeWeight[playerid] =
+            (weight * FishCenterPendingTakeQuantity[playerid]) / quantity;
+        if(FishCenterPendingTakeWeight[playerid] < 1 ||
+            FishCenterPendingTakeWeight[playerid] > freeWeight)
+            return FishCenter_TransactionAbort(playerid, playerdbid, FC_TX_ERROR_WITHDRAW);
     }
     FishCenterPendingQuantity[playerid] = quantity;
     FishCenterPendingWeight[playerid] = weight;
