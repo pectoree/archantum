@@ -73,6 +73,40 @@ stock FishRadar_IsWaterCoordinate(Float:x, Float:y)
     return 0;
 }
 
+stock Fish_IsWaterPosition(Float:x, Float:y, Float:z)
+{
+    static const Float:waterMaxZ[11] =
+    {
+        9.0484, 10.0792, 41.06, 4.24, 5.72, 9.3145,
+        18.45, 22.615, 9.4171, 112.45, 87.123
+    };
+    for(new i = 0; i < sizeof(FishRadarWaterBounds); i++)
+    {
+        if(x >= FishRadarWaterBounds[i][0] && x <= FishRadarWaterBounds[i][1] &&
+            y >= FishRadarWaterBounds[i][2] && y <= FishRadarWaterBounds[i][3] &&
+            z <= waterMaxZ[i])
+            return 1;
+    }
+    return (z < 1.5);
+}
+
+stock Fish_IsBoatInWater(playerid)
+{
+    new vehicleid = INVALID_VEHICLE_ID;
+    if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER ||
+        GetPlayerState(playerid) == PLAYER_STATE_PASSENGER)
+        vehicleid = GetPlayerVehicleID(playerid);
+    else
+        vehicleid = GetPlayerSurfingVehicleID(playerid);
+
+    if(vehicleid == INVALID_VEHICLE_ID || !IsValidVehicle(vehicleid) || !IsABoat(vehicleid))
+        return 0;
+
+    new Float:x, Float:y, Float:z;
+    GetVehiclePos(vehicleid, x, y, z);
+    return Fish_IsWaterPosition(x, y, z);
+}
+
 stock FishRadar_ResetBlocks()
 {
     for(new x = 0; x < FISH_RADAR_GRID_SIZE; x++)
@@ -255,7 +289,7 @@ IsAtFishPlace(playerid)
 		{
 		    return 1;
 		}
-		else if(IsPlayerInWater(playerid) || Fish_IsOnBoat(playerid))
+		else if(IsPlayerInWater(playerid) || Fish_IsBoatInWater(playerid))
 		{
 			return 1;
 		}
