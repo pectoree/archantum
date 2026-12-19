@@ -115,7 +115,7 @@ stock Fish_IsBoatInWater(playerid)
     GetVehiclePos(vehicleid, x, y, z);
     // Open-water boats commonly sit around sea level outside the legacy
     // lake/shore rectangles. Match the existing player water fallback.
-    if(z <= 1.5) return 1;
+    if(z <= 5.0) return 1;
     return Fish_IsWaterPosition(x, y, z);
 }
 
@@ -207,7 +207,7 @@ stock FishRadar_ResetBlocks()
 
             // High Luck is restricted to deep-water blocks away from players.
             if(!FishRadar_IsNearShoreline(centerX, centerY, 100.0) &&
-                !FishRadar_IsNearPlayer(centerX, centerY, 250.0))
+                !FishRadar_IsNearPlayer(centerX, centerY, 2500.0))
                 FishRadarSafeHighBlocks[safeHighCount++] = packed;
         }
 
@@ -218,7 +218,7 @@ stock FishRadar_ResetBlocks()
         return 0;
     }
 
-    // Shuffle both pools so tier placement is not tied to grid scan order.
+    // Shuffle candidate pools before every reset for a fresh layout.
     for(new i = candidateCount - 1; i > 0; i--)
     {
         new j = RandomEx(0, i);
@@ -234,17 +234,51 @@ stock FishRadar_ResetBlocks()
         FishRadarSafeHighBlocks[j] = temp;
     }
 
-    // Reserve 10% for Luck 81-90, using only deep-water blocks that are
-    // at least 100m from classified shore and 250m from connected players.
-    new highTarget = candidateCount / 10;
-    if(highTarget > safeHighCount) highTarget = safeHighCount;
-    for(new i = 0; i < highTarget; i++)
+    // Target 15 rare blocks, spaced across the available map with farthest-point sampling.
+    // Each candidate is at least 50 radar blocks (2,500m) from connected players.
+    new highTarget = (safeHighCount >= 15) ? 15 : safeHighCount;
+    new selectedHigh;
+    for(new pick = 0; pick < highTarget; pick++)
     {
-        new packed = FishRadarSafeHighBlocks[i];
+        new bestIndex = -1;
+        new Float:bestDistance = -1.0;
+        for(new i = 0; i < safeHighCount; i++)
+        {
+            new packed = FishRadarSafeHighBlocks[i];
+            new x = packed / FISH_RADAR_GRID_SIZE;
+            new y = packed % FISH_RADAR_GRID_SIZE;
+            if(FishRadarLuck[x][y] >= 81) continue;
+            new Float:px = -3000.0 + (float(x) * FISH_RADAR_BLOCK_SIZE) + 25.0;
+            new Float:py = -3000.0 + (float(y) * FISH_RADAR_BLOCK_SIZE) + 25.0;
+            new Float:minDistance = 999999.0;
+            for(new chosen = 0; chosen < selectedHigh; chosen++)
+            {
+                new chosenPacked = FishRadarSafeHighBlocks[chosen];
+                new cx = chosenPacked / FISH_RADAR_GRID_SIZE;
+                new cy = chosenPacked % FISH_RADAR_GRID_SIZE;
+                new Float:qx = -3000.0 + (float(cx) * FISH_RADAR_BLOCK_SIZE) + 25.0;
+                new Float:qy = -3000.0 + (float(cy) * FISH_RADAR_BLOCK_SIZE) + 25.0;
+                new Float:distance = VectorSize(px - qx, py - qy, 0.0);
+                if(distance < minDistance) minDistance = distance;
+            }
+            if(selectedHigh == 0) minDistance = float(RandomEx(100000, 999999)) / 100.0;
+            if(minDistance > bestDistance)
+            {
+                bestDistance = minDistance;
+                bestIndex = i;
+            }
+        }
+        if(bestIndex == -1) break;
+        new temp = FishRadarSafeHighBlocks[selectedHigh];
+        FishRadarSafeHighBlocks[selectedHigh] = FishRadarSafeHighBlocks[bestIndex];
+        FishRadarSafeHighBlocks[bestIndex] = temp;
+        new packed = FishRadarSafeHighBlocks[selectedHigh];
         new x = packed / FISH_RADAR_GRID_SIZE;
         new y = packed % FISH_RADAR_GRID_SIZE;
         FishRadarLuck[x][y] = RandomEx(81, 90);
+        selectedHigh++;
     }
+    highTarget = selectedHigh;
 
     // Keep the medium tier at 30%; any unavailable high-tier slots fall
     // back into the low tier rather than placing high Luck in unsafe areas.
@@ -266,12 +300,12 @@ stock FishRadar_ResetBlocks()
             FishRadarLuck[x][y] = RandomEx(10, 50);
     }
 
-    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
-        FishRadar_SetRandomWaterHotspot(region);
+    for(new region = 0; region < sizeof(FishRadarHotspotValid); region++)
+        FishRadarHotspotValid[region] = false;
 
-    if(highTarget < (candidateCount / 10))
-        printf("[FISH RADAR] Warning: safe high-Luck blocks insufficient (%d/%d); remaining high tier moved to low tier.", highTarget, candidateCount / 10);
-    printf("[FISH RADAR] Reset complete: valid water blocks=%d, low=%d, medium=%d, high=%d.",
+    if(highTarget < 15)
+        printf("[FISH RADAR] WARNING: only %d/15 high blocks placed with the 50-block player exclusion.", highTarget);
+    printf("[FISH RADAR] Reset complete: valid water blocks=%d, low=%d, medium=%d, high=%d (target=15, exclusion=50 blocks).",
         candidateCount, candidateCount - mediumAssigned - highTarget, mediumAssigned, highTarget);
 
     FishRadarLastChange = gettime();
@@ -388,30 +422,43 @@ stock FishRadar_ShowApp(playerid)
         return Error(playerid, "Radar Mod belum terpasang. Unduh melalui /phone > App Store.");
     new now = gettime();
     if(FishRadarAppCooldownPlayerDbId[playerid] != pData[playerid][pID])
-    {
-        // A cooldown timestamp is loaded from players.radar_cooldown_until
-        // during account assignment; never clear it on reconnect.
         FishRadarAppCooldownPlayerDbId[playerid] = pData[playerid][pID];
-    }
     if(FishRadarAppCooldown[playerid] > now)
         return Error(playerid, "Radar Mod sedang cooldown. Tunggu hingga cooldown 30 menit selesai.");
 
-    new validRegions[11], validCount;
-    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
-        if(FishRadarHotspotValid[region]) validRegions[validCount++] = region;
-    if(validCount < 1)
-        return Error(playerid, "Belum ada sinyal Radar yang tersedia. Coba beberapa saat lagi.");
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    new bestPacked = -1;
+    new Float:bestDistance = 999999.0;
+    for(new x = 0; x < FISH_RADAR_GRID_SIZE; x++)
+    {
+        for(new y = 0; y < FISH_RADAR_GRID_SIZE; y++)
+        {
+            new luck = FishRadarLuck[x][y];
+            if(luck < 81 || luck > 90) continue;
+            new Float:tx = -3000.0 + (float(x) * FISH_RADAR_BLOCK_SIZE) + 25.0;
+            new Float:ty = -3000.0 + (float(y) * FISH_RADAR_BLOCK_SIZE) + 25.0;
+            new Float:distance = VectorSize(px - tx, py - ty, 0.0);
+            if(distance < bestDistance)
+            {
+                bestDistance = distance;
+                bestPacked = (x * FISH_RADAR_GRID_SIZE) + y;
+            }
+        }
+    }
+    if(bestPacked < 0)
+        return Error(playerid, "Belum ada area Luck 81-90 yang tersedia.");
 
-    new region = validRegions[RandomEx(0, validCount - 1)];
-    new Float:x = FishRadarHotspotX[region];
-    new Float:y = FishRadarHotspotY[region];
-    new Float:z = FishRadarHotspotZ[region];
-    new luck = FishRadarHotspotLuck[region];
-    new blockSize = 50;
+    new bx = bestPacked / FISH_RADAR_GRID_SIZE;
+    new by = bestPacked % FISH_RADAR_GRID_SIZE;
+    new Float:x = -3000.0 + (float(bx) * FISH_RADAR_BLOCK_SIZE) + 25.0;
+    new Float:y = -3000.0 + (float(by) * FISH_RADAR_BLOCK_SIZE) + 25.0;
+    new luck = FishRadarLuck[bx][by];
     FishRadarCheckpointToken[playerid]++;
     new token = FishRadarCheckpointToken[playerid];
-    SetPlayerRaceCheckpoint(playerid, 0, x, y, z, x, y, z + 1.0, 5.0);
+    SetPlayerRaceCheckpoint(playerid, 0, x, y, 0.5, x, y, 1.5, 5.0);
     SetTimerEx("FishRadar_ClearCheckpoint", 10000, false, "dd", playerid, token);
+
     new query[160];
     mysql_format(g_SQL, query, sizeof(query),
         "UPDATE players SET radar_cooldown_until=%d WHERE reg_id=%d",
@@ -423,8 +470,8 @@ stock FishRadar_ShowApp(playerid)
     }
     FishRadarAppCooldown[playerid] = now + 1800;
     SendClientMessageEx(playerid, COLOR_RED,
-        "[RADAR MOD] Sinyal Luck %d%% terdeteksi. Area pencarian %dx%d; checkpoint 3D aktif selama 10 detik. Cooldown 30 menit.",
-        luck, blockSize, blockSize);
+        "[RADAR MOD] Area Luck %d%% terdekat terdeteksi. Blok 50x50m; jarak %.0fm. Checkpoint aktif 10 detik. Cooldown 30 menit.",
+        luck, bestDistance);
     return 1;
 }
 
@@ -1084,13 +1131,7 @@ public FishGame_Tick(playerid)
     FishGamePosition[playerid] += (FishGameDirection[playerid] * FISH_GAME_SPEED);
     if(FishGamePosition[playerid] >= 270.0) { FishGamePosition[playerid] = 270.0; FishGameDirection[playerid] = -1; }
     else if(FishGamePosition[playerid] <= 0.0) { FishGamePosition[playerid] = 0.0; FishGameDirection[playerid] = 1; }
-    new iconText[128];
-    new spaces = floatround(FishGamePosition[playerid] / 3.0, floatround_floor);
-    if(spaces > 90) spaces = 90;
-    for(new i = 0; i < spaces; i++) iconText[i] = ' ';
-    iconText[spaces] = '>';
-    iconText[spaces + 1] = '\0';
-    PlayerTextDrawSetString(playerid, FishGameIcon[playerid], iconText);
+    PlayerTextDrawSetPos(playerid, FishGameIcon[playerid], FISH_GAME_BAR_LEFT + FishGamePosition[playerid] - 7.0, 344.0);
     return 1;
 }
 
@@ -1128,11 +1169,11 @@ stock FishGame_Start(playerid)
     PlayerTextDrawBoxColor(playerid, FishGameAccent[playerid], 0x16C7C7FF);
     PlayerTextDrawShow(playerid, FishGameAccent[playerid]);
 
-    FishGameBrand[playerid] = CreatePlayerTextDraw(playerid, 132.0, 295.0, "~b~A~w~RCHANTUM  ~b~|  ~w~DEEP SEA");
-    PlayerTextDrawFont(playerid, FishGameBrand[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, FishGameBrand[playerid], 0.19, 0.9);
-    PlayerTextDrawColor(playerid, FishGameBrand[playerid], 0xEAF7FFFF);
-    PlayerTextDrawSetOutline(playerid, FishGameBrand[playerid], 1);
+    FishGameBrand[playerid] = CreatePlayerTextDraw(playerid, 126.0, 294.0, "radar:boatyard");
+    PlayerTextDrawFont(playerid, FishGameBrand[playerid], 4);
+    PlayerTextDrawTextSize(playerid, FishGameBrand[playerid], 22.0, 22.0);
+    PlayerTextDrawColor(playerid, FishGameBrand[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, FishGameBrand[playerid], 0);
     PlayerTextDrawShow(playerid, FishGameBrand[playerid]);
 
     FishGameTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 311.0, "~b~FISHING  ~w~CHALLENGE");
@@ -1199,11 +1240,11 @@ stock FishGame_Start(playerid)
     PlayerTextDrawSetOutline(playerid, FishGameTarget[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameTarget[playerid]);
 
-    FishGameIcon[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT, 345.0, ">");
-    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], 0.34, 1.15);
+    FishGameIcon[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT - 7.0, 344.0, "radar:boatyard");
+    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 4);
+    PlayerTextDrawTextSize(playerid, FishGameIcon[playerid], 14.0, 14.0);
     PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 1);
+    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 0);
     PlayerTextDrawShow(playerid, FishGameIcon[playerid]);
     new luckLabel[32];
     format(luckLabel, sizeof(luckLabel), "~g~LUCK %d%%", FishPlayerLuck[playerid]);
