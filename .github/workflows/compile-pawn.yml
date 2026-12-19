@@ -20,6 +20,7 @@ on:
       - "pawno/include/**/*.inc"
       - "pawno/pawncc.exe"
       - ".github/workflows/compile-pawn.yml"
+      - "database/**/*.sql"
   pull_request:
     branches:
       - main
