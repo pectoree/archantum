@@ -73,7 +73,7 @@ jobs:
           }
 
       - name: Publish AMX to gamemodes
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           Copy-Item "build\\arch.amx" "gamemodes\\arch.amx" -Force
