@@ -755,6 +755,7 @@ enum E_PLAYERS
 	pGpsIns,
 	pTwtIns,
 	pAonaIns,
+	pRadarIns,
 	pMaterial,
 	pComponent,
 	pFood,

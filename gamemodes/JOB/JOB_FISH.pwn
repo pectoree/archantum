@@ -45,6 +45,15 @@ new FishRadarLuck[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishRadarLayers[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishPlayerLuck[MAX_PLAYERS];
 new FishRadarLastChange;
+new Float:FishRadarHotspotX[11], Float:FishRadarHotspotY[11], Float:FishRadarHotspotZ[11];
+new FishRadarHotspotLuck[11];
+static const Float:FishRadarWaterSurfaceZ[11] =
+{
+    9.0484, 10.0792, 41.06, 4.24, 5.72, 9.3145,
+    18.45, 22.615, 9.4171, 112.45, 87.123
+};
+new bool:FishRadarHotspotValid[11];
+new FishRadarCheckpointToken[MAX_PLAYERS];
 // Legacy water bounds retained from IsPlayerInWater(). These are approximate
 // rectangles, not shoreline polygons; radar hotspots are constrained to them.
 static const Float:FishRadarWaterBounds[11][4] =
@@ -75,16 +84,11 @@ stock FishRadar_IsWaterCoordinate(Float:x, Float:y)
 
 stock Fish_IsWaterPosition(Float:x, Float:y, Float:z)
 {
-    static const Float:waterMaxZ[11] =
-    {
-        9.0484, 10.0792, 41.06, 4.24, 5.72, 9.3145,
-        18.45, 22.615, 9.4171, 112.45, 87.123
-    };
     for(new i = 0; i < sizeof(FishRadarWaterBounds); i++)
     {
         if(x >= FishRadarWaterBounds[i][0] && x <= FishRadarWaterBounds[i][1] &&
             y >= FishRadarWaterBounds[i][2] && y <= FishRadarWaterBounds[i][3] &&
-            z <= waterMaxZ[i])
+            z <= FishRadarWaterSurfaceZ[i])
             return 1;
     }
     return 0;
@@ -104,7 +108,32 @@ stock Fish_IsBoatInWater(playerid)
 
     new Float:x, Float:y, Float:z;
     GetVehiclePos(vehicleid, x, y, z);
+    // Open-water boats commonly sit around sea level outside the legacy
+    // lake/shore rectangles. Match the existing player water fallback.
+    if(z <= 1.5) return 1;
     return Fish_IsWaterPosition(x, y, z);
+}
+
+stock FishRadar_GetBlockSize(luck)
+{
+    if(luck >= 71 && luck <= 90) return 30;
+    if(luck >= 51 && luck <= 70) return 40;
+    return 50;
+}
+
+stock FishRadar_BlockWaterCoverage(Float:centerX, Float:centerY, Float:blockSize)
+{
+    new waterSamples;
+    for(new ix = 0; ix < 10; ix++)
+    {
+        for(new iy = 0; iy < 10; iy++)
+        {
+            new Float:x = centerX - (blockSize / 2.0) + ((float(ix) + 0.5) * (blockSize / 10.0));
+            new Float:y = centerY - (blockSize / 2.0) + ((float(iy) + 0.5) * (blockSize / 10.0));
+            if(FishRadar_IsWaterCoordinate(x, y)) waterSamples++;
+        }
+    }
+    return waterSamples;
 }
 
 stock FishRadar_ResetBlocks()
@@ -113,20 +142,18 @@ stock FishRadar_ResetBlocks()
         for(new y = 0; y < FISH_RADAR_GRID_SIZE; y++)
         {
             new roll = RandomEx(1, 100);
-            if(roll <= 40) FishRadarLuck[x][y] = RandomEx(5, 30);
-            else if(roll <= 70) FishRadarLuck[x][y] = RandomEx(31, 60);
-            else if(roll <= 88) FishRadarLuck[x][y] = RandomEx(61, 80);
-            else if(roll <= 97) FishRadarLuck[x][y] = RandomEx(81, 95);
-            else FishRadarLuck[x][y] = RandomEx(96, 100);
+            if(roll <= 40) FishRadarLuck[x][y] = RandomEx(10, 50);
+            else if(roll <= 75) FishRadarLuck[x][y] = RandomEx(51, 70);
+            else FishRadarLuck[x][y] = RandomEx(71, 90);
             FishRadarLayers[x][y] = 1;
-            for(new layer = 0; layer < 2; layer++) if(RandomEx(1, 100) <= 20)
+            for(new layer = 0; layer < 2; layer++) if(RandomEx(1, 100) <= 12)
             {
-                new bonusLuck = RandomEx(80, 100);
+                new bonusLuck = RandomEx(71, 90);
                 if(bonusLuck > FishRadarLuck[x][y]) FishRadarLuck[x][y] = bonusLuck;
                 FishRadarLayers[x][y]++;
             }
         }
-    // Generate hotspots only inside the legacy coordinate-based water regions.
+    // Generate hotspots only in the inner 20%-80% of each water region.
     for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
         FishRadar_SetRandomWaterHotspot(region);
     FishRadarLastChange = gettime();
@@ -137,7 +164,7 @@ stock FishRadar_SetHotspot(Float:x, Float:y)
     new bx = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     new by = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     if(bx < 0 || by < 0 || bx >= FISH_RADAR_GRID_SIZE || by >= FISH_RADAR_GRID_SIZE) return 0;
-    FishRadarLuck[bx][by] = 100;
+    FishRadarLuck[bx][by] = RandomEx(71, 90);
     FishRadarLayers[bx][by]++;
     return 1;
 }
@@ -149,35 +176,139 @@ stock FishRadar_SetRandomWaterHotspot(region)
     new Float:maxX = FishRadarWaterBounds[region][1];
     new Float:minY = FishRadarWaterBounds[region][2];
     new Float:maxY = FishRadarWaterBounds[region][3];
+    new Float:rangeX = maxX - minX;
+    new Float:rangeY = maxY - minY;
 
-    for(new attempt = 0; attempt < 100; attempt++)
+    for(new attempt = 0; attempt < 200; attempt++)
     {
-        new Float:x = minX + ((maxX - minX) * (float(RandomEx(0, 10000)) / 10000.0));
-        new Float:y = minY + ((maxY - minY) * (float(RandomEx(0, 10000)) / 10000.0));
-        if(!FishRadar_IsWaterCoordinate(x, y)) continue;
+        // Avoid shoreline/rectangle edges: choose the middle-to-far water band.
+        new Float:x = minX + (rangeX * (0.20 + (float(RandomEx(0, 10000)) / 10000.0) * 0.60));
+        new Float:y = minY + (rangeY * (0.20 + (float(RandomEx(0, 10000)) / 10000.0) * 0.60));
+        if(FishRadar_BlockWaterCoverage(x, y, 30.0) < 90) continue;
 
         if(FishRadar_SetHotspot(x, y))
+        {
+            FishRadarHotspotX[region] = x;
+            FishRadarHotspotY[region] = y;
+            FishRadarHotspotZ[region] = FishRadarWaterSurfaceZ[region] - 0.5;
+            new bx = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+            new by = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+            FishRadarHotspotLuck[region] = FishRadarLuck[bx][by];
+            FishRadarHotspotValid[region] = true;
             return 1;
+        }
     }
 
-    printf("[FISH RADAR] No coordinate hotspot generated for legacy water region %d.", region + 1);
+    FishRadarHotspotValid[region] = false;
+    printf("[FISH RADAR] No valid inner-water hotspot generated for legacy water region %d.", region + 1);
     return 0;
+}
+
+forward FishRadar_ClearCheckpoint(playerid, token);
+public FishRadar_ClearCheckpoint(playerid, token)
+{
+    if(!IsPlayerConnected(playerid) || FishRadarCheckpointToken[playerid] != token) return 1;
+    DisablePlayerRaceCheckpoint(playerid);
+    return 1;
+}
+
+stock FishRadar_SendNotice()
+{
+    new validRegions[11], validCount;
+    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
+    {
+        if(FishRadarHotspotValid[region])
+            validRegions[validCount++] = region;
+    }
+    if(validCount < 1)
+    {
+        print("[FISH RADAR] Notice skipped: no valid hotspot is available.");
+        return 0;
+    }
+
+    new region = validRegions[RandomEx(0, validCount - 1)];
+    new Float:x = FishRadarHotspotX[region];
+    new Float:y = FishRadarHotspotY[region];
+    new Float:z = FishRadarHotspotZ[region];
+    new luck = FishRadarHotspotLuck[region];
+    new blockSize = FishRadar_GetBlockSize(luck);
+    new delivered;
+
+    for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if(!IsPlayerConnected(playerid) || pData[playerid][pRadarIns] < 1)
+            continue;
+
+        FishRadarCheckpointToken[playerid]++;
+        new token = FishRadarCheckpointToken[playerid];
+        SetPlayerRaceCheckpoint(playerid, 0, x, y, z, x, y, z + 1.0, 5.0);
+        SetTimerEx("FishRadar_ClearCheckpoint", 10000, false, "dd", playerid, token);
+        SendClientMessageEx(playerid, COLOR_RED,
+            "[RADAR MOD] Sinyal Luck %d%% terdeteksi. Area pencarian %dx%d; checkpoint 3D aktif selama 10 detik.",
+            luck, blockSize, blockSize);
+        delivered++;
+    }
+    printf("[FISH RADAR] Radar notice delivered to %d installed app users; region=%d luck=%d.", delivered, region + 1, luck);
+    return delivered;
+}
+
+forward FishRadar_AppBroadcast();
+public FishRadar_AppBroadcast()
+{
+    FishRadar_SendNotice();
+    return 1;
+}
+
+stock FishRadar_ShowApp(playerid)
+{
+    if(pData[playerid][pRadarIns] < 1)
+        return Error(playerid, "Radar Mod belum terpasang. Unduh melalui /phone > App Store.");
+    return ShowPlayerDialog(playerid, 0x7F39, DIALOG_STYLE_MSGBOX, "Radar Mod",
+        "Radar Mod aktif. Sinyal Luck 71-90% akan dikirim otomatis setiap 30 menit.\nCheckpoint merah hanya tampil di dunia 3D selama 10 detik.",
+        "Tutup", "");
 }
 
 stock FishRadar_GetPlayerLuck(playerid)
 {
     new Float:x, Float:y, Float:z;
     GetPlayerPos(playerid, x, y, z);
-    new blockX = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
-    new blockY = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
-    if(blockX < 0) blockX = 0;
-    if(blockY < 0) blockY = 0;
-    if(blockX >= FISH_RADAR_GRID_SIZE) blockX = FISH_RADAR_GRID_SIZE - 1;
-    if(blockY >= FISH_RADAR_GRID_SIZE) blockY = FISH_RADAR_GRID_SIZE - 1;
-    new luck = FishRadarLuck[blockX][blockY];
+    new baseX = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+    new baseY = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+    if(baseX < 0) baseX = 0;
+    if(baseY < 0) baseY = 0;
+    if(baseX >= FISH_RADAR_GRID_SIZE) baseX = FISH_RADAR_GRID_SIZE - 1;
+    if(baseY >= FISH_RADAR_GRID_SIZE) baseY = FISH_RADAR_GRID_SIZE - 1;
+
+    // The base grid provides the tier; the tier then determines the actual
+    // lookup block center (50m, 40m, or 30m).
+    new luck = FishRadarLuck[baseX][baseY];
+    for(new pass = 0; pass < 2; pass++)
+    {
+        new blockSize = FishRadar_GetBlockSize(luck);
+        new blockX = floatround((x + 3000.0) / float(blockSize), floatround_floor);
+        new blockY = floatround((y + 3000.0) / float(blockSize), floatround_floor);
+        new Float:centerX = -3000.0 + (float(blockX) * float(blockSize)) + (float(blockSize) / 2.0);
+        new Float:centerY = -3000.0 + (float(blockY) * float(blockSize)) + (float(blockSize) / 2.0);
+        new centerGridX = floatround((centerX + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+        new centerGridY = floatround((centerY + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+        if(centerGridX < 0) centerGridX = 0;
+        if(centerGridY < 0) centerGridY = 0;
+        if(centerGridX >= FISH_RADAR_GRID_SIZE) centerGridX = FISH_RADAR_GRID_SIZE - 1;
+        if(centerGridY >= FISH_RADAR_GRID_SIZE) centerGridY = FISH_RADAR_GRID_SIZE - 1;
+        new nextLuck = FishRadarLuck[centerGridX][centerGridY];
+        if(FishRadar_GetBlockSize(nextLuck) == blockSize)
+        {
+            luck = nextLuck;
+            break;
+        }
+        luck = nextLuck;
+    }
+
     new hour, minute, second;
     gettime(hour, minute, second);
-    if(hour < 8) { luck = floatround(float(luck) * 1.7, floatround_floor); if(luck > 100) luck = 100; }
+    if(hour < 8) { luck = floatround(float(luck) * 1.35, floatround_floor); if(luck > 90) luck = 90; }
+    if(luck < 10) luck = 10;
+    if(luck > 90) luck = 90;
     return luck;
 }
 forward FishRadar_Update();
@@ -212,14 +343,15 @@ public FishRadar_Update()
         if(!IsPlayerConnected(playerid) || !FishRadarCreated[playerid])
             continue;
 
-        new bool:isBoatDriver = (GetPlayerState(playerid) == PLAYER_STATE_DRIVER &&
-            IsABoat(GetPlayerVehicleID(playerid)));
-        new bool:show = FishRadarEnabled[playerid] && isBoatDriver;
+        new bool:isOnWatercraft = Fish_IsOnBoat(playerid) && Fish_IsBoatInWater(playerid);
+        new bool:show = FishRadarEnabled[playerid] && isOnWatercraft;
         if(show)
         {
             FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
-            new text[48];
-            format(text, sizeof(text), "Fish Luck: %d%%", FishPlayerLuck[playerid]);
+            new text[64];
+            new blockSize = FishRadar_GetBlockSize(FishPlayerLuck[playerid]);
+            format(text, sizeof(text), "Fish Luck: %d%% | %dx%d",
+                FishPlayerLuck[playerid], blockSize, blockSize);
             PlayerTextDrawSetString(playerid, FishRadarText[playerid], text);
             if(!FishRadarVisible[playerid])
             {
@@ -238,6 +370,7 @@ public FishRadar_Update()
 
 stock FishRadar_OnPlayerConnect(playerid)
 {
+    FishRadarCheckpointToken[playerid]++;
     FishRadarEnabled[playerid] = true;
     FishRadarVisible[playerid] = false;
     FishRadarCreated[playerid] = true;
@@ -859,6 +992,8 @@ hook OnPlayerDeath(playerid, killerid, reason)
 
 hook OnPlayerDisconnect(playerid, reason)
 {
+    FishRadarCheckpointToken[playerid]++;
+    DisablePlayerRaceCheckpoint(playerid);
     if(FishGameActive[playerid]) FishGame_Destroy(playerid);
     FishCargo_ResetDialogState(playerid);
     FishCenter_ResetPlayerState(playerid);
@@ -1814,7 +1949,10 @@ stock FishCargo_ContextValid(playerid, playerdbid)
     new index = FishCargoPendingVehicleIndex;
     new vehicleid = pvData[index][cVeh];
     if(pvData[index][cID] != FishCargoPendingVehicleDbId ||
-        !IsValidVehicle(vehicleid) || !GetTrunkStatus(vehicleid))
+        !IsValidVehicle(vehicleid))
+        return 0;
+    // Boats are supported cargo vehicles but do not expose a car trunk state.
+    if(!IsABoat(vehicleid) && !GetTrunkStatus(vehicleid))
         return 0;
     new Float:vx, Float:vy, Float:vz;
     GetVehiclePos(vehicleid, vx, vy, vz);
@@ -1912,17 +2050,13 @@ stock FishCargo_Start(playerid, direction)
         return Error(playerid, "Tunggu penyimpanan hasil pancing selesai.");
     if(FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi ikan sedang diproses.");
-    for(new activePlayer = 0; activePlayer < MAX_PLAYERS; activePlayer++)
-    {
-        if(IsPlayerConnected(activePlayer) && pData[activePlayer][pInFish])
-            return Error(playerid, "Tunggu semua proses memancing selesai sebelum memindahkan cargo.");
-    }
-
+    // Cargo is isolated per player/vehicle in the SQL transaction. Another
+    // player's active minigame must not block unrelated cargo transfers.
     new index = Vehicle_Nearest(playerid);
     if(index < 0 || !IsValidVehicle(pvData[index][cVeh]))
         return Error(playerid, "Kamu harus berada di dekat kendaraan yang valid.");
     new vehicleid = pvData[index][cVeh];
-    if(!GetTrunkStatus(vehicleid))
+    if(!IsABoat(vehicleid) && !GetTrunkStatus(vehicleid))
         return Error(playerid, "Buka bagasi kendaraan terlebih dahulu dengan /v boot.");
     if(Vehicle_Nearest(playerid) != index)
         return Error(playerid, "Kamu terlalu jauh dari kendaraan.");
