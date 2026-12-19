@@ -342,6 +342,7 @@ public FishRadar_Update()
 
 stock FishRadar_OnPlayerConnect(playerid)
 {
+    FishRadarCheckpointToken[playerid]++;
     FishRadarEnabled[playerid] = true;
     FishRadarVisible[playerid] = false;
     FishRadarCreated[playerid] = true;
@@ -963,6 +964,8 @@ hook OnPlayerDeath(playerid, killerid, reason)
 
 hook OnPlayerDisconnect(playerid, reason)
 {
+    FishRadarCheckpointToken[playerid]++;
+    DisablePlayerRaceCheckpoint(playerid);
     if(FishGameActive[playerid]) FishGame_Destroy(playerid);
     FishCargo_ResetDialogState(playerid);
     FishCenter_ResetPlayerState(playerid);
