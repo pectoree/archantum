@@ -45,6 +45,10 @@ new FishRadarLuck[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishRadarLayers[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishPlayerLuck[MAX_PLAYERS];
 new FishRadarLastChange;
+new Float:FishRadarHotspotX[11], Float:FishRadarHotspotY[11];
+new FishRadarHotspotLuck[11];
+new bool:FishRadarHotspotValid[11];
+new FishRadarCheckpointToken[MAX_PLAYERS];
 // Legacy water bounds retained from IsPlayerInWater(). These are approximate
 // rectangles, not shoreline polygons; radar hotspots are constrained to them.
 static const Float:FishRadarWaterBounds[11][4] =
@@ -160,7 +164,7 @@ stock FishRadar_SetHotspot(Float:x, Float:y)
     new bx = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     new by = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     if(bx < 0 || by < 0 || bx >= FISH_RADAR_GRID_SIZE || by >= FISH_RADAR_GRID_SIZE) return 0;
-    FishRadarLuck[bx][by] = 90;
+    FishRadarLuck[bx][by] = RandomEx(71, 90);
     FishRadarLayers[bx][by]++;
     return 1;
 }
@@ -183,11 +187,75 @@ stock FishRadar_SetRandomWaterHotspot(region)
         if(FishRadar_BlockWaterCoverage(x, y, 30.0) < 90) continue;
 
         if(FishRadar_SetHotspot(x, y))
+        {
+            FishRadarHotspotX[region] = x;
+            FishRadarHotspotY[region] = y;
+            new bx = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+            new by = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+            FishRadarHotspotLuck[region] = FishRadarLuck[bx][by];
+            FishRadarHotspotValid[region] = true;
             return 1;
+        }
     }
 
+    FishRadarHotspotValid[region] = false;
     printf("[FISH RADAR] No valid inner-water hotspot generated for legacy water region %d.", region + 1);
     return 0;
+}
+
+forward FishRadar_ClearCheckpoint(playerid, token);
+public FishRadar_ClearCheckpoint(playerid, token)
+{
+    if(!IsPlayerConnected(playerid) || FishRadarCheckpointToken[playerid] != token) return 1;
+    DisablePlayerRaceCheckpoint(playerid);
+    return 1;
+}
+
+stock FishRadar_SendNotice()
+{
+    new validRegions[11], validCount;
+    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
+    {
+        if(FishRadarHotspotValid[region])
+            validRegions[validCount++] = region;
+    }
+    if(validCount < 1)
+    {
+        print("[FISH RADAR] Notice skipped: no valid hotspot is available.");
+        return 0;
+    }
+
+    new region = validRegions[RandomEx(0, validCount - 1)];
+    new Float:x = FishRadarHotspotX[region];
+    new Float:y = FishRadarHotspotY[region];
+    new Float:z = 1.0;
+    new luck = FishRadarHotspotLuck[region];
+    new blockSize = FishRadar_GetBlockSize(luck);
+    new delivered;
+
+    for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if(!IsPlayerConnected(playerid) || pData[playerid][pRadarIns] < 1)
+            continue;
+
+        FishRadarCheckpointToken[playerid]++;
+        new token = FishRadarCheckpointToken[playerid];
+        SetPlayerRaceCheckpoint(playerid, 0, x, y, z, x, y, z + 1.0, 5.0);
+        SetTimerEx("FishRadar_ClearCheckpoint", 10000, false, "dd", playerid, token);
+        SendClientMessageEx(playerid, COLOR_RED,
+            "[RADAR MOD] Sinyal Luck %d%% terdeteksi. Area pencarian %dx%d; checkpoint 3D aktif selama 10 detik.",
+            luck, blockSize, blockSize);
+        delivered++;
+    }
+    printf("[FISH RADAR] Radar notice delivered to %d installed app users; region=%d luck=%d.", delivered, region + 1, luck);
+    return delivered;
+}
+
+forward FishRadar_AppBroadcast();
+public FishRadar_AppBroadcast()
+{
+    FishRadar_SendNotice();
+    return 1;
 }
 
 stock FishRadar_GetPlayerLuck(playerid)
