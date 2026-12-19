@@ -312,8 +312,13 @@ stock FishRadar_ShowApp(playerid)
         return Error(playerid, "Radar Mod belum terpasang. Unduh melalui /phone > App Store.");
     new now = gettime();
     if(FishRadarAppCooldown[playerid] > now)
-        return Error(playerid, "Radar Mod sedang cooldown. Sinyal berikutnya tersedia dalam %d menit.",
+    {
+        new cooldownMessage[128];
+        format(cooldownMessage, sizeof(cooldownMessage),
+            "Radar Mod sedang cooldown. Sinyal berikutnya tersedia dalam %d menit.",
             (FishRadarAppCooldown[playerid] - now + 59) / 60);
+        return Error(playerid, cooldownMessage);
+    }
 
     new validRegions[11], validCount;
     for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
@@ -959,8 +964,13 @@ public FishGame_Tick(playerid)
     FishGamePosition[playerid] += (FishGameDirection[playerid] * FISH_GAME_SPEED);
     if(FishGamePosition[playerid] >= 270.0) { FishGamePosition[playerid] = 270.0; FishGameDirection[playerid] = -1; }
     else if(FishGamePosition[playerid] <= 0.0) { FishGamePosition[playerid] = 0.0; FishGameDirection[playerid] = 1; }
-    PlayerTextDrawSetPos(playerid, FishGameIcon[playerid],
-        FISH_GAME_BAR_LEFT + FishGamePosition[playerid], 345.0);
+    new iconText[128];
+    new spaces = floatround(FishGamePosition[playerid] / 3.0, floatround_floor);
+    if(spaces > 90) spaces = 90;
+    for(new i = 0; i < spaces; i++) iconText[i] = ' ';
+    iconText[spaces] = '>';
+    iconText[spaces + 1] = '\0';
+    PlayerTextDrawSetString(playerid, FishGameIcon[playerid], iconText);
     return 1;
 }
 
