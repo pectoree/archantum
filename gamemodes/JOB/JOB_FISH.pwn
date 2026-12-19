@@ -804,6 +804,10 @@ public Fish_OnJunkSaved(playerid, playerdbid, junk, token)
 #define FISH_GAME_CENTER (140.0)
 #define FISH_GAME_SPEED (4.0)
 new PlayerText:FishGamePanel[MAX_PLAYERS];
+new PlayerText:FishGameAccent[MAX_PLAYERS];
+new PlayerText:FishGameBrand[MAX_PLAYERS];
+new PlayerText:FishGameHint[MAX_PLAYERS];
+new PlayerText:FishGameLuck[MAX_PLAYERS];
 new PlayerText:FishGameTitle[MAX_PLAYERS];
 new PlayerText:FishGameInfo[MAX_PLAYERS];
 new PlayerText:FishGameBar[MAX_PLAYERS];
@@ -825,6 +829,10 @@ stock FishGame_Destroy(playerid)
     if(FishGameActive[playerid])
     {
         PlayerTextDrawDestroy(playerid, FishGamePanel[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameAccent[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameBrand[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameHint[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameLuck[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameTitle[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameInfo[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameBar[playerid]);
@@ -951,13 +959,8 @@ public FishGame_Tick(playerid)
     FishGamePosition[playerid] += (FishGameDirection[playerid] * FISH_GAME_SPEED);
     if(FishGamePosition[playerid] >= 270.0) { FishGamePosition[playerid] = 270.0; FishGameDirection[playerid] = -1; }
     else if(FishGamePosition[playerid] <= 0.0) { FishGamePosition[playerid] = 0.0; FishGameDirection[playerid] = 1; }
-    new iconText[128];
-    new spaces = floatround(FishGamePosition[playerid] / 3.0, floatround_floor);
-    if(spaces > 90) spaces = 90;
-    for(new i = 0; i < spaces; i++) iconText[i] = ' ';
-    iconText[spaces] = '>';
-    iconText[spaces + 1] = '\0';
-    PlayerTextDrawSetString(playerid, FishGameIcon[playerid], iconText);
+    PlayerTextDrawSetPos(playerid, FishGameIcon[playerid],
+        FISH_GAME_BAR_LEFT + FishGamePosition[playerid], 345.0);
     return 1;
 }
 
@@ -978,30 +981,61 @@ stock FishGame_Start(playerid)
     FishGameActive[playerid] = true;
     pData[playerid][pInFish] = 1;
 
-    FishGamePanel[playerid] = CreatePlayerTextDraw(playerid, 160.0, 300.0, "_");
+    FishGamePanel[playerid] = CreatePlayerTextDraw(playerid, 112.0, 286.0, "_");
     PlayerTextDrawFont(playerid, FishGamePanel[playerid], 1);
     PlayerTextDrawLetterSize(playerid, FishGamePanel[playerid], 0.0, 1.0);
-    PlayerTextDrawTextSize(playerid, FishGamePanel[playerid], 480.0, 405.0);
+    PlayerTextDrawTextSize(playerid, FishGamePanel[playerid], 416.0, 432.0);
     PlayerTextDrawUseBox(playerid, FishGamePanel[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, FishGamePanel[playerid], 0x101820DD);
+    PlayerTextDrawBoxColor(playerid, FishGamePanel[playerid], 0x071522F0);
     PlayerTextDrawSetOutline(playerid, FishGamePanel[playerid], 0);
     PlayerTextDrawShow(playerid, FishGamePanel[playerid]);
 
-    FishGameTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 307.0, "~b~FISHING CHALLENGE");
+    FishGameAccent[playerid] = CreatePlayerTextDraw(playerid, 112.0, 286.0, "_");
+    PlayerTextDrawFont(playerid, FishGameAccent[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameAccent[playerid], 0.0, 0.25);
+    PlayerTextDrawTextSize(playerid, FishGameAccent[playerid], 416.0, 0.0);
+    PlayerTextDrawUseBox(playerid, FishGameAccent[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, FishGameAccent[playerid], 0x16C7C7FF);
+    PlayerTextDrawShow(playerid, FishGameAccent[playerid]);
+
+    FishGameBrand[playerid] = CreatePlayerTextDraw(playerid, 132.0, 295.0, "~b~><(((*>~w~  ARCHANTUM DEEP SEA");
+    PlayerTextDrawFont(playerid, FishGameBrand[playerid], 2);
+    PlayerTextDrawLetterSize(playerid, FishGameBrand[playerid], 0.19, 0.9);
+    PlayerTextDrawColor(playerid, FishGameBrand[playerid], 0xEAF7FFFF);
+    PlayerTextDrawSetOutline(playerid, FishGameBrand[playerid], 1);
+    PlayerTextDrawShow(playerid, FishGameBrand[playerid]);
+
+    FishGameTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 311.0, "~w~FISHING ~b~CHALLENGE");
     PlayerTextDrawFont(playerid, FishGameTitle[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, FishGameTitle[playerid], 0.25, 1.2);
+    PlayerTextDrawLetterSize(playerid, FishGameTitle[playerid], 0.27, 1.15);
     PlayerTextDrawAlignment(playerid, FishGameTitle[playerid], 2);
     PlayerTextDrawColor(playerid, FishGameTitle[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, FishGameTitle[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameTitle[playerid]);
 
-    FishGameInfo[playerid] = CreatePlayerTextDraw(playerid, 320.0, 327.0, "FASE 1/5  |  AKURASI 0/5");
+    FishGameInfo[playerid] = CreatePlayerTextDraw(playerid, 320.0, 330.0, "~w~FASE 1/5   ~b~|   ~w~AKURASI 0/5");
     PlayerTextDrawFont(playerid, FishGameInfo[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, FishGameInfo[playerid], 0.18, 0.9);
+    PlayerTextDrawLetterSize(playerid, FishGameInfo[playerid], 0.19, 0.95);
     PlayerTextDrawAlignment(playerid, FishGameInfo[playerid], 2);
     PlayerTextDrawColor(playerid, FishGameInfo[playerid], 0xD8E8F5FF);
     PlayerTextDrawSetOutline(playerid, FishGameInfo[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameInfo[playerid]);
+
+    FishGameLuck[playerid] = CreatePlayerTextDraw(playerid, 500.0, 330.0, "~g~LUCK --%");
+    PlayerTextDrawFont(playerid, FishGameLuck[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameLuck[playerid], 0.15, 0.8);
+    PlayerTextDrawAlignment(playerid, FishGameLuck[playerid], 3);
+    PlayerTextDrawColor(playerid, FishGameLuck[playerid], 0x9FE8D7FF);
+    PlayerTextDrawSetOutline(playerid, FishGameLuck[playerid], 1);
+    PlayerTextDrawShow(playerid, FishGameLuck[playerid]);
+
+    FishGameHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 413.0, "~w~TAP ~b~FISH ~w~WHEN THE MARKER ENTERS THE GREEN ZONE");
+    PlayerTextDrawFont(playerid, FishGameHint[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameHint[playerid], 0.13, 0.7);
+    PlayerTextDrawAlignment(playerid, FishGameHint[playerid], 2);
+    PlayerTextDrawColor(playerid, FishGameHint[playerid], 0xC8D8E8FF);
+    PlayerTextDrawSetOutline(playerid, FishGameHint[playerid], 1);
+    PlayerTextDrawShow(playerid, FishGameHint[playerid]);
 
     FishGameBar[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT, 360.0, "_");
     PlayerTextDrawFont(playerid, FishGameBar[playerid], 1);
@@ -1037,10 +1071,13 @@ stock FishGame_Start(playerid)
 
     FishGameIcon[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT, 345.0, ">");
     PlayerTextDrawFont(playerid, FishGameIcon[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], 0.35, 1.2);
+    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], 0.34, 1.15);
     PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameIcon[playerid]);
+    new luckLabel[32];
+    format(luckLabel, sizeof(luckLabel), "~g~LUCK %d%%", FishPlayerLuck[playerid]);
+    PlayerTextDrawSetString(playerid, FishGameLuck[playerid], luckLabel);
 
     FishGameButton[playerid] = CreatePlayerTextDraw(playerid, 320.0, 382.0, "~g~[ FISH ]");
     PlayerTextDrawFont(playerid, FishGameButton[playerid], 2);
