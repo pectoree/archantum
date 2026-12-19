@@ -289,6 +289,7 @@ hook OnGameModeInit()
 {
     FishRadar_ResetBlocks();
     SetTimer("FishRadar_Update", 1000, true);
+    SetTimer("FishRadar_AppBroadcast", 1800000, true);
     SetTimer("FishCenter_CleanupExpired", 60000, true);
     return 1;
 }
