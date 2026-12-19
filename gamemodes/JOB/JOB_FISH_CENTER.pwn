@@ -1224,7 +1224,7 @@ public FishCenter_OnAdminList(playerid, page, playerdbid, requestToken)
     }
 
     new title[96], line[256], zone[MAX_ZONE_NAME];
-    format(title, sizeof(title), "ARCHANTUM  |  FISH CENTER DIRECTORY  |  PAGE %d", page);
+    format(title, sizeof(title), "ARCHANTUM  |  FISH CENTER  |  DIRECTORY  |  PAGE %d", page);
     FishCenter_AdminCreateText(playerid, 0, 90.0, 95.0, title);
     for(new row = 0; row < rows && row < 6; row++)
     {
@@ -1239,7 +1239,7 @@ public FishCenter_OnAdminList(playerid, page, playerdbid, requestToken)
         cache_get_value_name_float(row, "pos_y", y);
         if(!Get2DPosZone(x, y, zone, sizeof(zone))) format(zone, sizeof(zone), "Unknown Area");
         FishCenterAdminCenterId[playerid][row] = id;
-        format(line, sizeof(line), "#%d  |  %s  |  Players %d/%d  |  Stock %d/%d kg",
+        format(line, sizeof(line), "FC #%d  |  %s  |  PLAYER %d/%d  |  LOAD %d/%d KG",
             id, zone, players, maxplayer, used, capacity);
         FishCenter_AdminCreateText(playerid, row + 1, 90.0, 120.0 + (float(row) * 34.0), line, true);
     }
@@ -1262,7 +1262,7 @@ public FishCenter_OnAdminPlayers(playerid, centerid, playerdbid, requestToken)
     }
 
     new title[96], line[128], name[MAX_PLAYER_NAME];
-    format(title, sizeof(title), "FISH CENTER #%d  |  ACTIVE DEPOSIT", centerid);
+    format(title, sizeof(title), "ARCHANTUM  |  FISH CENTER #%d  |  ACTIVE DEPOSIT", centerid);
     FishCenter_AdminCreateText(playerid, 0, 90.0, 95.0, title);
     new rows = cache_num_rows();
     for(new row = 0; row < rows && row < 6; row++)
@@ -1270,7 +1270,7 @@ public FishCenter_OnAdminPlayers(playerid, centerid, playerdbid, requestToken)
         new weight;
         cache_get_value_name(row, "player_name", name);
         cache_get_value_name_int(row, "stored_kg", weight);
-        format(line, sizeof(line), "%s   |   %d KG", name, weight);
+        format(line, sizeof(line), "PLAYER  %s   |   STORED  %d KG", name, weight);
         FishCenter_AdminCreateText(playerid, row + 1, 90.0, 120.0 + (float(row) * 34.0), line);
     }
     if(!rows)
