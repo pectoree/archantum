@@ -2951,6 +2951,13 @@ CMD:t(playerid, params[])
     return 1;
 }
 
+stock Phone_ShowMenu(playerid, const baseMenu[])
+{
+    new menu[512];
+    format(menu, sizeof(menu), "%s%s", baseMenu, pData[playerid][pRadarIns] > 0 ? ("\nRadar Mod") : (""));
+    return ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", menu, "Select", "Exit");
+}
+
 CMD:phone(playerid, params[])
 {
 	/*if(pData[playerid][pPhone] == 0) 
@@ -2964,35 +2971,35 @@ CMD:phone(playerid, params[])
 
 	if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] < 1)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store");
 	}
 	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] > 0)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds Of News Agency", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds Of News Agency");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] < 1)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps");
 	}
 	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] < 1)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] < 1)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps\nTwitter", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps\nTwitter");
 	}
 	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] > 0)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nTwitter", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nTwitter");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] > 0)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nGps", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nGps");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] > 0)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter\nGps\nAds of New Agency", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter\nGps\nAds of New Agency");
 	}
 	return 1;
 }
@@ -3019,6 +3026,21 @@ public DownloadAona(playerid)
 	pData[playerid][pAonaIns] = 1;
 	pData[playerid][pPhoneCredit] -= 8;
 	Info(playerid, "Gps successfully downloaded");
+}
+
+forward DownloadRadar(playerid, playerdbid);
+public DownloadRadar(playerid, playerdbid)
+{
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid)
+        return 1;
+    if(pData[playerid][pRadarIns] > 0)
+        return Info(playerid, "Radar Mod sudah terpasang.");
+    if(pData[playerid][pPhoneCredit] < 5)
+        return Error(playerid, "Kredit telepon tidak cukup untuk menyelesaikan unduhan Radar Mod.");
+    pData[playerid][pRadarIns] = 1;
+    pData[playerid][pPhoneCredit] -= 5;
+    Info(playerid, "Radar Mod berhasil diunduh dan terpasang.");
+    return 1;
 }
 
 CMD:p(playerid, params[])
