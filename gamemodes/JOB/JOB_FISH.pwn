@@ -56,6 +56,9 @@ new bool:FishRadarHotspotValid[11];
 new FishRadarCheckpointToken[MAX_PLAYERS];
 new FishRadarAppCooldown[MAX_PLAYERS];
 new FishRadarAppCooldownPlayerDbId[MAX_PLAYERS];
+// Packed grid indices used to build a balanced Luck distribution on valid water.
+new FishRadarCandidateBlocks[FISH_RADAR_GRID_SIZE * FISH_RADAR_GRID_SIZE];
+new FishRadarSafeHighBlocks[FISH_RADAR_GRID_SIZE * FISH_RADAR_GRID_SIZE];
 // Legacy water bounds retained from IsPlayerInWater(). These are approximate
 // rectangles, not shoreline polygons; radar hotspots are constrained to them.
 static const Float:FishRadarWaterBounds[11][4] =
@@ -118,9 +121,8 @@ stock Fish_IsBoatInWater(playerid)
 
 stock FishRadar_GetBlockSize(luck)
 {
-    if(luck >= 71 && luck <= 90) return 30;
-    if(luck >= 51 && luck <= 70) return 40;
-    return 50;
+    // Radar grid and every displayed/search area use a fixed 50m block.
+    return floatround(FISH_RADAR_BLOCK_SIZE);
 }
 
 stock FishRadar_BlockWaterCoverage(Float:centerX, Float:centerY, Float:blockSize)
@@ -180,28 +182,101 @@ stock FishRadar_IsNearShoreline(Float:x, Float:y, Float:margin)
 
 stock FishRadar_ResetBlocks()
 {
+    new candidateCount, safeHighCount;
+
+    // Clear stale hotspots before rebuilding the map.
+    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
+        FishRadarHotspotValid[region] = false;
+
+    // Keep a harmless baseline outside classified water. Only valid water
+    // blocks below participate in the 60/30/10 distribution.
     for(new x = 0; x < FISH_RADAR_GRID_SIZE; x++)
         for(new y = 0; y < FISH_RADAR_GRID_SIZE; y++)
         {
-            new roll = RandomEx(1, 100);
-            new luck;
-            if(roll <= 60) luck = RandomEx(10, 50);
-            else if(roll <= 90) luck = RandomEx(51, 80);
-            else luck = RandomEx(81, 90);
+            FishRadarLuck[x][y] = RandomEx(10, 50);
+            FishRadarLayers[x][y] = 1;
 
             new Float:centerX = -3000.0 + (float(x) * FISH_RADAR_BLOCK_SIZE) + (FISH_RADAR_BLOCK_SIZE / 2.0);
             new Float:centerY = -3000.0 + (float(y) * FISH_RADAR_BLOCK_SIZE) + (FISH_RADAR_BLOCK_SIZE / 2.0);
-            if(luck >= 70 && FishRadar_IsNearShoreline(centerX, centerY, 100.0))
-                luck = RandomEx(51, 69);
-            if(luck >= 81 && FishRadar_IsNearPlayer(centerX, centerY, 250.0))
-                luck = RandomEx(51, 69);
 
-            FishRadarLuck[x][y] = luck;
-            FishRadarLayers[x][y] = 1;
+            // A valid block must be at least 90% water, not merely have its
+            // center inside a water rectangle.
+            if(!FishRadar_IsWaterCoordinate(centerX, centerY)) continue;
+            if(FishRadar_BlockWaterCoverage(centerX, centerY, FISH_RADAR_BLOCK_SIZE) < 90) continue;
+
+            new packed = (x * FISH_RADAR_GRID_SIZE) + y;
+            FishRadarCandidateBlocks[candidateCount++] = packed;
+            FishRadarLuck[x][y] = 0;
+
+            // High Luck is restricted to deep-water blocks away from players.
+            if(!FishRadar_IsNearShoreline(centerX, centerY, 100.0) &&
+                !FishRadar_IsNearPlayer(centerX, centerY, 250.0))
+                FishRadarSafeHighBlocks[safeHighCount++] = packed;
         }
+
+    if(candidateCount < 1)
+    {
+        print("[FISH RADAR] Reset aborted: no valid water blocks (>=90% water) were found.");
+        FishRadarLastChange = gettime();
+        return 0;
+    }
+
+    // Shuffle both pools so tier placement is not tied to grid scan order.
+    for(new i = candidateCount - 1; i > 0; i--)
+    {
+        new j = RandomEx(0, i);
+        new temp = FishRadarCandidateBlocks[i];
+        FishRadarCandidateBlocks[i] = FishRadarCandidateBlocks[j];
+        FishRadarCandidateBlocks[j] = temp;
+    }
+    for(new i = safeHighCount - 1; i > 0; i--)
+    {
+        new j = RandomEx(0, i);
+        new temp = FishRadarSafeHighBlocks[i];
+        FishRadarSafeHighBlocks[i] = FishRadarSafeHighBlocks[j];
+        FishRadarSafeHighBlocks[j] = temp;
+    }
+
+    // Reserve 10% for Luck 81-90, using only deep-water blocks that are
+    // at least 100m from classified shore and 250m from connected players.
+    new highTarget = candidateCount / 10;
+    if(highTarget > safeHighCount) highTarget = safeHighCount;
+    for(new i = 0; i < highTarget; i++)
+    {
+        new packed = FishRadarSafeHighBlocks[i];
+        new x = packed / FISH_RADAR_GRID_SIZE;
+        new y = packed % FISH_RADAR_GRID_SIZE;
+        FishRadarLuck[x][y] = RandomEx(81, 90);
+    }
+
+    // Keep the medium tier at 30%; any unavailable high-tier slots fall
+    // back into the low tier rather than placing high Luck in unsafe areas.
+    new mediumTarget = (candidateCount * 30) / 100;
+    new mediumAssigned;
+    for(new i = 0; i < candidateCount; i++)
+    {
+        new packed = FishRadarCandidateBlocks[i];
+        new x = packed / FISH_RADAR_GRID_SIZE;
+        new y = packed % FISH_RADAR_GRID_SIZE;
+        if(FishRadarLuck[x][y] >= 81) continue;
+
+        if(mediumAssigned < mediumTarget)
+        {
+            FishRadarLuck[x][y] = RandomEx(51, 80);
+            mediumAssigned++;
+        }
+        else
+            FishRadarLuck[x][y] = RandomEx(10, 50);
+    }
 
     for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
         FishRadar_SetRandomWaterHotspot(region);
+
+    if(highTarget < (candidateCount / 10))
+        printf("[FISH RADAR] Warning: safe high-Luck blocks insufficient (%d/%d); remaining high tier moved to low tier.", highTarget, candidateCount / 10);
+    printf("[FISH RADAR] Reset complete: valid water blocks=%d, low=%d, medium=%d, high=%d.",
+        candidateCount, candidateCount - mediumAssigned - highTarget, mediumAssigned, highTarget);
+
     FishRadarLastChange = gettime();
     return 1;
 }
@@ -347,38 +422,14 @@ stock FishRadar_GetPlayerLuck(playerid)
 {
     new Float:x, Float:y, Float:z;
     GetPlayerPos(playerid, x, y, z);
-    new baseX = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
-    new baseY = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
-    if(baseX < 0) baseX = 0;
-    if(baseY < 0) baseY = 0;
-    if(baseX >= FISH_RADAR_GRID_SIZE) baseX = FISH_RADAR_GRID_SIZE - 1;
-    if(baseY >= FISH_RADAR_GRID_SIZE) baseY = FISH_RADAR_GRID_SIZE - 1;
+    new blockX = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+    new blockY = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+    if(blockX < 0) blockX = 0;
+    if(blockY < 0) blockY = 0;
+    if(blockX >= FISH_RADAR_GRID_SIZE) blockX = FISH_RADAR_GRID_SIZE - 1;
+    if(blockY >= FISH_RADAR_GRID_SIZE) blockY = FISH_RADAR_GRID_SIZE - 1;
 
-    // The base grid provides the tier; the tier then determines the actual
-    // lookup block center (50m, 40m, or 30m).
-    new luck = FishRadarLuck[baseX][baseY];
-    for(new pass = 0; pass < 2; pass++)
-    {
-        new blockSize = FishRadar_GetBlockSize(luck);
-        new blockX = floatround((x + 3000.0) / float(blockSize), floatround_floor);
-        new blockY = floatround((y + 3000.0) / float(blockSize), floatround_floor);
-        new Float:centerX = -3000.0 + (float(blockX) * float(blockSize)) + (float(blockSize) / 2.0);
-        new Float:centerY = -3000.0 + (float(blockY) * float(blockSize)) + (float(blockSize) / 2.0);
-        new centerGridX = floatround((centerX + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
-        new centerGridY = floatround((centerY + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
-        if(centerGridX < 0) centerGridX = 0;
-        if(centerGridY < 0) centerGridY = 0;
-        if(centerGridX >= FISH_RADAR_GRID_SIZE) centerGridX = FISH_RADAR_GRID_SIZE - 1;
-        if(centerGridY >= FISH_RADAR_GRID_SIZE) centerGridY = FISH_RADAR_GRID_SIZE - 1;
-        new nextLuck = FishRadarLuck[centerGridX][centerGridY];
-        if(FishRadar_GetBlockSize(nextLuck) == blockSize)
-        {
-            luck = nextLuck;
-            break;
-        }
-        luck = nextLuck;
-    }
-
+    new luck = FishRadarLuck[blockX][blockY];
     if(luck < 10) luck = 10;
     if(luck > 90) luck = 90;
     return luck;
