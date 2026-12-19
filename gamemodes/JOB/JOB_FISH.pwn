@@ -119,11 +119,6 @@ stock Fish_IsBoatInWater(playerid)
     return Fish_IsWaterPosition(x, y, z);
 }
 
-stock FishRadar_GetBlockSize(luck)
-{
-    // Radar grid and every displayed/search area use a fixed 50m block.
-    return floatround(FISH_RADAR_BLOCK_SIZE);
-}
 
 stock FishRadar_BlockWaterCoverage(Float:centerX, Float:centerY, Float:blockSize)
 {
@@ -354,7 +349,7 @@ stock FishRadar_SendNotice()
     new Float:y = FishRadarHotspotY[region];
     new Float:z = FishRadarHotspotZ[region];
     new luck = FishRadarHotspotLuck[region];
-    new blockSize = FishRadar_GetBlockSize(luck);
+    new blockSize = 50;
     new delivered;
 
     for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
@@ -406,7 +401,7 @@ stock FishRadar_ShowApp(playerid)
     new Float:y = FishRadarHotspotY[region];
     new Float:z = FishRadarHotspotZ[region];
     new luck = FishRadarHotspotLuck[region];
-    new blockSize = FishRadar_GetBlockSize(luck);
+    new blockSize = 50;
     FishRadarCheckpointToken[playerid]++;
     new token = FishRadarCheckpointToken[playerid];
     SetPlayerRaceCheckpoint(playerid, 0, x, y, z, x, y, z + 1.0, 5.0);
@@ -472,7 +467,7 @@ public FishRadar_Update()
         {
             FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
             new text[64];
-            new blockSize = FishRadar_GetBlockSize(FishPlayerLuck[playerid]);
+            new blockSize = 50;
             format(text, sizeof(text), "Fish Luck: %d%% | %dx%d",
                 FishPlayerLuck[playerid], blockSize, blockSize);
             PlayerTextDrawSetString(playerid, FishRadarText[playerid], text);
