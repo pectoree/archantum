@@ -1244,7 +1244,7 @@ public FishCenter_OnAdminList(playerid, page, playerdbid, requestToken)
         strcat(dialog, line);
     }
     strcat(dialog, "‹ Sebelumnya\t\t\nBerikutnya ›\t\t");
-    FishCenter_AdminHide(playerid);
+    // Do not call FishCenter_AdminHide here: it clears the center IDs just populated above.
     ShowPlayerDialog(playerid, 0x7F38, DIALOG_STYLE_TABLIST_HEADERS,
         "Fish Center | Directory", dialog, "Pilih", "Tutup");
     return 1;
