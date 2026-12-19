@@ -207,7 +207,7 @@ stock FishRadar_ResetBlocks()
 
             // High Luck is restricted to deep-water blocks away from players.
             if(!FishRadar_IsNearShoreline(centerX, centerY, 100.0) &&
-                !FishRadar_IsNearPlayer(centerX, centerY, 2500.0))
+                !FishRadar_IsNearPlayer(centerX, centerY, 2525.0))
                 FishRadarSafeHighBlocks[safeHighCount++] = packed;
         }
 
@@ -235,7 +235,7 @@ stock FishRadar_ResetBlocks()
     }
 
     // Target 15 rare blocks, spaced across the available map with farthest-point sampling.
-    // Each candidate is at least 50 radar blocks (2,500m) from connected players.
+    // Each candidate is at least 50 radar blocks (2,525m center clearance) from connected players.
     new highTarget = (safeHighCount >= 15) ? 15 : safeHighCount;
     new selectedHigh;
     for(new pick = 0; pick < highTarget; pick++)
@@ -371,41 +371,44 @@ public FishRadar_ClearCheckpoint(playerid, token)
 
 stock FishRadar_SendNotice()
 {
-    new validRegions[11], validCount;
-    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
+    new highBlocks[FISH_RADAR_GRID_SIZE * FISH_RADAR_GRID_SIZE], highCount;
+    for(new x = 0; x < FISH_RADAR_GRID_SIZE; x++)
     {
-        if(FishRadarHotspotValid[region])
-            validRegions[validCount++] = region;
+        for(new y = 0; y < FISH_RADAR_GRID_SIZE; y++)
+        {
+            if(FishRadarLuck[x][y] >= 81 && FishRadarLuck[x][y] <= 90)
+                highBlocks[highCount++] = (x * FISH_RADAR_GRID_SIZE) + y;
+        }
     }
-    if(validCount < 1)
+    if(highCount < 1)
     {
-        print("[FISH RADAR] Notice skipped: no valid hotspot is available.");
+        print("[FISH RADAR] Notice skipped: no high-Luck block is available.");
         return 0;
     }
 
-    new region = validRegions[RandomEx(0, validCount - 1)];
-    new Float:x = FishRadarHotspotX[region];
-    new Float:y = FishRadarHotspotY[region];
-    new Float:z = FishRadarHotspotZ[region];
-    new luck = FishRadarHotspotLuck[region];
-    new blockSize = 50;
+    new packed = highBlocks[RandomEx(0, highCount - 1)];
+    new bx = packed / FISH_RADAR_GRID_SIZE;
+    new by = packed % FISH_RADAR_GRID_SIZE;
+    new Float:x = -3000.0 + (float(bx) * FISH_RADAR_BLOCK_SIZE) + 25.0;
+    new Float:y = -3000.0 + (float(by) * FISH_RADAR_BLOCK_SIZE) + 25.0;
+    new luck = FishRadarLuck[bx][by];
     new delivered;
 
     for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
     {
         if(!IsPlayerConnected(playerid) || pData[playerid][pRadarIns] < 1)
             continue;
-
         FishRadarCheckpointToken[playerid]++;
         new token = FishRadarCheckpointToken[playerid];
-        SetPlayerRaceCheckpoint(playerid, 0, x, y, z, x, y, z + 1.0, 5.0);
+        SetPlayerRaceCheckpoint(playerid, 0, x, y, 0.5, x, y, 1.5, 5.0);
         SetTimerEx("FishRadar_ClearCheckpoint", 10000, false, "dd", playerid, token);
         SendClientMessageEx(playerid, COLOR_RED,
-            "[RADAR MOD] Sinyal Luck %d%% terdeteksi. Area pencarian %dx%d; checkpoint 3D aktif selama 10 detik.",
-            luck, blockSize, blockSize);
+            "[RADAR MOD] Sinyal Luck %d%% terdeteksi. Blok 50x50m; checkpoint aktif 10 detik.",
+            luck);
         delivered++;
     }
-    printf("[FISH RADAR] Radar notice delivered to %d installed app users; region=%d luck=%d.", delivered, region + 1, luck);
+    printf("[FISH RADAR] Notice delivered to %d installed app users; high block=%d luck=%d.",
+        delivered, packed, luck);
     return delivered;
 }
 
