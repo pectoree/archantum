@@ -4826,3 +4826,18 @@ CMD:setnomor(playerid, params[])
 	mysql_tquery(g_SQL, cQuery, "AdminSetNumber", "id", playerid, number);
 	return 1;
 }
+
+CMD:radarnotice(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 3)
+        return PermissionError(playerid);
+    if(!isnull(params))
+        return Usage(playerid, "/radarnotice");
+
+    new delivered = FishRadar_SendNotice();
+    if(delivered < 1)
+        return Error(playerid, "Tidak ada pemain online yang memiliki Radar Mod atau hotspot radar belum tersedia.");
+    SendClientMessageEx(playerid, COLOR_GREEN,
+        "Notifikasi Radar Mod dikirim kepada %d pemain yang online dan memasang aplikasi.", delivered);
+    return 1;
+}
