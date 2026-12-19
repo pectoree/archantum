@@ -123,12 +123,14 @@ stock Fish_IsBoatInWater(playerid)
 stock FishRadar_BlockWaterCoverage(Float:centerX, Float:centerY, Float:blockSize)
 {
     new waterSamples;
-    for(new ix = 0; ix < 10; ix++)
+    // 20x20 sampling gives a tighter water-coverage estimate than the
+    // previous 10x10 grid while keeping the 50m radar-cell dimensions.
+    for(new ix = 0; ix < 20; ix++)
     {
-        for(new iy = 0; iy < 10; iy++)
+        for(new iy = 0; iy < 20; iy++)
         {
-            new Float:x = centerX - (blockSize / 2.0) + ((float(ix) + 0.5) * (blockSize / 10.0));
-            new Float:y = centerY - (blockSize / 2.0) + ((float(iy) + 0.5) * (blockSize / 10.0));
+            new Float:x = centerX - (blockSize / 2.0) + ((float(ix) + 0.5) * (blockSize / 20.0));
+            new Float:y = centerY - (blockSize / 2.0) + ((float(iy) + 0.5) * (blockSize / 20.0));
             if(FishRadar_IsWaterCoordinate(x, y)) waterSamples++;
         }
     }
@@ -197,7 +199,7 @@ stock FishRadar_ResetBlocks()
             // A valid block must be at least 90% water, not merely have its
             // center inside a water rectangle.
             if(!FishRadar_IsWaterCoordinate(centerX, centerY)) continue;
-            if(FishRadar_BlockWaterCoverage(centerX, centerY, FISH_RADAR_BLOCK_SIZE) < 90) continue;
+            if(FishRadar_BlockWaterCoverage(centerX, centerY, FISH_RADAR_BLOCK_SIZE) < 360) continue;
 
             new packed = (x * FISH_RADAR_GRID_SIZE) + y;
             FishRadarCandidateBlocks[candidateCount++] = packed;
@@ -304,7 +306,7 @@ stock FishRadar_SetRandomWaterHotspot(region)
         // Avoid shoreline/rectangle edges: choose the middle-to-far water band.
         new Float:x = minX + (rangeX * (0.20 + (float(RandomEx(0, 10000)) / 10000.0) * 0.60));
         new Float:y = minY + (rangeY * (0.20 + (float(RandomEx(0, 10000)) / 10000.0) * 0.60));
-        if(FishRadar_BlockWaterCoverage(x, y, 30.0) < 90) continue;
+        if(FishRadar_BlockWaterCoverage(x, y, 30.0) < 360) continue;
         if(FishRadar_IsNearShoreline(x, y, 100.0)) continue;
 
         if(FishRadar_SetHotspot(x, y))
