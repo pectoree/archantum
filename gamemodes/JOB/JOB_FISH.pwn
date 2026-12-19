@@ -904,21 +904,77 @@ stock FishGame_Destroy(playerid)
     return 1;
 }
 
-stock FishGame_PickSpecies(failures)
+stock FishGame_ApplySpeciesBonus(weights[10], targetStart, targetEnd, bonusPoints, fishChance)
+{
+    if(bonusPoints <= 0 || fishChance <= 0 || targetStart < 0 ||
+        targetEnd >= 10 || targetStart > targetEnd)
+        return 1;
+
+    new original[10], targetTotal, sourceTotal;
+    for(new i = 0; i < 10; i++)
+    {
+        original[i] = weights[i];
+        if(i >= targetStart && i <= targetEnd) targetTotal += original[i];
+        else sourceTotal += original[i];
+    }
+    if(targetTotal <= 0 || sourceTotal <= 0) return 0;
+
+    // Convert an absolute overall catch-rate bonus into the conditional
+    // species pool. Fish chance is 100 minus the junk chance.
+    new delta = (bonusPoints * 5000 + (fishChance / 2)) / fishChance;
+    if(delta <= 0) return 1;
+    if(delta >= sourceTotal) delta = sourceTotal - 1;
+
+    new targetAdded, sourceRemoved;
+    for(new i = 0; i < 10; i++)
+    {
+        if(i >= targetStart && i <= targetEnd)
+        {
+            new add = (delta * original[i]) / targetTotal;
+            weights[i] += add;
+            targetAdded += add;
+        }
+        else
+        {
+            new remove = (delta * original[i]) / sourceTotal;
+            weights[i] -= remove;
+            sourceRemoved += remove;
+        }
+    }
+
+    // Assign integer-rounding remainders to the last member of each group.
+    for(new i = targetEnd; i >= targetStart; i--)
+    {
+        new remainder = delta - targetAdded;
+        if(remainder <= 0) break;
+        weights[i] += remainder;
+        targetAdded += remainder;
+    }
+    for(new i = 9; i >= 0; i--)
+    {
+        if(i >= targetStart && i <= targetEnd) continue;
+        new remainder = delta - sourceRemoved;
+        if(remainder <= 0) break;
+        if(weights[i] > remainder)
+        {
+            weights[i] -= remainder;
+            sourceRemoved += remainder;
+        }
+    }
+    return 1;
+}
+
+stock FishGame_PickSpecies(failures, junkChance)
 {
     new weights[10] = {769, 709, 650, 590, 530, 470, 410, 350, 291, 231};
-    if(failures >= 1 && failures <= 3)
-    {
-        weights[0] -= 20; weights[1] -= 18; weights[2] -= 16;
-        weights[3] -= 14; weights[4] -= 12; weights[5] -= 10; weights[6] -= 10;
-        weights[7] += 34; weights[8] += 33; weights[9] += 33;
-    }
+    new fishChance = 100 - junkChance;
+
+    if(failures == 0)
+        FishGame_ApplySpeciesBonus(weights, 7, 9, 2, fishChance);
+    else if(failures >= 1 && failures <= 3)
+        FishGame_ApplySpeciesBonus(weights, 7, 9, 1, fishChance);
     else if(failures == 4)
-    {
-        weights[0] -= 30; weights[1] -= 30; weights[2] -= 30; weights[3] -= 30;
-        weights[7] -= 45; weights[8] -= 65; weights[9] -= 70;
-        weights[4] += 100; weights[5] += 100; weights[6] += 100;
-    }
+        FishGame_ApplySpeciesBonus(weights, 4, 6, 3, fishChance);
 
     new roll = RandomEx(1, 5000), cumulative;
     for(new species = 0; species < sizeof(FishSpeciesName); species++)
@@ -935,7 +991,7 @@ stock FishGame_Finish(playerid)
     if(failures < 0) failures = 0;
     if(failures > 5) failures = 5;
     new junkChance = 50;
-    if(failures == 1) junkChance = 30;
+    if(failures == 0 || failures == 1) junkChance = 30;
     else if(failures == 2) junkChance = 45;
 
     new luck = FishPlayerLuck[playerid];
@@ -955,10 +1011,13 @@ stock FishGame_Finish(playerid)
         return 1;
     }
 
-    new species = FishGame_PickSpecies(failures);
-    new weightRoll = RandomEx(1, 100) + (luck - 50);
-    if(weightRoll < 1) weightRoll = 1;
-    if(weightRoll > 100) weightRoll = 100;
+    new species = FishGame_PickSpecies(failures, junkChance);
+    new weightRoll = RandomEx(1, 100);
+    if(luck > 50 && RandomEx(1, 100) <= (luck - 50))
+    {
+        new heavyRoll = RandomEx(50, 100);
+        if(heavyRoll > weightRoll) weightRoll = heavyRoll;
+    }
     new weight = FishSpeciesMin[species] +
         (((FishSpeciesMax[species] - FishSpeciesMin[species]) * weightRoll) / 100);
     if(!Fish_AddCatch(playerid, species, weight))
