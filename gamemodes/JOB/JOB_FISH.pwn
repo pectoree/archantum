@@ -1921,7 +1921,10 @@ stock FishCargo_ContextValid(playerid, playerdbid)
     new index = FishCargoPendingVehicleIndex;
     new vehicleid = pvData[index][cVeh];
     if(pvData[index][cID] != FishCargoPendingVehicleDbId ||
-        !IsValidVehicle(vehicleid) || !GetTrunkStatus(vehicleid))
+        !IsValidVehicle(vehicleid))
+        return 0;
+    // Boats are supported cargo vehicles but do not expose a car trunk state.
+    if(!IsABoat(vehicleid) && !GetTrunkStatus(vehicleid))
         return 0;
     new Float:vx, Float:vy, Float:vz;
     GetVehiclePos(vehicleid, vx, vy, vz);
@@ -2019,17 +2022,13 @@ stock FishCargo_Start(playerid, direction)
         return Error(playerid, "Tunggu penyimpanan hasil pancing selesai.");
     if(FishCargoTransactionBusy || FishCenterTransactionBusy || FishStorageTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi ikan sedang diproses.");
-    for(new activePlayer = 0; activePlayer < MAX_PLAYERS; activePlayer++)
-    {
-        if(IsPlayerConnected(activePlayer) && pData[activePlayer][pInFish])
-            return Error(playerid, "Tunggu semua proses memancing selesai sebelum memindahkan cargo.");
-    }
-
+    // Cargo is isolated per player/vehicle in the SQL transaction. Another
+    // player's active minigame must not block unrelated cargo transfers.
     new index = Vehicle_Nearest(playerid);
     if(index < 0 || !IsValidVehicle(pvData[index][cVeh]))
         return Error(playerid, "Kamu harus berada di dekat kendaraan yang valid.");
     new vehicleid = pvData[index][cVeh];
-    if(!GetTrunkStatus(vehicleid))
+    if(!IsABoat(vehicleid) && !GetTrunkStatus(vehicleid))
         return Error(playerid, "Buka bagasi kendaraan terlebih dahulu dengan /v boot.");
     if(Vehicle_Nearest(playerid) != index)
         return Error(playerid, "Kamu terlalu jauh dari kendaraan.");
