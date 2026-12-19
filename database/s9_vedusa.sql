@@ -1511,6 +1511,7 @@ CREATE TABLE `players` (
   `twtins` int(11) NOT NULL DEFAULT 0,
   `aonains` int(11) NOT NULL DEFAULT 0,
   `radarin` tinyint(1) NOT NULL DEFAULT 0,
+  `radar_cooldown_until` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `wt` int(11) UNSIGNED NOT NULL DEFAULT 0,
   `hours` int(11) UNSIGNED NOT NULL DEFAULT 0,
   `minutes` int(11) UNSIGNED NOT NULL DEFAULT 0,
