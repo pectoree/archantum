@@ -2478,7 +2478,7 @@ public FishCargo_OnLoadCapacityChecked(playerid, playerdbid)
         return FishCargo_AbortWithReason(playerid, playerdbid, FISH_CARGO_ABORT_STOCK);
     new query[768];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO fish_vehicle_cargo (vehicle_db_id, vehicle_kind, species_key, quantity, total_weight) SELECT %d, '%e', species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
+        "INSERT INTO fish_vehicle_cargo (vehicle_db_id, vehicle_kind, species_key, quantity, total_weight) SELECT %d, '%e', species_key, quantity, total_weight FROM fish_player_stock WHERE player_id=%d ON DUPLICATE KEY UPDATE quantity=fish_vehicle_cargo.quantity+VALUES(quantity), total_weight=fish_vehicle_cargo.total_weight+VALUES(total_weight)",
         FishCargoPendingVehicleDbId,
         IsABoat(pvData[FishCargoPendingVehicleIndex][cVeh]) ? "boat" : (pvData[FishCargoPendingVehicleIndex][cRent] > 0 ? "rental" : "personal"),
         playerdbid);
@@ -2577,7 +2577,7 @@ public FishCargo_OnInvStockLock(playerid, playerdbid)
 
         new query[512];
         mysql_format(g_FishSQL, query, sizeof(query),
-            "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) SELECT %d, species_key, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
+            "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) SELECT %d, species_key, quantity, total_weight FROM fish_vehicle_cargo WHERE vehicle_db_id=%d ON DUPLICATE KEY UPDATE quantity=fish_player_stock.quantity+VALUES(quantity), total_weight=fish_player_stock.total_weight+VALUES(total_weight)",
             playerdbid, FishCargoPendingVehicleDbId);
         FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnTransferWritten", "unload transfer write");
         return 1;
