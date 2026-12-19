@@ -1126,14 +1126,14 @@ stock FishGame_Start(playerid)
     PlayerTextDrawBoxColor(playerid, FishGameAccent[playerid], 0x16C7C7FF);
     PlayerTextDrawShow(playerid, FishGameAccent[playerid]);
 
-    FishGameBrand[playerid] = CreatePlayerTextDraw(playerid, 132.0, 295.0, "~b~><(((*>~w~  ARCHANTUM DEEP SEA");
+    FishGameBrand[playerid] = CreatePlayerTextDraw(playerid, 132.0, 295.0, "~b~A~w~RCHANTUM  ~b~|  ~w~DEEP SEA");
     PlayerTextDrawFont(playerid, FishGameBrand[playerid], 2);
     PlayerTextDrawLetterSize(playerid, FishGameBrand[playerid], 0.19, 0.9);
     PlayerTextDrawColor(playerid, FishGameBrand[playerid], 0xEAF7FFFF);
     PlayerTextDrawSetOutline(playerid, FishGameBrand[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameBrand[playerid]);
 
-    FishGameTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 311.0, "~w~FISHING ~b~CHALLENGE");
+    FishGameTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 311.0, "~b~FISHING  ~w~CHALLENGE");
     PlayerTextDrawFont(playerid, FishGameTitle[playerid], 2);
     PlayerTextDrawLetterSize(playerid, FishGameTitle[playerid], 0.27, 1.15);
     PlayerTextDrawAlignment(playerid, FishGameTitle[playerid], 2);
@@ -1157,7 +1157,7 @@ stock FishGame_Start(playerid)
     PlayerTextDrawSetOutline(playerid, FishGameLuck[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameLuck[playerid]);
 
-    FishGameHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 413.0, "~w~TAP ~b~FISH ~w~WHEN THE MARKER ENTERS THE GREEN ZONE");
+    FishGameHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 413.0, "~w~TAP ~g~FISH ~w~WHEN THE MARKER REACHES THE TARGET");
     PlayerTextDrawFont(playerid, FishGameHint[playerid], 1);
     PlayerTextDrawLetterSize(playerid, FishGameHint[playerid], 0.13, 0.7);
     PlayerTextDrawAlignment(playerid, FishGameHint[playerid], 2);
