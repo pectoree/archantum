@@ -272,13 +272,38 @@ stock FishRadar_GetPlayerLuck(playerid)
 {
     new Float:x, Float:y, Float:z;
     GetPlayerPos(playerid, x, y, z);
-    new blockX = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
-    new blockY = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
-    if(blockX < 0) blockX = 0;
-    if(blockY < 0) blockY = 0;
-    if(blockX >= FISH_RADAR_GRID_SIZE) blockX = FISH_RADAR_GRID_SIZE - 1;
-    if(blockY >= FISH_RADAR_GRID_SIZE) blockY = FISH_RADAR_GRID_SIZE - 1;
-    new luck = FishRadarLuck[blockX][blockY];
+    new baseX = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+    new baseY = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+    if(baseX < 0) baseX = 0;
+    if(baseY < 0) baseY = 0;
+    if(baseX >= FISH_RADAR_GRID_SIZE) baseX = FISH_RADAR_GRID_SIZE - 1;
+    if(baseY >= FISH_RADAR_GRID_SIZE) baseY = FISH_RADAR_GRID_SIZE - 1;
+
+    // The base grid provides the tier; the tier then determines the actual
+    // lookup block center (50m, 40m, or 30m).
+    new luck = FishRadarLuck[baseX][baseY];
+    for(new pass = 0; pass < 2; pass++)
+    {
+        new blockSize = FishRadar_GetBlockSize(luck);
+        new blockX = floatround((x + 3000.0) / float(blockSize), floatround_floor);
+        new blockY = floatround((y + 3000.0) / float(blockSize), floatround_floor);
+        new Float:centerX = -3000.0 + (float(blockX) * float(blockSize)) + (float(blockSize) / 2.0);
+        new Float:centerY = -3000.0 + (float(blockY) * float(blockSize)) + (float(blockSize) / 2.0);
+        new centerGridX = floatround((centerX + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+        new centerGridY = floatround((centerY + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
+        if(centerGridX < 0) centerGridX = 0;
+        if(centerGridY < 0) centerGridY = 0;
+        if(centerGridX >= FISH_RADAR_GRID_SIZE) centerGridX = FISH_RADAR_GRID_SIZE - 1;
+        if(centerGridY >= FISH_RADAR_GRID_SIZE) centerGridY = FISH_RADAR_GRID_SIZE - 1;
+        new nextLuck = FishRadarLuck[centerGridX][centerGridY];
+        if(FishRadar_GetBlockSize(nextLuck) == blockSize)
+        {
+            luck = nextLuck;
+            break;
+        }
+        luck = nextLuck;
+    }
+
     new hour, minute, second;
     gettime(hour, minute, second);
     if(hour < 8) { luck = floatround(float(luck) * 1.35, floatround_floor); if(luck > 90) luck = 90; }
@@ -323,8 +348,10 @@ public FishRadar_Update()
         if(show)
         {
             FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
-            new text[48];
-            format(text, sizeof(text), "Fish Luck: %d%%", FishPlayerLuck[playerid]);
+            new text[64];
+            new blockSize = FishRadar_GetBlockSize(FishPlayerLuck[playerid]);
+            format(text, sizeof(text), "Fish Luck: %d%% | %dx%d",
+                FishPlayerLuck[playerid], blockSize, blockSize);
             PlayerTextDrawSetString(playerid, FishRadarText[playerid], text);
             if(!FishRadarVisible[playerid])
             {
