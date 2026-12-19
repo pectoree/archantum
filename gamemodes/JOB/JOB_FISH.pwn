@@ -54,6 +54,7 @@ static const Float:FishRadarWaterSurfaceZ[11] =
 };
 new bool:FishRadarHotspotValid[11];
 new FishRadarCheckpointToken[MAX_PLAYERS];
+new FishRadarAppCooldown[MAX_PLAYERS];
 // Legacy water bounds retained from IsPlayerInWater(). These are approximate
 // rectangles, not shoreline polygons; radar hotspots are constrained to them.
 static const Float:FishRadarWaterBounds[11][4] =
@@ -136,24 +137,68 @@ stock FishRadar_BlockWaterCoverage(Float:centerX, Float:centerY, Float:blockSize
     return waterSamples;
 }
 
+stock FishRadar_IsNearPlayer(Float:x, Float:y, Float:radius)
+{
+    for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if(!IsPlayerConnected(playerid)) continue;
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        if(VectorSize(px - x, py - y, 0.0) <= radius) return 1;
+    }
+    return 0;
+}
+
+stock FishRadar_IsNearShoreline(Float:x, Float:y, Float:margin)
+{
+    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
+    {
+        new Float:minX = FishRadarWaterBounds[region][0];
+        new Float:maxX = FishRadarWaterBounds[region][1];
+        new Float:minY = FishRadarWaterBounds[region][2];
+        new Float:maxY = FishRadarWaterBounds[region][3];
+        new Float:dx = 0.0, Float:dy = 0.0;
+        if(x < minX) dx = minX - x;
+        else if(x > maxX) dx = x - maxX;
+        else
+        {
+            new Float:left = x - minX, Float:right = maxX - x;
+            dx = (left < right) ? left : right;
+        }
+        if(y < minY) dy = minY - y;
+        else if(y > maxY) dy = y - maxY;
+        else
+        {
+            new Float:bottom = y - minY, Float:top = maxY - y;
+            dy = (bottom < top) ? bottom : top;
+        }
+        if(VectorSize(dx, dy, 0.0) <= margin) return 1;
+    }
+    return 0;
+}
+
 stock FishRadar_ResetBlocks()
 {
     for(new x = 0; x < FISH_RADAR_GRID_SIZE; x++)
         for(new y = 0; y < FISH_RADAR_GRID_SIZE; y++)
         {
             new roll = RandomEx(1, 100);
-            if(roll <= 40) FishRadarLuck[x][y] = RandomEx(10, 50);
-            else if(roll <= 75) FishRadarLuck[x][y] = RandomEx(51, 70);
-            else FishRadarLuck[x][y] = RandomEx(71, 90);
+            new luck;
+            if(roll <= 60) luck = RandomEx(10, 50);
+            else if(roll <= 90) luck = RandomEx(51, 80);
+            else luck = RandomEx(81, 90);
+
+            new Float:centerX = -3000.0 + (float(x) * FISH_RADAR_BLOCK_SIZE) + (FISH_RADAR_BLOCK_SIZE / 2.0);
+            new Float:centerY = -3000.0 + (float(y) * FISH_RADAR_BLOCK_SIZE) + (FISH_RADAR_BLOCK_SIZE / 2.0);
+            if(luck >= 70 && FishRadar_IsNearShoreline(centerX, centerY, 100.0))
+                luck = RandomEx(51, 69);
+            if(luck >= 81 && FishRadar_IsNearPlayer(centerX, centerY, 250.0))
+                luck = RandomEx(51, 69);
+
+            FishRadarLuck[x][y] = luck;
             FishRadarLayers[x][y] = 1;
-            for(new layer = 0; layer < 2; layer++) if(RandomEx(1, 100) <= 12)
-            {
-                new bonusLuck = RandomEx(71, 90);
-                if(bonusLuck > FishRadarLuck[x][y]) FishRadarLuck[x][y] = bonusLuck;
-                FishRadarLayers[x][y]++;
-            }
         }
-    // Generate hotspots only in the inner 20%-80% of each water region.
+
     for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
         FishRadar_SetRandomWaterHotspot(region);
     FishRadarLastChange = gettime();
@@ -164,8 +209,9 @@ stock FishRadar_SetHotspot(Float:x, Float:y)
     new bx = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     new by = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     if(bx < 0 || by < 0 || bx >= FISH_RADAR_GRID_SIZE || by >= FISH_RADAR_GRID_SIZE) return 0;
-    FishRadarLuck[bx][by] = RandomEx(71, 90);
-    FishRadarLayers[bx][by]++;
+    if(FishRadarLuck[bx][by] < 71 || FishRadarLuck[bx][by] > 90) return 0;
+    if(FishRadar_IsNearPlayer(x, y, 250.0)) return 0;
+    FishRadarLayers[bx][by] = 1;
     return 1;
 }
 stock FishRadar_SetRandomWaterHotspot(region)
@@ -185,6 +231,7 @@ stock FishRadar_SetRandomWaterHotspot(region)
         new Float:x = minX + (rangeX * (0.20 + (float(RandomEx(0, 10000)) / 10000.0) * 0.60));
         new Float:y = minY + (rangeY * (0.20 + (float(RandomEx(0, 10000)) / 10000.0) * 0.60));
         if(FishRadar_BlockWaterCoverage(x, y, 30.0) < 90) continue;
+        if(FishRadar_IsNearShoreline(x, y, 100.0)) continue;
 
         if(FishRadar_SetHotspot(x, y))
         {
@@ -255,7 +302,7 @@ stock FishRadar_SendNotice()
 forward FishRadar_AppBroadcast();
 public FishRadar_AppBroadcast()
 {
-    FishRadar_SendNotice();
+    // Automatic broadcast is intentionally disabled: players must open Radar Mod.
     return 1;
 }
 
@@ -263,9 +310,32 @@ stock FishRadar_ShowApp(playerid)
 {
     if(pData[playerid][pRadarIns] < 1)
         return Error(playerid, "Radar Mod belum terpasang. Unduh melalui /phone > App Store.");
-    return ShowPlayerDialog(playerid, 0x7F39, DIALOG_STYLE_MSGBOX, "Radar Mod",
-        "Radar Mod aktif. Sinyal Luck 71-90% akan dikirim otomatis setiap 30 menit.\nCheckpoint merah hanya tampil di dunia 3D selama 10 detik.",
-        "Tutup", "");
+    new now = gettime();
+    if(FishRadarAppCooldown[playerid] > now)
+        return Error(playerid, "Radar Mod sedang cooldown. Sinyal berikutnya tersedia dalam %d menit.",
+            (FishRadarAppCooldown[playerid] - now + 59) / 60);
+
+    new validRegions[11], validCount;
+    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
+        if(FishRadarHotspotValid[region]) validRegions[validCount++] = region;
+    if(validCount < 1)
+        return Error(playerid, "Belum ada sinyal Radar yang tersedia. Coba beberapa saat lagi.");
+
+    new region = validRegions[RandomEx(0, validCount - 1)];
+    new Float:x = FishRadarHotspotX[region];
+    new Float:y = FishRadarHotspotY[region];
+    new Float:z = FishRadarHotspotZ[region];
+    new luck = FishRadarHotspotLuck[region];
+    new blockSize = FishRadar_GetBlockSize(luck);
+    FishRadarCheckpointToken[playerid]++;
+    new token = FishRadarCheckpointToken[playerid];
+    SetPlayerRaceCheckpoint(playerid, 0, x, y, z, x, y, z + 1.0, 5.0);
+    SetTimerEx("FishRadar_ClearCheckpoint", 10000, false, "dd", playerid, token);
+    FishRadarAppCooldown[playerid] = now + 1800;
+    SendClientMessageEx(playerid, COLOR_RED,
+        "[RADAR MOD] Sinyal Luck %d%% terdeteksi. Area pencarian %dx%d; checkpoint 3D aktif selama 10 detik. Cooldown 30 menit.",
+        luck, blockSize, blockSize);
+    return 1;
 }
 
 stock FishRadar_GetPlayerLuck(playerid)
@@ -304,9 +374,6 @@ stock FishRadar_GetPlayerLuck(playerid)
         luck = nextLuck;
     }
 
-    new hour, minute, second;
-    gettime(hour, minute, second);
-    if(hour < 8) { luck = floatround(float(luck) * 1.35, floatround_floor); if(luck > 90) luck = 90; }
     if(luck < 10) luck = 10;
     if(luck > 90) luck = 90;
     return luck;
@@ -778,37 +845,68 @@ stock FishGame_Destroy(playerid)
     return 1;
 }
 
+stock FishGame_PickSpecies(failures)
+{
+    new weights[10] = {769, 709, 650, 590, 530, 470, 410, 350, 291, 231};
+    if(failures >= 1 && failures <= 3)
+    {
+        weights[0] -= 20; weights[1] -= 18; weights[2] -= 16;
+        weights[3] -= 14; weights[4] -= 12; weights[5] -= 10; weights[6] -= 10;
+        weights[7] += 34; weights[8] += 33; weights[9] += 33;
+    }
+    else if(failures == 4)
+    {
+        weights[0] -= 30; weights[1] -= 30; weights[2] -= 30; weights[3] -= 30;
+        weights[7] -= 45; weights[8] -= 65; weights[9] -= 70;
+        weights[4] += 100; weights[5] += 100; weights[6] += 100;
+    }
+
+    new roll = RandomEx(1, 5000), cumulative;
+    for(new species = 0; species < sizeof(FishSpeciesName); species++)
+    {
+        cumulative += weights[species];
+        if(roll <= cumulative) return species;
+    }
+    return 0;
+}
+
 stock FishGame_Finish(playerid)
 {
-    new catchChance[6] = {80, 65, 50, 30, 20, 10};
-    new largeChance[6] = {50, 40, 30, 15, 5, 0};
     new failures = FishGameFailures[playerid];
     if(failures < 0) failures = 0;
     if(failures > 5) failures = 5;
+    new junkChance = 50;
+    if(failures == 1) junkChance = 30;
+    else if(failures == 2) junkChance = 45;
+
     new luck = FishPlayerLuck[playerid];
-    if(luck < 0) luck = 0;
-    if(luck > 100) luck = 100;
-    new catchBonus = (luck - 50) / 10;
-    new largeBonus = (luck - 50) / 20;
-    catchChance[failures] += catchBonus;
-    if(largeChance[failures] > 0) largeChance[failures] += largeBonus;
-    if(catchChance[failures] < 0) catchChance[failures] = 0;
-    if(catchChance[failures] > 100) catchChance[failures] = 100;
-    if(largeChance[failures] < 0) largeChance[failures] = 0;
-    if(largeChance[failures] > 100) largeChance[failures] = 100;
+    if(luck < 10) luck = 10;
+    if(luck > 90) luck = 90;
     FishGame_Destroy(playerid);
     if(pData[playerid][pWorm] > 0) pData[playerid][pWorm]--;
-    if(RandomEx(1, 100) > catchChance[failures])
-        return Error(playerid, "Ikan berhasil lepas. Umpan Anda berkurang.");
-    new species;
-    if(RandomEx(1, 100) <= largeChance[failures]) species = RandomEx(5, sizeof(FishSpeciesName) - 1);
-    else species = RandomEx(0, 4);
-    new weight = RandomEx(FishSpeciesMin[species], FishSpeciesMax[species]);
+
+    if(RandomEx(1, 100) <= junkChance)
+    {
+        new junk = RandomEx(0, sizeof(FishJunkKey) - 1);
+        if(!Fish_AddJunk(playerid, junk))
+            return Error(playerid, "Sampah hasil pancing gagal disimpan.");
+        SendClientMessageEx(playerid, COLOR_YELLOW,
+            "Anda mendapatkan %s. Akurasi: %d/5. Peluang sampah: %d%%.",
+            FishJunkName[junk], 5 - failures, junkChance);
+        return 1;
+    }
+
+    new species = FishGame_PickSpecies(failures);
+    new weightRoll = RandomEx(1, 100) + (luck - 50);
+    if(weightRoll < 1) weightRoll = 1;
+    if(weightRoll > 100) weightRoll = 100;
+    new weight = FishSpeciesMin[species] +
+        (((FishSpeciesMax[species] - FishSpeciesMin[species]) * weightRoll) / 100);
     if(!Fish_AddCatch(playerid, species, weight))
         return Error(playerid, "Tangkapan gagal disimpan ke database.");
     SendClientMessageEx(playerid, COLOR_GREEN,
-        "Anda mendapatkan %s seberat %d kg. Akurasi: %d/5. Total stok: %d/500 kg.",
-        FishSpeciesName[species], weight, 5 - failures, Fish_GetPlayerWeight(playerid));
+        "Anda mendapatkan %s seberat %d kg. Akurasi: %d/5. Luck berat: %d%%. Total stok: %d/500 kg.",
+        FishSpeciesName[species], weight, luck, Fish_GetPlayerWeight(playerid));
     return 1;
 }
 
