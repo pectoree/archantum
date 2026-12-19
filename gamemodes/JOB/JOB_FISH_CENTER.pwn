@@ -13,6 +13,7 @@ new PlayerText:FishCenterAdminTD[MAX_PLAYERS][10];
 new bool:FishCenterAdminTDActive[MAX_PLAYERS][10];
 new FishCenterAdminCenterId[MAX_PLAYERS][6];
 new FishCenterAdminPage[MAX_PLAYERS];
+new FishCenterAdminRowCount[MAX_PLAYERS];
 new FishCenterAdminSelectedId[MAX_PLAYERS];
 new bool:FishCenterAdminDetailView[MAX_PLAYERS];
 new FishCenterAdminRequestToken[MAX_PLAYERS];
@@ -1223,10 +1224,10 @@ public FishCenter_OnAdminList(playerid, page, playerdbid, requestToken)
         return Error(playerid, "Belum ada Fish Center pada halaman ini.");
     }
 
-    new title[96], line[256], zone[MAX_ZONE_NAME];
-    format(title, sizeof(title), "ARCHANTUM  |  FISH CENTER  |  DIRECTORY  |  PAGE %d", page);
-    FishCenter_AdminCreateText(playerid, 0, 90.0, 95.0, title);
-    for(new row = 0; row < rows && row < 6; row++)
+    new dialog[2048], line[256], zone[MAX_ZONE_NAME];
+    dialog = "ID\tAREA\tPLAYER\tLOAD\n";
+    FishCenterAdminRowCount[playerid] = rows < 6 ? rows : 6;
+    for(new row = 0; row < FishCenterAdminRowCount[playerid]; row++)
     {
         new id, maxplayer, capacity, used, players;
         new Float:x, Float:y;
@@ -1239,14 +1240,13 @@ public FishCenter_OnAdminList(playerid, page, playerdbid, requestToken)
         cache_get_value_name_float(row, "pos_y", y);
         if(!Get2DPosZone(x, y, zone, sizeof(zone))) format(zone, sizeof(zone), "Unknown Area");
         FishCenterAdminCenterId[playerid][row] = id;
-        format(line, sizeof(line), "FC #%d  |  %s  |  PLAYER %d/%d  |  LOAD %d/%d KG",
-            id, zone, players, maxplayer, used, capacity);
-        FishCenter_AdminCreateText(playerid, row + 1, 90.0, 120.0 + (float(row) * 34.0), line, true);
+        format(line, sizeof(line), "%d\t%s\t%d/%d\t%d/%d kg\n", id, zone, players, maxplayer, used, capacity);
+        strcat(dialog, line);
     }
-    FishCenter_AdminCreateText(playerid, 7, 90.0, 345.0, "< PREV", true);
-    FishCenter_AdminCreateText(playerid, 8, 270.0, 345.0, "NEXT >", true);
-    FishCenter_AdminCreateText(playerid, 9, 450.0, 345.0, "CLOSE", true);
-    SelectTextDraw(playerid, 0x55C8FFFF);
+    strcat(dialog, "‹ Sebelumnya\t\t\nBerikutnya ›\t\t");
+    FishCenter_AdminHide(playerid);
+    ShowPlayerDialog(playerid, 0x7F38, DIALOG_STYLE_TABLIST_HEADERS,
+        "Fish Center | Directory", dialog, "Pilih", "Tutup");
     return 1;
 }
 
@@ -1261,23 +1261,22 @@ public FishCenter_OnAdminPlayers(playerid, centerid, playerdbid, requestToken)
         return Error(playerid, "Gagal membaca daftar pemain Fish Center.");
     }
 
-    new title[96], line[128], name[MAX_PLAYER_NAME];
-    format(title, sizeof(title), "ARCHANTUM  |  FISH CENTER #%d  |  ACTIVE DEPOSIT", centerid);
-    FishCenter_AdminCreateText(playerid, 0, 90.0, 95.0, title);
+    new dialog[1800], line[128], name[MAX_PLAYER_NAME];
+    format(dialog, sizeof(dialog), "PLAYER\tSTORED\n");
     new rows = cache_num_rows();
-    for(new row = 0; row < rows && row < 6; row++)
+    for(new row = 0; row < rows && row < 20; row++)
     {
         new weight;
         cache_get_value_name(row, "player_name", name);
         cache_get_value_name_int(row, "stored_kg", weight);
-        format(line, sizeof(line), "PLAYER  %s   |   STORED  %d KG", name, weight);
-        FishCenter_AdminCreateText(playerid, row + 1, 90.0, 120.0 + (float(row) * 34.0), line);
+        format(line, sizeof(line), "%s\t%d kg\n", name, weight);
+        strcat(dialog, line);
     }
-    if(!rows)
-        FishCenter_AdminCreateText(playerid, 1, 90.0, 120.0, "BELUM ADA DEPOSIT AKTIF");
-    FishCenter_AdminCreateText(playerid, 7, 90.0, 345.0, "< BACK", true);
-    FishCenter_AdminCreateText(playerid, 9, 450.0, 345.0, "CLOSE", true);
-    SelectTextDraw(playerid, 0x55C8FFFF);
+    if(!rows) strcat(dialog, "Belum ada deposit aktif\t0 kg\n");
+    FishCenter_AdminHide(playerid);
+    FishCenterAdminDetailView[playerid] = true;
+    ShowPlayerDialog(playerid, 0x7F39, DIALOG_STYLE_TABLIST_HEADERS,
+        "Fish Center | Active Deposits", dialog, "Kembali", "Tutup");
     return 1;
 }
 
@@ -1426,6 +1425,48 @@ public FishCenter_OnGPSSelected(playerid, centerid, playerdbid, requestToken)
 
 hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(dialogid == 0x7F38)
+    {
+        if(!response)
+        {
+            FishCenterAdminRequestToken[playerid]++;
+            FishCenterAdminDetailView[playerid] = false;
+            FishCenterAdminSelectedId[playerid] = 0;
+            return 1;
+        }
+        if(listitem >= 0 && listitem < FishCenterAdminRowCount[playerid])
+        {
+            new centerid = FishCenterAdminCenterId[playerid][listitem];
+            if(centerid < 1) return Error(playerid, "Data Fish Center tidak valid.");
+            FishCenterAdminSelectedId[playerid] = centerid;
+            FishCenterAdminDetailView[playerid] = true;
+            FishCenterAdminRequestToken[playerid]++;
+            new query[384];
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT player_name, SUM(total_weight) AS stored_kg FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() GROUP BY player_id, player_name ORDER BY player_name ASC LIMIT 20",
+                centerid);
+            if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminPlayers", "dddd",
+                playerid, centerid, pData[playerid][pID], FishCenterAdminRequestToken[playerid]))
+            {
+                FishCenterAdminDetailView[playerid] = false;
+                return Error(playerid, "Gagal memuat daftar pemain Fish Center.");
+            }
+            return 1;
+        }
+        if(listitem == FishCenterAdminRowCount[playerid])
+            return FishCenter_AdminShow(playerid, FishCenterAdminPage[playerid] - 1);
+        if(listitem == FishCenterAdminRowCount[playerid] + 1)
+            return FishCenter_AdminShow(playerid, FishCenterAdminPage[playerid] + 1);
+        return 1;
+    }
+    if(dialogid == 0x7F39)
+    {
+        if(response) return FishCenter_AdminShow(playerid, FishCenterAdminPage[playerid]);
+        FishCenterAdminDetailView[playerid] = false;
+        FishCenterAdminSelectedId[playerid] = 0;
+        FishCenterAdminRequestToken[playerid]++;
+        return 1;
+    }
     if(dialogid == 0x7F35)
     {
         if(!response) return 1;
