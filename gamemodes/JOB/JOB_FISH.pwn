@@ -258,6 +258,15 @@ public FishRadar_AppBroadcast()
     return 1;
 }
 
+stock FishRadar_ShowApp(playerid)
+{
+    if(pData[playerid][pRadarIns] < 1)
+        return Error(playerid, "Radar Mod belum terpasang. Unduh melalui /phone > App Store.");
+    return ShowPlayerDialog(playerid, 0x7F39, DIALOG_STYLE_MSGBOX, "Radar Mod",
+        "Radar Mod aktif. Sinyal Luck 71-90% akan dikirim otomatis setiap 30 menit.\nCheckpoint merah hanya tampil di dunia 3D selama 10 detik.",
+        "Tutup", "");
+}
+
 stock FishRadar_GetPlayerLuck(playerid)
 {
     new Float:x, Float:y, Float:z;
