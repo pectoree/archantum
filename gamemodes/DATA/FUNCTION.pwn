@@ -158,6 +158,8 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "twtins", pData[playerid][pTwtIns]);
 	cache_get_value_name_int(0, "aonains", pData[playerid][pAonaIns]);
 	cache_get_value_name_int(0, "radarin", pData[playerid][pRadarIns]);
+	cache_get_value_name_int(0, "radar_cooldown_until", FishRadarAppCooldown[playerid]);
+	FishRadarAppCooldownPlayerDbId[playerid] = pData[playerid][pID];
 	cache_get_value_name_int(0, "wt", pData[playerid][pWT]);
 	cache_get_value_name_int(0, "hours", pData[playerid][pHours]);
 	cache_get_value_name_int(0, "minutes", pData[playerid][pMinutes]);
