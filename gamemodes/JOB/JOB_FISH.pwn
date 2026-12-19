@@ -1158,24 +1158,24 @@ stock FishGame_Start(playerid)
     FishGameActive[playerid] = true;
     pData[playerid][pInFish] = 1;
 
-    FishGamePanel[playerid] = CreatePlayerTextDraw(playerid, 112.0, 286.0, "_");
+    FishGamePanel[playerid] = CreatePlayerTextDraw(playerid, 146.0, 286.0, "_");
     PlayerTextDrawFont(playerid, FishGamePanel[playerid], 1);
     PlayerTextDrawLetterSize(playerid, FishGamePanel[playerid], 0.0, 1.0);
-    PlayerTextDrawTextSize(playerid, FishGamePanel[playerid], 528.0, 432.0);
+    PlayerTextDrawTextSize(playerid, FishGamePanel[playerid], 494.0, 432.0);
     PlayerTextDrawUseBox(playerid, FishGamePanel[playerid], 1);
     PlayerTextDrawBoxColor(playerid, FishGamePanel[playerid], 0x071522F0);
     PlayerTextDrawSetOutline(playerid, FishGamePanel[playerid], 0);
     PlayerTextDrawShow(playerid, FishGamePanel[playerid]);
 
-    FishGameAccent[playerid] = CreatePlayerTextDraw(playerid, 112.0, 286.0, "_");
+    FishGameAccent[playerid] = CreatePlayerTextDraw(playerid, 146.0, 286.0, "_");
     PlayerTextDrawFont(playerid, FishGameAccent[playerid], 1);
     PlayerTextDrawLetterSize(playerid, FishGameAccent[playerid], 0.0, 0.25);
-    PlayerTextDrawTextSize(playerid, FishGameAccent[playerid], 528.0, 0.0);
+    PlayerTextDrawTextSize(playerid, FishGameAccent[playerid], 494.0, 0.0);
     PlayerTextDrawUseBox(playerid, FishGameAccent[playerid], 1);
     PlayerTextDrawBoxColor(playerid, FishGameAccent[playerid], 0x16C7C7FF);
     PlayerTextDrawShow(playerid, FishGameAccent[playerid]);
 
-    FishGameBrand[playerid] = CreatePlayerTextDraw(playerid, 126.0, 294.0, "radar:boatyard");
+    FishGameBrand[playerid] = CreatePlayerTextDraw(playerid, 160.0, 294.0, "radar:boatyard");
     PlayerTextDrawFont(playerid, FishGameBrand[playerid], 4);
     PlayerTextDrawTextSize(playerid, FishGameBrand[playerid], 22.0, 22.0);
     PlayerTextDrawColor(playerid, FishGameBrand[playerid], 0xFFFFFFFF);
