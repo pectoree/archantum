@@ -89,6 +89,7 @@ UpdatePlayerData(playerid)
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`gpsins` = '%d', ", cQuery, pData[playerid][pGpsIns]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`twtins` = '%d', ", cQuery, pData[playerid][pTwtIns]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`aonains` = '%d', ", cQuery, pData[playerid][pAonaIns]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`radarin` = '%d', ", cQuery, pData[playerid][pRadarIns]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`wt` = '%d', ", cQuery, pData[playerid][pWT]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`hours` = '%d', ", cQuery, pData[playerid][pHours]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`minutes` = '%d', ", cQuery, pData[playerid][pMinutes]);
