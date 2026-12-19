@@ -2096,13 +2096,10 @@ stock FishCargo_ContextValid(playerid, playerdbid)
     if(pvData[index][cID] != FishCargoPendingVehicleDbId ||
         !IsValidVehicle(vehicleid))
         return 0;
-    // Trunk state is validated once when /loadfish starts. Rechecking it
-    // during every asynchronous SQL callback can cancel a valid transaction
-    // if the vehicle trunk state changes while the box-carry animation runs.
-    new Float:vx, Float:vy, Float:vz;
-    GetVehiclePos(vehicleid, vx, vy, vz);
-    if(!IsPlayerInRangeOfPoint(playerid, 8.0, vx, vy, vz))
-        return 0;
+    // Player distance is validated once in FishCargo_Start before the SQL
+    // transaction begins. Do not revalidate it in asynchronous callbacks:
+    // the carry animation and network timing can move the player slightly
+    // while a valid transaction is already being committed.
     if(!Vehicle_IsOwner(playerid, index) &&
         !(FishCargoPendingDirection == 3 && pData[playerid][pAdmin] >= 5))
         return 0;
