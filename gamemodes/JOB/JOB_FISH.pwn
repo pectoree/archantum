@@ -1142,8 +1142,13 @@ public FishGame_Tick(playerid)
         FishGamePosition[playerid] = 0.0;
         FishGameDirection[playerid] = 1;
     }
-    PlayerTextDrawSetPos(playerid, FishGameIcon[playerid],
-        FISH_GAME_BAR_LEFT + FishGamePosition[playerid] - 3.0, 316.0);
+    new iconText[128];
+    new spaces = floatround(FishGamePosition[playerid] / 2.8, floatround_floor);
+    if(spaces > 92) spaces = 92;
+    for(new i = 0; i < spaces; i++) iconText[i] = ' ';
+    iconText[spaces] = 'o';
+    iconText[spaces + 1] = '\0';
+    PlayerTextDrawSetString(playerid, FishGameIcon[playerid], iconText);
     return 1;
 }
 
@@ -1247,7 +1252,7 @@ stock FishGame_Start(playerid)
 
     FishGameIcon[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT - 3.0, 316.0, "o");
     PlayerTextDrawFont(playerid, FishGameIcon[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], 0.34, 1.15);
+    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], 0.18, 0.75);
     PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameIcon[playerid]);
