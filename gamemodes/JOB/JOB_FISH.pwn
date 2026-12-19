@@ -984,7 +984,7 @@ stock FishGame_Start(playerid)
     FishGamePanel[playerid] = CreatePlayerTextDraw(playerid, 112.0, 286.0, "_");
     PlayerTextDrawFont(playerid, FishGamePanel[playerid], 1);
     PlayerTextDrawLetterSize(playerid, FishGamePanel[playerid], 0.0, 1.0);
-    PlayerTextDrawTextSize(playerid, FishGamePanel[playerid], 416.0, 432.0);
+    PlayerTextDrawTextSize(playerid, FishGamePanel[playerid], 528.0, 432.0);
     PlayerTextDrawUseBox(playerid, FishGamePanel[playerid], 1);
     PlayerTextDrawBoxColor(playerid, FishGamePanel[playerid], 0x071522F0);
     PlayerTextDrawSetOutline(playerid, FishGamePanel[playerid], 0);
@@ -993,7 +993,7 @@ stock FishGame_Start(playerid)
     FishGameAccent[playerid] = CreatePlayerTextDraw(playerid, 112.0, 286.0, "_");
     PlayerTextDrawFont(playerid, FishGameAccent[playerid], 1);
     PlayerTextDrawLetterSize(playerid, FishGameAccent[playerid], 0.0, 0.25);
-    PlayerTextDrawTextSize(playerid, FishGameAccent[playerid], 416.0, 0.0);
+    PlayerTextDrawTextSize(playerid, FishGameAccent[playerid], 528.0, 0.0);
     PlayerTextDrawUseBox(playerid, FishGameAccent[playerid], 1);
     PlayerTextDrawBoxColor(playerid, FishGameAccent[playerid], 0x16C7C7FF);
     PlayerTextDrawShow(playerid, FishGameAccent[playerid]);
