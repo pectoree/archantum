@@ -280,8 +280,11 @@ stock FishRadar_SetHotspot(Float:x, Float:y)
     new bx = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     new by = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     if(bx < 0 || by < 0 || bx >= FISH_RADAR_GRID_SIZE || by >= FISH_RADAR_GRID_SIZE) return 0;
-    if(FishRadarLuck[bx][by] < 71 || FishRadarLuck[bx][by] > 90) return 0;
-    if(FishRadar_IsNearPlayer(x, y, 250.0)) return 0;
+    // Radar Mod only points to the rare 81-90 tier. Keep the signal
+    // strictly offshore and away from connected players.
+    if(FishRadarLuck[bx][by] < 81 || FishRadarLuck[bx][by] > 90) return 0;
+    if(FishRadar_IsNearShoreline(x, y, 100.0) ||
+        FishRadar_IsNearPlayer(x, y, 250.0)) return 0;
     FishRadarLayers[bx][by] = 1;
     return 1;
 }
@@ -384,7 +387,8 @@ stock FishRadar_ShowApp(playerid)
     new now = gettime();
     if(FishRadarAppCooldownPlayerDbId[playerid] != pData[playerid][pID])
     {
-        FishRadarAppCooldown[playerid] = 0;
+        // A cooldown timestamp is loaded from players.radar_cooldown_until
+        // during account assignment; never clear it on reconnect.
         FishRadarAppCooldownPlayerDbId[playerid] = pData[playerid][pID];
     }
     if(FishRadarAppCooldown[playerid] > now)
@@ -406,6 +410,15 @@ stock FishRadar_ShowApp(playerid)
     new token = FishRadarCheckpointToken[playerid];
     SetPlayerRaceCheckpoint(playerid, 0, x, y, z, x, y, z + 1.0, 5.0);
     SetTimerEx("FishRadar_ClearCheckpoint", 10000, false, "dd", playerid, token);
+    new query[160];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE players SET radar_cooldown_until=%d WHERE reg_id=%d",
+        now + 1800, pData[playerid][pID]);
+    if(!mysql_tquery(g_SQL, query))
+    {
+        DisablePlayerRaceCheckpoint(playerid);
+        return Error(playerid, "Cooldown Radar Mod gagal disimpan. Silakan coba kembali.");
+    }
     FishRadarAppCooldown[playerid] = now + 1800;
     SendClientMessageEx(playerid, COLOR_RED,
         "[RADAR MOD] Sinyal Luck %d%% terdeteksi. Area pencarian %dx%d; checkpoint 3D aktif selama 10 detik. Cooldown 30 menit.",
@@ -2299,7 +2312,7 @@ stock FishCargo_Start(playerid, direction)
         return Error(playerid, "Transaksi ikan sedang diproses.");
     // Cargo is isolated per player/vehicle in the SQL transaction. Another
     // player's active minigame must not block unrelated cargo transfers.
-    new index = Vehicle_Nearest(playerid);
+    new index = Vehicle_Nearest(playerid, 8.0);
     if(index < 0 || !IsValidVehicle(pvData[index][cVeh]))
         return Error(playerid, "Kamu harus berada di dekat kendaraan yang valid.");
     new vehicleid = pvData[index][cVeh];
@@ -2312,7 +2325,7 @@ stock FishCargo_Start(playerid, direction)
     if(Vehicle_Nearest(playerid) != index)
         return Error(playerid, "Kendaraan berubah saat memulai pemindahan cargo.");
     if(!Vehicle_IsOwner(playerid, index))
-        return Error(playerid, "Hanya pemilik atau penyewa kendaraan yang dapat mengatur cargo.");
+        return Error(playerid, "Cargo hanya dapat diakses pemilik kendaraan terdaftar.");
     new capacity = FishCargo_GetCapacity(vehicleid);
     if(capacity < 1)
         return Error(playerid, "Cargo ikan hanya tersedia untuk kapal, Sadler, Walton, dan Bobcat.");
