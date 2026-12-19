@@ -54,6 +54,8 @@ static const Float:FishRadarWaterSurfaceZ[11] =
 };
 new bool:FishRadarHotspotValid[11];
 new FishRadarCheckpointToken[MAX_PLAYERS];
+new FishRadarAppCooldown[MAX_PLAYERS];
+new FishRadarAppCooldownPlayerDbId[MAX_PLAYERS];
 // Legacy water bounds retained from IsPlayerInWater(). These are approximate
 // rectangles, not shoreline polygons; radar hotspots are constrained to them.
 static const Float:FishRadarWaterBounds[11][4] =
@@ -136,24 +138,68 @@ stock FishRadar_BlockWaterCoverage(Float:centerX, Float:centerY, Float:blockSize
     return waterSamples;
 }
 
+stock FishRadar_IsNearPlayer(Float:x, Float:y, Float:radius)
+{
+    for(new playerid = 0; playerid < MAX_PLAYERS; playerid++)
+    {
+        if(!IsPlayerConnected(playerid)) continue;
+        new Float:px, Float:py, Float:pz;
+        GetPlayerPos(playerid, px, py, pz);
+        if(VectorSize(px - x, py - y, 0.0) <= radius) return 1;
+    }
+    return 0;
+}
+
+stock FishRadar_IsNearShoreline(Float:x, Float:y, Float:margin)
+{
+    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
+    {
+        new Float:minX = FishRadarWaterBounds[region][0];
+        new Float:maxX = FishRadarWaterBounds[region][1];
+        new Float:minY = FishRadarWaterBounds[region][2];
+        new Float:maxY = FishRadarWaterBounds[region][3];
+        new Float:dx = 0.0, Float:dy = 0.0;
+        if(x < minX) dx = minX - x;
+        else if(x > maxX) dx = x - maxX;
+        else
+        {
+            new Float:left = x - minX, Float:right = maxX - x;
+            dx = (left < right) ? left : right;
+        }
+        if(y < minY) dy = minY - y;
+        else if(y > maxY) dy = y - maxY;
+        else
+        {
+            new Float:bottom = y - minY, Float:top = maxY - y;
+            dy = (bottom < top) ? bottom : top;
+        }
+        if(VectorSize(dx, dy, 0.0) <= margin) return 1;
+    }
+    return 0;
+}
+
 stock FishRadar_ResetBlocks()
 {
     for(new x = 0; x < FISH_RADAR_GRID_SIZE; x++)
         for(new y = 0; y < FISH_RADAR_GRID_SIZE; y++)
         {
             new roll = RandomEx(1, 100);
-            if(roll <= 40) FishRadarLuck[x][y] = RandomEx(10, 50);
-            else if(roll <= 75) FishRadarLuck[x][y] = RandomEx(51, 70);
-            else FishRadarLuck[x][y] = RandomEx(71, 90);
+            new luck;
+            if(roll <= 60) luck = RandomEx(10, 50);
+            else if(roll <= 90) luck = RandomEx(51, 80);
+            else luck = RandomEx(81, 90);
+
+            new Float:centerX = -3000.0 + (float(x) * FISH_RADAR_BLOCK_SIZE) + (FISH_RADAR_BLOCK_SIZE / 2.0);
+            new Float:centerY = -3000.0 + (float(y) * FISH_RADAR_BLOCK_SIZE) + (FISH_RADAR_BLOCK_SIZE / 2.0);
+            if(luck >= 70 && FishRadar_IsNearShoreline(centerX, centerY, 100.0))
+                luck = RandomEx(51, 69);
+            if(luck >= 81 && FishRadar_IsNearPlayer(centerX, centerY, 250.0))
+                luck = RandomEx(51, 69);
+
+            FishRadarLuck[x][y] = luck;
             FishRadarLayers[x][y] = 1;
-            for(new layer = 0; layer < 2; layer++) if(RandomEx(1, 100) <= 12)
-            {
-                new bonusLuck = RandomEx(71, 90);
-                if(bonusLuck > FishRadarLuck[x][y]) FishRadarLuck[x][y] = bonusLuck;
-                FishRadarLayers[x][y]++;
-            }
         }
-    // Generate hotspots only in the inner 20%-80% of each water region.
+
     for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
         FishRadar_SetRandomWaterHotspot(region);
     FishRadarLastChange = gettime();
@@ -164,8 +210,9 @@ stock FishRadar_SetHotspot(Float:x, Float:y)
     new bx = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     new by = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     if(bx < 0 || by < 0 || bx >= FISH_RADAR_GRID_SIZE || by >= FISH_RADAR_GRID_SIZE) return 0;
-    FishRadarLuck[bx][by] = RandomEx(71, 90);
-    FishRadarLayers[bx][by]++;
+    if(FishRadarLuck[bx][by] < 71 || FishRadarLuck[bx][by] > 90) return 0;
+    if(FishRadar_IsNearPlayer(x, y, 250.0)) return 0;
+    FishRadarLayers[bx][by] = 1;
     return 1;
 }
 stock FishRadar_SetRandomWaterHotspot(region)
@@ -185,6 +232,7 @@ stock FishRadar_SetRandomWaterHotspot(region)
         new Float:x = minX + (rangeX * (0.20 + (float(RandomEx(0, 10000)) / 10000.0) * 0.60));
         new Float:y = minY + (rangeY * (0.20 + (float(RandomEx(0, 10000)) / 10000.0) * 0.60));
         if(FishRadar_BlockWaterCoverage(x, y, 30.0) < 90) continue;
+        if(FishRadar_IsNearShoreline(x, y, 100.0)) continue;
 
         if(FishRadar_SetHotspot(x, y))
         {
@@ -255,7 +303,7 @@ stock FishRadar_SendNotice()
 forward FishRadar_AppBroadcast();
 public FishRadar_AppBroadcast()
 {
-    FishRadar_SendNotice();
+    // Automatic broadcast is intentionally disabled: players must open Radar Mod.
     return 1;
 }
 
@@ -263,9 +311,36 @@ stock FishRadar_ShowApp(playerid)
 {
     if(pData[playerid][pRadarIns] < 1)
         return Error(playerid, "Radar Mod belum terpasang. Unduh melalui /phone > App Store.");
-    return ShowPlayerDialog(playerid, 0x7F39, DIALOG_STYLE_MSGBOX, "Radar Mod",
-        "Radar Mod aktif. Sinyal Luck 71-90% akan dikirim otomatis setiap 30 menit.\nCheckpoint merah hanya tampil di dunia 3D selama 10 detik.",
-        "Tutup", "");
+    new now = gettime();
+    if(FishRadarAppCooldownPlayerDbId[playerid] != pData[playerid][pID])
+    {
+        FishRadarAppCooldown[playerid] = 0;
+        FishRadarAppCooldownPlayerDbId[playerid] = pData[playerid][pID];
+    }
+    if(FishRadarAppCooldown[playerid] > now)
+        return Error(playerid, "Radar Mod sedang cooldown. Tunggu hingga cooldown 30 menit selesai.");
+
+    new validRegions[11], validCount;
+    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
+        if(FishRadarHotspotValid[region]) validRegions[validCount++] = region;
+    if(validCount < 1)
+        return Error(playerid, "Belum ada sinyal Radar yang tersedia. Coba beberapa saat lagi.");
+
+    new region = validRegions[RandomEx(0, validCount - 1)];
+    new Float:x = FishRadarHotspotX[region];
+    new Float:y = FishRadarHotspotY[region];
+    new Float:z = FishRadarHotspotZ[region];
+    new luck = FishRadarHotspotLuck[region];
+    new blockSize = FishRadar_GetBlockSize(luck);
+    FishRadarCheckpointToken[playerid]++;
+    new token = FishRadarCheckpointToken[playerid];
+    SetPlayerRaceCheckpoint(playerid, 0, x, y, z, x, y, z + 1.0, 5.0);
+    SetTimerEx("FishRadar_ClearCheckpoint", 10000, false, "dd", playerid, token);
+    FishRadarAppCooldown[playerid] = now + 1800;
+    SendClientMessageEx(playerid, COLOR_RED,
+        "[RADAR MOD] Sinyal Luck %d%% terdeteksi. Area pencarian %dx%d; checkpoint 3D aktif selama 10 detik. Cooldown 30 menit.",
+        luck, blockSize, blockSize);
+    return 1;
 }
 
 stock FishRadar_GetPlayerLuck(playerid)
@@ -304,9 +379,6 @@ stock FishRadar_GetPlayerLuck(playerid)
         luck = nextLuck;
     }
 
-    new hour, minute, second;
-    gettime(hour, minute, second);
-    if(hour < 8) { luck = floatround(float(luck) * 1.35, floatround_floor); if(luck > 90) luck = 90; }
     if(luck < 10) luck = 10;
     if(luck > 90) luck = 90;
     return luck;
@@ -737,6 +809,10 @@ public Fish_OnJunkSaved(playerid, playerdbid, junk, token)
 #define FISH_GAME_CENTER (140.0)
 #define FISH_GAME_SPEED (4.0)
 new PlayerText:FishGamePanel[MAX_PLAYERS];
+new PlayerText:FishGameAccent[MAX_PLAYERS];
+new PlayerText:FishGameBrand[MAX_PLAYERS];
+new PlayerText:FishGameHint[MAX_PLAYERS];
+new PlayerText:FishGameLuck[MAX_PLAYERS];
 new PlayerText:FishGameTitle[MAX_PLAYERS];
 new PlayerText:FishGameInfo[MAX_PLAYERS];
 new PlayerText:FishGameBar[MAX_PLAYERS];
@@ -758,6 +834,10 @@ stock FishGame_Destroy(playerid)
     if(FishGameActive[playerid])
     {
         PlayerTextDrawDestroy(playerid, FishGamePanel[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameAccent[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameBrand[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameHint[playerid]);
+        PlayerTextDrawDestroy(playerid, FishGameLuck[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameTitle[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameInfo[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameBar[playerid]);
@@ -778,37 +858,68 @@ stock FishGame_Destroy(playerid)
     return 1;
 }
 
+stock FishGame_PickSpecies(failures)
+{
+    new weights[10] = {769, 709, 650, 590, 530, 470, 410, 350, 291, 231};
+    if(failures >= 1 && failures <= 3)
+    {
+        weights[0] -= 20; weights[1] -= 18; weights[2] -= 16;
+        weights[3] -= 14; weights[4] -= 12; weights[5] -= 10; weights[6] -= 10;
+        weights[7] += 34; weights[8] += 33; weights[9] += 33;
+    }
+    else if(failures == 4)
+    {
+        weights[0] -= 30; weights[1] -= 30; weights[2] -= 30; weights[3] -= 30;
+        weights[7] -= 45; weights[8] -= 65; weights[9] -= 70;
+        weights[4] += 100; weights[5] += 100; weights[6] += 100;
+    }
+
+    new roll = RandomEx(1, 5000), cumulative;
+    for(new species = 0; species < sizeof(FishSpeciesName); species++)
+    {
+        cumulative += weights[species];
+        if(roll <= cumulative) return species;
+    }
+    return 0;
+}
+
 stock FishGame_Finish(playerid)
 {
-    new catchChance[6] = {80, 65, 50, 30, 20, 10};
-    new largeChance[6] = {50, 40, 30, 15, 5, 0};
     new failures = FishGameFailures[playerid];
     if(failures < 0) failures = 0;
     if(failures > 5) failures = 5;
+    new junkChance = 50;
+    if(failures == 1) junkChance = 30;
+    else if(failures == 2) junkChance = 45;
+
     new luck = FishPlayerLuck[playerid];
-    if(luck < 0) luck = 0;
-    if(luck > 100) luck = 100;
-    new catchBonus = (luck - 50) / 10;
-    new largeBonus = (luck - 50) / 20;
-    catchChance[failures] += catchBonus;
-    if(largeChance[failures] > 0) largeChance[failures] += largeBonus;
-    if(catchChance[failures] < 0) catchChance[failures] = 0;
-    if(catchChance[failures] > 100) catchChance[failures] = 100;
-    if(largeChance[failures] < 0) largeChance[failures] = 0;
-    if(largeChance[failures] > 100) largeChance[failures] = 100;
+    if(luck < 10) luck = 10;
+    if(luck > 90) luck = 90;
     FishGame_Destroy(playerid);
     if(pData[playerid][pWorm] > 0) pData[playerid][pWorm]--;
-    if(RandomEx(1, 100) > catchChance[failures])
-        return Error(playerid, "Ikan berhasil lepas. Umpan Anda berkurang.");
-    new species;
-    if(RandomEx(1, 100) <= largeChance[failures]) species = RandomEx(5, sizeof(FishSpeciesName) - 1);
-    else species = RandomEx(0, 4);
-    new weight = RandomEx(FishSpeciesMin[species], FishSpeciesMax[species]);
+
+    if(RandomEx(1, 100) <= junkChance)
+    {
+        new junk = RandomEx(0, sizeof(FishJunkKey) - 1);
+        if(!Fish_AddJunk(playerid, junk))
+            return Error(playerid, "Sampah hasil pancing gagal disimpan.");
+        SendClientMessageEx(playerid, COLOR_YELLOW,
+            "Anda mendapatkan %s. Akurasi: %d/5. Peluang sampah: %d%%.",
+            FishJunkName[junk], 5 - failures, junkChance);
+        return 1;
+    }
+
+    new species = FishGame_PickSpecies(failures);
+    new weightRoll = RandomEx(1, 100) + (luck - 50);
+    if(weightRoll < 1) weightRoll = 1;
+    if(weightRoll > 100) weightRoll = 100;
+    new weight = FishSpeciesMin[species] +
+        (((FishSpeciesMax[species] - FishSpeciesMin[species]) * weightRoll) / 100);
     if(!Fish_AddCatch(playerid, species, weight))
         return Error(playerid, "Tangkapan gagal disimpan ke database.");
     SendClientMessageEx(playerid, COLOR_GREEN,
-        "Anda mendapatkan %s seberat %d kg. Akurasi: %d/5. Total stok: %d/500 kg.",
-        FishSpeciesName[species], weight, 5 - failures, Fish_GetPlayerWeight(playerid));
+        "Anda mendapatkan %s seberat %d kg. Akurasi: %d/5. Luck berat: %d%%. Total stok: %d/500 kg.",
+        FishSpeciesName[species], weight, luck, Fish_GetPlayerWeight(playerid));
     return 1;
 }
 
@@ -880,30 +991,61 @@ stock FishGame_Start(playerid)
     FishGameActive[playerid] = true;
     pData[playerid][pInFish] = 1;
 
-    FishGamePanel[playerid] = CreatePlayerTextDraw(playerid, 160.0, 300.0, "_");
+    FishGamePanel[playerid] = CreatePlayerTextDraw(playerid, 112.0, 286.0, "_");
     PlayerTextDrawFont(playerid, FishGamePanel[playerid], 1);
     PlayerTextDrawLetterSize(playerid, FishGamePanel[playerid], 0.0, 1.0);
-    PlayerTextDrawTextSize(playerid, FishGamePanel[playerid], 480.0, 405.0);
+    PlayerTextDrawTextSize(playerid, FishGamePanel[playerid], 528.0, 432.0);
     PlayerTextDrawUseBox(playerid, FishGamePanel[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, FishGamePanel[playerid], 0x101820DD);
+    PlayerTextDrawBoxColor(playerid, FishGamePanel[playerid], 0x071522F0);
     PlayerTextDrawSetOutline(playerid, FishGamePanel[playerid], 0);
     PlayerTextDrawShow(playerid, FishGamePanel[playerid]);
 
-    FishGameTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 307.0, "~b~FISHING CHALLENGE");
+    FishGameAccent[playerid] = CreatePlayerTextDraw(playerid, 112.0, 286.0, "_");
+    PlayerTextDrawFont(playerid, FishGameAccent[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameAccent[playerid], 0.0, 0.25);
+    PlayerTextDrawTextSize(playerid, FishGameAccent[playerid], 528.0, 0.0);
+    PlayerTextDrawUseBox(playerid, FishGameAccent[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, FishGameAccent[playerid], 0x16C7C7FF);
+    PlayerTextDrawShow(playerid, FishGameAccent[playerid]);
+
+    FishGameBrand[playerid] = CreatePlayerTextDraw(playerid, 132.0, 295.0, "~b~><(((*>~w~  ARCHANTUM DEEP SEA");
+    PlayerTextDrawFont(playerid, FishGameBrand[playerid], 2);
+    PlayerTextDrawLetterSize(playerid, FishGameBrand[playerid], 0.19, 0.9);
+    PlayerTextDrawColor(playerid, FishGameBrand[playerid], 0xEAF7FFFF);
+    PlayerTextDrawSetOutline(playerid, FishGameBrand[playerid], 1);
+    PlayerTextDrawShow(playerid, FishGameBrand[playerid]);
+
+    FishGameTitle[playerid] = CreatePlayerTextDraw(playerid, 320.0, 311.0, "~w~FISHING ~b~CHALLENGE");
     PlayerTextDrawFont(playerid, FishGameTitle[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, FishGameTitle[playerid], 0.25, 1.2);
+    PlayerTextDrawLetterSize(playerid, FishGameTitle[playerid], 0.27, 1.15);
     PlayerTextDrawAlignment(playerid, FishGameTitle[playerid], 2);
     PlayerTextDrawColor(playerid, FishGameTitle[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, FishGameTitle[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameTitle[playerid]);
 
-    FishGameInfo[playerid] = CreatePlayerTextDraw(playerid, 320.0, 327.0, "FASE 1/5  |  AKURASI 0/5");
+    FishGameInfo[playerid] = CreatePlayerTextDraw(playerid, 320.0, 330.0, "~w~FASE 1/5   ~b~|   ~w~AKURASI 0/5");
     PlayerTextDrawFont(playerid, FishGameInfo[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, FishGameInfo[playerid], 0.18, 0.9);
+    PlayerTextDrawLetterSize(playerid, FishGameInfo[playerid], 0.19, 0.95);
     PlayerTextDrawAlignment(playerid, FishGameInfo[playerid], 2);
     PlayerTextDrawColor(playerid, FishGameInfo[playerid], 0xD8E8F5FF);
     PlayerTextDrawSetOutline(playerid, FishGameInfo[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameInfo[playerid]);
+
+    FishGameLuck[playerid] = CreatePlayerTextDraw(playerid, 500.0, 330.0, "~g~LUCK --%");
+    PlayerTextDrawFont(playerid, FishGameLuck[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameLuck[playerid], 0.15, 0.8);
+    PlayerTextDrawAlignment(playerid, FishGameLuck[playerid], 3);
+    PlayerTextDrawColor(playerid, FishGameLuck[playerid], 0x9FE8D7FF);
+    PlayerTextDrawSetOutline(playerid, FishGameLuck[playerid], 1);
+    PlayerTextDrawShow(playerid, FishGameLuck[playerid]);
+
+    FishGameHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 413.0, "~w~TAP ~b~FISH ~w~WHEN THE MARKER ENTERS THE GREEN ZONE");
+    PlayerTextDrawFont(playerid, FishGameHint[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameHint[playerid], 0.13, 0.7);
+    PlayerTextDrawAlignment(playerid, FishGameHint[playerid], 2);
+    PlayerTextDrawColor(playerid, FishGameHint[playerid], 0xC8D8E8FF);
+    PlayerTextDrawSetOutline(playerid, FishGameHint[playerid], 1);
+    PlayerTextDrawShow(playerid, FishGameHint[playerid]);
 
     FishGameBar[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT, 360.0, "_");
     PlayerTextDrawFont(playerid, FishGameBar[playerid], 1);
@@ -939,10 +1081,13 @@ stock FishGame_Start(playerid)
 
     FishGameIcon[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT, 345.0, ">");
     PlayerTextDrawFont(playerid, FishGameIcon[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], 0.35, 1.2);
+    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], 0.34, 1.15);
     PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameIcon[playerid]);
+    new luckLabel[32];
+    format(luckLabel, sizeof(luckLabel), "~g~LUCK %d%%", FishPlayerLuck[playerid]);
+    PlayerTextDrawSetString(playerid, FishGameLuck[playerid], luckLabel);
 
     FishGameButton[playerid] = CreatePlayerTextDraw(playerid, 320.0, 382.0, "~g~[ FISH ]");
     PlayerTextDrawFont(playerid, FishGameButton[playerid], 2);
@@ -1951,12 +2096,12 @@ stock FishCargo_ContextValid(playerid, playerdbid)
     if(pvData[index][cID] != FishCargoPendingVehicleDbId ||
         !IsValidVehicle(vehicleid))
         return 0;
-    // Boats are supported cargo vehicles but do not expose a car trunk state.
-    if(!IsABoat(vehicleid) && !GetTrunkStatus(vehicleid))
-        return 0;
+    // Trunk state is validated once when /loadfish starts. Rechecking it
+    // during every asynchronous SQL callback can cancel a valid transaction
+    // if the vehicle trunk state changes while the box-carry animation runs.
     new Float:vx, Float:vy, Float:vz;
     GetVehiclePos(vehicleid, vx, vy, vz);
-    if(!IsPlayerInRangeOfPoint(playerid, 5.0, vx, vy, vz))
+    if(!IsPlayerInRangeOfPoint(playerid, 8.0, vx, vy, vz))
         return 0;
     if(!Vehicle_IsOwner(playerid, index) &&
         !(FishCargoPendingDirection == 3 && pData[playerid][pAdmin] >= 5))
@@ -2058,8 +2203,12 @@ stock FishCargo_Start(playerid, direction)
     new vehicleid = pvData[index][cVeh];
     if(!IsABoat(vehicleid) && !GetTrunkStatus(vehicleid))
         return Error(playerid, "Buka bagasi kendaraan terlebih dahulu dengan /v boot.");
+    new Float:startX, Float:startY, Float:startZ;
+    GetVehiclePos(vehicleid, startX, startY, startZ);
+    if(!IsPlayerInRangeOfPoint(playerid, 8.0, startX, startY, startZ))
+        return Error(playerid, "Kamu harus berada maksimal 8 meter dari kendaraan.");
     if(Vehicle_Nearest(playerid) != index)
-        return Error(playerid, "Kamu terlalu jauh dari kendaraan.");
+        return Error(playerid, "Kendaraan berubah saat memulai pemindahan cargo.");
     if(!Vehicle_IsOwner(playerid, index))
         return Error(playerid, "Hanya pemilik atau penyewa kendaraan yang dapat mengatur cargo.");
     new capacity = FishCargo_GetCapacity(vehicleid);
@@ -2557,7 +2706,7 @@ public FishCargo_OnRollback(playerid, playerdbid)
             return Error(playerid, "Kapasitas cargo kendaraan tidak cukup. Kurangi isi cargo terlebih dahulu.");
         if(reason == FISH_CARGO_ABORT_STOCK)
             return Error(playerid, "Stok ikan tidak ditemukan di database. Coba muat ulang stok lalu ulangi.");
-        return Error(playerid, "Pemindahan cargo dibatalkan. Periksa kepemilikan, kapasitas, stok, dan kondisi bagasi.");
+        return Error(playerid, "Pemindahan cargo gagal pada validasi transaksi. Periksa log [FISH CARGO] untuk tahap SQL/kendaraan yang membatalkan proses.");
     }
     return 1;
 }
