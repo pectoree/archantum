@@ -2086,12 +2086,12 @@ stock FishCargo_ContextValid(playerid, playerdbid)
     if(pvData[index][cID] != FishCargoPendingVehicleDbId ||
         !IsValidVehicle(vehicleid))
         return 0;
-    // Boats are supported cargo vehicles but do not expose a car trunk state.
-    if(!IsABoat(vehicleid) && !GetTrunkStatus(vehicleid))
-        return 0;
+    // Trunk state is validated once when /loadfish starts. Rechecking it
+    // during every asynchronous SQL callback can cancel a valid transaction
+    // if the vehicle trunk state changes while the box-carry animation runs.
     new Float:vx, Float:vy, Float:vz;
     GetVehiclePos(vehicleid, vx, vy, vz);
-    if(!IsPlayerInRangeOfPoint(playerid, 5.0, vx, vy, vz))
+    if(!IsPlayerInRangeOfPoint(playerid, 8.0, vx, vy, vz))
         return 0;
     if(!Vehicle_IsOwner(playerid, index) &&
         !(FishCargoPendingDirection == 3 && pData[playerid][pAdmin] >= 5))
@@ -2193,8 +2193,12 @@ stock FishCargo_Start(playerid, direction)
     new vehicleid = pvData[index][cVeh];
     if(!IsABoat(vehicleid) && !GetTrunkStatus(vehicleid))
         return Error(playerid, "Buka bagasi kendaraan terlebih dahulu dengan /v boot.");
+    new Float:startX, Float:startY, Float:startZ;
+    GetVehiclePos(vehicleid, startX, startY, startZ);
+    if(!IsPlayerInRangeOfPoint(playerid, 8.0, startX, startY, startZ))
+        return Error(playerid, "Kamu harus berada maksimal 8 meter dari kendaraan.");
     if(Vehicle_Nearest(playerid) != index)
-        return Error(playerid, "Kamu terlalu jauh dari kendaraan.");
+        return Error(playerid, "Kendaraan berubah saat memulai pemindahan cargo.");
     if(!Vehicle_IsOwner(playerid, index))
         return Error(playerid, "Hanya pemilik atau penyewa kendaraan yang dapat mengatur cargo.");
     new capacity = FishCargo_GetCapacity(vehicleid);
@@ -2692,7 +2696,7 @@ public FishCargo_OnRollback(playerid, playerdbid)
             return Error(playerid, "Kapasitas cargo kendaraan tidak cukup. Kurangi isi cargo terlebih dahulu.");
         if(reason == FISH_CARGO_ABORT_STOCK)
             return Error(playerid, "Stok ikan tidak ditemukan di database. Coba muat ulang stok lalu ulangi.");
-        return Error(playerid, "Pemindahan cargo dibatalkan. Periksa kepemilikan, kapasitas, stok, dan kondisi bagasi.");
+        return Error(playerid, "Pemindahan cargo gagal pada validasi transaksi. Periksa log [FISH CARGO] untuk tahap SQL/kendaraan yang membatalkan proses.");
     }
     return 1;
 }
