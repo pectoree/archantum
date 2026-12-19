@@ -55,6 +55,7 @@ static const Float:FishRadarWaterSurfaceZ[11] =
 new bool:FishRadarHotspotValid[11];
 new FishRadarCheckpointToken[MAX_PLAYERS];
 new FishRadarAppCooldown[MAX_PLAYERS];
+new FishRadarAppCooldownPlayerDbId[MAX_PLAYERS];
 // Legacy water bounds retained from IsPlayerInWater(). These are approximate
 // rectangles, not shoreline polygons; radar hotspots are constrained to them.
 static const Float:FishRadarWaterBounds[11][4] =
@@ -311,6 +312,11 @@ stock FishRadar_ShowApp(playerid)
     if(pData[playerid][pRadarIns] < 1)
         return Error(playerid, "Radar Mod belum terpasang. Unduh melalui /phone > App Store.");
     new now = gettime();
+    if(FishRadarAppCooldownPlayerDbId[playerid] != pData[playerid][pID])
+    {
+        FishRadarAppCooldown[playerid] = 0;
+        FishRadarAppCooldownPlayerDbId[playerid] = pData[playerid][pID];
+    }
     if(FishRadarAppCooldown[playerid] > now)
     {
         new cooldownMessage[128];
