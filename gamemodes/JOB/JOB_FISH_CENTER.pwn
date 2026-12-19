@@ -13,6 +13,8 @@ new PlayerText:FishCenterAdminTD[MAX_PLAYERS][10];
 new bool:FishCenterAdminTDActive[MAX_PLAYERS][10];
 new FishCenterAdminCenterId[MAX_PLAYERS][6];
 new FishCenterAdminPage[MAX_PLAYERS];
+new FishCenterAdminSelectedId[MAX_PLAYERS];
+new bool:FishCenterAdminDetailView[MAX_PLAYERS];
 new FishCenterAdminRequestToken[MAX_PLAYERS];
 new FishCenterWithdrawRequestToken[MAX_PLAYERS];
 new FishCenterWithdrawDialogToken[MAX_PLAYERS];
@@ -1160,14 +1162,15 @@ stock FishCenter_AdminCreateText(playerid, slot, Float:x, Float:y, value[], bool
 {
     FishCenterAdminTD[playerid][slot] = CreatePlayerTextDraw(playerid, x, y, value);
     FishCenterAdminTDActive[playerid][slot] = true;
-    PlayerTextDrawFont(playerid, FishCenterAdminTD[playerid][slot], 1);
-    PlayerTextDrawLetterSize(playerid, FishCenterAdminTD[playerid][slot], 0.19, 0.92);
+    PlayerTextDrawFont(playerid, FishCenterAdminTD[playerid][slot], (slot == 0) ? 2 : 1);
+    PlayerTextDrawLetterSize(playerid, FishCenterAdminTD[playerid][slot], (slot == 0) ? 0.22 : 0.18, 0.90);
     PlayerTextDrawTextSize(playerid, FishCenterAdminTD[playerid][slot],
         (slot >= 7) ? 86.0 : 440.0, 19.0);
     PlayerTextDrawAlignment(playerid, FishCenterAdminTD[playerid][slot], 1);
-    PlayerTextDrawColor(playerid, FishCenterAdminTD[playerid][slot], 0xE8EDF2FF);
-    PlayerTextDrawUseBox(playerid, FishCenterAdminTD[playerid][slot], selectable);
-    PlayerTextDrawBoxColor(playerid, FishCenterAdminTD[playerid][slot], 0x18232BD0);
+    PlayerTextDrawColor(playerid, FishCenterAdminTD[playerid][slot], 0xEAF6FFFF);
+    PlayerTextDrawUseBox(playerid, FishCenterAdminTD[playerid][slot], 1);
+    PlayerTextDrawBoxColor(playerid, FishCenterAdminTD[playerid][slot],
+        (slot == 0) ? 0x087F86EE : ((slot >= 7) ? 0x145B68EE : 0x122331E8));
     PlayerTextDrawSetShadow(playerid, FishCenterAdminTD[playerid][slot], 0);
     PlayerTextDrawSetOutline(playerid, FishCenterAdminTD[playerid][slot], 0);
     PlayerTextDrawBackgroundColor(playerid, FishCenterAdminTD[playerid][slot], 0x00000000);
@@ -1185,6 +1188,8 @@ stock FishCenter_AdminShow(playerid, page)
     if(page > 84) page = 84;
     FishCenter_AdminHide(playerid);
     FishCenterAdminPage[playerid] = page;
+    FishCenterAdminDetailView[playerid] = false;
+    FishCenterAdminSelectedId[playerid] = 0;
     new query[512];
     mysql_format(g_SQL, query, sizeof(query),
         "SELECT c.id, c.maxplayer, c.capacity_kg, c.pos_x, c.pos_y, COALESCE(SUM(d.total_weight),0) AS used_kg, COUNT(DISTINCT d.player_id) AS player_count FROM fish_centers c LEFT JOIN fish_center_deposits d ON d.center_id=c.id AND d.expires_at>UNIX_TIMESTAMP() GROUP BY c.id ORDER BY c.id ASC LIMIT 6 OFFSET %d",
@@ -1219,7 +1224,7 @@ public FishCenter_OnAdminList(playerid, page, playerdbid, requestToken)
     }
 
     new title[96], line[256], zone[MAX_ZONE_NAME];
-    format(title, sizeof(title), "FISH CENTER DIRECTORY  |  PAGE %d", page);
+    format(title, sizeof(title), "ARCHANTUM  |  FISH CENTER DIRECTORY  |  PAGE %d", page);
     FishCenter_AdminCreateText(playerid, 0, 90.0, 95.0, title);
     for(new row = 0; row < rows && row < 6; row++)
     {
@@ -1251,21 +1256,28 @@ public FishCenter_OnAdminPlayers(playerid, centerid, playerdbid, requestToken)
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid ||
         pData[playerid][pAdmin] < 5 || requestToken != FishCenterAdminRequestToken[playerid]) return 1;
     if(mysql_errno(g_SQL) != 0)
+    {
+        FishCenterAdminDetailView[playerid] = false;
         return Error(playerid, "Gagal membaca daftar pemain Fish Center.");
-    new rows = cache_num_rows(), text[2048], line[96], name[MAX_PLAYER_NAME];
-    strcat(text, "Player Name\tStored Fish (KG)\n");
-    for(new row = 0; row < rows && row < 40; row++)
+    }
+
+    new title[96], line[128], name[MAX_PLAYER_NAME];
+    format(title, sizeof(title), "FISH CENTER #%d  |  ACTIVE DEPOSIT", centerid);
+    FishCenter_AdminCreateText(playerid, 0, 90.0, 95.0, title);
+    new rows = cache_num_rows();
+    for(new row = 0; row < rows && row < 6; row++)
     {
         new weight;
         cache_get_value_name(row, "player_name", name);
         cache_get_value_name_int(row, "stored_kg", weight);
-        format(line, sizeof(line), "%s\t%d kg\n", name, weight);
-        strcat(text, line);
+        format(line, sizeof(line), "%s   |   %d KG", name, weight);
+        FishCenter_AdminCreateText(playerid, row + 1, 90.0, 120.0 + (float(row) * 34.0), line);
     }
-    if(!rows) strcat(text, "No active deposit\t0 kg\n");
-    new title[64];
-    format(title, sizeof(title), "FISH CENTER #%d - PLAYERS", centerid);
-    ShowPlayerDialog(playerid, 0x7F38, DIALOG_STYLE_TABLIST_HEADERS, title, text, "Close", "");
+    if(!rows)
+        FishCenter_AdminCreateText(playerid, 1, 90.0, 120.0, "BELUM ADA DEPOSIT AKTIF");
+    FishCenter_AdminCreateText(playerid, 7, 90.0, 345.0, "< BACK", true);
+    FishCenter_AdminCreateText(playerid, 9, 450.0, 345.0, "CLOSE", true);
+    SelectTextDraw(playerid, 0x55C8FFFF);
     return 1;
 }
 
@@ -1274,23 +1286,33 @@ public FishCenter_HandleAdminClick(playerid, PlayerText:playertextid)
 {
     for(new row = 0; row < 6; row++)
     {
-        if(playertextid == FishCenterAdminTD[playerid][row + 1])
+        if(!FishCenterAdminDetailView[playerid] && playertextid == FishCenterAdminTD[playerid][row + 1])
         {
             new centerid = FishCenterAdminCenterId[playerid][row];
+            FishCenterAdminSelectedId[playerid] = centerid;
             FishCenter_AdminHide(playerid);
             if(centerid < 1) return 1;
+            FishCenterAdminDetailView[playerid] = true;
             FishCenterAdminRequestToken[playerid]++;
             new query[384];
             mysql_format(g_SQL, query, sizeof(query),
-                "SELECT player_name, SUM(total_weight) AS stored_kg FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() GROUP BY player_id, player_name ORDER BY player_name ASC",
+                "SELECT player_name, SUM(total_weight) AS stored_kg FROM fish_center_deposits WHERE center_id=%d AND expires_at>UNIX_TIMESTAMP() GROUP BY player_id, player_name ORDER BY player_name ASC LIMIT 6",
                 centerid);
             if(!mysql_tquery(g_SQL, query, "FishCenter_OnAdminPlayers", "dddd", playerid, centerid, pData[playerid][pID], FishCenterAdminRequestToken[playerid]))
+            {
+                FishCenterAdminDetailView[playerid] = false;
                 return Error(playerid, "Gagal memuat daftar pemain Fish Center.");
+            }
             return 1;
         }
     }
     if(playertextid == FishCenterAdminTD[playerid][7])
     {
+        if(FishCenterAdminDetailView[playerid])
+        {
+            FishCenter_AdminHide(playerid);
+            return FishCenter_AdminShow(playerid, FishCenterAdminPage[playerid]);
+        }
         FishCenter_AdminHide(playerid);
         return FishCenter_AdminShow(playerid, FishCenterAdminPage[playerid] - 1);
     }
@@ -1302,6 +1324,8 @@ public FishCenter_HandleAdminClick(playerid, PlayerText:playertextid)
     if(playertextid == FishCenterAdminTD[playerid][9])
     {
         FishCenter_AdminHide(playerid);
+        FishCenterAdminDetailView[playerid] = false;
+        FishCenterAdminSelectedId[playerid] = 0;
         return 1;
     }
     return 1;
