@@ -15871,8 +15871,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
-            new radarItem = 5 + (pData[playerid][pGpsIns] > 0) +
-                (pData[playerid][pTwtIns] > 0) + (pData[playerid][pAonaIns] > 0);
+            new radarItem = 5 + (pData[playerid][pGpsIns] > 0 ? 1 : 0) +
+                (pData[playerid][pTwtIns] > 0 ? 1 : 0) + (pData[playerid][pAonaIns] > 0 ? 1 : 0);
             if(pData[playerid][pRadarIns] > 0 && listitem == radarItem)
                 return FishRadar_ShowApp(playerid);
 			switch(listitem)
