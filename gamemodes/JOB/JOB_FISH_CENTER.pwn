@@ -1160,16 +1160,17 @@ stock FishCenter_AdminCreateText(playerid, slot, Float:x, Float:y, value[], bool
 {
     FishCenterAdminTD[playerid][slot] = CreatePlayerTextDraw(playerid, x, y, value);
     FishCenterAdminTDActive[playerid][slot] = true;
-    PlayerTextDrawLetterSize(playerid, FishCenterAdminTD[playerid][slot], 0.20, 0.20);
-    PlayerTextDrawTextSize(playerid, FishCenterAdminTD[playerid][slot], 545.0, 0.0);
-    PlayerTextDrawAlignment(playerid, FishCenterAdminTD[playerid][slot], 1);
-    PlayerTextDrawColor(playerid, FishCenterAdminTD[playerid][slot], 0xF2F5F7FF);
-    PlayerTextDrawUseBox(playerid, FishCenterAdminTD[playerid][slot], 1);
-    PlayerTextDrawBoxColor(playerid, FishCenterAdminTD[playerid][slot], selectable ? 0x18232BE8 : 0x101820E8);
-    PlayerTextDrawSetShadow(playerid, FishCenterAdminTD[playerid][slot], 0);
-    PlayerTextDrawSetOutline(playerid, FishCenterAdminTD[playerid][slot], 1);
-    PlayerTextDrawBackgroundColor(playerid, FishCenterAdminTD[playerid][slot], 0x00000000);
     PlayerTextDrawFont(playerid, FishCenterAdminTD[playerid][slot], 1);
+    PlayerTextDrawLetterSize(playerid, FishCenterAdminTD[playerid][slot], 0.19, 0.92);
+    PlayerTextDrawTextSize(playerid, FishCenterAdminTD[playerid][slot],
+        (slot >= 7) ? 86.0 : 440.0, 19.0);
+    PlayerTextDrawAlignment(playerid, FishCenterAdminTD[playerid][slot], 1);
+    PlayerTextDrawColor(playerid, FishCenterAdminTD[playerid][slot], 0xE8EDF2FF);
+    PlayerTextDrawUseBox(playerid, FishCenterAdminTD[playerid][slot], selectable);
+    PlayerTextDrawBoxColor(playerid, FishCenterAdminTD[playerid][slot], 0x18232BD0);
+    PlayerTextDrawSetShadow(playerid, FishCenterAdminTD[playerid][slot], 0);
+    PlayerTextDrawSetOutline(playerid, FishCenterAdminTD[playerid][slot], 0);
+    PlayerTextDrawBackgroundColor(playerid, FishCenterAdminTD[playerid][slot], 0x00000000);
     PlayerTextDrawSetProportional(playerid, FishCenterAdminTD[playerid][slot], 1);
     PlayerTextDrawSetSelectable(playerid, FishCenterAdminTD[playerid][slot], selectable);
     PlayerTextDrawShow(playerid, FishCenterAdminTD[playerid][slot]);
@@ -1233,13 +1234,13 @@ public FishCenter_OnAdminList(playerid, page, playerdbid, requestToken)
         cache_get_value_name_float(row, "pos_y", y);
         if(!Get2DPosZone(x, y, zone, sizeof(zone))) format(zone, sizeof(zone), "Unknown Area");
         FishCenterAdminCenterId[playerid][row] = id;
-        format(line, sizeof(line), "#%d  |  %s\nPlayers: %d/%d  |  Loaded: %d/%d kg  |  Remaining: %d kg",
-            id, zone, players, maxplayer, used, capacity, capacity - used);
-        FishCenter_AdminCreateText(playerid, row + 1, 90.0, 120.0 + (float(row) * 43.0), line, true);
+        format(line, sizeof(line), "#%d  |  %s  |  Players %d/%d  |  Stock %d/%d kg",
+            id, zone, players, maxplayer, used, capacity);
+        FishCenter_AdminCreateText(playerid, row + 1, 90.0, 120.0 + (float(row) * 34.0), line, true);
     }
-    FishCenter_AdminCreateText(playerid, 7, 90.0, 390.0, "< PREVIOUS", true);
-    FishCenter_AdminCreateText(playerid, 8, 360.0, 390.0, "NEXT >", true);
-    FishCenter_AdminCreateText(playerid, 9, 520.0, 390.0, "CLOSE", true);
+    FishCenter_AdminCreateText(playerid, 7, 90.0, 345.0, "< PREV", true);
+    FishCenter_AdminCreateText(playerid, 8, 270.0, 345.0, "NEXT >", true);
+    FishCenter_AdminCreateText(playerid, 9, 450.0, 345.0, "CLOSE", true);
     SelectTextDraw(playerid, 0x55C8FFFF);
     return 1;
 }
