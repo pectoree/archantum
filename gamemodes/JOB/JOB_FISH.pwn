@@ -207,7 +207,7 @@ stock FishRadar_ResetBlocks()
 
             // High Luck is restricted to deep-water blocks away from players.
             if(!FishRadar_IsNearShoreline(centerX, centerY, 100.0) &&
-                !FishRadar_IsNearPlayer(centerX, centerY, 2525.0))
+                !FishRadar_IsNearPlayer(centerX, centerY, 50.0))
                 FishRadarSafeHighBlocks[safeHighCount++] = packed;
         }
 
@@ -235,7 +235,7 @@ stock FishRadar_ResetBlocks()
     }
 
     // Target 15 rare blocks, spaced across the available map with farthest-point sampling.
-    // Each candidate is at least 50 radar blocks (2,525m center clearance) from connected players.
+    // Each candidate is at least 50 meters from connected players from connected players.
     new highTarget = (safeHighCount >= 15) ? 15 : safeHighCount;
     new selectedHigh;
     for(new pick = 0; pick < highTarget; pick++)
@@ -304,8 +304,8 @@ stock FishRadar_ResetBlocks()
         FishRadarHotspotValid[region] = false;
 
     if(highTarget < 15)
-        printf("[FISH RADAR] WARNING: only %d/15 high blocks placed with the 50-block player exclusion.", highTarget);
-    printf("[FISH RADAR] Reset complete: valid water blocks=%d, low=%d, medium=%d, high=%d (target=15, exclusion=50 blocks).",
+        printf("[FISH RADAR] WARNING: only %d/15 high blocks placed with the 50m player exclusion.", highTarget);
+    printf("[FISH RADAR] Reset complete: valid water blocks=%d, low=%d, medium=%d, high=%d (target=15, exclusion=50m).",
         candidateCount, candidateCount - mediumAssigned - highTarget, mediumAssigned, highTarget);
 
     FishRadarLastChange = gettime();
@@ -320,7 +320,7 @@ stock FishRadar_SetHotspot(Float:x, Float:y)
     // strictly offshore and away from connected players.
     if(FishRadarLuck[bx][by] < 81 || FishRadarLuck[bx][by] > 90) return 0;
     if(FishRadar_IsNearShoreline(x, y, 100.0) ||
-        FishRadar_IsNearPlayer(x, y, 250.0)) return 0;
+        FishRadar_IsNearPlayer(x, y, 50.0)) return 0;
     FishRadarLayers[bx][by] = 1;
     return 1;
 }
@@ -2663,7 +2663,7 @@ public FishCargo_OnInvStockLock(playerid, playerdbid)
 
         new query[512];
         mysql_format(g_FishSQL, query, sizeof(query),
-            "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', %d, %d) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity), total_weight=total_weight+VALUES(total_weight)",
+            "INSERT INTO fish_player_stock (player_id, species_key, quantity, total_weight) VALUES (%d, '%e', %d, %d) ON DUPLICATE KEY UPDATE quantity=fish_player_stock.quantity+VALUES(quantity), total_weight=fish_player_stock.total_weight+VALUES(total_weight)",
             playerdbid, FishCargoPendingSpecies[playerid], FishCargoPendingTakeQuantity, FishCargoPendingTakeWeight);
         FishCargo_QueueStep(playerid, playerdbid, query, "FishCargo_OnTransferWritten", "species take transfer write");
         return 1;
