@@ -107,26 +107,46 @@ stock Fish_IsBoatInWater(playerid)
     return Fish_IsWaterPosition(x, y, z);
 }
 
+stock FishRadar_GetBlockSize(luck)
+{
+    if(luck >= 71 && luck <= 90) return 30;
+    if(luck >= 51 && luck <= 70) return 40;
+    return 50;
+}
+
+stock FishRadar_BlockWaterCoverage(Float:centerX, Float:centerY, Float:blockSize)
+{
+    new waterSamples;
+    for(new ix = 0; ix < 10; ix++)
+    {
+        for(new iy = 0; iy < 10; iy++)
+        {
+            new Float:x = centerX - (blockSize / 2.0) + ((float(ix) + 0.5) * (blockSize / 10.0));
+            new Float:y = centerY - (blockSize / 2.0) + ((float(iy) + 0.5) * (blockSize / 10.0));
+            if(FishRadar_IsWaterCoordinate(x, y)) waterSamples++;
+        }
+    }
+    return waterSamples;
+}
+
 stock FishRadar_ResetBlocks()
 {
     for(new x = 0; x < FISH_RADAR_GRID_SIZE; x++)
         for(new y = 0; y < FISH_RADAR_GRID_SIZE; y++)
         {
             new roll = RandomEx(1, 100);
-            if(roll <= 40) FishRadarLuck[x][y] = RandomEx(5, 30);
-            else if(roll <= 70) FishRadarLuck[x][y] = RandomEx(31, 60);
-            else if(roll <= 88) FishRadarLuck[x][y] = RandomEx(61, 80);
-            else if(roll <= 97) FishRadarLuck[x][y] = RandomEx(81, 95);
-            else FishRadarLuck[x][y] = RandomEx(96, 100);
+            if(roll <= 40) FishRadarLuck[x][y] = RandomEx(10, 50);
+            else if(roll <= 75) FishRadarLuck[x][y] = RandomEx(51, 70);
+            else FishRadarLuck[x][y] = RandomEx(71, 90);
             FishRadarLayers[x][y] = 1;
-            for(new layer = 0; layer < 2; layer++) if(RandomEx(1, 100) <= 20)
+            for(new layer = 0; layer < 2; layer++) if(RandomEx(1, 100) <= 12)
             {
-                new bonusLuck = RandomEx(80, 100);
+                new bonusLuck = RandomEx(71, 90);
                 if(bonusLuck > FishRadarLuck[x][y]) FishRadarLuck[x][y] = bonusLuck;
                 FishRadarLayers[x][y]++;
             }
         }
-    // Generate hotspots only inside the legacy coordinate-based water regions.
+    // Generate hotspots only in the inner 20%-80% of each water region.
     for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
         FishRadar_SetRandomWaterHotspot(region);
     FishRadarLastChange = gettime();
@@ -137,7 +157,7 @@ stock FishRadar_SetHotspot(Float:x, Float:y)
     new bx = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     new by = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
     if(bx < 0 || by < 0 || bx >= FISH_RADAR_GRID_SIZE || by >= FISH_RADAR_GRID_SIZE) return 0;
-    FishRadarLuck[bx][by] = 100;
+    FishRadarLuck[bx][by] = 90;
     FishRadarLayers[bx][by]++;
     return 1;
 }
@@ -149,18 +169,21 @@ stock FishRadar_SetRandomWaterHotspot(region)
     new Float:maxX = FishRadarWaterBounds[region][1];
     new Float:minY = FishRadarWaterBounds[region][2];
     new Float:maxY = FishRadarWaterBounds[region][3];
+    new Float:rangeX = maxX - minX;
+    new Float:rangeY = maxY - minY;
 
-    for(new attempt = 0; attempt < 100; attempt++)
+    for(new attempt = 0; attempt < 200; attempt++)
     {
-        new Float:x = minX + ((maxX - minX) * (float(RandomEx(0, 10000)) / 10000.0));
-        new Float:y = minY + ((maxY - minY) * (float(RandomEx(0, 10000)) / 10000.0));
-        if(!FishRadar_IsWaterCoordinate(x, y)) continue;
+        // Avoid shoreline/rectangle edges: choose the middle-to-far water band.
+        new Float:x = minX + (rangeX * (0.20 + (float(RandomEx(0, 10000)) / 10000.0) * 0.60));
+        new Float:y = minY + (rangeY * (0.20 + (float(RandomEx(0, 10000)) / 10000.0) * 0.60));
+        if(FishRadar_BlockWaterCoverage(x, y, 30.0) < 90) continue;
 
         if(FishRadar_SetHotspot(x, y))
             return 1;
     }
 
-    printf("[FISH RADAR] No coordinate hotspot generated for legacy water region %d.", region + 1);
+    printf("[FISH RADAR] No valid inner-water hotspot generated for legacy water region %d.", region + 1);
     return 0;
 }
 
@@ -177,7 +200,9 @@ stock FishRadar_GetPlayerLuck(playerid)
     new luck = FishRadarLuck[blockX][blockY];
     new hour, minute, second;
     gettime(hour, minute, second);
-    if(hour < 8) { luck = floatround(float(luck) * 1.7, floatround_floor); if(luck > 100) luck = 100; }
+    if(hour < 8) { luck = floatround(float(luck) * 1.35, floatround_floor); if(luck > 90) luck = 90; }
+    if(luck < 10) luck = 10;
+    if(luck > 90) luck = 90;
     return luck;
 }
 forward FishRadar_Update();
