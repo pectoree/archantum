@@ -104,6 +104,9 @@ stock Fish_IsBoatInWater(playerid)
 
     new Float:x, Float:y, Float:z;
     GetVehiclePos(vehicleid, x, y, z);
+    // Open-water boats commonly sit around sea level outside the legacy
+    // lake/shore rectangles. Match the existing player water fallback.
+    if(z <= 1.5) return 1;
     return Fish_IsWaterPosition(x, y, z);
 }
 
@@ -237,9 +240,8 @@ public FishRadar_Update()
         if(!IsPlayerConnected(playerid) || !FishRadarCreated[playerid])
             continue;
 
-        new bool:isBoatDriver = (GetPlayerState(playerid) == PLAYER_STATE_DRIVER &&
-            IsABoat(GetPlayerVehicleID(playerid)));
-        new bool:show = FishRadarEnabled[playerid] && isBoatDriver;
+        new bool:isOnWatercraft = Fish_IsOnBoat(playerid) && Fish_IsBoatInWater(playerid);
+        new bool:show = FishRadarEnabled[playerid] && isOnWatercraft;
         if(show)
         {
             FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
