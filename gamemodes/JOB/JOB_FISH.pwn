@@ -318,13 +318,7 @@ stock FishRadar_ShowApp(playerid)
         FishRadarAppCooldownPlayerDbId[playerid] = pData[playerid][pID];
     }
     if(FishRadarAppCooldown[playerid] > now)
-    {
-        new cooldownMessage[128];
-        format(cooldownMessage, sizeof(cooldownMessage),
-            "Radar Mod sedang cooldown. Sinyal berikutnya tersedia dalam %d menit.",
-            (FishRadarAppCooldown[playerid] - now + 59) / 60);
-        return Error(playerid, cooldownMessage);
-    }
+        return Error(playerid, "Radar Mod sedang cooldown. Tunggu hingga cooldown 30 menit selesai.");
 
     new validRegions[11], validCount;
     for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
