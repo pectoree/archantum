@@ -45,8 +45,13 @@ new FishRadarLuck[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishRadarLayers[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishPlayerLuck[MAX_PLAYERS];
 new FishRadarLastChange;
-new Float:FishRadarHotspotX[11], Float:FishRadarHotspotY[11];
+new Float:FishRadarHotspotX[11], Float:FishRadarHotspotY[11], Float:FishRadarHotspotZ[11];
 new FishRadarHotspotLuck[11];
+static const Float:FishRadarWaterSurfaceZ[11] =
+{
+    9.0484, 10.0792, 41.06, 4.24, 5.72, 9.3145,
+    18.45, 22.615, 9.4171, 112.45, 87.123
+};
 new bool:FishRadarHotspotValid[11];
 new FishRadarCheckpointToken[MAX_PLAYERS];
 // Legacy water bounds retained from IsPlayerInWater(). These are approximate
@@ -79,16 +84,11 @@ stock FishRadar_IsWaterCoordinate(Float:x, Float:y)
 
 stock Fish_IsWaterPosition(Float:x, Float:y, Float:z)
 {
-    static const Float:waterMaxZ[11] =
-    {
-        9.0484, 10.0792, 41.06, 4.24, 5.72, 9.3145,
-        18.45, 22.615, 9.4171, 112.45, 87.123
-    };
     for(new i = 0; i < sizeof(FishRadarWaterBounds); i++)
     {
         if(x >= FishRadarWaterBounds[i][0] && x <= FishRadarWaterBounds[i][1] &&
             y >= FishRadarWaterBounds[i][2] && y <= FishRadarWaterBounds[i][3] &&
-            z <= waterMaxZ[i])
+            z <= FishRadarWaterSurfaceZ[i])
             return 1;
     }
     return 0;
@@ -190,6 +190,7 @@ stock FishRadar_SetRandomWaterHotspot(region)
         {
             FishRadarHotspotX[region] = x;
             FishRadarHotspotY[region] = y;
+            FishRadarHotspotZ[region] = FishRadarWaterSurfaceZ[region] - 0.5;
             new bx = floatround((x + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
             new by = floatround((y + 3000.0) / FISH_RADAR_BLOCK_SIZE, floatround_floor);
             FishRadarHotspotLuck[region] = FishRadarLuck[bx][by];
@@ -228,7 +229,7 @@ stock FishRadar_SendNotice()
     new region = validRegions[RandomEx(0, validCount - 1)];
     new Float:x = FishRadarHotspotX[region];
     new Float:y = FishRadarHotspotY[region];
-    new Float:z = 1.0;
+    new Float:z = FishRadarHotspotZ[region];
     new luck = FishRadarHotspotLuck[region];
     new blockSize = FishRadar_GetBlockSize(luck);
     new delivered;
