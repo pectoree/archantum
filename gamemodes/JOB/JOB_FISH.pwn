@@ -1,15 +1,39 @@
 //Fishing System -2158.5342,649.9276,52.3672
 
-stock Fish_IsOnBoat(playerid)
+stock Fish_GetNearbyBoat(playerid)
 {
-    if((GetPlayerState(playerid) == PLAYER_STATE_DRIVER || GetPlayerState(playerid) == PLAYER_STATE_PASSENGER) &&
-        IsABoat(GetPlayerVehicleID(playerid)))
-        return 1;
+    new vehicleid = INVALID_VEHICLE_ID;
+    if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER ||
+        GetPlayerState(playerid) == PLAYER_STATE_PASSENGER)
+    {
+        vehicleid = GetPlayerVehicleID(playerid);
+        if(vehicleid != INVALID_VEHICLE_ID && IsValidVehicle(vehicleid) && IsABoat(vehicleid))
+            return vehicleid;
+    }
 
     new surfingVehicle = GetPlayerSurfingVehicleID(playerid);
     if(surfingVehicle != INVALID_VEHICLE_ID && IsValidVehicle(surfingVehicle) && IsABoat(surfingVehicle))
-        return 1;
-    return 0;
+        return surfingVehicle;
+
+    // On-foot players standing on a boat deck are not always reported as surfing.
+    // Detect a nearby boat only when the player is close to its deck.
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    for(new vid = 1; vid < MAX_VEHICLES; vid++)
+    {
+        if(!IsValidVehicle(vid) || !IsABoat(vid)) continue;
+        new Float:bx, Float:by, Float:bz;
+        GetVehiclePos(vid, bx, by, bz);
+        if(GetPlayerDistanceFromPoint(playerid, bx, by, bz) <= 8.0 &&
+            floatabs(pz - bz) <= 4.0)
+            return vid;
+    }
+    return INVALID_VEHICLE_ID;
+}
+
+stock Fish_IsOnBoat(playerid)
+{
+    return (Fish_GetNearbyBoat(playerid) != INVALID_VEHICLE_ID);
 }
 
 stock Fish_IsSwimming(playerid)
@@ -112,20 +136,13 @@ stock Fish_IsWaterPosition(Float:x, Float:y, Float:z)
 
 stock Fish_IsBoatInWater(playerid)
 {
-    new vehicleid = INVALID_VEHICLE_ID;
-    if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER ||
-        GetPlayerState(playerid) == PLAYER_STATE_PASSENGER)
-        vehicleid = GetPlayerVehicleID(playerid);
-    else
-        vehicleid = GetPlayerSurfingVehicleID(playerid);
-
-    if(vehicleid == INVALID_VEHICLE_ID || !IsValidVehicle(vehicleid) || !IsABoat(vehicleid))
-        return 0;
+    new vehicleid = Fish_GetNearbyBoat(playerid);
+    if(vehicleid == INVALID_VEHICLE_ID) return 0;
 
     new Float:x, Float:y, Float:z;
     GetVehiclePos(vehicleid, x, y, z);
-    // Open-water boats commonly sit around sea level outside the legacy
-    // lake/shore rectangles. Match the existing player water fallback.
+    // GTA SA boats on the open sea are not covered by the legacy inland-water
+    // rectangles. Their sea-level vehicle Z is the reliable open-water check.
     if(z <= 10.0) return 1;
     return Fish_IsWaterPosition(x, y, z);
 }
@@ -616,10 +633,11 @@ IsAtFishPlace(playerid)
 		{
 		    return 1;
 		}
-		else if(Fish_IsSwimming(playerid) || Fish_IsNearWaterSurface(playerid) || Fish_IsBoatInWater(playerid))
-		{
-			return 1;
-		}
+        else if(Fish_IsOnBoat(playerid) || Fish_IsSwimming(playerid) ||
+            Fish_IsNearWaterSurface(playerid) || Fish_IsBoatInWater(playerid))
+        {
+            return 1;
+        }
 	}
 	return 0;
 }
@@ -929,7 +947,7 @@ public Fish_OnJunkSaved(playerid, playerdbid, junk, token)
 #define FISH_GAME_BAR_LEFT (190.0)
 #define FISH_GAME_BAR_RIGHT (450.0)
 #define FISH_GAME_CENTER (130.0)
-#define FISH_GAME_SPEED (3.2)
+#define FISH_GAME_SPEED (1.6)
 new PlayerText:FishGamePanel[MAX_PLAYERS];
 new PlayerText:FishGameAccent[MAX_PLAYERS];
 new PlayerText:FishGameBrand[MAX_PLAYERS];
@@ -940,7 +958,7 @@ new PlayerText:FishGameInfo[MAX_PLAYERS];
 new PlayerText:FishGameBar[MAX_PLAYERS];
 new PlayerText:FishGameZone[MAX_PLAYERS][5];
 new PlayerText:FishGameTarget[MAX_PLAYERS];
-new PlayerText:FishGameIcon[MAX_PLAYERS][27];
+new PlayerText:FishGameIcon[MAX_PLAYERS][131];
 new FishGameIconPosition[MAX_PLAYERS];
 new PlayerText:FishGameButton[MAX_PLAYERS];
 new FishGameTimer[MAX_PLAYERS];
@@ -967,7 +985,7 @@ stock FishGame_Destroy(playerid)
         for(new phase = 0; phase < 5; phase++)
             PlayerTextDrawDestroy(playerid, FishGameZone[playerid][phase]);
         PlayerTextDrawDestroy(playerid, FishGameTarget[playerid]);
-        for(new icon = 0; icon < 27; icon++) PlayerTextDrawDestroy(playerid, FishGameIcon[playerid][icon]);
+        for(new icon = 0; icon < 131; icon++) PlayerTextDrawDestroy(playerid, FishGameIcon[playerid][icon]);
         PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
     }
     FishGameActive[playerid] = false;
@@ -1154,9 +1172,9 @@ public FishGame_Tick(playerid)
     }
     // SA-MP Pawn does not expose PlayerTextDrawSetPos in this project.
     // Use pre-positioned sprite instances and switch visibility for smooth movement.
-    new nextIcon = floatround(FishGamePosition[playerid] / 10.0, floatround_floor);
+    new nextIcon = floatround(FishGamePosition[playerid] / 2.0, floatround_floor);
     if(nextIcon < 0) nextIcon = 0;
-    if(nextIcon > 26) nextIcon = 26;
+    if(nextIcon > 130) nextIcon = 130;
     if(nextIcon != FishGameIconPosition[playerid])
     {
         PlayerTextDrawHide(playerid, FishGameIcon[playerid][FishGameIconPosition[playerid]]);
@@ -1266,10 +1284,10 @@ stock FishGame_Start(playerid)
     PlayerTextDrawShow(playerid, FishGameTarget[playerid]);
 
     FishGameIconPosition[playerid] = 0;
-    for(new icon = 0; icon < 27; icon++)
+    for(new icon = 0; icon < 131; icon++)
     {
         FishGameIcon[playerid][icon] = CreatePlayerTextDraw(playerid,
-            FISH_GAME_BAR_LEFT - 7.0 + (float(icon) * 10.0), 321.0, "hud:radar_boatyard");
+            FISH_GAME_BAR_LEFT - 7.0 + (float(icon) * 2.0), 321.0, "hud:radar_boatyard");
         PlayerTextDrawFont(playerid, FishGameIcon[playerid][icon], 4);
         PlayerTextDrawTextSize(playerid, FishGameIcon[playerid][icon], 14.0, 14.0);
         PlayerTextDrawColor(playerid, FishGameIcon[playerid][icon], 0xFFFFFFFF);
