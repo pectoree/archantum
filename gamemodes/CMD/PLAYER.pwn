@@ -1946,6 +1946,7 @@ CMD:use(playerid, params[])
 			pData[playerid][pMedicine]--;
 			pData[playerid][pSick] = 0;
 			pData[playerid][pSickTime] = 0;
+			Sick_SaveState(playerid);
 			ClearAnimations(playerid);
 			StopLoopingAnim(playerid);
 			SetPlayerDrunkLevel(playerid, 0);
