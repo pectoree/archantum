@@ -598,7 +598,7 @@ stock FishRadar_OnPlayerConnect(playerid)
     return 1;
 }
 
-IsPlayerInArea(playerid, Float:minx, Float:maxx, Float:miny, Float:maxy)
+stock IsPlayerInArea(playerid, Float:minx, Float:maxx, Float:miny, Float:maxy)
 {
     new Float:x, Float:y, Float:z;
     GetPlayerPos(playerid, x, y, z);
@@ -1347,12 +1347,8 @@ public FishGame_HandleClick(playerid, playertextid)
     return 1;
 }
 
-hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
-{
-    if(FishGameActive[playerid] && playertextid == FishGameButton[playerid])
-        return FishGame_Advance(playerid);
-    return 1;
-}
+// PlayerTextDraw clicks are dispatched by DATA/TEXTDRAWCLICK.pwn
+// through FishGame_HandleClick; no duplicate YSI hook is required.
 
 hook OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
