@@ -1312,11 +1312,11 @@ stock FishGame_Start(playerid)
 
     // Reserve the interactive control before allocating the 131 marker sprites.
     // This keeps the FISH button available when other HUDs consume textdraw slots.
-    FishGameButton[playerid] = CreatePlayerTextDraw(playerid, 320.0, 365.0, "~w~F I S H");
+    FishGameButton[playerid] = CreatePlayerTextDraw(playerid, 320.0, 363.0, "~w~F I S H");
     PlayerTextDrawFont(playerid, FishGameButton[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, FishGameButton[playerid], 0.24, 1.1);
+    PlayerTextDrawLetterSize(playerid, FishGameButton[playerid], 0.27, 1.2);
     PlayerTextDrawAlignment(playerid, FishGameButton[playerid], 2);
-    PlayerTextDrawTextSize(playerid, FishGameButton[playerid], 86.0, 24.0);
+    PlayerTextDrawTextSize(playerid, FishGameButton[playerid], 100.0, 30.0);
     PlayerTextDrawUseBox(playerid, FishGameButton[playerid], 1);
     PlayerTextDrawBoxColor(playerid, FishGameButton[playerid], 0x087F5BEE);
     PlayerTextDrawSetSelectable(playerid, FishGameButton[playerid], 1);
@@ -1326,7 +1326,7 @@ stock FishGame_Start(playerid)
     for(new icon = 0; icon < 131; icon++)
     {
         FishGameIcon[playerid][icon] = CreatePlayerTextDraw(playerid,
-            FISH_GAME_BAR_LEFT - 7.0 + (float(icon) * 2.0), 316.0, "hud:radar_boatyard");
+            FISH_GAME_BAR_LEFT - 7.0 + (float(icon) * 2.0), 300.0, "hud:radar_boatyard");
         PlayerTextDrawFont(playerid, FishGameIcon[playerid][icon], 4);
         PlayerTextDrawTextSize(playerid, FishGameIcon[playerid][icon], 14.0, 14.0);
         PlayerTextDrawColor(playerid, FishGameIcon[playerid][icon], 0xFFFFFFFF);
