@@ -3768,23 +3768,3 @@ public FishCargo_OnInspect(playerid, vehicle_db_id, playerdbid)
         "Vehicle Storage - Admin Read Only", text, "Tutup", "");
     return 1;
 }
- 
-// My Fish menu response: route each choice to its own inventory view.
-hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
-{
-    if(dialogid != 0x7F52) return 0;
-    if(!response) return 1;
-
-    switch(listitem)
-    {
-        case 0:
-            return Fish_ShowInventoryDialog(playerid);
-        case 1:
-        {
-            if(!FishMyFishBoxAvailable[playerid])
-                return Error(playerid, "Fish from Box Item tidak tersedia.");
-            return BoxItem_ShowMyFish(playerid);
-        }
-    }
-    return 1;
-}
