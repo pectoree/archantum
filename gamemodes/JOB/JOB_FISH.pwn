@@ -47,7 +47,10 @@ stock Fish_IsSwimming(playerid)
     if(!GetAnimationName(animIndex, animLibrary, sizeof(animLibrary), animName, sizeof(animName)))
         return 0;
 
-    if(!strcmp(animLibrary, "SWIM", true) || strfind(animName, "Swim", true) != -1)
+    // GTA SA swimming library contains Swim_Breast, SWIM_crawl,
+    // Swim_Dive_Under, Swim_Glide, Swim_jumpout, Swim_Tread and Swim_Under.
+    if(strfind(animLibrary, "SWIM", true) != -1 ||
+        strfind(animName, "SWIM", true) != -1)
         return 1;
     return 0;
 }
@@ -963,6 +966,7 @@ new FishGameIconPosition[MAX_PLAYERS];
 new PlayerText:FishGameButton[MAX_PLAYERS];
 new FishGameTimer[MAX_PLAYERS];
 new bool:FishGameActive[MAX_PLAYERS];
+new bool:FishGameBaitConsumed[MAX_PLAYERS];
 new FishGameLastClickTick[MAX_PLAYERS];
 new Float:FishGamePosition[MAX_PLAYERS];
 new FishGameDirection[MAX_PLAYERS];
@@ -989,6 +993,7 @@ stock FishGame_Destroy(playerid)
         PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
     }
     FishGameActive[playerid] = false;
+    FishGameBaitConsumed[playerid] = false;
     FishGameLastClickTick[playerid] = 0;
     CancelSelectTextDraw(playerid);
     pData[playerid][pInFish] = 0;
@@ -1093,7 +1098,6 @@ stock FishGame_Finish(playerid)
     if(luck < 10) luck = 10;
     if(luck > 90) luck = 90;
     FishGame_Destroy(playerid);
-    if(pData[playerid][pWorm] > 0) pData[playerid][pWorm]--;
 
     if(RandomEx(1, 100) <= junkChance)
     {
@@ -1138,6 +1142,13 @@ stock FishGame_Advance(playerid)
     {
         FishGameFailures[playerid]++;
         SendClientMessageEx(playerid, COLOR_YELLOW, "Fase %d/5 meleset.", FishGamePhase[playerid] + 1);
+    }
+    // The first completed phase consumes exactly one bait, whether hit or missed.
+    // Cancelling before the first phase is completed leaves the bait untouched.
+    if(FishGamePhase[playerid] == 0 && !FishGameBaitConsumed[playerid])
+    {
+        if(pData[playerid][pWorm] > 0) pData[playerid][pWorm]--;
+        FishGameBaitConsumed[playerid] = true;
     }
     new previousPhase = FishGamePhase[playerid];
     FishGamePhase[playerid]++;
@@ -1195,6 +1206,7 @@ stock FishGame_Start(playerid)
 
     FishPlayerLuck[playerid] = FishRadar_GetPlayerLuck(playerid);
     FishGamePhase[playerid] = 0;
+    FishGameBaitConsumed[playerid] = false;
     FishGameFailures[playerid] = 0;
     FishGameLastClickTick[playerid] = 0;
     FishGamePosition[playerid] = 0.0;
@@ -1331,6 +1343,13 @@ forward FishGame_HandleClick(playerid, playertextid);
 public FishGame_HandleClick(playerid, playertextid)
 {
     if(FishGameActive[playerid] && PlayerText:playertextid == FishGameButton[playerid])
+        return FishGame_Advance(playerid);
+    return 1;
+}
+
+hook OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
+{
+    if(FishGameActive[playerid] && playertextid == FishGameButton[playerid])
         return FishGame_Advance(playerid);
     return 1;
 }
