@@ -79,11 +79,13 @@ new FishPointLoadedCount;
 new bool:FishPointCreateBusy;
 new FishPointCreatePlayer = INVALID_PLAYER_ID;
 new FishPointCreatePlayerDbId;
+new FishPointCreateName[MAX_PLAYERS][MAX_PLAYER_NAME];
 new FishPointCreateMaxFish[MAX_PLAYERS];
 new Float:FishPointCreateX[MAX_PLAYERS], Float:FishPointCreateY[MAX_PLAYERS], Float:FishPointCreateZ[MAX_PLAYERS];
 new FishPointCreateInterior[MAX_PLAYERS], FishPointCreateWorld[MAX_PLAYERS];
 new FishPointMutationToken[MAX_PLAYERS];
 new FishRadarCheckCooldown[MAX_PLAYERS];
+new FishRadarCheckCooldownPlayerDbId[MAX_PLAYERS];
 new FishRadarLuck[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishRadarLayers[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishPlayerLuck[MAX_PLAYERS];
@@ -540,6 +542,11 @@ stock FishRadar_CheckNearby(playerid)
 {
     if(pData[playerid][pRadarIns] < 1) return Error(playerid, "Radar Mod belum terpasang.");
     new now = gettime();
+    if(FishRadarCheckCooldownPlayerDbId[playerid] != pData[playerid][pID])
+    {
+        FishRadarCheckCooldownPlayerDbId[playerid] = pData[playerid][pID];
+        FishRadarCheckCooldown[playerid] = 0;
+    }
     if(FishRadarCheckCooldown[playerid] > now)
         return Error(playerid, "Cek Radar masih cooldown. Tunggu sebentar.");
 
@@ -777,6 +784,7 @@ CMD:createfishing(playerid, params[])
     FishPointCreatePlayer = playerid;
     FishPointCreatePlayerDbId = pData[playerid][pID];
     FishPointCreateMaxFish[playerid] = maxFish;
+    format(FishPointCreateName[playerid], MAX_PLAYER_NAME, "%s", pData[playerid][pName]);
     GetPlayerPos(playerid, FishPointCreateX[playerid], FishPointCreateY[playerid], FishPointCreateZ[playerid]);
     FishPointCreateInterior[playerid] = GetPlayerInterior(playerid);
     FishPointCreateWorld[playerid] = GetPlayerVirtualWorld(playerid);
@@ -810,7 +818,7 @@ public FishPoint_OnCreateIdScan(playerid, playerdbid)
         else if(existing > nextid) break;
     }
     new query[512];
-    mysql_format(g_SQL, query, sizeof(query), "INSERT INTO fish_points (id, max_fish_id, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) VALUES (%d, %d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())", nextid, FishPointCreateMaxFish[playerid], FishPointCreateX[playerid], FishPointCreateY[playerid], FishPointCreateZ[playerid], FishPointCreateInterior[playerid], FishPointCreateWorld[playerid], pData[playerid][pName]);
+    mysql_format(g_SQL, query, sizeof(query), "INSERT INTO fish_points (id, max_fish_id, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) VALUES (%d, %d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())", nextid, FishPointCreateMaxFish[playerid], FishPointCreateX[playerid], FishPointCreateY[playerid], FishPointCreateZ[playerid], FishPointCreateInterior[playerid], FishPointCreateWorld[playerid], FishPointCreateName[playerid]);
     if(!mysql_tquery(g_SQL, query, "FishPoint_OnCreated", "dddd", playerid, playerdbid, nextid, FishPointCreateMaxFish[playerid]))
     {
         FishPointCreateBusy = false;
@@ -1747,7 +1755,7 @@ CMD:fish(playerid,params[])
 	            new fishingPointSlot = FishPoint_GetNearest(playerid);
             if(fishingPointSlot == -1 && Fish_IsOnWatercraft(playerid) && !Fish_IsBoatInWater(playerid))
 	                return Error(playerid, "Perahu harus berada di area perairan untuk memancing.");
-	            if(Fish_IsSwimming(playerid) && !Fish_IsOnWatercraft(playerid))
+	            if(fishingPointSlot == -1 && Fish_IsSwimming(playerid) && !Fish_IsOnWatercraft(playerid))
 	                return Error(playerid, "Anda tidak dapat memancing sambil berenang. Gunakan perahu.");
 				if(pData[playerid][pInFish] == 0)
 				{
