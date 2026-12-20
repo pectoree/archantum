@@ -148,7 +148,8 @@ static const HelpAdminCommands[][32] =
     "/createws", "/wsdelete", "/wsedit", "/spdealerall", "/spbisnisall",
     "/sphouseall", "/setjobprice", "/setarmorall", "/sethpall", "/sipbisnisall",
     "/sipdealerall",
-    "/setfish", "/createfc", "/editfc", "/deletefc", "/chcekfc",
+    "/setfish", "/createfishing", "/editfishing", "/deletefishing",
+    "/createfc", "/editfc", "/deletefc", "/checkfc",
     "/createboxitem", "/editboxitem", "/deleteboxitem"
 };
 
@@ -351,6 +352,9 @@ static const HelpAdminDescriptions[][128] =
     "Mengatur seluruh bisnis secara massal.",
     "Mengatur seluruh dealer secara massal.",
     "Memberikan satu ikan kepada pemain dengan validasi berat minimum dan maksimum spesies.",
+    "Membuat Spot Fishing di posisi admin dengan batas ID spesies ikan tertinggi.",
+    "Mengubah lokasi atau batas spesies ikan pada Spot Fishing.",
+    "Menghapus Spot Fishing berdasarkan ID.",
     "Membuat Fish Center pada posisi admin dengan jumlah slot pemain.",
     "Mengubah pengaturan atau posisi Fish Center.",
     "Menghapus Fish Center yang tidak memiliki deposit aktif.",
