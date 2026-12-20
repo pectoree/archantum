@@ -765,6 +765,14 @@ public FishPoint_OnLoaded()
         new slot = FishPointLoadedCount;
         cache_get_value_name_int(row, "id", FishPointId[slot]);
         cache_get_value_name_int(row, "max_fish_id", FishPointMaxFish[slot]);
+        if(FishPointMaxFish[slot] < 2 || FishPointMaxFish[slot] > 10)
+        {
+            if(FishPointMaxFish[slot] < 2) FishPointMaxFish[slot] = 2;
+            else FishPointMaxFish[slot] = 10;
+            new normalizeQuery[128];
+            mysql_format(g_SQL, normalizeQuery, sizeof(normalizeQuery), "UPDATE fish_points SET max_fish_id=%d WHERE id=%d", FishPointMaxFish[slot], FishPointId[slot]);
+            mysql_tquery(g_SQL, normalizeQuery);
+        }
         cache_get_value_name_float(row, "radius", FishPointRadius[slot]);
         cache_get_value_name_int(row, "fish_id_a", FishPointActiveFishA[slot]);
         cache_get_value_name_int(row, "fish_id_b", FishPointActiveFishB[slot]);
@@ -797,7 +805,7 @@ stock FishPoint_RefreshLabel(slot)
     if(slot < 0 || slot >= FishPointLoadedCount) return 0;
     if(IsValidDynamic3DTextLabel(FishPointLabel[slot])) DestroyDynamic3DTextLabel(FishPointLabel[slot]);
     new label[160];
-    format(label, sizeof(label), "{00D7A5}SPOT FISHING #%d\\n{FFFFFF}Jangkauan: %.1fm\\nIkan aktif: ID %d dan %d\\nGunakan /fish", FishPointId[slot], FishPointRadius[slot], FishPointActiveFishA[slot], FishPointActiveFishB[slot]);
+    format(label, sizeof(label), "{00D7A5}SPOT FISHING #%d\n{FFFFFF}Jangkauan: %.1fm\nIkan aktif: ID %d dan %d\nGunakan /fish", FishPointId[slot], FishPointRadius[slot], FishPointActiveFishA[slot], FishPointActiveFishB[slot]);
     FishPointLabel[slot] = CreateDynamic3DTextLabel(label, COLOR_YELLOW, FishPointPosX[slot], FishPointPosY[slot], FishPointPosZ[slot] + 0.35, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, FishPointWorld[slot], FishPointInterior[slot]);
     return 1;
 }
@@ -993,6 +1001,7 @@ CMD:editfishing(playerid, params[])
     }
     else if(!strcmp(action, "fish", true))
     {
+        if(floatValue != floatround(floatValue)) return Error(playerid, "Max ID fish harus berupa bilangan bulat.");
         new value = floatround(floatValue);
         if(value < 2 || value > 10) return Error(playerid, "ID fish harus 2-10 agar dua jenis ikan dapat diacak.");
         new first = RandomEx(1, value), second = RandomEx(1, value - 1);
