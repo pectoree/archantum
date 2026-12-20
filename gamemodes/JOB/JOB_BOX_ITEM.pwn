@@ -673,7 +673,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if(dialogid == 0x7F35)
     {
         if(!response) return 1;
-        new centerid = FishCenterMenuCenterId[playerid], params[16];
+        new centerid = FishCenterMenuCenterId[playerid];
         if(centerid < 1) return 1;
         switch(listitem)
         {
@@ -682,7 +682,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 return FishCenter_StartDeposit(playerid, centerid);
             }
             case 1:
-                return FishCenter_ShowWithdrawList(playerid, centerid);
+                return FishCenter_ShowWithdrawList(playerid, centerid, 0);
             case 2:
                 return FishCenter_ShowInfo(playerid, centerid);
         }
