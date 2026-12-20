@@ -4,17 +4,43 @@ stock Fish_GetNearbyBoat(playerid)
 {
     if(!IsPlayerConnected(playerid)) return INVALID_VEHICLE_ID;
 
-    // GetPlayerVehicleID is more reliable than gating on the transient player
-    // state; it covers both the driver and passenger seats.
+    // Prefer the boat the player is currently riding.
     new vehicleid = GetPlayerVehicleID(playerid);
     if(vehicleid > 0 && vehicleid != INVALID_VEHICLE_ID &&
         IsValidVehicle(vehicleid) && IsABoat(vehicleid))
         return vehicleid;
 
-    return INVALID_VEHICLE_ID;
+    // Any valid boat model within five metres qualifies; ownership is ignored.
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    new nearestBoat = INVALID_VEHICLE_ID;
+    new Float:nearestDistance = 5.0;
+
+    for(new candidate = 1; candidate < MAX_VEHICLES; candidate++)
+    {
+        if(!IsValidVehicle(candidate) || !IsABoat(candidate)) continue;
+
+        new Float:bx, Float:by, Float:bz;
+        GetVehiclePos(candidate, bx, by, bz);
+        new Float:distance = VectorSize(px - bx, py - by, 0.0);
+        if(distance <= nearestDistance)
+        {
+            nearestDistance = distance;
+            nearestBoat = candidate;
+        }
+    }
+    return nearestBoat;
 }
 
 stock Fish_IsOnBoat(playerid)
+{
+    // Physical occupancy only; proximity is handled separately.
+    new vehicleid = GetPlayerVehicleID(playerid);
+    return (vehicleid > 0 && vehicleid != INVALID_VEHICLE_ID &&
+        IsValidVehicle(vehicleid) && IsABoat(vehicleid));
+}
+
+stock Fish_IsNearBoat(playerid)
 {
     return (Fish_GetNearbyBoat(playerid) != INVALID_VEHICLE_ID);
 }
@@ -621,7 +647,7 @@ IsAtFishPlace(playerid)
 		{
 		    return 1;
 		}
-        else if(Fish_IsOnBoat(playerid) || Fish_IsSwimming(playerid) ||
+        else if(Fish_IsNearBoat(playerid) || Fish_IsSwimming(playerid) ||
             Fish_IsNearWaterSurface(playerid) || Fish_IsBoatInWater(playerid))
         {
             return 1;
@@ -1140,6 +1166,8 @@ stock FishGame_Advance(playerid)
     if(FishGamePhase[playerid] >= 5) return FishGame_Finish(playerid);
     PlayerTextDrawHide(playerid, FishGameZone[playerid][previousPhase]);
     PlayerTextDrawShow(playerid, FishGameZone[playerid][FishGamePhase[playerid]]);
+    // Keep the marker above the newly shown green phase zone.
+    PlayerTextDrawShow(playerid, FishGameIcon[playerid][FishGameIconPosition[playerid]]);
     new status[64];
     format(status, sizeof(status), "FASE %d/5  |  AKURASI %d/5",
         FishGamePhase[playerid] + 1, FishGamePhase[playerid] - FishGameFailures[playerid]);
@@ -1370,8 +1398,8 @@ hook OnPlayerDisconnect(playerid, reason)
 
 stock Fish_IsOnWatercraft(playerid)
 {
-    // Fishing is allowed for both the driver and passengers of a valid boat.
-    return Fish_IsOnBoat(playerid);
+    // Fishing is allowed aboard or within five metres of any boat.
+    return Fish_IsNearBoat(playerid);
 }
 
 CMD:myfish(playerid, params[])
