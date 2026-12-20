@@ -950,7 +950,7 @@ public Fish_OnJunkSaved(playerid, playerdbid, junk, token)
 #define FISH_GAME_BAR_LEFT (190.0)
 #define FISH_GAME_BAR_RIGHT (450.0)
 #define FISH_GAME_CENTER (130.0)
-#define FISH_GAME_SPEED (3.2)
+#define FISH_GAME_SPEED (1.6)
 new PlayerText:FishGamePanel[MAX_PLAYERS];
 new PlayerText:FishGameAccent[MAX_PLAYERS];
 new PlayerText:FishGameBrand[MAX_PLAYERS];
@@ -1335,7 +1335,7 @@ stock FishGame_Start(playerid)
     ApplyAnimation(playerid, "SWORD", "sword_block", 50.0, 0, 1, 0, 1, 1);
     SetPlayerAttachedObject(playerid, 9, 18632, 6, 0.079376, 0.037070, 0.007706,
         181.482910, 0.000000, 0.000000, 1.000000, 1.000000, 1.000000);
-    FishGameTimer[playerid] = SetTimerEx("FishGame_Tick", 50, true, "i", playerid);
+    FishGameTimer[playerid] = SetTimerEx("FishGame_Tick", 25, true, "i", playerid);
     return 1;
 }
 
