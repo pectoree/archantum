@@ -1326,7 +1326,7 @@ stock FishGame_Start(playerid)
     for(new icon = 0; icon < 131; icon++)
     {
         FishGameIcon[playerid][icon] = CreatePlayerTextDraw(playerid,
-            FISH_GAME_BAR_LEFT - 7.0 + (float(icon) * 2.0), 321.0, "hud:radar_boatyard");
+            FISH_GAME_BAR_LEFT - 7.0 + (float(icon) * 2.0), 316.0, "hud:radar_boatyard");
         PlayerTextDrawFont(playerid, FishGameIcon[playerid][icon], 4);
         PlayerTextDrawTextSize(playerid, FishGameIcon[playerid][icon], 14.0, 14.0);
         PlayerTextDrawColor(playerid, FishGameIcon[playerid][icon], 0xFFFFFFFF);
