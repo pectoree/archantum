@@ -1,5 +1,8 @@
 //Fishing System -2158.5342,649.9276,52.3672
 
+// SA-MP native; local declaration supports the project's older include bundle.
+native PlayerTextDrawSetPos(playerid, PlayerText:text, Float:x, Float:y);
+
 stock Fish_GetNearbyBoat(playerid)
 {
     new vehicleid = INVALID_VEHICLE_ID;
@@ -9,24 +12,6 @@ stock Fish_GetNearbyBoat(playerid)
         vehicleid = GetPlayerVehicleID(playerid);
         if(vehicleid != INVALID_VEHICLE_ID && IsValidVehicle(vehicleid) && IsABoat(vehicleid))
             return vehicleid;
-    }
-
-    new surfingVehicle = GetPlayerSurfingVehicleID(playerid);
-    if(surfingVehicle != INVALID_VEHICLE_ID && IsValidVehicle(surfingVehicle) && IsABoat(surfingVehicle))
-        return surfingVehicle;
-
-    // On-foot players standing on a boat deck are not always reported as surfing.
-    // Detect a nearby boat only when the player is close to its deck.
-    new Float:px, Float:py, Float:pz;
-    GetPlayerPos(playerid, px, py, pz);
-    for(new vid = 1; vid < MAX_VEHICLES; vid++)
-    {
-        if(!IsValidVehicle(vid) || !IsABoat(vid)) continue;
-        new Float:bx, Float:by, Float:bz;
-        GetVehiclePos(vid, bx, by, bz);
-        if(GetPlayerDistanceFromPoint(playerid, bx, by, bz) <= 8.0 &&
-            floatabs(pz - bz) <= 4.0)
-            return vid;
     }
     return INVALID_VEHICLE_ID;
 }
@@ -40,15 +25,25 @@ stock Fish_IsSwimming(playerid)
 {
     if(Fish_IsOnBoat(playerid)) return 0;
 
+    // Animation names can be unavailable while submerged. Check actual depth
+    // inside known water regions as an independent swimming-state guard.
+    new Float:px, Float:py, Float:pz;
+    GetPlayerPos(playerid, px, py, pz);
+    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
+    {
+        if(px < FishRadarWaterBounds[region][0] || px > FishRadarWaterBounds[region][1] ||
+            py < FishRadarWaterBounds[region][2] || py > FishRadarWaterBounds[region][3])
+            continue;
+        if(pz < (FishRadarWaterSurfaceZ[region] - 0.5) &&
+            pz > (FishRadarWaterSurfaceZ[region] - 20.0))
+            return 1;
+    }
+
     new animIndex = GetPlayerAnimationIndex(playerid);
     if(!animIndex) return 0;
-
     new animLibrary[32], animName[32];
     if(!GetAnimationName(animIndex, animLibrary, sizeof(animLibrary), animName, sizeof(animName)))
         return 0;
-
-    // GTA SA swimming library contains Swim_Breast, SWIM_crawl,
-    // Swim_Dive_Under, Swim_Glide, Swim_jumpout, Swim_Tread and Swim_Under.
     if(strfind(animLibrary, "SWIM", true) != -1 ||
         strfind(animName, "SWIM", true) != -1)
         return 1;
@@ -961,8 +956,7 @@ new PlayerText:FishGameInfo[MAX_PLAYERS];
 new PlayerText:FishGameBar[MAX_PLAYERS];
 new PlayerText:FishGameZone[MAX_PLAYERS][5];
 new PlayerText:FishGameTarget[MAX_PLAYERS];
-new PlayerText:FishGameIcon[MAX_PLAYERS][131];
-new FishGameIconPosition[MAX_PLAYERS];
+new PlayerText:FishGameIcon[MAX_PLAYERS];
 new PlayerText:FishGameButton[MAX_PLAYERS];
 new FishGameTimer[MAX_PLAYERS];
 new bool:FishGameActive[MAX_PLAYERS];
@@ -989,7 +983,7 @@ stock FishGame_Destroy(playerid)
         for(new phase = 0; phase < 5; phase++)
             PlayerTextDrawDestroy(playerid, FishGameZone[playerid][phase]);
         PlayerTextDrawDestroy(playerid, FishGameTarget[playerid]);
-        for(new icon = 0; icon < 131; icon++) PlayerTextDrawDestroy(playerid, FishGameIcon[playerid][icon]);
+        PlayerTextDrawDestroy(playerid, FishGameIcon[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
     }
     FishGameActive[playerid] = false;
@@ -1181,17 +1175,9 @@ public FishGame_Tick(playerid)
         FishGamePosition[playerid] = 0.0;
         FishGameDirection[playerid] = 1;
     }
-    // SA-MP Pawn does not expose PlayerTextDrawSetPos in this project.
-    // Use pre-positioned sprite instances and switch visibility for smooth movement.
-    new nextIcon = floatround(FishGamePosition[playerid] / 2.0, floatround_floor);
-    if(nextIcon < 0) nextIcon = 0;
-    if(nextIcon > 130) nextIcon = 130;
-    if(nextIcon != FishGameIconPosition[playerid])
-    {
-        PlayerTextDrawHide(playerid, FishGameIcon[playerid][FishGameIconPosition[playerid]]);
-        FishGameIconPosition[playerid] = nextIcon;
-        PlayerTextDrawShow(playerid, FishGameIcon[playerid][FishGameIconPosition[playerid]]);
-    }
+    // Move a single sprite continuously instead of swapping a large TextDraw pool.
+    PlayerTextDrawSetPos(playerid, FishGameIcon[playerid],
+        FISH_GAME_BAR_LEFT - 7.0 + FishGamePosition[playerid], 321.0);
     return 1;
 }
 
@@ -1295,18 +1281,13 @@ stock FishGame_Start(playerid)
     PlayerTextDrawSetOutline(playerid, FishGameTarget[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameTarget[playerid]);
 
-    FishGameIconPosition[playerid] = 0;
-    for(new icon = 0; icon < 131; icon++)
-    {
-        FishGameIcon[playerid][icon] = CreatePlayerTextDraw(playerid,
-            FISH_GAME_BAR_LEFT - 7.0 + (float(icon) * 2.0), 321.0, "hud:radar_boatyard");
-        PlayerTextDrawFont(playerid, FishGameIcon[playerid][icon], 4);
-        PlayerTextDrawTextSize(playerid, FishGameIcon[playerid][icon], 14.0, 14.0);
-        PlayerTextDrawColor(playerid, FishGameIcon[playerid][icon], 0xFFFFFFFF);
-        PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid][icon], 0);
-        if(icon == 0) PlayerTextDrawShow(playerid, FishGameIcon[playerid][icon]);
-        else PlayerTextDrawHide(playerid, FishGameIcon[playerid][icon]);
-    }
+    FishGameIcon[playerid] = CreatePlayerTextDraw(playerid,
+        FISH_GAME_BAR_LEFT - 7.0, 321.0, "hud:radar_boatyard");
+    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 4);
+    PlayerTextDrawTextSize(playerid, FishGameIcon[playerid], 14.0, 14.0);
+    PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 0);
+    PlayerTextDrawShow(playerid, FishGameIcon[playerid]);
 
     new luckLabel[32];
     format(luckLabel, sizeof(luckLabel), "~g~LUCK %d%%", FishPlayerLuck[playerid]);
@@ -1424,7 +1405,7 @@ CMD:fish(playerid,params[])
 	    {
 	        if(IsAtFishPlace(playerid))
 	        {
-	            if(Fish_IsOnBoat(playerid) && !Fish_IsBoatInWater(playerid))
+	            if(Fish_IsOnWatercraft(playerid) && !Fish_IsBoatInWater(playerid))
 	                return Error(playerid, "Perahu harus berada di area perairan untuk memancing.");
 	            if(Fish_IsSwimming(playerid) && !Fish_IsOnWatercraft(playerid))
 	                return Error(playerid, "Anda tidak dapat memancing sambil berenang. Gunakan perahu.");
