@@ -850,7 +850,7 @@ stock FishPoint_ShowList(playerid, page, mode)
     strcat(list, "ID\tMax ID\tID ikan aktif\n");
     if(page > 0)
     {
-        strcat(list, "<< Halaman sebelumnya\n");
+        strcat(list, "<< Halaman sebelumnya\t-\t-\n");
         FishPointListIds[playerid][rowCount++] = -2;
     }
     for(slot = start; slot < finish; slot++)
@@ -862,7 +862,7 @@ stock FishPoint_ShowList(playerid, page, mode)
     }
     if(finish < FishPointLoadedCount)
     {
-        strcat(list, "Halaman berikutnya >>\n");
+        strcat(list, "Halaman berikutnya >>\t-\t-\n");
         FishPointListIds[playerid][rowCount++] = -1;
     }
     return ShowPlayerDialog(playerid, mode == 1 ? DIALOG_FISH_POINT_APP : DIALOG_FISH_POINT_GPS,
