@@ -695,6 +695,8 @@ function LoadPlayerVehicle(playerid)
 			cache_get_value_name_int(z, "money", pvData[i][cMoney]);
 			cache_get_value_name_int(z, "gasoil", pvData[i][cGasOil]);
 			cache_get_value_name_int(z, "rental", pvData[i][cRent]);
+			cache_get_value_name_int(z, "rental_remaining", pvData[i][cRentRemaining]);
+			pvData[i][cRentLastTick] = (pvData[i][cRent] == -1) ? gettime() : 0;
 
 			Iter_Add(PVehicles, i);
 			if(pvData[i][cClaim] == 0 && pvData[i][cParkid] == -1)
@@ -848,6 +850,14 @@ function RemovePlayerVehicle(playerid)
 			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`marijuana`=%d,", cQuery, pvData[i][cMarijuana]);
 			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`money`=%d,", cQuery, pvData[i][cMoney]);
 			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`gasoil`=%d,", cQuery, pvData[i][cGasOil]);
+			if(pvData[i][cRent] == -1)
+			{
+				new elapsed = gettime() - pvData[i][cRentLastTick];
+				if(elapsed > 0) pvData[i][cRentRemaining] -= elapsed;
+				if(pvData[i][cRentRemaining] < 0) pvData[i][cRentRemaining] = 0;
+				pvData[i][cRentLastTick] = gettime();
+			}
+			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`rental_remaining`=%d, ", cQuery, pvData[i][cRentRemaining]);
 			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`rental`=%d ", cQuery, pvData[i][cRent]);
 			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%sWHERE `id` = %d", cQuery, pvData[i][cID]);
 			mysql_query(g_SQL, cQuery, true);
