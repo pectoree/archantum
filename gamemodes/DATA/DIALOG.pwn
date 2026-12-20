@@ -15874,7 +15874,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new radarItem = 5 + (pData[playerid][pGpsIns] > 0 ? 1 : 0) +
                 (pData[playerid][pTwtIns] > 0 ? 1 : 0) + (pData[playerid][pAonaIns] > 0 ? 1 : 0);
             if(pData[playerid][pRadarIns] > 0 && listitem == radarItem)
-                return FishRadar_ShowApp(playerid);
+            {
+                ShowPlayerDialog(playerid, 0x7F3A, DIALOG_STYLE_LIST, "Radar Mod", "Radar\nCek Radar", "Pilih", "Kembali");
+                return 1;
+            }
 			switch(listitem)
 			{
 				case 0:
@@ -16036,6 +16039,16 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			}
 		}
 	}
+    if(dialogid == 0x7F3A)
+    {
+        if(!response) return callcmd::phone(playerid, "");
+        switch(listitem)
+        {
+            case 0: return FishRadar_ShowApp(playerid);
+            case 1: return FishRadar_CheckNearby(playerid);
+        }
+        return 1;
+    }
 	if(dialogid == DIALOG_APPSTORE)
 	{
 		if(response)
