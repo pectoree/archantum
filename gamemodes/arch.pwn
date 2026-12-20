@@ -1632,6 +1632,7 @@ public OnGameModeInit()
 
 	// Load persistent Fishing and Box Item data only after database handles are ready.
 	FishCenter_LoadPoint();
+	FishPoint_LoadPoint();
 	FishCenter_CleanupExpired();
 	BoxItem_LoadLocations();
 	BoxItem_CleanupExpired();
@@ -6829,6 +6830,7 @@ ptask PlayerUpdate[999](playerid)
 		{
 			pData[playerid][pSick] = 1;
 			pData[playerid][pSickTime] = currentTime;
+			Sick_SaveState(playerid);
 			SetPlayerDrunkLevel(playerid, 8000);
 			Info(playerid, "Kamu jatuh sakit karena lapar atau haus. Gunakan Medicine untuk sembuh.");
 		}
