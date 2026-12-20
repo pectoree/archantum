@@ -3560,8 +3560,7 @@ CMD:veh(playerid, params[])
     if(GetPlayerVirtualWorld(playerid) != 0)
         SetVehicleVirtualWorld(vehicleid, GetPlayerVirtualWorld(playerid));
 
-    if(IsABoat(vehicleid) || IsAPlane(vehicleid) || IsAHelicopter(vehicleid))
-        PutPlayerInVehicle(playerid, vehicleid, 0);
+    PutPlayerInVehicle(playerid, vehicleid, 0);
 
     SetVehicleNumberPlate(vehicleid, "ADMIN");
     Servers(playerid, "Anda memunculkan %s (%d, %d).", GetVehicleModelName(model[0]), color1, color2);
