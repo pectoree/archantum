@@ -2092,7 +2092,10 @@ CMD:getveh(playerid, params[])
         }
     }
     if(driver != INVALID_PLAYER_ID && driver != playerid)
+    {
         RemovePlayerFromVehicle(driver);
+        PutPlayerInVehicle(driver, vehid, 1);
+    }
 	SetVehiclePos(vehid, posisiX, posisiY, posisiZ+0.5);
 	SetVehicleVirtualWorld(vehid, GetPlayerVirtualWorld(playerid));
 	LinkVehicleToInterior(vehid, GetPlayerInterior(playerid));
