@@ -947,7 +947,7 @@ public Fish_OnJunkSaved(playerid, playerdbid, junk, token)
 #define FISH_GAME_BAR_LEFT (190.0)
 #define FISH_GAME_BAR_RIGHT (450.0)
 #define FISH_GAME_CENTER (130.0)
-#define FISH_GAME_SPEED (1.6)
+#define FISH_GAME_SPEED (3.2)
 new PlayerText:FishGamePanel[MAX_PLAYERS];
 new PlayerText:FishGameAccent[MAX_PLAYERS];
 new PlayerText:FishGameBrand[MAX_PLAYERS];
