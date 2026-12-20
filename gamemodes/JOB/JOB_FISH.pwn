@@ -126,7 +126,7 @@ stock Fish_IsBoatInWater(playerid)
     GetVehiclePos(vehicleid, x, y, z);
     // Open-water boats commonly sit around sea level outside the legacy
     // lake/shore rectangles. Match the existing player water fallback.
-    if(z <= 5.0) return 1;
+    if(z <= 10.0) return 1;
     return Fish_IsWaterPosition(x, y, z);
 }
 
@@ -616,7 +616,7 @@ IsAtFishPlace(playerid)
 		{
 		    return 1;
 		}
-		else if(Fish_IsNearWaterSurface(playerid) || Fish_IsBoatInWater(playerid))
+		else if(Fish_IsSwimming(playerid) || Fish_IsNearWaterSurface(playerid) || Fish_IsBoatInWater(playerid))
 		{
 			return 1;
 		}
@@ -1125,8 +1125,6 @@ stock FishGame_Advance(playerid)
     if(FishGamePhase[playerid] >= 5) return FishGame_Finish(playerid);
     PlayerTextDrawHide(playerid, FishGameZone[playerid][previousPhase]);
     PlayerTextDrawShow(playerid, FishGameZone[playerid][FishGamePhase[playerid]]);
-    new Float:size = (FishGamePhase[playerid] == 1) ? 0.42 : 0.30;
-    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], size, 1.0);
     new status[64];
     format(status, sizeof(status), "FASE %d/5  |  AKURASI %d/5",
         FishGamePhase[playerid] + 1, FishGamePhase[playerid] - FishGameFailures[playerid]);
@@ -1153,13 +1151,9 @@ public FishGame_Tick(playerid)
         FishGamePosition[playerid] = 0.0;
         FishGameDirection[playerid] = 1;
     }
-    new iconText[128];
-    new spaces = floatround(FishGamePosition[playerid] / 2.8, floatround_floor);
-    if(spaces > 92) spaces = 92;
-    for(new i = 0; i < spaces; i++) iconText[i] = ' ';
-    iconText[spaces] = 'o';
-    iconText[spaces + 1] = '\0';
-    PlayerTextDrawSetString(playerid, FishGameIcon[playerid], iconText);
+    // Move the actual GTA HUD Boat Yard sprite along the timing bar.
+    PlayerTextDrawSetPos(playerid, FishGameIcon[playerid],
+        FISH_GAME_BAR_LEFT + FishGamePosition[playerid] - 7.0, 321.0);
     return 1;
 }
 
@@ -1262,11 +1256,11 @@ stock FishGame_Start(playerid)
     PlayerTextDrawSetOutline(playerid, FishGameTarget[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameTarget[playerid]);
 
-    FishGameIcon[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT - 3.0, 316.0, "o");
-    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, FishGameIcon[playerid], 0.18, 0.75);
+    FishGameIcon[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT - 7.0, 321.0, "hud:radar_boatyard");
+    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 4);
+    PlayerTextDrawTextSize(playerid, FishGameIcon[playerid], 14.0, 14.0);
     PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 1);
+    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 0);
     PlayerTextDrawShow(playerid, FishGameIcon[playerid]);
 
     new luckLabel[32];
