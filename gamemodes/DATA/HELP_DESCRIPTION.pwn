@@ -150,7 +150,7 @@ static const HelpAdminCommands[][32] =
     "/sipdealerall",
     "/setfish", "/createfishing", "/editfishing", "/deletefishing",
     "/createfc", "/editfc", "/deletefc", "/checkfc",
-    "/createboxitem", "/editboxitem", "/deleteboxitem"
+    "/createboxitem", "/editboxitem", "/deleteboxitem", "/restart"
 };
 
 static const HelpAdminLevels[] =
@@ -166,7 +166,7 @@ static const HelpAdminLevels[] =
     5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 5,
     5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 5, 6, 6, 6, 6, 6,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6
+    6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 3
 };
 
 static const HelpAdminDescriptions[][128] =
@@ -360,7 +360,8 @@ static const HelpAdminDescriptions[][128] =
     "Melihat daftar dan kapasitas seluruh Fish Center.",
     "Membuat titik Box Item baru.",
     "Mengubah lokasi, biaya, atau nama Box Item.",
-    "Menghapus titik Box Item yang kosong."
+    "Menghapus titik Box Item yang kosong.",
+    "Mengacak ulang seluruh Fishing Point; gunakan /restart fishing. Jadwal acak berikutnya dimulai ulang selama dua jam."
 };
 
 
