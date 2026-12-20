@@ -4,6 +4,31 @@
 #define MAX_RENTAL 500
 #define DIALOG_RENTCUSTOM (0x7F39)
 #define DIALOG_RENTCUSTOM_ADD (0x7F3A)
+new RentalAdminEditId[MAX_PLAYERS];
+#define MAX_RENTAL_CUSTOM_MODELS 20
+new RentalCustomModelList[MAX_PLAYERS][MAX_RENTAL_CUSTOM_MODELS];
+new RentalCustomModelCount[MAX_PLAYERS];
+
+enum E_RENTAL
+{
+	Float:rExtposX,
+	Float:rExtposY,
+	Float:rExtposZ,
+	Float:rExtposA,
+	Float:rVehposX,
+	Float:rVehposY,
+	Float:rVehposZ,
+	Float:rVehposA,
+	rPrice,
+	//Not Saved
+	rPickup,
+	Text3D:rLabel,
+	rType
+};
+
+new rnData[MAX_RENTAL][E_RENTAL],
+	Iterator: Rental<MAX_RENTAL>;
+
 #define DIALOG_RENTAL_PRICE_LIST (0x7F3B)
 #define DIALOG_RENTAL_PRICE_INPUT (0x7F3C)
 new RentalPriceEditId[MAX_PLAYERS];
@@ -133,30 +158,6 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     return 0;
 }
 
-new RentalAdminEditId[MAX_PLAYERS];
-#define MAX_RENTAL_CUSTOM_MODELS 20
-new RentalCustomModelList[MAX_PLAYERS][MAX_RENTAL_CUSTOM_MODELS];
-new RentalCustomModelCount[MAX_PLAYERS];
-
-enum E_RENTAL
-{
-	Float:rExtposX,
-	Float:rExtposY,
-	Float:rExtposZ,
-	Float:rExtposA,
-	Float:rVehposX,
-	Float:rVehposY,
-	Float:rVehposZ,
-	Float:rVehposA,
-	rPrice,
-	//Not Saved
-	rPickup,
-	Text3D:rLabel,
-	rType
-};
-
-new rnData[MAX_RENTAL][E_RENTAL],
-	Iterator: Rental<MAX_RENTAL>;
 
 Rental_Save(id)
 {
