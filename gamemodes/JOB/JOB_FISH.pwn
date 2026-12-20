@@ -80,6 +80,7 @@ new FishPointMaxFish[MAX_FISHING_POINTS];
 new Float:FishPointRadius[MAX_FISHING_POINTS];
 new FishPointActiveFishA[MAX_FISHING_POINTS], FishPointActiveFishB[MAX_FISHING_POINTS];
 new bool:FishPointRandomizerStarted;
+new FishPointRandomizerTimer;
 forward FishPoint_RandomizeAll();
 new Float:FishPointPosX[MAX_FISHING_POINTS], Float:FishPointPosY[MAX_FISHING_POINTS], Float:FishPointPosZ[MAX_FISHING_POINTS];
 new FishPointInterior[MAX_FISHING_POINTS], FishPointWorld[MAX_FISHING_POINTS];
@@ -640,7 +641,9 @@ CMD:restart(playerid, params[])
     {
         if(pData[playerid][pAdmin] < 3) return PermissionError(playerid);
         new randomized = FishPoint_RandomizeAll();
-        return SendClientMessageEx(playerid, COLOR_GREEN, "Randomisasi ikan berhasil dijalankan untuk %d Fishing Point.", randomized);
+        if(FishPointRandomizerTimer) KillTimer(FishPointRandomizerTimer);
+        FishPointRandomizerTimer = SetTimer("FishPoint_RandomizeAll", FISH_POINT_RANDOM_INTERVAL, true);
+        return SendClientMessageEx(playerid, COLOR_GREEN, "Randomisasi %d Fishing Point selesai. Jadwal acak berikutnya 2 jam dari sekarang.", randomized);
     }
     return Usage(playerid, "/restart [radar|fishing]");
 }
@@ -783,7 +786,7 @@ public FishPoint_OnLoaded()
     {
         FishPointRandomizerStarted = true;
         FishPoint_RandomizeAll();
-        SetTimer("FishPoint_RandomizeAll", FISH_POINT_RANDOM_INTERVAL, true);
+        FishPointRandomizerTimer = SetTimer("FishPoint_RandomizeAll", FISH_POINT_RANDOM_INTERVAL, true);
     }
     return 1;
 }
@@ -978,7 +981,7 @@ CMD:editfishing(playerid, params[])
 {
     if(pData[playerid][pAdmin] < 5) return PermissionError(playerid);
     new pointid, action[16], Float:floatValue;
-    if(sscanf(params, "ds[16]f", pointid, action, floatValue)) return Usage(playerid, "/editfishing [idfishing] [location|fish|radius] [value]");
+    if(sscanf(params, "ds[16]F(0.0)", pointid, action, floatValue)) return Usage(playerid, "/editfishing [idfishing] [location|fish|radius] [value]");
     if(pointid < 1) return Error(playerid, "ID Spot Fishing tidak valid.");
     new query[384];
     if(!strcmp(action, "location", true))
@@ -1546,9 +1549,19 @@ stock FishGame_PickSpecies(failures, junkChance, maxSpecies)
     return 0;
 }
 
-stock FishGame_PickSpeciesPair(fishA, fishB)
+stock FishGame_PickSpeciesPair(failures, junkChance, maxSpecies, fishA, fishB)
 {
     new weights[10] = {769, 709, 650, 590, 530, 470, 410, 350, 291, 231};
+    new fishChance = 100 - junkChance;
+    if(maxSpecies >= 8 && failures == 0)
+        FishGame_ApplySpeciesBonus(weights, 7, maxSpecies - 1, 2, fishChance);
+    else if(maxSpecies >= 8 && failures >= 1 && failures <= 3)
+        FishGame_ApplySpeciesBonus(weights, 7, maxSpecies - 1, 1, fishChance);
+    else if(maxSpecies >= 5 && failures == 4)
+    {
+        new targetEnd = (maxSpecies - 1 < 6) ? maxSpecies - 1 : 6;
+        FishGame_ApplySpeciesBonus(weights, 4, targetEnd, 3, fishChance);
+    }
     new a = fishA - 1, b = fishB - 1;
     if(a < 0 || a >= 10 || b < 0 || b >= 10 || a == b) return 0;
     new total = weights[a] + weights[b];
@@ -1583,7 +1596,7 @@ stock FishGame_Finish(playerid)
 
     new species;
     if(FishGameSpeciesA[playerid] > 0 && FishGameSpeciesB[playerid] > 0)
-        species = FishGame_PickSpeciesPair(FishGameSpeciesA[playerid], FishGameSpeciesB[playerid]);
+        species = FishGame_PickSpeciesPair(failures, junkChance, FishGameMaxSpecies[playerid], FishGameSpeciesA[playerid], FishGameSpeciesB[playerid]);
     else
         species = FishGame_PickSpecies(failures, junkChance, FishGameMaxSpecies[playerid]);
     new weightRoll = RandomEx(1, 100);
