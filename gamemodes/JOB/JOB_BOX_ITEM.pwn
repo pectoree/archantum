@@ -605,7 +605,7 @@ public BoxItem_OnRentalNoticesLoaded(playerid, ownerid)
     }
     if(rows > 0)
     {
-        mysql_format(g_SQL, query, sizeof(query), "UPDATE rental_expiry_notices SET delivered_at=UNIX_TIMESTAMP() WHERE id=%d AND owner_id=%d AND delivered_at=0", noticeid, ownerid);
+        mysql_format(g_SQL, query, sizeof(query), "UPDATE rental_expiry_notices SET delivered_at=UNIX_TIMESTAMP() WHERE owner_id=%d AND delivered_at=0", ownerid);
         mysql_tquery(g_SQL, query);
     }
     return 1;
@@ -617,7 +617,7 @@ stock BoxItem_NotifyRentalOwner(ownerid, model, items, noticeid)
         if(!IsPlayerConnected(playerid) || pData[playerid][pID] != ownerid || !pData[playerid][IsLoggedIn]) continue;
         SendClientMessageEx(playerid, COLOR_YELLOW, "[RENTAL] Masa sewa %s telah habis. %d barang/kargo kendaraan telah dipindahkan ke Box Item.", GetVehicleModelName(model), items);
         new query[160];
-        mysql_format(g_SQL, query, sizeof(query), "UPDATE rental_expiry_notices SET delivered_at=UNIX_TIMESTAMP() WHERE owner_id=%d AND delivered_at=0", ownerid);
+        mysql_format(g_SQL, query, sizeof(query), "UPDATE rental_expiry_notices SET delivered_at=UNIX_TIMESTAMP() WHERE id=%d AND owner_id=%d AND delivered_at=0", noticeid, ownerid);
         mysql_tquery(g_SQL, query);
         return 1;
     }
