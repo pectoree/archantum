@@ -962,6 +962,8 @@ public Fish_OnJunkSaved(playerid, playerdbid, junk, token)
 #define FISH_GAME_BAR_RIGHT (450.0)
 #define FISH_GAME_CENTER (130.0)
 #define FISH_GAME_SPEED (1.6)
+#define FISH_GAME_MARKER_STEPS (53)
+#define FISH_GAME_MARKER_STEP_SIZE (5.0)
 new PlayerText:FishGamePanel[MAX_PLAYERS];
 new PlayerText:FishGameAccent[MAX_PLAYERS];
 new PlayerText:FishGameBrand[MAX_PLAYERS];
@@ -972,9 +974,9 @@ new PlayerText:FishGameInfo[MAX_PLAYERS];
 new PlayerText:FishGameBar[MAX_PLAYERS];
 new PlayerText:FishGameZone[MAX_PLAYERS][5];
 new PlayerText:FishGameTarget[MAX_PLAYERS];
-// One per-player textdraw is reused for the moving marker.
-// This avoids allocating 131 textdraw slots and keeps the marker above global HUD layers.
-new PlayerText:FishGameMarker[MAX_PLAYERS];
+// Fixed-position radar sprites are switched in sequence. This avoids unsupported
+// PlayerTextDrawSetPos and keeps the marker above the bar and active green zone.
+new PlayerText:FishGameMarker[MAX_PLAYERS][FISH_GAME_MARKER_STEPS];
 new FishGameIconPosition[MAX_PLAYERS];
 
 new PlayerText:FishGameButton[MAX_PLAYERS];
@@ -990,14 +992,19 @@ new FishGameFailures[MAX_PLAYERS];
 stock FishGame_UpdateMarker(playerid)
 {
     if(!FishGameActive[playerid]) return 0;
-    new spaces = floatround(FishGamePosition[playerid] / 4.0, floatround_floor);
-    if(spaces < 0) spaces = 0;
-    if(spaces > 65) spaces = 65;
-    new markerText[68];
-    for(new i = 0; i < spaces; i++) markerText[i] = ' ';
-    markerText[spaces] = '>';
-    markerText[spaces + 1] = EOS;
-    PlayerTextDrawSetString(playerid, FishGameMarker[playerid], markerText);
+
+    new markerIndex = floatround(FishGamePosition[playerid] / FISH_GAME_MARKER_STEP_SIZE, floatround_round);
+    if(markerIndex < 0) markerIndex = 0;
+    if(markerIndex >= FISH_GAME_MARKER_STEPS) markerIndex = FISH_GAME_MARKER_STEPS - 1;
+
+    if(FishGameIconPosition[playerid] == markerIndex) return 1;
+
+    if(FishGameIconPosition[playerid] >= 0 &&
+        FishGameIconPosition[playerid] < FISH_GAME_MARKER_STEPS)
+        PlayerTextDrawHide(playerid, FishGameMarker[playerid][FishGameIconPosition[playerid]]);
+
+    FishGameIconPosition[playerid] = markerIndex;
+    PlayerTextDrawShow(playerid, FishGameMarker[playerid][markerIndex]);
     return 1;
 }
 
@@ -1017,7 +1024,8 @@ stock FishGame_Destroy(playerid)
         for(new phase = 0; phase < 5; phase++)
             PlayerTextDrawDestroy(playerid, FishGameZone[playerid][phase]);
         PlayerTextDrawDestroy(playerid, FishGameTarget[playerid]);
-        PlayerTextDrawHide(playerid, FishGameMarker[playerid]);
+        for(new marker = 0; marker < FISH_GAME_MARKER_STEPS; marker++)
+            PlayerTextDrawDestroy(playerid, FishGameMarker[playerid][marker]);
         PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
     }
     FishGameActive[playerid] = false;
@@ -1183,8 +1191,8 @@ stock FishGame_Advance(playerid)
     if(FishGamePhase[playerid] >= 5) return FishGame_Finish(playerid);
     PlayerTextDrawHide(playerid, FishGameZone[playerid][previousPhase]);
     PlayerTextDrawShow(playerid, FishGameZone[playerid][FishGamePhase[playerid]]);
-    // Re-show the reusable player marker after the phase zone to preserve HUD layering.
-    PlayerTextDrawShow(playerid, FishGameMarker[playerid]);
+    // Marker sprites were allocated after the gameplay layers, so they remain
+    // above the active green zone without being recreated on every phase.
     FishGame_UpdateMarker(playerid);
     new status[64];
     format(status, sizeof(status), "FASE %d/5  |  AKURASI %d/5",
@@ -1212,9 +1220,7 @@ public FishGame_Tick(playerid)
         FishGamePosition[playerid] = 0.0;
         FishGameDirection[playerid] = 1;
     }
-    // Reuse one PlayerTextDraw and move its glyph through leading spaces.
-    // No per-tick create/destroy and no unsupported PlayerTextDrawSetPos call.
-    FishGameIconPosition[playerid] = floatround(FishGamePosition[playerid] / 2.0, floatround_floor);
+    // Switch between pre-positioned radar sprites; no unsupported position native.
     FishGame_UpdateMarker(playerid);
     return 1;
 }
@@ -1331,15 +1337,7 @@ stock FishGame_Start(playerid)
     PlayerTextDrawSetSelectable(playerid, FishGameButton[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameButton[playerid]);
 
-    FishGameIconPosition[playerid] = 0;
-    FishGameMarker[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT - 2.0, 324.0, ">");
-    PlayerTextDrawFont(playerid, FishGameMarker[playerid], 1);
-    PlayerTextDrawLetterSize(playerid, FishGameMarker[playerid], 0.28, 1.0);
-    PlayerTextDrawColor(playerid, FishGameMarker[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, FishGameMarker[playerid], 1);
-    PlayerTextDrawSetProportional(playerid, FishGameMarker[playerid], 0);
-    PlayerTextDrawShow(playerid, FishGameMarker[playerid]);
-    FishGame_UpdateMarker(playerid);
+    FishGameIconPosition[playerid] = -1;
 
     new luckLabel[32];
     format(luckLabel, sizeof(luckLabel), "~g~LUCK %d%%", FishPlayerLuck[playerid]);
@@ -1354,6 +1352,24 @@ stock FishGame_Start(playerid)
     PlayerTextDrawColor(playerid, FishGameHint[playerid], 0xB8C9D8FF);
     PlayerTextDrawSetOutline(playerid, FishGameHint[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameHint[playerid]);
+
+    // Create the moving marker last so its sprite layer stays above the bar,
+    // target line, and changing green zones. 53 positions cover 0..260px at 5px.
+    for(new marker = 0; marker < FISH_GAME_MARKER_STEPS; marker++)
+    {
+        new Float:markerX = FISH_GAME_BAR_LEFT +
+            (float(marker) * FISH_GAME_MARKER_STEP_SIZE) - 7.0;
+        FishGameMarker[playerid][marker] = CreatePlayerTextDraw(playerid,
+            markerX, 322.0, "hud:radar_boatyard");
+        PlayerTextDrawFont(playerid, FishGameMarker[playerid][marker], 4);
+        PlayerTextDrawTextSize(playerid, FishGameMarker[playerid][marker], 14.0, 14.0);
+        PlayerTextDrawColor(playerid, FishGameMarker[playerid][marker], 0xFFFFFFFF);
+        PlayerTextDrawSetOutline(playerid, FishGameMarker[playerid][marker], 0);
+        PlayerTextDrawSetProportional(playerid, FishGameMarker[playerid][marker], 1);
+        if(marker == 0) PlayerTextDrawShow(playerid, FishGameMarker[playerid][marker]);
+        else PlayerTextDrawHide(playerid, FishGameMarker[playerid][marker]);
+    }
+    FishGameIconPosition[playerid] = 0;
 
     SelectTextDraw(playerid, 0xFFFFFFFF);
     TogglePlayerControllable(playerid, 0);
