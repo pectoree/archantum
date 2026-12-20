@@ -972,10 +972,24 @@ new PlayerText:FishGameInfo[MAX_PLAYERS];
 new PlayerText:FishGameBar[MAX_PLAYERS];
 new PlayerText:FishGameZone[MAX_PLAYERS][5];
 new PlayerText:FishGameTarget[MAX_PLAYERS];
-// Shared, pre-positioned global TextDraws: only one marker is shown per player.
-// This avoids consuming 131 per-player TextDraw slots for the moving marker.
-new Text:FishGameIcon[131];
+// One per-player textdraw is reused for the moving marker.
+// This avoids allocating 131 textdraw slots and keeps the marker above global HUD layers.
+new PlayerText:FishGameMarker[MAX_PLAYERS];
 new FishGameIconPosition[MAX_PLAYERS];
+
+stock FishGame_UpdateMarker(playerid)
+{
+    if(!FishGameActive[playerid]) return 0;
+    new spaces = floatround(FishGamePosition[playerid] / 4.0, floatround_floor);
+    if(spaces < 0) spaces = 0;
+    if(spaces > 65) spaces = 65;
+    new markerText[68];
+    for(new i = 0; i < spaces; i++) markerText[i] = ' ';
+    markerText[spaces] = '>';
+    markerText[spaces + 1] = EOS;
+    PlayerTextDrawSetString(playerid, FishGameMarker[playerid], markerText);
+    return 1;
+}
 new PlayerText:FishGameButton[MAX_PLAYERS];
 new FishGameTimer[MAX_PLAYERS];
 new bool:FishGameActive[MAX_PLAYERS];
@@ -985,23 +999,6 @@ new Float:FishGamePosition[MAX_PLAYERS];
 new FishGameDirection[MAX_PLAYERS];
 new FishGamePhase[MAX_PLAYERS];
 new FishGameFailures[MAX_PLAYERS];
-
-stock FishGame_InitGlobalTextDraws()
-{
-    // Build the marker track once as global TextDraws. Each player can show
-    // a different pre-positioned marker without allocating 131 player slots.
-    for(new icon = 0; icon < 131; icon++)
-    {
-        FishGameIcon[icon] = TextDrawCreate(
-            FISH_GAME_BAR_LEFT - 7.0 + (float(icon) * 2.0), 324.0,
-            "hud:radar_boatyard");
-        TextDrawFont(FishGameIcon[icon], 4);
-        TextDrawTextSize(FishGameIcon[icon], 14.0, 14.0);
-        TextDrawColor(FishGameIcon[icon], 0xFFFFFFFF);
-        TextDrawSetOutline(FishGameIcon[icon], 0);
-    }
-    return 1;
-}
 
 stock FishGame_Destroy(playerid)
 {
@@ -1019,7 +1016,7 @@ stock FishGame_Destroy(playerid)
         for(new phase = 0; phase < 5; phase++)
             PlayerTextDrawDestroy(playerid, FishGameZone[playerid][phase]);
         PlayerTextDrawDestroy(playerid, FishGameTarget[playerid]);
-        TextDrawHideForPlayer(playerid, FishGameIcon[FishGameIconPosition[playerid]]);
+        PlayerTextDrawHide(playerid, FishGameMarker[playerid]);
         PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
     }
     FishGameActive[playerid] = false;
@@ -1213,19 +1210,10 @@ public FishGame_Tick(playerid)
         FishGamePosition[playerid] = 0.0;
         FishGameDirection[playerid] = 1;
     }
-    // Standard SA-MP has no PlayerTextDrawSetPos; use pre-positioned sprites.
-    new nextIcon = floatround(FishGamePosition[playerid] / 2.0, floatround_floor);
-    if(nextIcon < 0) nextIcon = 0;
-    if(nextIcon > 130) nextIcon = 130;
-    if(nextIcon != FishGameIconPosition[playerid])
-    {
-        new previousIcon = FishGameIconPosition[playerid];
-        // Show the next sprite before hiding the previous one to avoid a
-        // blank frame between positions (the visible marker no longer blinks).
-        TextDrawShowForPlayer(playerid, FishGameIcon[nextIcon]);
-        TextDrawHideForPlayer(playerid, FishGameIcon[previousIcon]);
-        FishGameIconPosition[playerid] = nextIcon;
-    }
+    // Reuse one PlayerTextDraw and move its glyph through leading spaces.
+    // No per-tick create/destroy and no unsupported PlayerTextDrawSetPos call.
+    FishGameIconPosition[playerid] = floatround(FishGamePosition[playerid] / 2.0, floatround_floor);
+    FishGame_UpdateMarker(playerid);
     return 1;
 }
 
@@ -1342,7 +1330,14 @@ stock FishGame_Start(playerid)
     PlayerTextDrawShow(playerid, FishGameButton[playerid]);
 
     FishGameIconPosition[playerid] = 0;
-    TextDrawShowForPlayer(playerid, FishGameIcon[0]);
+    FishGameMarker[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT - 2.0, 324.0, ">");
+    PlayerTextDrawFont(playerid, FishGameMarker[playerid], 1);
+    PlayerTextDrawLetterSize(playerid, FishGameMarker[playerid], 0.28, 1.0);
+    PlayerTextDrawColor(playerid, FishGameMarker[playerid], 0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid, FishGameMarker[playerid], 1);
+    PlayerTextDrawSetProportional(playerid, FishGameMarker[playerid], 0);
+    PlayerTextDrawShow(playerid, FishGameMarker[playerid]);
+    FishGame_UpdateMarker(playerid);
 
     new luckLabel[32];
     format(luckLabel, sizeof(luckLabel), "~g~LUCK %d%%", FishPlayerLuck[playerid]);
