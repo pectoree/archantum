@@ -640,6 +640,7 @@ CMD:restart(playerid, params[])
     if(!strcmp(params, "fishing", true))
     {
         if(pData[playerid][pAdmin] < 3) return PermissionError(playerid);
+        FishPointRandomizerStarted = true;
         new randomized = FishPoint_RandomizeAll();
         if(FishPointRandomizerTimer) KillTimer(FishPointRandomizerTimer);
         FishPointRandomizerTimer = SetTimer("FishPoint_RandomizeAll", FISH_POINT_RANDOM_INTERVAL, true);
