@@ -1940,10 +1940,14 @@ CMD:use(playerid, params[])
 		}
 		else if(strcmp(params,"medicine",true) == 0) 
 		{
-			if(pData[playerid][pMedicine] < 1)
-				return ShowNotifStress(playerid, "Kamu tidak memiliki Medicine.", 6000);
-			
-			pData[playerid][pMedicine]--;
+            new bool:useInventoryMedicine = (Inventory_Count(playerid, "Medicine") > 0);
+            if(!useInventoryMedicine && pData[playerid][pMedicine] < 1)
+                return ShowNotifStress(playerid, "Kamu tidak memiliki Medicine.", 6000);
+
+            if(useInventoryMedicine)
+                Inventory_Remove(playerid, "Medicine", 1);
+            else
+                pData[playerid][pMedicine]--;
 			pData[playerid][pSick] = 0;
 			pData[playerid][pSickTime] = 0;
 			Sick_SaveState(playerid);
@@ -1957,8 +1961,6 @@ CMD:use(playerid, params[])
 			}
 			else ShowNotifStress(playerid, "Medicine berhasil digunakan.", 6000);
 			SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
-			
-			//InfoTD_MSG(playerid, 3000, "Restore +15 Hunger");
 			ApplyAnimation(playerid,"SMOKING","M_smkstnd_loop",2.1,0,0,0,0,0);
 		}
 		else if(strcmp(params,"antidepressant",true) == 0)
