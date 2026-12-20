@@ -540,7 +540,9 @@ public FishRadar_Update()
         if(!IsPlayerConnected(playerid) || !FishRadarCreated[playerid])
             continue;
 
-        new bool:isOnWatercraft = Fish_IsOnBoat(playerid) && Fish_IsBoatInWater(playerid);
+        // Radar display remains driver-only; passengers may fish but do not operate the radar.
+        new bool:isOnWatercraft = (GetPlayerState(playerid) == PLAYER_STATE_DRIVER) &&
+            Fish_IsOnBoat(playerid) && Fish_IsBoatInWater(playerid);
         new bool:show = FishRadarEnabled[playerid] && isOnWatercraft;
         if(show)
         {
@@ -1368,12 +1370,8 @@ hook OnPlayerDisconnect(playerid, reason)
 
 stock Fish_IsOnWatercraft(playerid)
 {
-    if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER && GetPlayerState(playerid) != PLAYER_STATE_PASSENGER)
-        return 0;
-    new vehicleid = GetPlayerVehicleID(playerid);
-    if(!vehicleid || !IsABoat(vehicleid))
-        return 0;
-    return 1;
+    // Fishing is allowed for both the driver and passengers of a valid boat.
+    return Fish_IsOnBoat(playerid);
 }
 
 CMD:myfish(playerid, params[])
