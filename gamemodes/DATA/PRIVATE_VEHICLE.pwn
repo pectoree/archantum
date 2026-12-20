@@ -2092,13 +2092,33 @@ CMD:getveh(playerid, params[])
         }
     }
     if(driver != INVALID_PLAYER_ID && driver != playerid)
-    {
         RemovePlayerFromVehicle(driver);
-        PutPlayerInVehicle(driver, vehid, 1);
-    }
+
 	SetVehiclePos(vehid, posisiX, posisiY, posisiZ+0.5);
 	SetVehicleVirtualWorld(vehid, GetPlayerVirtualWorld(playerid));
 	LinkVehicleToInterior(vehid, GetPlayerInterior(playerid));
+
+    if(driver != INVALID_PLAYER_ID && driver != playerid)
+    {
+        new bool:passengerSeatOccupied = false;
+        foreach(new target : Player)
+        {
+            if(target != driver && GetPlayerVehicleID(target) == vehid &&
+                GetPlayerVehicleSeat(target) == 1)
+            {
+                passengerSeatOccupied = true;
+                break;
+            }
+        }
+        if(!passengerSeatOccupied)
+            PutPlayerInVehicle(driver, vehid, 1);
+        else
+        {
+            SetPlayerInterior(driver, GetPlayerInterior(playerid));
+            SetPlayerVirtualWorld(driver, GetPlayerVirtualWorld(playerid));
+            SetPlayerPos(driver, posisiX + 2.0, posisiY, posisiZ + 0.5);
+        }
+    }
     PutPlayerInVehicle(playerid, vehid, 0);
 	return 1;
 }
