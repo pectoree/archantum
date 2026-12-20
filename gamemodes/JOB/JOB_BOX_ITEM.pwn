@@ -16,6 +16,8 @@ new BoxItemLoadedCount;
 new BoxItemRentalQuery[256];
 new BoxItemListIds[MAX_PLAYERS][12];
 new bool:BoxItemRentalPending[MAX_PRIVATE_VEHICLE];
+new BoxItemRentalOwner[MAX_PRIVATE_VEHICLE], BoxItemRentalModel[MAX_PRIVATE_VEHICLE], BoxItemRentalItems[MAX_PRIVATE_VEHICLE];
+new bool:BoxItemRentalNoticeLoading[MAX_PLAYERS];
 
 new bool:BoxItemClaimBusy[MAX_PLAYERS];
 new BoxItemClaimPlayer = INVALID_PLAYER_ID;
@@ -124,6 +126,7 @@ public BoxItem_CleanupExpired()
 hook OnPlayerConnect(playerid)
 {
     BoxItemClaimBusy[playerid] = false;
+    BoxItemRentalNoticeLoading[playerid] = false;
     for(new i = 0; i < 12; i++) BoxItemListIds[playerid][i] = 0;
     return 1;
 }
@@ -544,6 +547,61 @@ public BoxItem_OnClaimCommitted(playerid)
 }
 
 // Rental expiry transfer: preserve legacy trunk items, fish cargo, and fishing junk.
+hook OnPlayerSpawn(playerid)
+{
+    if(pData[playerid][pID] < 1 || BoxItemRentalNoticeLoading[playerid]) return 1;
+    BoxItemRentalNoticeLoading[playerid] = true;
+    new query[192];
+    mysql_format(g_SQL, query, sizeof(query), "SELECT vehicle_model, transferred_items FROM rental_expiry_notices WHERE owner_id=%d AND delivered_at=0 ORDER BY id ASC LIMIT 10", pData[playerid][pID]);
+    if(!mysql_tquery(g_SQL, query, "BoxItem_OnRentalNoticesLoaded", "dd", playerid, pData[playerid][pID])) BoxItemRentalNoticeLoading[playerid] = false;
+    return 1;
+}
+forward BoxItem_OnRentalNoticesLoaded(playerid, ownerid);
+public BoxItem_OnRentalNoticesLoaded(playerid, ownerid)
+{
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != ownerid) return 1;
+    BoxItemRentalNoticeLoading[playerid] = false;
+    if(mysql_errno(g_SQL) != 0) return 1;
+    new rows = cache_num_rows(), model, items, query[160];
+    for(new row = 0; row < rows; row++)
+    {
+        cache_get_value_name_int(row, "vehicle_model", model);
+        cache_get_value_name_int(row, "transferred_items", items);
+        SendClientMessageEx(playerid, COLOR_YELLOW, "[RENTAL] Masa sewa %s telah habis saat kamu offline. %d barang/kargo kendaraan telah dipindahkan ke Box Item.", GetVehicleModelName(model), items);
+    }
+    if(rows > 0)
+    {
+        mysql_format(g_SQL, query, sizeof(query), "UPDATE rental_expiry_notices SET delivered_at=UNIX_TIMESTAMP() WHERE owner_id=%d AND delivered_at=0", ownerid);
+        mysql_tquery(g_SQL, query);
+    }
+    return 1;
+}
+stock BoxItem_NotifyRentalOwner(ownerid, model, items)
+{
+    foreach(new playerid : Player)
+    {
+        if(!IsPlayerConnected(playerid) || pData[playerid][pID] != ownerid || !pData[playerid][IsLoggedIn]) continue;
+        SendClientMessageEx(playerid, COLOR_YELLOW, "[RENTAL] Masa sewa %s telah habis. %d barang/kargo kendaraan telah dipindahkan ke Box Item.", GetVehicleModelName(model), items);
+        new query[160];
+        mysql_format(g_SQL, query, sizeof(query), "UPDATE rental_expiry_notices SET delivered_at=UNIX_TIMESTAMP() WHERE owner_id=%d AND delivered_at=0", ownerid);
+        mysql_tquery(g_SQL, query);
+        return 1;
+    }
+    return 0;
+}
+forward BoxItem_OnRentalNoticeCreated(ownerid, model, items);
+public BoxItem_OnRentalNoticeCreated(ownerid, model, items)
+{
+    if(mysql_errno(g_SQL) != 0 || cache_affected_rows() < 1)
+    {
+        printf("[BOX ITEM] Failed to persist rental expiry notice for owner=%d model=%d.", ownerid, model);
+        return 1;
+    }
+    BoxItem_NotifyRentalOwner(ownerid, model, items);
+    return 1;
+}
+
+
 // If no Box Item location exists, the rental vehicle is kept until an admin creates one.
 stock BoxItem_TransferRental(index)
 {
@@ -555,8 +613,8 @@ stock BoxItem_TransferRental(index)
     BoxItemRentalPending[index] = true;
     new query[384];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT (SELECT COUNT(*) FROM carstorage WHERE itemVehicle=%d)+(SELECT COUNT(*) FROM fish_vehicle_cargo WHERE vehicle_db_id=%d)+(SELECT COUNT(*) FROM fish_vehicle_junk WHERE vehicle_db_id=%d) AS item_count",
-        dbid, dbid, dbid);
+        "SELECT v.owner AS owner_id, v.model AS vehicle_model, (SELECT COUNT(*) FROM carstorage WHERE itemVehicle=v.id)+(SELECT COUNT(*) FROM fish_vehicle_cargo WHERE vehicle_db_id=v.id)+(SELECT COUNT(*) FROM fish_vehicle_junk WHERE vehicle_db_id=v.id) AS item_count FROM vehicle v WHERE v.id=%d",
+        dbid);
     mysql_tquery(g_SQL, query, "BoxItem_OnRentalCount", "ddfff", index, dbid, x, y, z);
     return 1;
 }
@@ -566,7 +624,10 @@ public BoxItem_OnRentalCount(index, dbid, Float:x, Float:y, Float:z)
 {
     if(index < 0 || index >= MAX_PRIVATE_VEHICLE || pvData[index][cID] != dbid) return 1;
     new count;
+    cache_get_value_name_int(0, "owner_id", BoxItemRentalOwner[index]);
+    cache_get_value_name_int(0, "vehicle_model", BoxItemRentalModel[index]);
     cache_get_value_name_int(0, "item_count", count);
+    BoxItemRentalItems[index] = count;
     if(count < 1)
         return BoxItem_DeleteExpiredRental(index, dbid);
 
@@ -623,6 +684,12 @@ public BoxItem_OnRentalDeleted(index, dbid)
     pvData[index][cVeh] = 0;
     pvData[index][cRent] = 0;
     BoxItemRentalPending[index] = false;
+    if(BoxItemRentalOwner[index] > 0 && BoxItemRentalModel[index] > 0)
+    {
+        new query[192];
+        mysql_format(g_SQL, query, sizeof(query), "INSERT INTO rental_expiry_notices (owner_id, vehicle_model, transferred_items, created_at, delivered_at) VALUES (%d,%d,%d,UNIX_TIMESTAMP(),0)", BoxItemRentalOwner[index], BoxItemRentalModel[index], BoxItemRentalItems[index]);
+        mysql_tquery(g_SQL, query, "BoxItem_OnRentalNoticeCreated", "ddd", BoxItemRentalOwner[index], BoxItemRentalModel[index], BoxItemRentalItems[index]);
+    }
     Iter_SafeRemove(PVehicles, index, index);
     return 1;
 }
