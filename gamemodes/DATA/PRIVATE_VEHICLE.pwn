@@ -2868,7 +2868,17 @@ public OnVehRenidPVHourly(playerid, ownerid, model, cost, Float:x, Float:y, Floa
     pvData[i][cParkid] = -1;
     pvData[i][cPrice] = cost;
     pvData[i][cHealth] = 2000.0;
-    pvData[i][cFuel] = 1000;
+    pvData[i][cFuel] = 100;
+    pvData[i][cDamage0] = 0;
+    pvData[i][cDamage1] = 0;
+    pvData[i][cDamage2] = 0;
+    pvData[i][cDamage3] = 0;
+    pvData[i][cRefleMoney] = 0;
+    pvData[i][cToys] = false;
+    pvData[i][LoadedStorage] = false;
+    pvData[i][cVeh] = 0;
+    for(new trunk = 0; trunk < MAX_VEHICLE_STORAGE; trunk++)
+        pvData[i][vehTrunkType][trunk] = e_TRUNK_NOTHING;
     format(pvData[i][cPlate], 16, "None");
     format(pvData[i][cName], 128, GetVehicleModelName(model));
     pvData[i][cPlateTime] = 0;
