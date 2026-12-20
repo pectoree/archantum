@@ -478,6 +478,10 @@ function OnPlayerUseItem(playerid, itemid, name[])
 		else ShowNotifError(playerid, "Medicine berhasil digunakan untuk memulihkan kondisi sakit.", 6000);
 		pData[playerid][pSick] = 0;
 		pData[playerid][pSickTime] = 0;
+		// Keep the same minimum HBE protection as the Medicine command path.
+		if(pData[playerid][pHunger] < 10) pData[playerid][pHunger] = 10;
+		if(pData[playerid][pEnergy] < 10) pData[playerid][pEnergy] = 10;
+		Sick_SaveState(playerid);
 		PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
 		pData[playerid][pSickIconShown] = false;
 		PlayerTextDrawHide(playerid, StressRedScreen[playerid]);
