@@ -215,8 +215,8 @@ stock Sick_SaveState(playerid)
 
     new query[160];
     mysql_format(g_SQL, query, sizeof(query),
-        "UPDATE `players` SET `sick`=%d WHERE `reg_id`=%d",
-        pData[playerid][pSick], pData[playerid][pID]);
+        "UPDATE `players` SET `sick`=%d, `medicine`=%d WHERE `reg_id`=%d",
+        pData[playerid][pSick], pData[playerid][pMedicine], pData[playerid][pID]);
     if(!mysql_tquery(g_SQL, query, "Sick_OnStateSaved", "ddd",
         playerid, pData[playerid][pID], pData[playerid][pSick]))
     {
