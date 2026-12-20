@@ -16,25 +16,6 @@ enum e_TRUNK_FLAGS
 	e_TRUNK_INVENTORY
 };
 
-stock PV_GetRentalTime(index)
-{
-    static output[32];
-    if(pvData[index][cRent] == -1)
-    {
-        new remaining = pvData[index][cRentRemaining];
-        if(remaining < 0) remaining = 0;
-        if(remaining >= 3600)
-            format(output, sizeof(output), "%dh %dm", remaining / 3600, (remaining % 3600) / 60);
-        else
-            format(output, sizeof(output), "%dm %ds", remaining / 60, remaining % 60);
-    }
-    else if(pvData[index][cRent] > 0)
-        format(output, sizeof(output), "%s", ReturnTimelapse(gettime(), pvData[index][cRent]));
-    else
-        format(output, sizeof(output), "Owned");
-    return output;
-}
-
 stock PV_IsOwnerOnline(ownerid)
 {
     if(ownerid < 1) return 0;
@@ -102,6 +83,27 @@ enum pvdata
 
 new pvData[MAX_PRIVATE_VEHICLE][pvdata],
 Iterator:PVehicles<MAX_PRIVATE_VEHICLE + 1>;
+
+stock PV_GetRentalTime(index)
+{
+    static output[32];
+    if(pvData[index][cRent] == -1)
+    {
+        new remaining = pvData[index][cRentRemaining];
+        if(remaining < 0) remaining = 0;
+        if(remaining >= 3600)
+            format(output, sizeof(output), "%dh %dm", remaining / 3600, (remaining % 3600) / 60);
+        else
+            format(output, sizeof(output), "%dm %ds", remaining / 60, remaining % 60);
+    }
+    else if(pvData[index][cRent] > 0)
+        format(output, sizeof(output), "%s", ReturnTimelapse(gettime(), pvData[index][cRent]));
+    else
+        format(output, sizeof(output), "Owned");
+    return output;
+}
+
+
 
 enum E_VTOYS
 {
@@ -2839,6 +2841,8 @@ public OnVehRenidPVHourly(playerid, ownerid, model, cost, Float:x, Float:y, Floa
         }
         return 1;
     }
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != ownerid)
+        return 1; // The database row will be loaded normally on the owner's next login.
     new i = Iter_Free(PVehicles);
     if(i == -1)
     {
