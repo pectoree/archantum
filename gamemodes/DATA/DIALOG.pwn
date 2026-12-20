@@ -20170,10 +20170,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				
 				if(IsValidVehicle(pvData[vid][cVeh]))
 				{
-					new line9[900];
-				
-					format(line9, sizeof(line9), "{ffffff}[{7348EB}INFO VEHICLE{ffffff}]:\nVehicle ID: {ffff00}%d\n{ffffff}Model: {ffff00}%s\n{ffffff}Plate: {ffff00}%s{ffffff}\n\n{ffffff}[{7348EB}DATA VEHICLE{ffffff}]:\nInsurance: {ffff00}%d{ffffff}",
-					pvData[vid][cVeh], GetVehicleModelName(pvData[vid][cModel]), pvData[vid][cPlate], pvData[vid][cInsu]);
+					new line9[900], rentalLine[64];
+                    rentalLine[0] = 0;
+                    if(pvData[vid][cRent] == -1 || pvData[vid][cRent] > 0)
+                        format(rentalLine, sizeof(rentalLine), "\nRemaining Time: {ffff00}%s", PV_GetRentalTime(vid));
+                    format(line9, sizeof(line9), "{ffffff}[{7348EB}INFO VEHICLE{ffffff}]:\nVehicle ID: {ffff00}%d\n{ffffff}Model: {ffff00}%s\n{ffffff}Plate: {ffff00}%s{ffffff}\n\n{ffffff}[{7348EB}DATA VEHICLE{ffffff}]:\nInsurance: {ffff00}%d%s{ffffff}",
+                    pvData[vid][cVeh], GetVehicleModelName(pvData[vid][cModel]), pvData[vid][cPlate], pvData[vid][cInsu], rentalLine);
 
 					ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Vehicle Info", line9, "Close","");
 				}
