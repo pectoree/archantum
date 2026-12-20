@@ -85,7 +85,7 @@ new Float:FishPointCreateX[MAX_PLAYERS], Float:FishPointCreateY[MAX_PLAYERS], Fl
 new FishPointCreateInterior[MAX_PLAYERS], FishPointCreateWorld[MAX_PLAYERS];
 new FishPointMutationToken[MAX_PLAYERS];
 new FishRadarCheckCooldown[MAX_PLAYERS];
-new FishRadarCheckCooldownPlayerDbId[MAX_PLAYERS];
+new FishRadarCheckCooldownDbId[MAX_PLAYERS];
 new FishRadarLuck[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishRadarLayers[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishPlayerLuck[MAX_PLAYERS];
@@ -542,9 +542,9 @@ stock FishRadar_CheckNearby(playerid)
 {
     if(pData[playerid][pRadarIns] < 1) return Error(playerid, "Radar Mod belum terpasang.");
     new now = gettime();
-    if(FishRadarCheckCooldownPlayerDbId[playerid] != pData[playerid][pID])
+    if(FishRadarCheckCooldownDbId[playerid] != pData[playerid][pID])
     {
-        FishRadarCheckCooldownPlayerDbId[playerid] = pData[playerid][pID];
+        FishRadarCheckCooldownDbId[playerid] = pData[playerid][pID];
         FishRadarCheckCooldown[playerid] = 0;
     }
     if(FishRadarCheckCooldown[playerid] > now)
