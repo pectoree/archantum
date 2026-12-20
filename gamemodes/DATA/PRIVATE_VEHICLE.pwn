@@ -2082,9 +2082,21 @@ CMD:getveh(playerid, params[])
 	if(!IsValidVehicle(vehid)) return Error(playerid, "Invalid veh id");
 	GetPlayerPos(playerid, posisiX, posisiY, posisiZ);
 	Servers(playerid, "Your get spawn vehicle to %s (vehicle id: %d).", GetLocation(posisiX, posisiY, posisiZ), vehid);
+    new driver = INVALID_PLAYER_ID;
+    foreach(new target : Player)
+    {
+        if(GetPlayerVehicleID(target) == vehid && GetPlayerVehicleSeat(target) == 0)
+        {
+            driver = target;
+            break;
+        }
+    }
+    if(driver != INVALID_PLAYER_ID && driver != playerid)
+        RemovePlayerFromVehicle(driver);
 	SetVehiclePos(vehid, posisiX, posisiY, posisiZ+0.5);
 	SetVehicleVirtualWorld(vehid, GetPlayerVirtualWorld(playerid));
 	LinkVehicleToInterior(vehid, GetPlayerInterior(playerid));
+    PutPlayerInVehicle(playerid, vehid, 0);
 	return 1;
 }
 
