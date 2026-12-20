@@ -217,11 +217,21 @@ stock Sick_SaveState(playerid)
     mysql_format(g_SQL, query, sizeof(query),
         "UPDATE `players` SET `sick`=%d WHERE `reg_id`=%d",
         pData[playerid][pSick], pData[playerid][pID]);
-    if(!mysql_tquery(g_SQL, query))
+    if(!mysql_tquery(g_SQL, query, "Sick_OnStateSaved", "ddd",
+        playerid, pData[playerid][pID], pData[playerid][pSick]))
     {
         printf("[SICK] Failed to enqueue sickness state save: player=%d dbid=%d.", playerid, pData[playerid][pID]);
         return 0;
     }
+    return 1;
+}
+
+forward Sick_OnStateSaved(playerid, playerdbid, sickstate);
+public Sick_OnStateSaved(playerid, playerdbid, sickstate)
+{
+    if(mysql_errno(g_SQL) != 0)
+        printf("[SICK] Database save failed: player_db_id=%d sick=%d mysql_errno=%d.",
+            playerdbid, sickstate, mysql_errno(g_SQL));
     return 1;
 }
 
