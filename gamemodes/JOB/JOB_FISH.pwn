@@ -1929,7 +1929,7 @@ CMD:fish(playerid,params[])
 	        if(IsAtFishPlace(playerid))
 	        {
 	            new fishingPointSlot = FishPoint_GetNearest(playerid);
-            if(fishingPointSlot == -1 && Fish_IsOnWatercraft(playerid) && !Fish_IsBoatInWater(playerid))
+	            if(fishingPointSlot == -1 && Fish_IsOnWatercraft(playerid) && !Fish_IsBoatInWater(playerid))
 	                return Error(playerid, "Perahu harus berada di area perairan untuk memancing.");
 	            if(fishingPointSlot == -1 && Fish_IsSwimming(playerid) && !Fish_IsOnWatercraft(playerid))
 	                return Error(playerid, "Anda tidak dapat memancing sambil berenang. Gunakan perahu.");
