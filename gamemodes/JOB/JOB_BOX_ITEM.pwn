@@ -586,7 +586,7 @@ hook OnPlayerSpawn(playerid)
     if(pData[playerid][pID] < 1 || BoxItemRentalNoticeLoading[playerid]) return 1;
     BoxItemRentalNoticeLoading[playerid] = true;
     new query[192];
-    mysql_format(g_SQL, query, sizeof(query), "SELECT vehicle_model, transferred_items FROM rental_expiry_notices WHERE owner_id=%d AND delivered_at=0 ORDER BY id ASC LIMIT 10", pData[playerid][pID]);
+    mysql_format(g_SQL, query, sizeof(query), "SELECT vehicle_model, transferred_items FROM rental_expiry_notices WHERE owner_id=%d AND delivered_at=0 ORDER BY id ASC", pData[playerid][pID]);
     if(!mysql_tquery(g_SQL, query, "BoxItem_OnRentalNoticesLoaded", "dd", playerid, pData[playerid][pID])) BoxItemRentalNoticeLoading[playerid] = false;
     return 1;
 }
@@ -605,12 +605,12 @@ public BoxItem_OnRentalNoticesLoaded(playerid, ownerid)
     }
     if(rows > 0)
     {
-        mysql_format(g_SQL, query, sizeof(query), "UPDATE rental_expiry_notices SET delivered_at=UNIX_TIMESTAMP() WHERE owner_id=%d AND delivered_at=0", ownerid);
+        mysql_format(g_SQL, query, sizeof(query), "UPDATE rental_expiry_notices SET delivered_at=UNIX_TIMESTAMP() WHERE id=%d AND owner_id=%d AND delivered_at=0", noticeid, ownerid);
         mysql_tquery(g_SQL, query);
     }
     return 1;
 }
-stock BoxItem_NotifyRentalOwner(ownerid, model, items)
+stock BoxItem_NotifyRentalOwner(ownerid, model, items, noticeid)
 {
     foreach(new playerid : Player)
     {
@@ -631,7 +631,8 @@ public BoxItem_OnRentalNoticeCreated(ownerid, model, items)
         printf("[BOX ITEM] Failed to persist rental expiry notice for owner=%d model=%d.", ownerid, model);
         return 1;
     }
-    BoxItem_NotifyRentalOwner(ownerid, model, items);
+    new noticeid = cache_insert_id();
+    if(noticeid > 0) BoxItem_NotifyRentalOwner(ownerid, model, items, noticeid);
     return 1;
 }
 
@@ -657,6 +658,12 @@ forward BoxItem_OnRentalCount(index, dbid, Float:x, Float:y, Float:z);
 public BoxItem_OnRentalCount(index, dbid, Float:x, Float:y, Float:z)
 {
     if(index < 0 || index >= MAX_PRIVATE_VEHICLE || pvData[index][cID] != dbid) return 1;
+    if(!cache_num_rows())
+    {
+        BoxItemRentalPending[index] = false;
+        printf("[BOX ITEM] Rental vehicle dbid=%d disappeared before transfer.", dbid);
+        return 1;
+    }
     new count;
     cache_get_value_name_int(0, "owner_id", BoxItemRentalOwner[index]);
     cache_get_value_name_int(0, "vehicle_model", BoxItemRentalModel[index]);
@@ -713,6 +720,12 @@ forward BoxItem_OnRentalDeleted(index, dbid);
 public BoxItem_OnRentalDeleted(index, dbid)
 {
     if(index < 0 || index >= MAX_PRIVATE_VEHICLE || pvData[index][cID] != dbid) return 1;
+    if(mysql_errno(g_SQL) != 0 || cache_affected_rows() < 1)
+    {
+        BoxItemRentalPending[index] = false;
+        printf("[BOX ITEM] Rental vehicle dbid=%d could not be deleted after transfer.", dbid);
+        return 1;
+    }
     if(IsValidVehicle(pvData[index][cVeh])) DestroyVehicle(pvData[index][cVeh]);
     MySQL_ResetVehicleToys(index);
     pvData[index][cVeh] = 0;
