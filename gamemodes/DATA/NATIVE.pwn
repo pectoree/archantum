@@ -207,6 +207,24 @@ UpdatePlayerData(playerid)
 	return 1;
 }
 
+// Persist sickness transitions immediately so a relog cannot restore a stale DB state.
+stock Sick_SaveState(playerid)
+{
+    if(!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn] || pData[playerid][pID] < 1)
+        return 0;
+
+    new query[160];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE `players` SET `sick`=%d WHERE `reg_id`=%d",
+        pData[playerid][pSick], pData[playerid][pID]);
+    if(!mysql_tquery(g_SQL, query))
+    {
+        printf("[SICK] Failed to enqueue sickness state save: player=%d dbid=%d.", playerid, pData[playerid][pID]);
+        return 0;
+    }
+    return 1;
+}
+
 ResetVariables(playerid)
 {
 	/*for(new i; E_PLAYERS:i < E_PLAYERS; i++)
