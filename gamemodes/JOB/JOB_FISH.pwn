@@ -28,25 +28,6 @@ stock Fish_IsSwimming(playerid)
     return 0;
 }
 
-stock Fish_IsNearWaterSurface(playerid)
-{
-    if(Fish_IsOnBoat(playerid)) return Fish_IsBoatInWater(playerid);
-
-    new Float:x, Float:y, Float:z;
-    GetPlayerPos(playerid, x, y, z);
-
-    for(new i = 0; i < sizeof(FishRadarWaterBounds); i++)
-    {
-        if(x < FishRadarWaterBounds[i][0] || x > FishRadarWaterBounds[i][1] ||
-            y < FishRadarWaterBounds[i][2] || y > FishRadarWaterBounds[i][3])
-            continue;
-
-        if(z >= (FishRadarWaterSurfaceZ[i] - 2.0) &&
-            z <= (FishRadarWaterSurfaceZ[i] + 2.0))
-            return 1;
-    }
-    return 0;
-}
 
 #define FISH_RADAR_GRID_SIZE (120)
 #define FISH_RADAR_BLOCK_SIZE (50.0)
@@ -84,6 +65,27 @@ static const Float:FishRadarWaterBounds[11][4] =
     {1087.3705, 1102.3634, -682.5446, -663.1653},
     {1270.4369, 1287.7906, -810.0527, -801.3882}
 };
+
+
+stock Fish_IsNearWaterSurface(playerid)
+{
+    if(Fish_IsOnBoat(playerid)) return Fish_IsBoatInWater(playerid);
+
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+
+    for(new i = 0; i < sizeof(FishRadarWaterBounds); i++)
+    {
+        if(x < FishRadarWaterBounds[i][0] || x > FishRadarWaterBounds[i][1] ||
+            y < FishRadarWaterBounds[i][2] || y > FishRadarWaterBounds[i][3])
+            continue;
+
+        if(z >= (FishRadarWaterSurfaceZ[i] - 2.0) &&
+            z <= (FishRadarWaterSurfaceZ[i] + 2.0))
+            return 1;
+    }
+    return 0;
+}
 
 stock FishRadar_IsWaterCoordinate(Float:x, Float:y)
 {
