@@ -185,6 +185,10 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "energy", pData[playerid][pEnergy]);
 	cache_get_value_name_int(0, "stress", pData[playerid][pStress]);
 	cache_get_value_name_int(0, "sick", pData[playerid][pSick]);
+	// pSickTime is a runtime damage interval, not a persisted timestamp.
+	// Restart its interval on login while retaining the durable sick flag.
+	pData[playerid][pSickTime] = (pData[playerid][pSick] == 1) ? gettime() : 0;
+	pData[playerid][pSickIconShown] = false;
 	cache_get_value_name_int(0, "hospital", pData[playerid][pHospital]);
 	cache_get_value_name_int(0, "injured", pData[playerid][pInjured]);
 	cache_get_value_name_int(0, "duty", pData[playerid][pOnDuty]);
