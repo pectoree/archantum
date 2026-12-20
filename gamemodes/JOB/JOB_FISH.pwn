@@ -22,7 +22,7 @@ stock Fish_GetNearbyBoat(playerid)
 
         new Float:bx, Float:by, Float:bz;
         GetVehiclePos(candidate, bx, by, bz);
-        new Float:distance = VectorSize(px - bx, py - by, 0.0);
+        new Float:distance = VectorSize(px - bx, py - by, pz - bz);
         if(distance <= nearestDistance)
         {
             nearestDistance = distance;
