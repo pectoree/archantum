@@ -26,7 +26,7 @@ CMD:acmds(playerid)
 	strcat(line3, "\n\n"WHITE_E"Senior Admin Commands:"LB2_E"\n\
 	/oban /banucp /areloadweap /resetweap /sethbe /gotodealer /gotopark /gotoobj /gotopfarm /gotosignal\n\
  	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint\n\
-    /createfc /editfc /deletefc /checkfc /createfishing /editfishing /deletefishing /restartradar");
+    /createfc /editfc /deletefc /checkfc /createfishing /editfishing /deletefishing /restart fishing /restartradar");
 
 	strcat(line3, ""WHITE_E"\n\nExclusive Commands:"LB2_E"\n\
 	/setname /setvip /setfaction /setleader /takemoney /takegold /giveweap\n\
