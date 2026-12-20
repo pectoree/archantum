@@ -1,6 +1,9 @@
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
-    CallLocalFunction("FishGame_HandleClick", "ii", playerid, _:playertextid);
+    // Give the active fishing control first refusal; unrelated clicks continue
+    // to the Fish Center and the remaining textdraw handlers.
+    if(CallLocalFunction("FishGame_HandleClick", "ii", playerid, _:playertextid))
+        return 1;
     CallLocalFunction("FishCenter_HandleAdminClick", "ii", playerid, _:playertextid);
     //TD MASUK
     if(playertextid == R22TDON[playerid][14])     // Tombol Input PIN UCP (Textdraw Verifikasi Akun UCP)
