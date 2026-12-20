@@ -1950,6 +1950,13 @@ CMD:use(playerid, params[])
                 pData[playerid][pMedicine]--;
 			pData[playerid][pSick] = 0;
 			pData[playerid][pSickTime] = 0;
+            // Medicine must also remove the hunger/thirst trigger that would
+            // immediately reactivate sickness on the next update or after relog.
+            if(pData[playerid][pHunger] < 10) pData[playerid][pHunger] = 10;
+            if(pData[playerid][pEnergy] < 10) pData[playerid][pEnergy] = 10;
+            PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
+            pData[playerid][pSickIconShown] = false;
+            PlayerTextDrawHide(playerid, StressRedScreen[playerid]);
 			Sick_SaveState(playerid);
 			ClearAnimations(playerid);
 			StopLoopingAnim(playerid);
