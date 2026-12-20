@@ -940,7 +940,8 @@ new PlayerText:FishGameInfo[MAX_PLAYERS];
 new PlayerText:FishGameBar[MAX_PLAYERS];
 new PlayerText:FishGameZone[MAX_PLAYERS][5];
 new PlayerText:FishGameTarget[MAX_PLAYERS];
-new PlayerText:FishGameIcon[MAX_PLAYERS];
+new PlayerText:FishGameIcon[MAX_PLAYERS][27];
+new FishGameIconPosition[MAX_PLAYERS];
 new PlayerText:FishGameButton[MAX_PLAYERS];
 new FishGameTimer[MAX_PLAYERS];
 new bool:FishGameActive[MAX_PLAYERS];
@@ -966,7 +967,7 @@ stock FishGame_Destroy(playerid)
         for(new phase = 0; phase < 5; phase++)
             PlayerTextDrawDestroy(playerid, FishGameZone[playerid][phase]);
         PlayerTextDrawDestroy(playerid, FishGameTarget[playerid]);
-        PlayerTextDrawDestroy(playerid, FishGameIcon[playerid]);
+        for(new icon = 0; icon < 27; icon++) PlayerTextDrawDestroy(playerid, FishGameIcon[playerid][icon]);
         PlayerTextDrawDestroy(playerid, FishGameButton[playerid]);
     }
     FishGameActive[playerid] = false;
@@ -1151,9 +1152,17 @@ public FishGame_Tick(playerid)
         FishGamePosition[playerid] = 0.0;
         FishGameDirection[playerid] = 1;
     }
-    // Move the actual GTA HUD Boat Yard sprite along the timing bar.
-    PlayerTextDrawSetPos(playerid, FishGameIcon[playerid],
-        FISH_GAME_BAR_LEFT + FishGamePosition[playerid] - 7.0, 321.0);
+    // SA-MP Pawn does not expose PlayerTextDrawSetPos in this project.
+    // Use pre-positioned sprite instances and switch visibility for smooth movement.
+    new nextIcon = floatround(FishGamePosition[playerid] / 10.0, floatround_floor);
+    if(nextIcon < 0) nextIcon = 0;
+    if(nextIcon > 26) nextIcon = 26;
+    if(nextIcon != FishGameIconPosition[playerid])
+    {
+        PlayerTextDrawHide(playerid, FishGameIcon[playerid][FishGameIconPosition[playerid]]);
+        FishGameIconPosition[playerid] = nextIcon;
+        PlayerTextDrawShow(playerid, FishGameIcon[playerid][FishGameIconPosition[playerid]]);
+    }
     return 1;
 }
 
@@ -1256,12 +1265,18 @@ stock FishGame_Start(playerid)
     PlayerTextDrawSetOutline(playerid, FishGameTarget[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameTarget[playerid]);
 
-    FishGameIcon[playerid] = CreatePlayerTextDraw(playerid, FISH_GAME_BAR_LEFT - 7.0, 321.0, "hud:radar_boatyard");
-    PlayerTextDrawFont(playerid, FishGameIcon[playerid], 4);
-    PlayerTextDrawTextSize(playerid, FishGameIcon[playerid], 14.0, 14.0);
-    PlayerTextDrawColor(playerid, FishGameIcon[playerid], 0xFFFFFFFF);
-    PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid], 0);
-    PlayerTextDrawShow(playerid, FishGameIcon[playerid]);
+    FishGameIconPosition[playerid] = 0;
+    for(new icon = 0; icon < 27; icon++)
+    {
+        FishGameIcon[playerid][icon] = CreatePlayerTextDraw(playerid,
+            FISH_GAME_BAR_LEFT - 7.0 + (float(icon) * 10.0), 321.0, "hud:radar_boatyard");
+        PlayerTextDrawFont(playerid, FishGameIcon[playerid][icon], 4);
+        PlayerTextDrawTextSize(playerid, FishGameIcon[playerid][icon], 14.0, 14.0);
+        PlayerTextDrawColor(playerid, FishGameIcon[playerid][icon], 0xFFFFFFFF);
+        PlayerTextDrawSetOutline(playerid, FishGameIcon[playerid][icon], 0);
+        if(icon == 0) PlayerTextDrawShow(playerid, FishGameIcon[playerid][icon]);
+        else PlayerTextDrawHide(playerid, FishGameIcon[playerid][icon]);
+    }
 
     new luckLabel[32];
     format(luckLabel, sizeof(luckLabel), "~g~LUCK %d%%", FishPlayerLuck[playerid]);
