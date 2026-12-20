@@ -2,14 +2,15 @@
 
 stock Fish_GetNearbyBoat(playerid)
 {
-    new vehicleid = INVALID_VEHICLE_ID;
-    if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER ||
-        GetPlayerState(playerid) == PLAYER_STATE_PASSENGER)
-    {
-        vehicleid = GetPlayerVehicleID(playerid);
-        if(vehicleid != INVALID_VEHICLE_ID && IsValidVehicle(vehicleid) && IsABoat(vehicleid))
-            return vehicleid;
-    }
+    if(!IsPlayerConnected(playerid)) return INVALID_VEHICLE_ID;
+
+    // GetPlayerVehicleID is more reliable than gating on the transient player
+    // state; it covers both the driver and passenger seats.
+    new vehicleid = GetPlayerVehicleID(playerid);
+    if(vehicleid > 0 && vehicleid != INVALID_VEHICLE_ID &&
+        IsValidVehicle(vehicleid) && IsABoat(vehicleid))
+        return vehicleid;
+
     return INVALID_VEHICLE_ID;
 }
 
@@ -112,7 +113,8 @@ stock Fish_IsWaterPosition(Float:x, Float:y, Float:z)
     {
         if(x >= FishRadarWaterBounds[i][0] && x <= FishRadarWaterBounds[i][1] &&
             y >= FishRadarWaterBounds[i][2] && y <= FishRadarWaterBounds[i][3] &&
-            z <= FishRadarWaterSurfaceZ[i])
+            z >= (FishRadarWaterSurfaceZ[i] - 6.0) &&
+            z <= (FishRadarWaterSurfaceZ[i] + 2.5))
             return 1;
     }
     return 0;
@@ -1168,9 +1170,12 @@ public FishGame_Tick(playerid)
     if(nextIcon > 130) nextIcon = 130;
     if(nextIcon != FishGameIconPosition[playerid])
     {
-        PlayerTextDrawHide(playerid, FishGameIcon[playerid][FishGameIconPosition[playerid]]);
+        new previousIcon = FishGameIconPosition[playerid];
+        // Show the next sprite before hiding the previous one to avoid a
+        // blank frame between positions (the visible marker no longer blinks).
+        PlayerTextDrawShow(playerid, FishGameIcon[playerid][nextIcon]);
+        PlayerTextDrawHide(playerid, FishGameIcon[playerid][previousIcon]);
         FishGameIconPosition[playerid] = nextIcon;
-        PlayerTextDrawShow(playerid, FishGameIcon[playerid][FishGameIconPosition[playerid]]);
     }
     return 1;
 }
@@ -1275,6 +1280,18 @@ stock FishGame_Start(playerid)
     PlayerTextDrawSetOutline(playerid, FishGameTarget[playerid], 1);
     PlayerTextDrawShow(playerid, FishGameTarget[playerid]);
 
+    // Reserve the interactive control before allocating the 131 marker sprites.
+    // This keeps the FISH button available when other HUDs consume textdraw slots.
+    FishGameButton[playerid] = CreatePlayerTextDraw(playerid, 320.0, 365.0, "~w~F I S H");
+    PlayerTextDrawFont(playerid, FishGameButton[playerid], 2);
+    PlayerTextDrawLetterSize(playerid, FishGameButton[playerid], 0.24, 1.1);
+    PlayerTextDrawAlignment(playerid, FishGameButton[playerid], 2);
+    PlayerTextDrawTextSize(playerid, FishGameButton[playerid], 86.0, 24.0);
+    PlayerTextDrawUseBox(playerid, FishGameButton[playerid], 1);
+    PlayerTextDrawBoxColor(playerid, FishGameButton[playerid], 0x087F5BEE);
+    PlayerTextDrawSetSelectable(playerid, FishGameButton[playerid], 1);
+    PlayerTextDrawShow(playerid, FishGameButton[playerid]);
+
     FishGameIconPosition[playerid] = 0;
     for(new icon = 0; icon < 131; icon++)
     {
@@ -1292,15 +1309,7 @@ stock FishGame_Start(playerid)
     format(luckLabel, sizeof(luckLabel), "~g~LUCK %d%%", FishPlayerLuck[playerid]);
     PlayerTextDrawSetString(playerid, FishGameLuck[playerid], luckLabel);
 
-    FishGameButton[playerid] = CreatePlayerTextDraw(playerid, 320.0, 365.0, "~w~F I S H");
-    PlayerTextDrawFont(playerid, FishGameButton[playerid], 2);
-    PlayerTextDrawLetterSize(playerid, FishGameButton[playerid], 0.24, 1.1);
-    PlayerTextDrawAlignment(playerid, FishGameButton[playerid], 2);
-    PlayerTextDrawTextSize(playerid, FishGameButton[playerid], 86.0, 24.0);
-    PlayerTextDrawUseBox(playerid, FishGameButton[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, FishGameButton[playerid], 0x087F5BEE);
-    PlayerTextDrawSetSelectable(playerid, FishGameButton[playerid], 1);
-    PlayerTextDrawShow(playerid, FishGameButton[playerid]);
+
 
     FishGameHint[playerid] = CreatePlayerTextDraw(playerid, 320.0, 397.0, "~w~TAP FISH WHEN THE MARKER IS INSIDE THE GREEN ZONE");
     PlayerTextDrawFont(playerid, FishGameHint[playerid], 1);
@@ -1324,7 +1333,7 @@ public FishGame_HandleClick(playerid, playertextid)
 {
     if(FishGameActive[playerid] && PlayerText:playertextid == FishGameButton[playerid])
         return FishGame_Advance(playerid);
-    return 1;
+    return 0;
 }
 
 // PlayerTextDraw clicks are dispatched by DATA/TEXTDRAWCLICK.pwn
