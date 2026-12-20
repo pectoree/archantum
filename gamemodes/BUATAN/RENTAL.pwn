@@ -394,8 +394,12 @@ stock Rental_StartHourlyPurchase(playerid, model, price, hours)
         "INSERT INTO vehicle (owner, model, color1, color2, price, x, y, z, a, rental, rental_remaining) VALUES (%d,%d,0,0,%d,'%f','%f','%f','%f',-1,%d)",
         pData[playerid][pID], model, cost, x, y, z, a, remaining);
     GivePlayerMoneyEx(playerid, -cost);
-    mysql_tquery(g_SQL, query, "OnVehRenidPVHourly", "ddddffffd",
-        playerid, pData[playerid][pID], model, cost, x, y, z, a, remaining);
+    if(!mysql_tquery(g_SQL, query, "OnVehRenidPVHourly", "ddddffffd",
+        playerid, pData[playerid][pID], model, cost, x, y, z, a, remaining))
+    {
+        GivePlayerMoneyEx(playerid, cost);
+        return Error(playerid, "Penyewaan gagal diproses. Pembayaran dikembalikan.");
+    }
     RentalBuyId[playerid] = -1;
     return 1;
 }

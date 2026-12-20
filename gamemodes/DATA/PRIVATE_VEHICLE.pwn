@@ -16,6 +16,25 @@ enum e_TRUNK_FLAGS
 	e_TRUNK_INVENTORY
 };
 
+stock PV_GetRentalTime(index)
+{
+    static output[32];
+    if(pvData[index][cRent] == -1)
+    {
+        new remaining = pvData[index][cRentRemaining];
+        if(remaining < 0) remaining = 0;
+        if(remaining >= 3600)
+            format(output, sizeof(output), "%dh %dm", remaining / 3600, (remaining % 3600) / 60);
+        else
+            format(output, sizeof(output), "%dm %ds", remaining / 60, remaining % 60);
+    }
+    else if(pvData[index][cRent] > 0)
+        format(output, sizeof(output), "%s", ReturnTimelapse(gettime(), pvData[index][cRent]));
+    else
+        format(output, sizeof(output), "Owned");
+    return output;
+}
+
 stock PV_IsOwnerOnline(ownerid)
 {
     if(ownerid < 1) return 0;
@@ -1692,7 +1711,7 @@ public ChechVeh_OnLoaded(playerid, vehicle_db_id)
     else format(locked, sizeof(locked), "Terbuka");
     if(vehicleid > 0 && IsValidVehicle(vehicleid)) format(status, sizeof(status), "Spawned");
     else format(status, sizeof(status), "Stored");
-    if(pvData[index][cRent] > gettime()) format(vehicleType, sizeof(vehicleType), "Rental");
+    if(pvData[index][cRent] == -1 || pvData[index][cRent] > gettime()) format(vehicleType, sizeof(vehicleType), "Rental");
     else format(vehicleType, sizeof(vehicleType), "Private");
     SendClientMessageEx(playerid, COLOR_YELLOW, "===== INFORMASI KENDARAAN TERDEKAT =====");
     SendClientMessageEx(playerid, COLOR_WHITE, "Model: %s (%d) | Vehicle ID: %d | Database ID: %d",
@@ -1960,7 +1979,7 @@ CMD:apv(playerid, params[])
 				{
 					if(pvData[i][cRent] != 0)
 					{
-						format(msg2, sizeof(msg2), "%s%d\t%s\t%s(%s)\t%s\n", msg2, pvData[i][cVeh], GetVehicleModelName(pvData[i][cModel]), pvData[i][cPlate], ReturnTimelapse(gettime(), pvData[i][cPlateTime]), ReturnTimelapse(gettime(), pvData[i][cRent]));
+						format(msg2, sizeof(msg2), "%s%d\t%s\t%s(%s)\t%s\n", msg2, pvData[i][cVeh], GetVehicleModelName(pvData[i][cModel]), pvData[i][cPlate], ReturnTimelapse(gettime(), pvData[i][cPlateTime]), PV_GetRentalTime(i));
 						found = true;
 					}
 					else
@@ -1973,7 +1992,7 @@ CMD:apv(playerid, params[])
 				{
 					if(pvData[i][cRent] != 0)
 					{
-						format(msg2, sizeof(msg2), "%s%d\t%s\t%s\t%s\n", msg2, pvData[i][cVeh], GetVehicleModelName(pvData[i][cModel]), pvData[i][cPlate], ReturnTimelapse(gettime(), pvData[i][cRent]));
+						format(msg2, sizeof(msg2), "%s%d\t%s\t%s\t%s\n", msg2, pvData[i][cVeh], GetVehicleModelName(pvData[i][cModel]), pvData[i][cPlate], PV_GetRentalTime(i));
 						found = true;
 					}
 					else
@@ -2809,7 +2828,18 @@ cmd:kunci(playerid, params[])
 forward OnVehRenidPVHourly(playerid, ownerid, model, cost, Float:x, Float:y, Float:z, Float:a, remaining);
 public OnVehRenidPVHourly(playerid, ownerid, model, cost, Float:x, Float:y, Float:z, Float:a, remaining)
 {
-    new i = Iter_Free(PVehicles), dbid = cache_insert_id();
+    new dbid = cache_insert_id();
+    if(mysql_errno(g_SQL) != 0 || dbid < 1)
+    {
+        printf("[RENTAL] Hourly vehicle insert failed for owner=%d model=%d (mysql_errno=%d).", ownerid, model, mysql_errno(g_SQL));
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == ownerid)
+        {
+            GivePlayerMoneyEx(playerid, cost);
+            Error(playerid, "Penyewaan gagal disimpan. Pembayaran dikembalikan.");
+        }
+        return 1;
+    }
+    new i = Iter_Free(PVehicles);
     if(i == -1)
     {
         new query[96];
