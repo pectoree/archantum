@@ -3037,7 +3037,7 @@ public DownloadRadar(playerid, playerdbid)
     if(pData[playerid][pRadarIns] > 0)
         return Info(playerid, "Fishing APK sudah terpasang.");
     if(pData[playerid][pPhoneCredit] < 5)
-        return Error(playerid, "Kredit telepon tidak cukup untuk menyelesaikan unduhan Radar Mod.");
+        return Error(playerid, "Kredit telepon tidak cukup untuk menyelesaikan unduhan Fishing APK.");
     pData[playerid][pRadarIns] = 1;
     pData[playerid][pPhoneCredit] -= 5;
     Info(playerid, "Fishing APK berhasil diunduh dan terpasang.");

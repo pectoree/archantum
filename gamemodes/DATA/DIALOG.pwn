@@ -15975,7 +15975,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					new radar[64];
 					if(pData[playerid][pRadarIns] < 1) radar = ""RED_E"Install";
 					else radar = ""LG_E"Terinstall";
-					format(string, sizeof(string),"Aplikasi\tStatus\n{7fffd4}Twitter ( 6Mb )\t%s\n{bab8a2}Gps ( 8Mb )\t%s\n{fcba03}Ads Of News Agency ( 3Mb )\t%s\n{ff4444}Radar Mod ( 5Mb )\t%s", twitter, gps, ads, radar);
+					format(string, sizeof(string),"Aplikasi\tStatus\n{7fffd4}Twitter ( 6Mb )\t%s\n{bab8a2}Gps ( 8Mb )\t%s\n{fcba03}Ads Of News Agency ( 3Mb )\t%s\n{ff4444}Fishing APK ( 5Mb )\t%s", twitter, gps, ads, radar);
 					ShowPlayerDialog(playerid, DIALOG_APPSTORE, DIALOG_STYLE_TABLIST_HEADERS, "App Store",string,"Download","Back");
 				}
 				case 5:
@@ -16113,9 +16113,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 case 3:
                 {
                     if(pData[playerid][pRadarIns] > 0)
-                        return Error(playerid, "Radar Mod sudah terpasang.");
+                        return Error(playerid, "Fishing APK sudah terpasang.");
                     if(pData[playerid][pPhoneCredit] < 5)
-                        return Error(playerid, "Kredit telepon minimal 5 untuk mengunduh Radar Mod.");
+                        return Error(playerid, "Kredit telepon minimal 5 untuk mengunduh Fishing APK.");
                     SetTimerEx("DownloadRadar", 10000, false, "dd", playerid, pData[playerid][pID]);
                     GameTextForPlayer(playerid, "Downloading...", 10000, 4);
                 }
