@@ -6184,12 +6184,34 @@ task VehicleUpdate[40000]()
 				SetVehicleNumberPlate(pvData[ii][cVeh], pvData[ii][cPlate]);
 				pvData[ii][cPlateTime] = 0;
 			}
-			if(pvData[ii][cRent] != 0 && pvData[ii][cRent] <= gettime())
+			if(pvData[ii][cRent] > 0 && pvData[ii][cRent] <= gettime())
 			{
-                // Preserve all vehicle trunk and fish cargo in the nearest Box Item before deleting rental.
+                // Legacy timestamp-based rentals (for existing starter-pack vehicles).
                 BoxItem_TransferRental(ii);
             }
 		}
+        if(pvData[ii][cRent] == -1 && !BoxItemRentalPending[ii])
+        {
+            new elapsed = gettime() - pvData[ii][cRentLastTick];
+            if(elapsed > 0)
+            {
+                pvData[ii][cRentRemaining] -= elapsed;
+                pvData[ii][cRentLastTick] = gettime();
+            }
+            if(pvData[ii][cRentRemaining] <= 0)
+            {
+                pvData[ii][cRentRemaining] = 0;
+                BoxItem_TransferRental(ii);
+            }
+            else
+            {
+                new rentQuery[128];
+                mysql_format(g_SQL, rentQuery, sizeof(rentQuery),
+                    "UPDATE vehicle SET rental_remaining=%d WHERE id=%d AND rental=-1",
+                    pvData[ii][cRentRemaining], pvData[ii][cID]);
+                mysql_tquery(g_SQL, rentQuery);
+            }
+        }
 		if(pvData[ii][cClaimTime] != 0 && pvData[ii][cClaimTime] <= gettime())
 		{
 			pvData[ii][cClaimTime] = 0;
