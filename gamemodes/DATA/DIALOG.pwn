@@ -15879,7 +15879,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 (pData[playerid][pTwtIns] > 0 ? 1 : 0) + (pData[playerid][pAonaIns] > 0 ? 1 : 0);
             if(pData[playerid][pRadarIns] > 0 && listitem == radarItem)
             {
-                ShowPlayerDialog(playerid, 0x7F3A, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");
+                ShowPlayerDialog(playerid, 0x7F54, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");
                 return 1;
             }
 			switch(listitem)
@@ -16043,7 +16043,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			}
 		}
 	}
-    if(dialogid == 0x7F3A)
+    if(dialogid == 0x7F54)
     {
         if(!response) return callcmd::phone(playerid, "");
         switch(listitem)
@@ -16063,7 +16063,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if(dialogid == 0x7F50)
     {
-        if(!response) return ShowPlayerDialog(playerid, 0x7F3A, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");
+        if(!response) return ShowPlayerDialog(playerid, 0x7F54, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");
         return FishPoint_HandleList(playerid, listitem);
     }
     if(dialogid == 0x7F51)
