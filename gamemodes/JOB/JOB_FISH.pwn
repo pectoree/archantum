@@ -986,7 +986,7 @@ new FishGameDirection[MAX_PLAYERS];
 new FishGamePhase[MAX_PLAYERS];
 new FishGameFailures[MAX_PLAYERS];
 
-hook OnGameModeInit()
+stock FishGame_InitGlobalTextDraws()
 {
     // Build the marker track once as global TextDraws. Each player can show
     // a different pre-positioned marker without allocating 131 player slots.
@@ -999,16 +999,6 @@ hook OnGameModeInit()
         TextDrawTextSize(FishGameIcon[icon], 14.0, 14.0);
         TextDrawColor(FishGameIcon[icon], 0xFFFFFFFF);
         TextDrawSetOutline(FishGameIcon[icon], 0);
-    }
-    return 1;
-}
-
-hook OnGameModeExit()
-{
-    for(new icon = 0; icon < 131; icon++)
-    {
-        if(_:FishGameIcon[icon] != INVALID_TEXT_DRAW)
-            TextDrawDestroy(FishGameIcon[icon]);
     }
     return 1;
 }
