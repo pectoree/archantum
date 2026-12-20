@@ -5496,7 +5496,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 1:
 				{
-					ShowPlayerDialog(playerid, DIALOG_GPS_MORE, DIALOG_STYLE_LIST, "GPS PUBLIC", "Police Station\nHospital\nNews Agency\nRehabilitation\nFishing Area\nRental Boat\nMechanic City\nMaterial Store\nComponent Store\nCasino\nStrip Club\nVIP Lounge\nIsurance Vehicle\nCaffe Food\nShoroom GloryPeace\nFish Center", "Select", "Close");
+					ShowPlayerDialog(playerid, DIALOG_GPS_MORE, DIALOG_STYLE_LIST, "GPS PUBLIC", "Police Station\nHospital\nNews Agency\nRehabilitation\nFishing Area\nRental Boat\nMechanic City\nMaterial Store\nComponent Store\nCasino\nStrip Club\nVIP Lounge\nIsurance Vehicle\nCaffe Food\nShoroom GloryPeace\nFish Center\nFishing Point\nBox Item", "Select", "Close");
 				}
 				case 2:
 				{
@@ -6020,9 +6020,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					FishCenter_ShowGPS(playerid, 1);
 				}
 				case 16:
-				{
-					BoxItem_ShowGPS(playerid);
-				}
+                {
+                    FishPoint_ShowList(playerid, 0, 2);
+                }
+                case 17:
+                {
+                    BoxItem_ShowGPS(playerid);
+                }
 			}
 		}
 	}
@@ -15875,7 +15879,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 (pData[playerid][pTwtIns] > 0 ? 1 : 0) + (pData[playerid][pAonaIns] > 0 ? 1 : 0);
             if(pData[playerid][pRadarIns] > 0 && listitem == radarItem)
             {
-                ShowPlayerDialog(playerid, 0x7F3A, DIALOG_STYLE_LIST, "Radar Mod", "Radar\nCek Radar", "Pilih", "Kembali");
+                ShowPlayerDialog(playerid, 0x7F3A, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");
                 return 1;
             }
 			switch(listitem)
@@ -16046,8 +16050,19 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         {
             case 0: return FishRadar_ShowApp(playerid);
             case 1: return FishRadar_CheckNearby(playerid);
+            case 2: return FishPoint_ShowList(playerid, 0, 1);
         }
         return 1;
+    }
+    if(dialogid == 0x7F50)
+    {
+        if(!response) return ShowPlayerDialog(playerid, 0x7F3A, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");
+        return FishPoint_HandleList(playerid, listitem);
+    }
+    if(dialogid == 0x7F51)
+    {
+        if(!response) return ShowPlayerDialog(playerid, DIALOG_GPS_MORE, DIALOG_STYLE_LIST, "GPS PUBLIC", "Police Station\nHospital\nNews Agency\nRehabilitation\nFishing Area\nRental Boat\nMechanic City\nMaterial Store\nComponent Store\nCasino\nStrip Club\nVIP Lounge\nIsurance Vehicle\nCaffe Food\nShoroom GloryPeace\nFish Center\nFishing Point\nBox Item", "Select", "Close");
+        return FishPoint_HandleList(playerid, listitem);
     }
 	if(dialogid == DIALOG_APPSTORE)
 	{

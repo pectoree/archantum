@@ -2955,7 +2955,7 @@ CMD:t(playerid, params[])
 stock Phone_ShowMenu(playerid, const baseMenu[])
 {
     new menu[512];
-    format(menu, sizeof(menu), "%s%s", baseMenu, pData[playerid][pRadarIns] > 0 ? ("\nRadar Mod") : (""));
+    format(menu, sizeof(menu), "%s%s", baseMenu, pData[playerid][pRadarIns] > 0 ? ("\nFishing") : (""));
     return ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", menu, "Select", "Exit");
 }
 
@@ -3035,12 +3035,12 @@ public DownloadRadar(playerid, playerdbid)
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid)
         return 1;
     if(pData[playerid][pRadarIns] > 0)
-        return Info(playerid, "Radar Mod sudah terpasang.");
+        return Info(playerid, "Fishing APK sudah terpasang.");
     if(pData[playerid][pPhoneCredit] < 5)
         return Error(playerid, "Kredit telepon tidak cukup untuk menyelesaikan unduhan Radar Mod.");
     pData[playerid][pRadarIns] = 1;
     pData[playerid][pPhoneCredit] -= 5;
-    Info(playerid, "Radar Mod berhasil diunduh dan terpasang.");
+    Info(playerid, "Fishing APK berhasil diunduh dan terpasang.");
     return 1;
 }
 
