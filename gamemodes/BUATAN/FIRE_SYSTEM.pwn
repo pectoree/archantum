@@ -161,7 +161,7 @@ Fire_Skin(skinid)
 
     return 0;
 }
-SetBusinessOnFire(playerid, bid)
+stock SetBusinessOnFire(playerid, bid)
 {
     if(FactionMember_GetCount(3, true) > 0)
     { 
@@ -204,7 +204,7 @@ IsPlayerInFirePoint(playerid, fireid, Float:range = 5.0)
 }
 
 
-SetHouseOnFire(playerid, hid)
+stock SetHouseOnFire(playerid, hid)
 {
     if(FactionMember_GetCount(3, true) > 3)
     { 
