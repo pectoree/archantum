@@ -31,6 +31,17 @@ new rnData[MAX_RENTAL][E_RENTAL],
 
 #define DIALOG_RENTAL_PRICE_LIST (0x7F3B)
 #define DIALOG_RENTAL_PRICE_INPUT (0x7F3C)
+
+#define DIALOG_RENTAL_VEHICLE_LIST (0x7F3D)
+#define DIALOG_RENTAL_HOURS (0x7F3E)
+#define DIALOG_RENTAL_CONFIRM_HOURLY (0x7F3F)
+new RentalBuyId[MAX_PLAYERS];
+new RentalBuyModel[MAX_PLAYERS];
+new RentalBuyPrice[MAX_PLAYERS];
+new RentalBuyHours[MAX_PLAYERS];
+new RentalBuyModelList[MAX_PLAYERS][MAX_RENTAL_CUSTOM_MODELS];
+new RentalBuyPriceList[MAX_PLAYERS][MAX_RENTAL_CUSTOM_MODELS];
+new RentalBuyCount[MAX_PLAYERS];
 new RentalPriceEditId[MAX_PLAYERS];
 new RentalPriceEditTarget[MAX_PLAYERS];
 new RentalPriceModelList[MAX_PLAYERS][MAX_RENTAL_CUSTOM_MODELS + 1];
@@ -119,6 +130,38 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         ShowPlayerDialog(playerid, DIALOG_RENTAL_PRICE_INPUT, DIALOG_STYLE_INPUT,
             "Harga Rental per Jam", prompt, "Simpan", "Batal");
         return 1;
+    }
+
+    if(dialogid == DIALOG_RENTAL_VEHICLE_LIST)
+    {
+        if(!response) return 1;
+        if(listitem < 0 || listitem >= RentalBuyCount[playerid]) return 1;
+        RentalBuyModel[playerid] = RentalBuyModelList[playerid][listitem];
+        RentalBuyPrice[playerid] = RentalBuyPriceList[playerid][listitem];
+        ShowPlayerDialog(playerid, DIALOG_RENTAL_HOURS, DIALOG_STYLE_INPUT,
+            "Durasi Sewa", "Masukkan durasi sewa dalam jam:", "Lanjut", "Batal");
+        return 1;
+    }
+    if(dialogid == DIALOG_RENTAL_HOURS)
+    {
+        if(!response) return 1;
+        if(!IsNumeric(inputtext)) return Error(playerid, "Durasi harus berupa angka dalam jam.");
+        new hours = strval(inputtext), price = RentalBuyPrice[playerid];
+        if(hours < 1 || price < 1 || hours > (2147483647 / price) || hours > (2147483647 / 3600))
+            return Error(playerid, "Durasi atau total biaya melebihi batas yang diizinkan.");
+        RentalBuyHours[playerid] = hours;
+        new total = price * hours, prompt[256];
+        format(prompt, sizeof(prompt),
+            "Kendaraan: %s\nHarga: $%s / jam\nDurasi: %d jam\nTotal pembayaran: $%s\n\nLanjutkan penyewaan?",
+            GetVehicleModelName(RentalBuyModel[playerid]), FormatMoney(price), hours, FormatMoney(total));
+        ShowPlayerDialog(playerid, DIALOG_RENTAL_CONFIRM_HOURLY, DIALOG_STYLE_MSGBOX,
+            "Konfirmasi Rental", prompt, "Sewa", "Batal");
+        return 1;
+    }
+    if(dialogid == DIALOG_RENTAL_CONFIRM_HOURLY)
+    {
+        if(!response) return 1;
+        return Rental_StartHourlyPurchase(playerid, RentalBuyModel[playerid], RentalBuyPrice[playerid], RentalBuyHours[playerid]);
     }
     if(dialogid == DIALOG_RENTAL_PRICE_INPUT)
     {
@@ -282,57 +325,152 @@ public Rental_OnAdminCustomList(playerid, rentalid)
     return 1;
 }
 
-Rental_BuyMenu(playerid, rentalid)
-{
-    if(rentalid <= -1 )
-        return 0;
 
+stock Rental_ShowHourlyVehicleMenu(playerid, rentalid)
+{
+    new query[1200];
     switch(rnData[rentalid][rType])
     {
         case 1:
-        {
-			if(rnData[rentalid][rVehposX] == 0 && rnData[rentalid][rVehposY] == 0 && rnData[rentalid][rVehposZ] == 0)
-				return Error(playerid, "Rental ini belum memiliki spawn point kendaraan.");
-
-			new str[1024];
-			format(str, sizeof(str), ""WHITE_E"%s\t"LG_E"%s / one days\n%s\t"LG_E"%s / one days\n%s\t"LG_E"%s / one days",
-			GetVehicleModelName(509), 
-			FormatMoney(rnData[rentalid][rPrice]),
-			GetVehicleModelName(481),
-			FormatMoney(rnData[rentalid][rPrice]),
-			GetVehicleModelName(510),
-			FormatMoney(rnData[rentalid][rPrice])
-			);
-
-			ShowPlayerDialog(playerid, DIALOG_RENTBIKES, DIALOG_STYLE_LIST, "Rent Bikes", str, "Rent", "Close");
-        }
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT m.model, COALESCE(NULLIF(p.hourly_price,0),r.price) AS hourly_price FROM (SELECT 509 AS model UNION ALL SELECT 481 UNION ALL SELECT 510) m INNER JOIN rental r ON r.id=%d LEFT JOIN rental_vehicle_prices p ON p.rental_id=r.id AND p.model=m.model ORDER BY m.model",
+                rentalid);
         case 2:
-        {
-			if(rnData[rentalid][rVehposX] == 0 && rnData[rentalid][rVehposY] == 0 && rnData[rentalid][rVehposZ] == 0)
-				return Error(playerid, "Rental ini belum memiliki spawn point kendaraan.");
-
-			new str[1024];
-			format(str, sizeof(str), ""WHITE_E"%s\t"LG_E"%s / one days\n%s\t"LG_E"%s / one days\n%s\t"LG_E"%s / one days\n%s\t"LG_E"%s / one days",
-			GetVehicleModelName(453), 
-			FormatMoney(rnData[rentalid][rPrice]),
-			GetVehicleModelName(454),
-			FormatMoney(rnData[rentalid][rPrice]),
-			GetVehicleModelName(484),
-			FormatMoney(rnData[rentalid][rPrice]),
-			GetVehicleModelName(595),
-			FormatMoney(rnData[rentalid][rPrice])
-			);
-
-			ShowPlayerDialog(playerid, DIALOG_RENTBOAT, DIALOG_STYLE_LIST, "Rent Boat", str, "Rent", "Close");
-        }
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT m.model, COALESCE(NULLIF(p.hourly_price,0),r.price) AS hourly_price FROM (SELECT 453 AS model UNION ALL SELECT 454 UNION ALL SELECT 484 UNION ALL SELECT 595) m INNER JOIN rental r ON r.id=%d LEFT JOIN rental_vehicle_prices p ON p.rental_id=r.id AND p.model=m.model ORDER BY m.model",
+                rentalid);
         case 3:
-        {
-            if(rnData[rentalid][rVehposX] == 0 && rnData[rentalid][rVehposY] == 0 && rnData[rentalid][rVehposZ] == 0)
-                return Error(playerid, "Rental ini belum memiliki spawn point kendaraan.");
-            return Rental_ShowCustomMenu(playerid, rentalid);
-        }
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT m.model, COALESCE(NULLIF(p.hourly_price,0),r.price) AS hourly_price FROM rental_custom_models m INNER JOIN rental r ON r.id=m.rental_id LEFT JOIN rental_vehicle_prices p ON p.rental_id=m.rental_id AND p.model=m.model WHERE m.rental_id=%d ORDER BY m.model LIMIT %d",
+                rentalid, MAX_RENTAL_CUSTOM_MODELS);
+        default: return Error(playerid, "Tipe rental tidak valid.");
     }
-    return 	1;
+    RentalBuyId[playerid] = rentalid;
+    RentalBuyCount[playerid] = 0;
+    mysql_tquery(g_SQL, query, "Rental_OnHourlyVehicleMenu", "dd", playerid, rentalid);
+    return 1;
+}
+
+forward Rental_OnHourlyVehicleMenu(playerid, rentalid);
+public Rental_OnHourlyVehicleMenu(playerid, rentalid)
+{
+    if(!IsPlayerConnected(playerid) || RentalBuyId[playerid] != rentalid || !Iter_Contains(Rental, rentalid))
+        return 1;
+    new rows = cache_num_rows(), model, price, text[1800], line[128];
+    RentalBuyCount[playerid] = 0;
+    if(!rows) return Error(playerid, "Rental ini belum memiliki kendaraan.");
+    strcat(text, "Kendaraan\tHarga / jam\n");
+    for(new row; row < rows && row < MAX_RENTAL_CUSTOM_MODELS; row++)
+    {
+        cache_get_value_name_int(row, "model", model);
+        cache_get_value_name_int(row, "hourly_price", price);
+        if(price < 1) continue;
+        RentalBuyModelList[playerid][RentalBuyCount[playerid]] = model;
+        RentalBuyPriceList[playerid][RentalBuyCount[playerid]] = price;
+        format(line, sizeof(line), "%s\t$%s/jam\n", GetVehicleModelName(model), FormatMoney(price));
+        strcat(text, line);
+        RentalBuyCount[playerid]++;
+    }
+    if(!RentalBuyCount[playerid]) return Error(playerid, "Harga kendaraan rental belum diatur.");
+    ShowPlayerDialog(playerid, DIALOG_RENTAL_VEHICLE_LIST, DIALOG_STYLE_TABLIST_HEADERS,
+        "Pilih Kendaraan Rental", text, "Pilih", "Tutup");
+    return 1;
+}
+
+stock Rental_StartHourlyPurchase(playerid, model, price, hours)
+{
+    new rentalid = RentalBuyId[playerid];
+    if(!Iter_Contains(Rental, rentalid)) return Error(playerid, "Rental tidak lagi tersedia.");
+    if(model < 400 || model > 611 || price < 1 || hours < 1 || price > (2147483647 / hours))
+        return Error(playerid, "Data harga atau durasi sewa tidak valid.");
+    new cost = price * hours;
+    if(pData[playerid][pMoney] < cost) return Error(playerid, "Uang kamu tidak cukup untuk membayar sewa.");
+    new count, limit = MAX_PLAYER_VEHICLE + pData[playerid][pVip];
+    foreach(new ii : PVehicles)
+        if(pvData[ii][cOwner] == pData[playerid][pID]) count++;
+    if(count >= limit) return Error(playerid, "Slot kendaraan kamu penuh.");
+    new Float:x = rnData[rentalid][rVehposX], Float:y = rnData[rentalid][rVehposY];
+    new Float:z = rnData[rentalid][rVehposZ] + 0.5, Float:a = rnData[rentalid][rVehposA];
+    new remaining = hours * 3600, query[512];
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT INTO vehicle (owner, model, color1, color2, price, x, y, z, a, rental, rental_remaining) VALUES (%d,%d,0,0,%d,'%f','%f','%f','%f',-1,%d)",
+        pData[playerid][pID], model, cost, x, y, z, a, remaining);
+    GivePlayerMoneyEx(playerid, -cost);
+    mysql_tquery(g_SQL, query, "Rental_OnHourlyVehicleCreated", "ddddffffd",
+        playerid, pData[playerid][pID], model, cost, x, y, z, a, remaining);
+    RentalBuyId[playerid] = -1;
+    return 1;
+}
+
+forward Rental_OnHourlyVehicleCreated(playerid, ownerid, model, cost, Float:x, Float:y, Float:z, Float:a, remaining);
+public Rental_OnHourlyVehicleCreated(playerid, ownerid, model, cost, Float:x, Float:y, Float:z, Float:a, remaining)
+{
+    new i = Iter_Free(PVehicles);
+    if(i == -1)
+    {
+        GivePlayerMoneyEx(playerid, cost);
+        return Error(playerid, "Slot kendaraan server penuh. Pembayaran dikembalikan.");
+    }
+    pvData[i][cID] = cache_insert_id();
+    pvData[i][cOwner] = ownerid;
+    pvData[i][cModel] = model;
+    pvData[i][cColor1] = 0;
+    pvData[i][cColor2] = 0;
+    pvData[i][cPaintJob] = -1;
+    pvData[i][cNeon] = 0;
+    pvData[i][cTogNeon] = 0;
+    pvData[i][cLocked] = 0;
+    pvData[i][cInsu] = 3;
+    pvData[i][cClaim] = 0;
+    pvData[i][cClaimTime] = 0;
+    pvData[i][cTicket] = 0;
+    pvData[i][cParkid] = -1;
+    pvData[i][cPrice] = cost;
+    pvData[i][cHealth] = 2000.0;
+    pvData[i][cFuel] = 1000;
+    format(pvData[i][cPlate], 16, "None");
+    pvData[i][cPlateTime] = 0;
+    pvData[i][cPosX] = x;
+    pvData[i][cPosY] = y;
+    pvData[i][cPosZ] = z;
+    pvData[i][cPosA] = a;
+    pvData[i][cInt] = 0;
+    pvData[i][cVw] = 0;
+    pvData[i][cLumber] = -1;
+    pvData[i][cProduct] = 0;
+    pvData[i][cComponent] = 0;
+    pvData[i][cMaterial] = 0;
+    pvData[i][cSeed] = 0;
+    pvData[i][cMarijuana] = 0;
+    pvData[i][cMoney] = 0;
+    pvData[i][cGasOil] = 0;
+    pvData[i][cRent] = -1;
+    pvData[i][cRentRemaining] = remaining;
+    pvData[i][cRentLastTick] = gettime();
+    for(new j; j < 17; j++) pvData[i][cMod][j] = 0;
+    for(new gun; gun < 5; gun++)
+    {
+        pvData[i][cGun][gun] = 0;
+        pvData[i][cAmmo][gun] = 0;
+    }
+    Iter_Add(PVehicles, i);
+    OnPlayerVehicleRespawn(i);
+    if(IsPlayerConnected(playerid))
+    {
+        Servers(playerid, "Sewa %s selama %d jam berhasil. Total biaya: $%s.",
+            GetVehicleModelName(model), RentalBuyHours[playerid], FormatMoney(cost));
+        Info(playerid, "Kendaraan sewaan tersedia di checkpoint pengambilan.");
+        SetPlayerRaceCheckpoint(playerid, 1, x, y, z, 0.0, 0.0, 0.0, 3.5);
+    }
+    return 1;
+}
+
+Rental_BuyMenu(playerid, rentalid)
+{
+    if(rentalid < 0 || !Iter_Contains(Rental, rentalid)) return 0;
+    if(rnData[rentalid][rVehposX] == 0.0 && rnData[rentalid][rVehposY] == 0.0 && rnData[rentalid][rVehposZ] == 0.0)
+        return Error(playerid, "Rental ini belum memiliki spawn point kendaraan.");
+    return Rental_ShowHourlyVehicleMenu(playerid, rentalid);
 }
 
 Rental_Refresh(id)
