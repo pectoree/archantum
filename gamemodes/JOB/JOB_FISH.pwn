@@ -585,9 +585,9 @@ stock FishRadar_CheckNearby(playerid)
     new token = FishRadarCheckpointToken[playerid];
     SetPlayerRaceCheckpoint(playerid, 0, targetX, targetY, 0.5, targetX, targetY, 1.5, 5.0);
     SetTimerEx("FishRadar_ClearCheckpoint", 10000, false, "dd", playerid, token);
-    FishRadarCheckCooldown[playerid] = now + 60;
+    FishRadarCheckCooldown[playerid] = now + 10;
     return SendClientMessageEx(playerid, COLOR_GREEN,
-        "[RADAR MOD] Blok Luck %d%% ditemukan %.0fm dari posisi kamu. Checkpoint aktif 10 detik; cooldown 60 detik.",
+        "[RADAR MOD] Blok Luck %d%% ditemukan %.0fm dari posisi kamu. Checkpoint aktif 10 detik; cooldown 10 detik.",
         bestLuck, bestDistance);
 }
 
