@@ -835,22 +835,22 @@ stock FishPoint_ShowList(playerid, page, mode)
     FishPointListMode[playerid] = mode;
     new list[3072], rowCount, slot, finish = start + FISH_POINT_LIST_PAGE_SIZE;
     if(finish > FishPointLoadedCount) finish = FishPointLoadedCount;
-    strcat(list, "ID\\tMax ID\\tID ikan aktif\\n");
+    strcat(list, "ID\tMax ID\tID ikan aktif\n");
     if(page > 0)
     {
-        strcat(list, "<< Halaman sebelumnya\\n");
+        strcat(list, "<< Halaman sebelumnya\n");
         FishPointListIds[playerid][rowCount++] = -2;
     }
     for(slot = start; slot < finish; slot++)
     {
         new line[96];
-        format(line, sizeof(line), "#%d\\t%d\\t%d dan %d\\n", FishPointId[slot], FishPointMaxFish[slot], FishPointActiveFishA[slot], FishPointActiveFishB[slot]);
+        format(line, sizeof(line), "#%d\t%d\t%d dan %d\n", FishPointId[slot], FishPointMaxFish[slot], FishPointActiveFishA[slot], FishPointActiveFishB[slot]);
         strcat(list, line);
         FishPointListIds[playerid][rowCount++] = FishPointId[slot];
     }
     if(finish < FishPointLoadedCount)
     {
-        strcat(list, "Halaman berikutnya >>\\n");
+        strcat(list, "Halaman berikutnya >>\n");
         FishPointListIds[playerid][rowCount++] = -1;
     }
     return ShowPlayerDialog(playerid, mode == 1 ? DIALOG_FISH_POINT_APP : DIALOG_FISH_POINT_GPS,
@@ -1898,18 +1898,18 @@ public Fish_OnMyFishBoxCheck(playerid, playerdbid)
 stock Fish_ShowInventoryDialog(playerid)
 {
     new text[1400], line[128], total = 0, remaining;
-    strcat(text, "Jenis Ikan\\tJumlah\\tBerat\\n");
+    strcat(text, "Jenis Ikan\tJumlah\tBerat\n");
     for(new i = 0; i < sizeof(FishSpeciesName); i++)
     {
         if(FishPlayerQuantity[playerid][i] < 1 || FishPlayerWeight[playerid][i] < 1) continue;
-        format(line, sizeof(line), "%s\\t%d ekor\\t%d kg\\n",
+        format(line, sizeof(line), "%s\t%d ekor\t%d kg\n",
             FishSpeciesName[i], FishPlayerQuantity[playerid][i], FishPlayerWeight[playerid][i]);
         strcat(text, line);
         total += FishPlayerWeight[playerid][i];
     }
     remaining = 500 - Fish_GetPlayerWeight(playerid);
     if(remaining < 0) remaining = 0;
-    format(line, sizeof(line), "\\nTotal stok ikan: %d kg\\nSisa kapasitas: %d kg / 500 kg", total, remaining);
+    format(line, sizeof(line), "\nTotal stok ikan: %d kg\nSisa kapasitas: %d kg / 500 kg", total, remaining);
     strcat(text, line);
     return ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS, "Stok Ikan Saya", text, "Tutup", "");
 }
