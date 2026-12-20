@@ -25,19 +25,8 @@ stock Fish_IsSwimming(playerid)
 {
     if(Fish_IsOnBoat(playerid)) return 0;
 
-    // Animation names can be unavailable while submerged. Check actual depth
-    // inside known water regions as an independent swimming-state guard.
-    new Float:px, Float:py, Float:pz;
-    GetPlayerPos(playerid, px, py, pz);
-    for(new region = 0; region < sizeof(FishRadarWaterBounds); region++)
-    {
-        if(px < FishRadarWaterBounds[region][0] || px > FishRadarWaterBounds[region][1] ||
-            py < FishRadarWaterBounds[region][2] || py > FishRadarWaterBounds[region][3])
-            continue;
-        if(pz < (FishRadarWaterSurfaceZ[region] - 0.5) &&
-            pz > (FishRadarWaterSurfaceZ[region] - 20.0))
-            return 1;
-    }
+    // Surface-position check covers clients that report no swim animation.
+    if(Fish_IsNearWaterSurface(playerid)) return 1;
 
     new animIndex = GetPlayerAnimationIndex(playerid);
     if(!animIndex) return 0;
