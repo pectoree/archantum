@@ -16054,6 +16054,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         }
         return 1;
     }
+    if(dialogid == 0x7F52)
+    {
+        if(!response) return 1;
+        if(listitem == 0) return Fish_ShowInventoryDialog(playerid);
+        if(listitem == 1 && FishMyFishBoxAvailable[playerid]) return BoxItem_ShowMyFish(playerid);
+        return 1;
+    }
     if(dialogid == 0x7F50)
     {
         if(!response) return ShowPlayerDialog(playerid, 0x7F3A, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");

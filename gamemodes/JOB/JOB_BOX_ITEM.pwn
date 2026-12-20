@@ -284,6 +284,40 @@ public BoxItem_OnGPSSelected(playerid, id)
 }
 
 
+stock BoxItem_ShowMyFish(playerid)
+{
+    new query[320];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT i.id, i.species_key, i.item_quantity, i.total_weight, i.expires_at, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.owner_id=%d AND i.item_type='fish' AND i.source_type='rental' AND i.expires_at>UNIX_TIMESTAMP() ORDER BY i.id ASC LIMIT 12",
+        pData[playerid][pID]);
+    return mysql_tquery(g_SQL, query, "BoxItem_OnMyFishItems", "d", playerid);
+}
+
+forward BoxItem_OnMyFishItems(playerid);
+public BoxItem_OnMyFishItems(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new rows = cache_num_rows(), itemid, quantity, weight, fee, expiry, species[32], line[144], text[1500], totalWeight;
+    if(!rows) return Error(playerid, "Tidak ada Fish from Box Item yang tersedia. Barang mungkin sudah diambil atau kedaluwarsa.");
+    format(text, sizeof(text), "Jenis Ikan\\tJumlah\\tBerat\\tBiaya\\n");
+    for(new row = 0; row < rows; row++)
+    {
+        cache_get_value_name_int(row, "id", itemid);
+        BoxItemListIds[playerid][row] = itemid;
+        cache_get_value_name(row, "species_key", species);
+        cache_get_value_name_int(row, "item_quantity", quantity);
+        cache_get_value_name_int(row, "total_weight", weight);
+        cache_get_value_name_int(row, "retrieval_fee", fee);
+        cache_get_value_name_int(row, "expires_at", expiry);
+        totalWeight += weight;
+        format(line, sizeof(line), "%s\\t%d ekor\\t%d kg\\t$%s\\n", species, quantity, weight, FormatMoney(fee));
+        strcat(text, line);
+    }
+    format(line, sizeof(line), "TOTAL IKAN\\t-\\t%d kg\\t-\\n", totalWeight);
+    strcat(text, line);
+    return ShowPlayerDialog(playerid, 0x7F33, DIALOG_STYLE_TABLIST_HEADERS, "Fish from Box Item", text, "Ambil", "Tutup");
+}
+
 CMD:boxitem(playerid, params[])
 {
     if(!isnull(params)) return Usage(playerid, "/boxitem");
@@ -633,14 +667,14 @@ public BoxItem_OnRentalCount(index, dbid, Float:x, Float:y, Float:z)
 
     new query[4096], temp[4096];
     mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO box_item_items (box_id, owner_id, item_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        "INSERT INTO box_item_items (box_id, owner_id, item_type, source_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', 'normal', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
         x, y, z, dbid);
     mysql_format(g_SQL, temp, sizeof(temp),
-        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'fish', 'Fish Cargo', 0, s.quantity, s.species_key, s.total_weight, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_cargo s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'fish', 'rental', 'Fish Cargo', 0, s.quantity, s.species_key, s.total_weight, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_cargo s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
         query, x, y, z, dbid);
     format(query, sizeof(query), "%s", temp);
     mysql_format(g_SQL, temp, sizeof(temp),
-        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'junk', 'Fishing Junk', 0, s.quantity, '', 0, s.junk_key, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_junk s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'junk', 'rental', 'Fishing Junk', 0, s.quantity, '', 0, s.junk_key, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_junk s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
         query, x, y, z, dbid);
     format(query, sizeof(query), "%s", temp);
     mysql_tquery(g_SQL, query, "BoxItem_OnRentalItemsMoved", "ddd", index, dbid, count);

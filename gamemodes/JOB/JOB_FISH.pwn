@@ -1106,6 +1106,7 @@ new FishPlayerQuantity[MAX_PLAYERS][10];
 new FishPlayerWeight[MAX_PLAYERS][10];
 new FishPlayerJunk[MAX_PLAYERS][4];
 new bool:FishPlayerStockLoaded[MAX_PLAYERS];
+new bool:FishMyFishBoxAvailable[MAX_PLAYERS];
 new bool:FishCenterPlayerBusy[MAX_PLAYERS];
 
 stock Fish_GetPlayerWeight(playerid)
@@ -1871,20 +1872,44 @@ CMD:myfish(playerid, params[])
     if(!isnull(params)) return Usage(playerid, "/myfish");
     if(!FishPlayerStockLoaded[playerid])
         return SendClientMessageEx(playerid, COLOR_RED, "Data ikan masih dimuat. Coba beberapa saat lagi.");
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT COUNT(*) AS fish_count, COALESCE(SUM(total_weight),0) AS fish_weight FROM box_item_items WHERE owner_id=%d AND item_type='fish' AND source_type='rental' AND expires_at>UNIX_TIMESTAMP()",
+        pData[playerid][pID]);
+    mysql_tquery(g_SQL, query, "Fish_OnMyFishBoxCheck", "dd", playerid, pData[playerid][pID]);
+    return 1;
+}
 
+forward Fish_OnMyFishBoxCheck(playerid, playerdbid);
+public Fish_OnMyFishBoxCheck(playerid, playerdbid)
+{
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid) return 1;
+    new count, weight, menu[160];
+    cache_get_value_name_int(0, "fish_count", count);
+    cache_get_value_name_int(0, "fish_weight", weight);
+    FishMyFishBoxAvailable[playerid] = (count > 0);
+    if(count > 0)
+        format(menu, sizeof(menu), "Personal Fish Inventory\\nFish from Box Item (%d kg)", weight);
+    else
+        format(menu, sizeof(menu), "Personal Fish Inventory");
+    return ShowPlayerDialog(playerid, 0x7F52, DIALOG_STYLE_LIST, "My Fish", menu, "Pilih", "Tutup");
+}
+
+stock Fish_ShowInventoryDialog(playerid)
+{
     new text[1400], line[128], total = 0, remaining;
-    strcat(text, "Jenis Ikan\tJumlah\tBerat\n");
+    strcat(text, "Jenis Ikan\\tJumlah\\tBerat\\n");
     for(new i = 0; i < sizeof(FishSpeciesName); i++)
     {
         if(FishPlayerQuantity[playerid][i] < 1 || FishPlayerWeight[playerid][i] < 1) continue;
-        format(line, sizeof(line), "%s\t%d ekor\t%d kg\n",
+        format(line, sizeof(line), "%s\\t%d ekor\\t%d kg\\n",
             FishSpeciesName[i], FishPlayerQuantity[playerid][i], FishPlayerWeight[playerid][i]);
         strcat(text, line);
         total += FishPlayerWeight[playerid][i];
     }
     remaining = 500 - Fish_GetPlayerWeight(playerid);
     if(remaining < 0) remaining = 0;
-    format(line, sizeof(line), "\nTotal stok ikan: %d kg\nSisa kapasitas: %d kg / 500 kg", total, remaining);
+    format(line, sizeof(line), "\\nTotal stok ikan: %d kg\\nSisa kapasitas: %d kg / 500 kg", total, remaining);
     strcat(text, line);
     return ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS, "Stok Ikan Saya", text, "Tutup", "");
 }
