@@ -288,7 +288,7 @@ stock BoxItem_ShowMyFish(playerid)
 {
     new query[320];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT i.id, i.species_key, i.item_quantity, i.total_weight, i.expires_at, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.owner_id=%d AND i.item_type='fish' AND i.source_type='rental' AND i.expires_at>UNIX_TIMESTAMP() ORDER BY i.id ASC LIMIT 12",
+        "SELECT i.id, i.species_key, i.item_quantity, i.total_weight, i.expires_at, l.id AS box_id, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.owner_id=%d AND i.item_type='fish' AND i.source_type='rental' AND i.expires_at>UNIX_TIMESTAMP() ORDER BY i.id ASC LIMIT 12",
         pData[playerid][pID]);
     return mysql_tquery(g_SQL, query, "BoxItem_OnMyFishItems", "d", playerid);
 }
@@ -297,12 +297,13 @@ forward BoxItem_OnMyFishItems(playerid);
 public BoxItem_OnMyFishItems(playerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
-    new rows = cache_num_rows(), itemid, quantity, weight, fee, expiry, species[32], line[144], text[1500], totalWeight;
+    new rows = cache_num_rows(), itemid, boxid, quantity, weight, fee, expiry, species[32], line[160], text[1800], totalWeight;
     if(!rows) return Error(playerid, "Tidak ada Fish from Box Item yang tersedia. Barang mungkin sudah diambil atau kedaluwarsa.");
-    format(text, sizeof(text), "Jenis Ikan\tJumlah\tBerat\tBiaya\n");
+    format(text, sizeof(text), "Jenis Ikan\tBox ID\tJumlah\tBerat\tBiaya\n");
     for(new row = 0; row < rows; row++)
     {
         cache_get_value_name_int(row, "id", itemid);
+        cache_get_value_name_int(row, "box_id", boxid);
         BoxItemListIds[playerid][row] = itemid;
         cache_get_value_name(row, "species_key", species);
         cache_get_value_name_int(row, "item_quantity", quantity);
@@ -310,10 +311,10 @@ public BoxItem_OnMyFishItems(playerid)
         cache_get_value_name_int(row, "retrieval_fee", fee);
         cache_get_value_name_int(row, "expires_at", expiry);
         totalWeight += weight;
-        format(line, sizeof(line), "%s\t%d ekor\t%d kg\t$%s\n", species, quantity, weight, FormatMoney(fee));
+        format(line, sizeof(line), "%s\t#%d\t%d ekor\t%d kg\t$%s\n", species, boxid, quantity, weight, FormatMoney(fee));
         strcat(text, line);
     }
-    format(line, sizeof(line), "TOTAL IKAN\t-\t%d kg\t-\n", totalWeight);
+    format(line, sizeof(line), "TOTAL IKAN\t-\t-\t%d kg\t-\n", totalWeight);
     strcat(text, line);
     return ShowPlayerDialog(playerid, 0x7F33, DIALOG_STYLE_TABLIST_HEADERS, "Fish from Box Item", text, "Ambil", "Tutup");
 }
