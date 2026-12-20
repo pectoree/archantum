@@ -567,7 +567,8 @@ stock FishRadar_CheckNearby(playerid)
             new Float:tx = -3000.0 + (float(bx) * FISH_RADAR_BLOCK_SIZE) + 25.0;
             new Float:ty = -3000.0 + (float(by) * FISH_RADAR_BLOCK_SIZE) + 25.0;
             new Float:distance = VectorSize(px - tx, py - ty, 0.0);
-            if(distance < bestDistance || (floatabs(distance - bestDistance) < 0.01 && luck > bestLuck))
+            if(distance > 250.0) continue;
+            if(distance < bestDistance || (distance == bestDistance && luck > bestLuck))
             {
                 bestDistance = distance;
                 bestLuck = luck;
