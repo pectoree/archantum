@@ -12,31 +12,40 @@ stock Fish_IsOnBoat(playerid)
     return 0;
 }
 
-IsPlayerInWater(playerid)
+stock Fish_IsSwimming(playerid)
 {
-    // Players standing on a boat deck must not be classified as swimming.
     if(Fish_IsOnBoat(playerid)) return 0;
 
-	new Float:x,Float:y,Float:pz;
-	GetPlayerPos(playerid,x,y,pz);
-	if (
- 	(IsPlayerInArea(playerid, 2032.1371, 1841.2656, 1703.1653, 1467.1099) && pz <= 9.0484) //lv piratenschiff
-  	|| (IsPlayerInArea(playerid, 2109.0725, 2065.8232, 1962.5355, 10.8547) && pz <= 10.0792) //lv visage
-  	|| (IsPlayerInArea(playerid, -492.5810, -1424.7122, 2836.8284, 2001.8235) && pz <= 41.06) //lv staucamm
-  	|| (IsPlayerInArea(playerid, -2675.1492, -2762.1792, -413.3973, -514.3894) && pz <= 4.24) //sf südwesten kleiner teich
-  	|| (IsPlayerInArea(playerid, -453.9256, -825.7167, -1869.9600, -2072.8215) && pz <= 5.72) //sf gammel teich
-  	|| (IsPlayerInArea(playerid, 1281.0251, 1202.2368, -2346.7451, -2414.4492) && pz <= 9.3145) //ls neben dem airport
-  	|| (IsPlayerInArea(playerid, 2012.6154, 1928.9028, -1178.6207, -1221.4043) && pz <= 18.45) //ls mitte teich
-  	|| (IsPlayerInArea(playerid, 2326.4858, 2295.7471, -1400.2797, -1431.1266) && pz <= 22.615) //ls weiter südöstlich
-  	|| (IsPlayerInArea(playerid, 2550.0454, 2513.7588, 1583.3751, 1553.0753) && pz <= 9.4171) //lv pool östlich
-  	|| (IsPlayerInArea(playerid, 1102.3634, 1087.3705, -663.1653, -682.5446) && pz <= 112.45) //ls pool nordwestlich
-  	|| (IsPlayerInArea(playerid, 1287.7906, 1270.4369, -801.3882, -810.0527) && pz <= 87.123) //pool bei maddog's haus oben
-  	|| (pz < 1.5)
-	)
-	{
-		return 1;
-	}
-	return 0;
+    new animIndex = GetPlayerAnimationIndex(playerid);
+    if(!animIndex) return 0;
+
+    new animLibrary[32], animName[32];
+    if(!GetAnimationName(animIndex, animLibrary, sizeof(animLibrary), animName, sizeof(animName)))
+        return 0;
+
+    if(!strcmp(animLibrary, "SWIM", true) || strfind(animName, "Swim", true) != -1)
+        return 1;
+    return 0;
+}
+
+stock Fish_IsNearWaterSurface(playerid)
+{
+    if(Fish_IsOnBoat(playerid)) return Fish_IsBoatInWater(playerid);
+
+    new Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid, x, y, z);
+
+    for(new i = 0; i < sizeof(FishRadarWaterBounds); i++)
+    {
+        if(x < FishRadarWaterBounds[i][0] || x > FishRadarWaterBounds[i][1] ||
+            y < FishRadarWaterBounds[i][2] || y > FishRadarWaterBounds[i][3])
+            continue;
+
+        if(z >= (FishRadarWaterSurfaceZ[i] - 2.0) &&
+            z <= (FishRadarWaterSurfaceZ[i] + 2.0))
+            return 1;
+    }
+    return 0;
 }
 
 #define FISH_RADAR_GRID_SIZE (120)
@@ -605,7 +614,7 @@ IsAtFishPlace(playerid)
 		{
 		    return 1;
 		}
-		else if(IsPlayerInWater(playerid) || Fish_IsBoatInWater(playerid))
+		else if(Fish_IsNearWaterSurface(playerid) || Fish_IsBoatInWater(playerid))
 		{
 			return 1;
 		}
@@ -1188,9 +1197,10 @@ stock FishGame_Start(playerid)
     PlayerTextDrawBoxColor(playerid, FishGameAccent[playerid], 0x18B9B0FF);
     PlayerTextDrawShow(playerid, FishGameAccent[playerid]);
 
-    FishGameBrand[playerid] = CreatePlayerTextDraw(playerid, 190.0, 266.0, "radar:boatYard");
+    FishGameBrand[playerid] = CreatePlayerTextDraw(playerid, 190.0, 266.0, "hud:radar_boatyard");
     PlayerTextDrawFont(playerid, FishGameBrand[playerid], 4);
-    PlayerTextDrawTextSize(playerid, FishGameBrand[playerid], 28.0, 28.0);
+    PlayerTextDrawTextSize(playerid, FishGameBrand[playerid], 30.0, 30.0);
+    PlayerTextDrawSetProportional(playerid, FishGameBrand[playerid], 1);
     PlayerTextDrawColor(playerid, FishGameBrand[playerid], 0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid, FishGameBrand[playerid], 0);
     PlayerTextDrawShow(playerid, FishGameBrand[playerid]);
@@ -1372,7 +1382,7 @@ CMD:fish(playerid,params[])
 	        {
 	            if(Fish_IsOnBoat(playerid) && !Fish_IsBoatInWater(playerid))
 	                return Error(playerid, "Perahu harus berada di area perairan untuk memancing.");
-	            if(IsPlayerInWater(playerid) && !Fish_IsOnWatercraft(playerid))
+	            if(Fish_IsSwimming(playerid) && !Fish_IsOnWatercraft(playerid))
 	                return Error(playerid, "Anda tidak dapat memancing sambil berenang. Gunakan perahu.");
 				if(pData[playerid][pInFish] == 0)
 				{
