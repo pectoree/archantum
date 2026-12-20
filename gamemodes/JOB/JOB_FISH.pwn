@@ -66,6 +66,24 @@ stock Fish_IsSwimming(playerid)
 
 #define FISH_RADAR_GRID_SIZE (120)
 #define FISH_RADAR_BLOCK_SIZE (50.0)
+
+#define MAX_FISHING_POINTS (200)
+#define FISH_POINT_INTERACT_DISTANCE (3.5)
+new FishPointId[MAX_FISHING_POINTS];
+new FishPointMaxFish[MAX_FISHING_POINTS];
+new Float:FishPointPosX[MAX_FISHING_POINTS], Float:FishPointPosY[MAX_FISHING_POINTS], Float:FishPointPosZ[MAX_FISHING_POINTS];
+new FishPointInterior[MAX_FISHING_POINTS], FishPointWorld[MAX_FISHING_POINTS];
+new STREAMER_TAG_PICKUP:FishPointPickup[MAX_FISHING_POINTS];
+new STREAMER_TAG_3D_TEXT_LABEL:FishPointLabel[MAX_FISHING_POINTS];
+new FishPointLoadedCount;
+new bool:FishPointCreateBusy;
+new FishPointCreatePlayer = INVALID_PLAYER_ID;
+new FishPointCreatePlayerDbId;
+new FishPointCreateMaxFish[MAX_PLAYERS];
+new Float:FishPointCreateX[MAX_PLAYERS], Float:FishPointCreateY[MAX_PLAYERS], Float:FishPointCreateZ[MAX_PLAYERS];
+new FishPointCreateInterior[MAX_PLAYERS], FishPointCreateWorld[MAX_PLAYERS];
+new FishPointMutationToken[MAX_PLAYERS];
+new FishRadarCheckCooldown[MAX_PLAYERS];
 new FishRadarLuck[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishRadarLayers[FISH_RADAR_GRID_SIZE][FISH_RADAR_GRID_SIZE];
 new FishPlayerLuck[MAX_PLAYERS];
@@ -623,10 +641,219 @@ stock IsPlayerInArea(playerid, Float:minx, Float:maxx, Float:miny, Float:maxy)
     return (x > lowX && x < highX && y > lowY && y < highY);
 }
 
+
+// Persistent land fishing spots. idfish is the highest catchable species ID.
+stock FishPoint_LoadPoint()
+{
+    new query[640];
+    format(query, sizeof(query),
+        "CREATE TABLE IF NOT EXISTS fish_points (id INT NOT NULL, max_fish_id TINYINT UNSIGNED NOT NULL, pos_x FLOAT NOT NULL, pos_y FLOAT NOT NULL, pos_z FLOAT NOT NULL, interior INT NOT NULL DEFAULT 0, virtual_world INT NOT NULL DEFAULT 0, created_by VARCHAR(24) NOT NULL DEFAULT '', created_at INT UNSIGNED NOT NULL DEFAULT 0, updated_at INT UNSIGNED NOT NULL DEFAULT 0, PRIMARY KEY (id)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    if(!mysql_tquery(g_SQL, query, "FishPoint_OnSchemaReady"))
+    {
+        print("[FISH POINT] Failed to initialize fish_points table.");
+        return 0;
+    }
+    return 1;
+}
+
+forward FishPoint_OnSchemaReady();
+public FishPoint_OnSchemaReady()
+{
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH POINT] Table initialization failed: mysql_errno=%d.", mysql_errno(g_SQL));
+        return 1;
+    }
+    mysql_tquery(g_SQL, "SELECT id, max_fish_id, pos_x, pos_y, pos_z, interior, virtual_world FROM fish_points ORDER BY id ASC", "FishPoint_OnLoaded");
+    return 1;
+}
+
+forward FishPoint_OnLoaded();
+public FishPoint_OnLoaded()
+{
+    if(mysql_errno(g_SQL) != 0)
+    {
+        printf("[FISH POINT] Point loading failed: mysql_errno=%d.", mysql_errno(g_SQL));
+        return 1;
+    }
+    for(new i = 0; i < FishPointLoadedCount; i++)
+    {
+        if(IsValidDynamicPickup(FishPointPickup[i])) DestroyDynamicPickup(FishPointPickup[i]);
+        if(IsValidDynamic3DTextLabel(FishPointLabel[i])) DestroyDynamic3DTextLabel(FishPointLabel[i]);
+    }
+    FishPointLoadedCount = 0;
+    for(new row = 0; row < cache_num_rows() && FishPointLoadedCount < MAX_FISHING_POINTS; row++)
+    {
+        new slot = FishPointLoadedCount;
+        cache_get_value_name_int(row, "id", FishPointId[slot]);
+        cache_get_value_name_int(row, "max_fish_id", FishPointMaxFish[slot]);
+        cache_get_value_name_float(row, "pos_x", FishPointPosX[slot]);
+        cache_get_value_name_float(row, "pos_y", FishPointPosY[slot]);
+        cache_get_value_name_float(row, "pos_z", FishPointPosZ[slot]);
+        cache_get_value_name_int(row, "interior", FishPointInterior[slot]);
+        cache_get_value_name_int(row, "virtual_world", FishPointWorld[slot]);
+        FishPointPickup[slot] = CreateDynamicPickup(1239, 23, FishPointPosX[slot], FishPointPosY[slot], FishPointPosZ[slot], FishPointWorld[slot], FishPointInterior[slot]);
+        new label[160];
+        format(label, sizeof(label), "{00D7A5}SPOT FISHING #%d\n{FFFFFF}Ikan tersedia: ID 1-%d\nGunakan /fish", FishPointId[slot], FishPointMaxFish[slot]);
+        FishPointLabel[slot] = CreateDynamic3DTextLabel(label, COLOR_YELLOW, FishPointPosX[slot], FishPointPosY[slot], FishPointPosZ[slot] + 0.35, 12.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, FishPointWorld[slot], FishPointInterior[slot]);
+        FishPointLoadedCount++;
+    }
+    printf("[FISH POINT] Loaded %d persistent land fishing spots.", FishPointLoadedCount);
+    return 1;
+}
+
+stock FishPoint_GetNearest(playerid)
+{
+    new nearest = -1;
+    new Float:bestDistance = FISH_POINT_INTERACT_DISTANCE;
+    for(new i = 0; i < FishPointLoadedCount; i++)
+    {
+        if(FishPointInterior[i] != GetPlayerInterior(playerid) || FishPointWorld[i] != GetPlayerVirtualWorld(playerid)) continue;
+        new Float:distance = GetPlayerDistanceFromPoint(playerid, FishPointPosX[i], FishPointPosY[i], FishPointPosZ[i]);
+        if(distance <= bestDistance)
+        {
+            bestDistance = distance;
+            nearest = i;
+        }
+    }
+    return nearest;
+}
+
+CMD:createfishing(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 5) return PermissionError(playerid);
+    new maxFish;
+    if(sscanf(params, "d", maxFish)) return Usage(playerid, "/createfishing [idfish]");
+    if(maxFish < 1 || maxFish > 10) return Error(playerid, "ID fish harus 1-10.");
+    if(FishPointCreateBusy) return Error(playerid, "Pembuatan Spot Fishing lain sedang diproses.");
+    FishPointCreateBusy = true;
+    FishPointCreatePlayer = playerid;
+    FishPointCreatePlayerDbId = pData[playerid][pID];
+    FishPointCreateMaxFish[playerid] = maxFish;
+    GetPlayerPos(playerid, FishPointCreateX[playerid], FishPointCreateY[playerid], FishPointCreateZ[playerid]);
+    FishPointCreateInterior[playerid] = GetPlayerInterior(playerid);
+    FishPointCreateWorld[playerid] = GetPlayerVirtualWorld(playerid);
+    if(!mysql_tquery(g_SQL, "SELECT id FROM fish_points ORDER BY id ASC", "FishPoint_OnCreateIdScan", "dd", playerid, FishPointCreatePlayerDbId))
+    {
+        FishPointCreateBusy = false;
+        FishPointCreatePlayer = INVALID_PLAYER_ID;
+        FishPointCreatePlayerDbId = 0;
+        return Error(playerid, "Gagal memulai pembuatan Spot Fishing.");
+    }
+    return 1;
+}
+
+forward FishPoint_OnCreateIdScan(playerid, playerdbid);
+public FishPoint_OnCreateIdScan(playerid, playerdbid)
+{
+    if(!FishPointCreateBusy || FishPointCreatePlayer != playerid || FishPointCreatePlayerDbId != playerdbid) return 1;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        FishPointCreateBusy = false;
+        FishPointCreatePlayer = INVALID_PLAYER_ID;
+        FishPointCreatePlayerDbId = 0;
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid) Error(playerid, "Gagal membaca ID Spot Fishing.");
+        return 1;
+    }
+    new nextid = 1, existing;
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        cache_get_value_name_int(row, "id", existing);
+        if(existing == nextid) nextid++;
+        else if(existing > nextid) break;
+    }
+    new query[512];
+    mysql_format(g_SQL, query, sizeof(query), "INSERT INTO fish_points (id, max_fish_id, pos_x, pos_y, pos_z, interior, virtual_world, created_by, created_at, updated_at) VALUES (%d, %d, %f, %f, %f, %d, %d, '%e', UNIX_TIMESTAMP(), UNIX_TIMESTAMP())", nextid, FishPointCreateMaxFish[playerid], FishPointCreateX[playerid], FishPointCreateY[playerid], FishPointCreateZ[playerid], FishPointCreateInterior[playerid], FishPointCreateWorld[playerid], pData[playerid][pName]);
+    if(!mysql_tquery(g_SQL, query, "FishPoint_OnCreated", "dddd", playerid, playerdbid, nextid, FishPointCreateMaxFish[playerid]))
+    {
+        FishPointCreateBusy = false;
+        FishPointCreatePlayer = INVALID_PLAYER_ID;
+        FishPointCreatePlayerDbId = 0;
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid) Error(playerid, "Gagal menyimpan Spot Fishing.");
+    }
+    return 1;
+}
+
+forward FishPoint_OnCreated(playerid, playerdbid, pointid, maxFish);
+public FishPoint_OnCreated(playerid, playerdbid, pointid, maxFish)
+{
+    if(!FishPointCreateBusy || FishPointCreatePlayer != playerid || FishPointCreatePlayerDbId != playerdbid) return 1;
+    FishPointCreateBusy = false;
+    FishPointCreatePlayer = INVALID_PLAYER_ID;
+    FishPointCreatePlayerDbId = 0;
+    if(mysql_errno(g_SQL) != 0 || cache_affected_rows() < 1)
+    {
+        printf("[FISH POINT] Create failed: id=%d mysql_errno=%d.", pointid, mysql_errno(g_SQL));
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid) Error(playerid, "Spot Fishing gagal disimpan ke database.");
+        return 1;
+    }
+    FishPoint_LoadPoint();
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == playerdbid)
+        SendClientMessageEx(playerid, COLOR_GREEN, "Spot Fishing #%d dibuat. Batas tangkapan sampai ikan ID %d.", pointid, maxFish);
+    return 1;
+}
+
+CMD:editfishing(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 5) return PermissionError(playerid);
+    new pointid, action[16], value;
+    if(sscanf(params, "ds[16]D(0)", pointid, action, value)) return Usage(playerid, "/editfishing [idfishing] [location|fish] [idfish]");
+    if(pointid < 1) return Error(playerid, "ID Spot Fishing tidak valid.");
+    new query[384];
+    if(!strcmp(action, "location", true))
+    {
+        new Float:x, Float:y, Float:z;
+        GetPlayerPos(playerid, x, y, z);
+        mysql_format(g_SQL, query, sizeof(query), "UPDATE fish_points SET pos_x=%f, pos_y=%f, pos_z=%f, interior=%d, virtual_world=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d", x, y, z, GetPlayerInterior(playerid), GetPlayerVirtualWorld(playerid), pointid);
+    }
+    else if(!strcmp(action, "fish", true))
+    {
+        if(value < 1 || value > 10) return Error(playerid, "Batas ID fish harus 1-10.");
+        mysql_format(g_SQL, query, sizeof(query), "UPDATE fish_points SET max_fish_id=%d, updated_at=UNIX_TIMESTAMP() WHERE id=%d", value, pointid);
+    }
+    else return Usage(playerid, "/editfishing [idfishing] [location|fish] [idfish]");
+    FishPointMutationToken[playerid]++;
+    if(!mysql_tquery(g_SQL, query, "FishPoint_OnEdited", "dddd", playerid, pData[playerid][pID], pointid, FishPointMutationToken[playerid]))
+        return Error(playerid, "Gagal mengantre perubahan Spot Fishing.");
+    return 1;
+}
+
+forward FishPoint_OnEdited(playerid, playerdbid, pointid, token);
+public FishPoint_OnEdited(playerid, playerdbid, pointid, token)
+{
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid || FishPointMutationToken[playerid] != token) return 1;
+    if(mysql_errno(g_SQL) != 0 || cache_affected_rows() < 1) return Error(playerid, "Spot Fishing tidak ditemukan atau perubahan gagal disimpan.");
+    FishPoint_LoadPoint();
+    return SendClientMessageEx(playerid, COLOR_GREEN, "Spot Fishing #%d berhasil diperbarui.", pointid);
+}
+
+CMD:deletefishing(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 5) return PermissionError(playerid);
+    new pointid, query[160];
+    if(sscanf(params, "d", pointid)) return Usage(playerid, "/deletefishing [idfishing]");
+    if(pointid < 1) return Error(playerid, "ID Spot Fishing tidak valid.");
+    mysql_format(g_SQL, query, sizeof(query), "DELETE FROM fish_points WHERE id=%d", pointid);
+    FishPointMutationToken[playerid]++;
+    if(!mysql_tquery(g_SQL, query, "FishPoint_OnDeleted", "dddd", playerid, pData[playerid][pID], pointid, FishPointMutationToken[playerid]))
+        return Error(playerid, "Gagal mengantre penghapusan Spot Fishing.");
+    return 1;
+}
+
+forward FishPoint_OnDeleted(playerid, playerdbid, pointid, token);
+public FishPoint_OnDeleted(playerid, playerdbid, pointid, token)
+{
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid || FishPointMutationToken[playerid] != token) return 1;
+    if(mysql_errno(g_SQL) != 0 || cache_affected_rows() < 1) return Error(playerid, "Spot Fishing tidak ditemukan atau gagal dihapus.");
+    FishPoint_LoadPoint();
+    return SendClientMessageEx(playerid, COLOR_GREEN, "Spot Fishing #%d berhasil dihapus.", pointid);
+}
+
 IsAtFishPlace(playerid)
 {
 	if(IsPlayerConnected(playerid))
 	{
+        if(FishPoint_GetNearest(playerid) != -1) return 1;
 	    if(IsPlayerInRangeOfPoint(playerid,1.0,403.8266,-2088.7598,7.8359) || IsPlayerInRangeOfPoint(playerid,1.0,398.7553,-2088.7490,7.8359))
 		{
 		    return 1;
