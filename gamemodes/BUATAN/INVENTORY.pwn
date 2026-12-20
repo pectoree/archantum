@@ -470,6 +470,8 @@ function OnPlayerUseItem(playerid, itemid, name[])
 	}
 	else if(!strcmp(name, "Medicine"))
 	{
+        if(Inventory_Count(playerid, "Medicine") < 1)
+            return Error(playerid, "Medicine tidak tersedia di inventory.");
 		if(pData[playerid][pStress] >= 80)
 		{
 			Stress_SetValue(playerid, 70);
@@ -478,9 +480,9 @@ function OnPlayerUseItem(playerid, itemid, name[])
 		else ShowNotifError(playerid, "Medicine berhasil digunakan untuk memulihkan kondisi sakit.", 6000);
 		pData[playerid][pSick] = 0;
 		pData[playerid][pSickTime] = 0;
-		// Keep the same minimum HBE protection as the Medicine command path.
 		if(pData[playerid][pHunger] < 10) pData[playerid][pHunger] = 10;
 		if(pData[playerid][pEnergy] < 10) pData[playerid][pEnergy] = 10;
+		Inventory_Remove(playerid, "Medicine", 1);
 		Sick_SaveState(playerid);
 		PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
 		pData[playerid][pSickIconShown] = false;
@@ -488,9 +490,7 @@ function OnPlayerUseItem(playerid, itemid, name[])
 		ClearAnimations(playerid);
 		StopLoopingAnim(playerid);
 		SetPlayerDrunkLevel(playerid, 0);
-		Inventory_Remove(playerid, "Medicine", 1);
 		SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
-
 		ApplyAnimation(playerid,"SMOKING","M_smkstnd_loop",2.1,0,0,0,0,0);
 	}
 	else if(!strcmp(name, "Antidepressant"))
