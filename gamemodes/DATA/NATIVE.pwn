@@ -2513,6 +2513,7 @@ SendPlayerToPlayer(playerid, targetid)
     if(IsPlayerInAnyVehicle(playerid))
     {
         SetVehiclePos(GetPlayerVehicleID(playerid), x, y + 2, z);
+        SetVehicleVirtualWorld(GetPlayerVehicleID(playerid), GetPlayerVirtualWorld(targetid));
         LinkVehicleToInterior(GetPlayerVehicleID(playerid), GetPlayerInterior(targetid));
     }
     else
