@@ -1546,7 +1546,7 @@ stock FishGame_PickSpecies(failures, junkChance, maxSpecies)
     return 0;
 }
 
-stock FishGame_PickSpeciesPair(failures, junkChance, fishA, fishB)
+stock FishGame_PickSpeciesPair(fishA, fishB)
 {
     new weights[10] = {769, 709, 650, 590, 530, 470, 410, 350, 291, 231};
     new a = fishA - 1, b = fishB - 1;
@@ -1583,7 +1583,7 @@ stock FishGame_Finish(playerid)
 
     new species;
     if(FishGameSpeciesA[playerid] > 0 && FishGameSpeciesB[playerid] > 0)
-        species = FishGame_PickSpeciesPair(failures, junkChance, FishGameSpeciesA[playerid], FishGameSpeciesB[playerid]);
+        species = FishGame_PickSpeciesPair(FishGameSpeciesA[playerid], FishGameSpeciesB[playerid]);
     else
         species = FishGame_PickSpecies(failures, junkChance, FishGameMaxSpecies[playerid]);
     new weightRoll = RandomEx(1, 100);
