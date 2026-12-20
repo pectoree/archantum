@@ -16,6 +16,17 @@ enum e_TRUNK_FLAGS
 	e_TRUNK_INVENTORY
 };
 
+stock PV_IsOwnerOnline(ownerid)
+{
+    if(ownerid < 1) return 0;
+    foreach(new playerid : Player)
+    {
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == ownerid && pData[playerid][IsLoggedIn] == true)
+            return 1;
+    }
+    return 0;
+}
+
 enum pvdata
 {
 	cID,

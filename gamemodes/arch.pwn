@@ -6192,24 +6192,34 @@ task VehicleUpdate[40000]()
 		}
         if(pvData[ii][cRent] == -1 && !BoxItemRentalPending[ii])
         {
-            new elapsed = gettime() - pvData[ii][cRentLastTick];
-            if(elapsed > 0)
+            new now = gettime();
+            if(!PV_IsOwnerOnline(pvData[ii][cOwner]))
             {
-                pvData[ii][cRentRemaining] -= elapsed;
-                pvData[ii][cRentLastTick] = gettime();
-            }
-            if(pvData[ii][cRentRemaining] <= 0)
-            {
-                pvData[ii][cRentRemaining] = 0;
-                BoxItem_TransferRental(ii);
+                // Offline time is paused; move the tick anchor forward without charging time.
+                pvData[ii][cRentLastTick] = now;
             }
             else
             {
-                new rentQuery[128];
-                mysql_format(g_SQL, rentQuery, sizeof(rentQuery),
-                    "UPDATE vehicle SET rental_remaining=%d WHERE id=%d AND rental=-1",
-                    pvData[ii][cRentRemaining], pvData[ii][cID]);
-                mysql_tquery(g_SQL, rentQuery);
+                new elapsed = now - pvData[ii][cRentLastTick];
+                if(elapsed > 0)
+                {
+                    pvData[ii][cRentRemaining] -= elapsed;
+                    pvData[ii][cRentLastTick] = now;
+                }
+                if(pvData[ii][cRentRemaining] <= 0)
+                {
+                    pvData[ii][cRentRemaining] = 0;
+                    BoxItem_TransferRental(ii);
+                }
+                else if((now % 30) == 0)
+                {
+                    // Persist periodically; disconnect saves the exact remaining time.
+                    new rentQuery[128];
+                    mysql_format(g_SQL, rentQuery, sizeof(rentQuery),
+                        "UPDATE vehicle SET rental_remaining=%d WHERE id=%d AND rental=-1",
+                        pvData[ii][cRentRemaining], pvData[ii][cID]);
+                    mysql_tquery(g_SQL, rentQuery);
+                }
             }
         }
 		if(pvData[ii][cClaimTime] != 0 && pvData[ii][cClaimTime] <= gettime())
