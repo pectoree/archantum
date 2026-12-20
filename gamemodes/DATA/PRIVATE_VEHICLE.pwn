@@ -2792,3 +2792,70 @@ cmd:kunci(playerid, params[])
 
 	return 1;
 }
+
+forward OnVehRenidPVHourly(playerid, ownerid, model, cost, Float:x, Float:y, Float:z, Float:a, remaining);
+public OnVehRenidPVHourly(playerid, ownerid, model, cost, Float:x, Float:y, Float:z, Float:a, remaining)
+{
+    new i = Iter_Free(PVehicles), dbid = cache_insert_id();
+    if(i == -1)
+    {
+        new query[96];
+        mysql_format(g_SQL, query, sizeof(query), "DELETE FROM vehicle WHERE id=%d", dbid);
+        mysql_tquery(g_SQL, query);
+        if(IsPlayerConnected(playerid)) GivePlayerMoneyEx(playerid, cost);
+        return 1;
+    }
+    pvData[i][cID] = dbid;
+    pvData[i][cOwner] = ownerid;
+    pvData[i][cModel] = model;
+    pvData[i][cColor1] = 0;
+    pvData[i][cColor2] = 0;
+    pvData[i][cPaintJob] = -1;
+    pvData[i][cNeon] = 0;
+    pvData[i][cTogNeon] = 0;
+    pvData[i][cLocked] = 0;
+    pvData[i][cInsu] = 3;
+    pvData[i][cClaim] = 0;
+    pvData[i][cClaimTime] = 0;
+    pvData[i][cTicket] = 0;
+    pvData[i][cParkid] = -1;
+    pvData[i][cPrice] = cost;
+    pvData[i][cHealth] = 2000.0;
+    pvData[i][cFuel] = 1000;
+    format(pvData[i][cPlate], 16, "None");
+    format(pvData[i][cName], 128, GetVehicleModelName(model));
+    pvData[i][cPlateTime] = 0;
+    pvData[i][cPosX] = x;
+    pvData[i][cPosY] = y;
+    pvData[i][cPosZ] = z;
+    pvData[i][cPosA] = a;
+    pvData[i][cInt] = 0;
+    pvData[i][cVw] = 0;
+    pvData[i][cLumber] = -1;
+    pvData[i][cProduct] = 0;
+    pvData[i][cComponent] = 0;
+    pvData[i][cMaterial] = 0;
+    pvData[i][cSeed] = 0;
+    pvData[i][cMarijuana] = 0;
+    pvData[i][cMoney] = 0;
+    pvData[i][cGasOil] = 0;
+    pvData[i][cRent] = -1;
+    pvData[i][cRentRemaining] = remaining;
+    pvData[i][cRentLastTick] = gettime();
+    for(new j; j < 17; j++) pvData[i][cMod][j] = 0;
+    for(new gun; gun < 5; gun++)
+    {
+        pvData[i][cGun][gun] = 0;
+        pvData[i][cAmmo][gun] = 0;
+    }
+    Iter_Add(PVehicles, i);
+    OnPlayerVehicleRespawn(i);
+    if(IsPlayerConnected(playerid))
+    {
+        Servers(playerid, "Sewa %s selama %d jam berhasil. Total biaya: $%s.",
+            GetVehicleModelName(model), remaining / 3600, FormatMoney(cost));
+        Info(playerid, "Pergi menuju checkpoint untuk mengambil kendaraan sewaan.");
+        SetPlayerRaceCheckpoint(playerid, 1, x, y, z, 0.0, 0.0, 0.0, 3.5);
+    }
+    return 1;
+}
