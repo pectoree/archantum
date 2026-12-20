@@ -385,9 +385,7 @@ stock Rental_StartHourlyPurchase(playerid, model, price, hours)
         return Error(playerid, "Data harga atau durasi sewa tidak valid.");
     new cost = price * hours;
     if(pData[playerid][pMoney] < cost) return Error(playerid, "Uang kamu tidak cukup untuk membayar sewa.");
-    new count, limit = MAX_PLAYER_VEHICLE + pData[playerid][pVip];
-    foreach(new ii : PVehicles)
-        if(pvData[ii][cOwner] == pData[playerid][pID]) count++;
+    new count = GetOwnedVeh(playerid), limit = 3 + pData[playerid][pVip];
     if(count >= limit) return Error(playerid, "Slot kendaraan kamu penuh.");
     new Float:x = rnData[rentalid][rVehposX], Float:y = rnData[rentalid][rVehposY];
     new Float:z = rnData[rentalid][rVehposZ] + 0.5, Float:a = rnData[rentalid][rVehposA];
@@ -396,72 +394,9 @@ stock Rental_StartHourlyPurchase(playerid, model, price, hours)
         "INSERT INTO vehicle (owner, model, color1, color2, price, x, y, z, a, rental, rental_remaining) VALUES (%d,%d,0,0,%d,'%f','%f','%f','%f',-1,%d)",
         pData[playerid][pID], model, cost, x, y, z, a, remaining);
     GivePlayerMoneyEx(playerid, -cost);
-    mysql_tquery(g_SQL, query, "Rental_OnHourlyVehicleCreated", "ddddffffd",
+    mysql_tquery(g_SQL, query, "OnVehRenidPVHourly", "ddddffffd",
         playerid, pData[playerid][pID], model, cost, x, y, z, a, remaining);
     RentalBuyId[playerid] = -1;
-    return 1;
-}
-
-forward Rental_OnHourlyVehicleCreated(playerid, ownerid, model, cost, Float:x, Float:y, Float:z, Float:a, remaining);
-public Rental_OnHourlyVehicleCreated(playerid, ownerid, model, cost, Float:x, Float:y, Float:z, Float:a, remaining)
-{
-    new i = Iter_Free(PVehicles);
-    if(i == -1)
-    {
-        GivePlayerMoneyEx(playerid, cost);
-        return Error(playerid, "Slot kendaraan server penuh. Pembayaran dikembalikan.");
-    }
-    pvData[i][cID] = cache_insert_id();
-    pvData[i][cOwner] = ownerid;
-    pvData[i][cModel] = model;
-    pvData[i][cColor1] = 0;
-    pvData[i][cColor2] = 0;
-    pvData[i][cPaintJob] = -1;
-    pvData[i][cNeon] = 0;
-    pvData[i][cTogNeon] = 0;
-    pvData[i][cLocked] = 0;
-    pvData[i][cInsu] = 3;
-    pvData[i][cClaim] = 0;
-    pvData[i][cClaimTime] = 0;
-    pvData[i][cTicket] = 0;
-    pvData[i][cParkid] = -1;
-    pvData[i][cPrice] = cost;
-    pvData[i][cHealth] = 2000.0;
-    pvData[i][cFuel] = 1000;
-    format(pvData[i][cPlate], 16, "None");
-    pvData[i][cPlateTime] = 0;
-    pvData[i][cPosX] = x;
-    pvData[i][cPosY] = y;
-    pvData[i][cPosZ] = z;
-    pvData[i][cPosA] = a;
-    pvData[i][cInt] = 0;
-    pvData[i][cVw] = 0;
-    pvData[i][cLumber] = -1;
-    pvData[i][cProduct] = 0;
-    pvData[i][cComponent] = 0;
-    pvData[i][cMaterial] = 0;
-    pvData[i][cSeed] = 0;
-    pvData[i][cMarijuana] = 0;
-    pvData[i][cMoney] = 0;
-    pvData[i][cGasOil] = 0;
-    pvData[i][cRent] = -1;
-    pvData[i][cRentRemaining] = remaining;
-    pvData[i][cRentLastTick] = gettime();
-    for(new j; j < 17; j++) pvData[i][cMod][j] = 0;
-    for(new gun; gun < 5; gun++)
-    {
-        pvData[i][cGun][gun] = 0;
-        pvData[i][cAmmo][gun] = 0;
-    }
-    Iter_Add(PVehicles, i);
-    OnPlayerVehicleRespawn(i);
-    if(IsPlayerConnected(playerid))
-    {
-        Servers(playerid, "Sewa %s selama %d jam berhasil. Total biaya: $%s.",
-            GetVehicleModelName(model), RentalBuyHours[playerid], FormatMoney(cost));
-        Info(playerid, "Kendaraan sewaan tersedia di checkpoint pengambilan.");
-        SetPlayerRaceCheckpoint(playerid, 1, x, y, z, 0.0, 0.0, 0.0, 3.5);
-    }
     return 1;
 }
 
