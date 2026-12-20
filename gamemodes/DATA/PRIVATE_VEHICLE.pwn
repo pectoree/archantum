@@ -2852,9 +2852,11 @@ public OnVehRenidPVHourly(playerid, ownerid, model, cost, Float:x, Float:y, Floa
     OnPlayerVehicleRespawn(i);
     if(IsPlayerConnected(playerid))
     {
-        Servers(playerid, "Sewa %s selama %d jam berhasil. Total biaya: $%s.",
+        new message[160];
+        format(message, sizeof(message), "Sewa %s selama %d jam berhasil. Total biaya: $%s.",
             GetVehicleModelName(model), remaining / 3600, FormatMoney(cost));
-        Info(playerid, "Pergi menuju checkpoint untuk mengambil kendaraan sewaan.");
+        SendClientMessage(playerid, 0x33CC33FF, message);
+        SendClientMessage(playerid, 0xFFFFFFFF, "Pergi menuju checkpoint untuk mengambil kendaraan sewaan.");
         SetPlayerRaceCheckpoint(playerid, 1, x, y, z, 0.0, 0.0, 0.0, 3.5);
     }
     return 1;
