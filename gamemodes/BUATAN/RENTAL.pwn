@@ -147,8 +147,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if(!response) return 1;
         if(!IsNumeric(inputtext)) return Error(playerid, "Durasi harus berupa angka dalam jam.");
         new hours = strval(inputtext), price = RentalBuyPrice[playerid];
-        if(hours < 1 || price < 1 || hours > (2147483647 / price) || hours > (2147483647 / 3600))
-            return Error(playerid, "Durasi atau total biaya melebihi batas yang diizinkan.");
+        if(hours < 1 || hours > 12)
+            return Error(playerid, "Durasi sewa minimal 1 jam dan maksimal 12 jam.");
+        if(price < 1 || hours > (2147483647 / price) || hours > (2147483647 / 3600))
+            return Error(playerid, "Total biaya sewa melebihi batas yang diizinkan.");
         RentalBuyHours[playerid] = hours;
         new total = price * hours, prompt[256];
         format(prompt, sizeof(prompt),
