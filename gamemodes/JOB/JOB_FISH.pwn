@@ -977,6 +977,16 @@ new PlayerText:FishGameTarget[MAX_PLAYERS];
 new PlayerText:FishGameMarker[MAX_PLAYERS];
 new FishGameIconPosition[MAX_PLAYERS];
 
+new PlayerText:FishGameButton[MAX_PLAYERS];
+new FishGameTimer[MAX_PLAYERS];
+new bool:FishGameActive[MAX_PLAYERS];
+new bool:FishGameBaitConsumed[MAX_PLAYERS];
+new FishGameLastClickTick[MAX_PLAYERS];
+new Float:FishGamePosition[MAX_PLAYERS];
+new FishGameDirection[MAX_PLAYERS];
+new FishGamePhase[MAX_PLAYERS];
+new FishGameFailures[MAX_PLAYERS];
+
 stock FishGame_UpdateMarker(playerid)
 {
     if(!FishGameActive[playerid]) return 0;
@@ -990,15 +1000,6 @@ stock FishGame_UpdateMarker(playerid)
     PlayerTextDrawSetString(playerid, FishGameMarker[playerid], markerText);
     return 1;
 }
-new PlayerText:FishGameButton[MAX_PLAYERS];
-new FishGameTimer[MAX_PLAYERS];
-new bool:FishGameActive[MAX_PLAYERS];
-new bool:FishGameBaitConsumed[MAX_PLAYERS];
-new FishGameLastClickTick[MAX_PLAYERS];
-new Float:FishGamePosition[MAX_PLAYERS];
-new FishGameDirection[MAX_PLAYERS];
-new FishGamePhase[MAX_PLAYERS];
-new FishGameFailures[MAX_PLAYERS];
 
 stock FishGame_Destroy(playerid)
 {
