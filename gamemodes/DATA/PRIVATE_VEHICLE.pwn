@@ -61,6 +61,8 @@ enum pvdata
 	cRefleMoney,
 	cGasOil,
 	cRent,
+	cRentRemaining,
+	cRentLastTick,
 	cVeh,
 	bool:cToys,
 	bool:LoadedStorage,
