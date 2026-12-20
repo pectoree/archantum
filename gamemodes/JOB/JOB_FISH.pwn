@@ -1183,8 +1183,9 @@ stock FishGame_Advance(playerid)
     if(FishGamePhase[playerid] >= 5) return FishGame_Finish(playerid);
     PlayerTextDrawHide(playerid, FishGameZone[playerid][previousPhase]);
     PlayerTextDrawShow(playerid, FishGameZone[playerid][FishGamePhase[playerid]]);
-    // Keep the marker above the newly shown green phase zone.
-    TextDrawShowForPlayer(playerid, FishGameIcon[FishGameIconPosition[playerid]]);
+    // Re-show the reusable player marker after the phase zone to preserve HUD layering.
+    PlayerTextDrawShow(playerid, FishGameMarker[playerid]);
+    FishGame_UpdateMarker(playerid);
     new status[64];
     format(status, sizeof(status), "FASE %d/5  |  AKURASI %d/5",
         FishGamePhase[playerid] + 1, FishGamePhase[playerid] - FishGameFailures[playerid]);
