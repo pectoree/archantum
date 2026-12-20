@@ -4353,9 +4353,23 @@ public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
 	if(pData[playerid][pAdmin] != 0 && pData[playerid][pAdminDuty] != 0)
 	{
 		new Float:a;
-		GetPlayerFacingAngle(playerid, a);
-		SetPlayerPosition(playerid, fX, fY, fZ, a, 0);
-		SetPlayerVirtualWorld(playerid, 0);
+        if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
+        {
+            new vehicleid = GetPlayerVehicleID(playerid);
+            GetVehicleZAngle(vehicleid, a);
+            SetVehiclePos(vehicleid, fX, fY, fZ + 0.5);
+            SetVehicleZAngle(vehicleid, a);
+            SetVehicleVirtualWorld(vehicleid, 0);
+            LinkVehicleToInterior(vehicleid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerVirtualWorld(playerid, 0);
+        }
+        else
+        {
+            GetPlayerFacingAngle(playerid, a);
+            SetPlayerPosition(playerid, fX, fY, fZ, a, 0);
+            SetPlayerVirtualWorld(playerid, 0);
+        }
 		Info(playerid, "Kamu telah diteleport menuju tempat yang telah ditandai");
 	}
 	foreach (new i : Player)
