@@ -1425,6 +1425,21 @@ public FishCenter_OnGPSSelected(playerid, centerid, playerdbid, requestToken)
 
 hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(dialogid == 0x7F52)
+    {
+        if(!response) return 1;
+        switch(listitem)
+        {
+            case 0: return Fish_ShowInventoryDialog(playerid);
+            case 1:
+            {
+                if(!FishMyFishBoxAvailable[playerid])
+                    return Error(playerid, "Fish from Box Item tidak tersedia.");
+                return BoxItem_ShowMyFish(playerid);
+            }
+        }
+        return 1;
+    }
     if(dialogid == 0x7F38)
     {
         if(!response)
