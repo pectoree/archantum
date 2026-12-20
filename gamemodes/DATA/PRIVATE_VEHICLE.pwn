@@ -87,19 +87,19 @@ Iterator:PVehicles<MAX_PRIVATE_VEHICLE + 1>;
 stock PV_GetRentalTime(index)
 {
     static output[32];
+    new remaining;
     if(pvData[index][cRent] == -1)
-    {
-        new remaining = pvData[index][cRentRemaining];
-        if(remaining < 0) remaining = 0;
-        if(remaining >= 3600)
-            format(output, sizeof(output), "%dh %dm", remaining / 3600, (remaining % 3600) / 60);
-        else
-            format(output, sizeof(output), "%dm %ds", remaining / 60, remaining % 60);
-    }
+        remaining = pvData[index][cRentRemaining];
     else if(pvData[index][cRent] > 0)
-        format(output, sizeof(output), "%s", ReturnTimelapse(gettime(), pvData[index][cRent]));
+        remaining = pvData[index][cRent] - gettime();
     else
+    {
         format(output, sizeof(output), "Owned");
+        return output;
+    }
+    if(remaining < 0) remaining = 0;
+    format(output, sizeof(output), "%02d:%02d:%02d",
+        remaining / 3600, (remaining % 3600) / 60, remaining % 60);
     return output;
 }
 
