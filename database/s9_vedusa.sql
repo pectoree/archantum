@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 19, 2026 at 04:53 AM
+-- Generation Time: Dec 20, 2026 at 03:11 AM
 -- Server version: 10.11.14-MariaDB-0ubuntu0.24.04.1
 -- PHP Version: 8.3.6
 
@@ -611,6 +611,14 @@ CREATE TABLE `fish_player_junk` (
   `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Dumping data for table `fish_player_junk`
+--
+
+INSERT INTO `fish_player_junk` (`player_id`, `junk_key`, `quantity`) VALUES
+(1, 'iron_rust', 2),
+(1, 'plastic', 1);
+
 -- --------------------------------------------------------
 
 --
@@ -624,6 +632,13 @@ CREATE TABLE `fish_player_stock` (
   `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `total_weight` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `fish_player_stock`
+--
+
+INSERT INTO `fish_player_stock` (`id`, `player_id`, `species_key`, `quantity`, `total_weight`) VALUES
+(10, 1, 'barakuda', 1, 63);
 
 -- --------------------------------------------------------
 
@@ -687,7 +702,10 @@ CREATE TABLE `fish_transaction_ledger` (
 INSERT INTO `fish_transaction_ledger` (`id`, `transaction_type`, `state`, `economy_applied`, `player_id`, `player_name`, `entity_id`, `direction`, `amount`, `total_weight`, `created_at`, `updated_at`, `reconciled_at`, `last_error`) VALUES
 (3, 'FISH_CENTER', 'COMMITTED', 0, 1, '', 1, 1, 0, 0, 1797654027, 1797654027, 0, ''),
 (4, 'FISH_CENTER', 'COMMITTED', 0, 1, '', 1, 2, 0, 0, 1797654065, 1797654065, 0, ''),
-(5, 'FISH_CENTER', 'COMMITTED', 0, 1, '', 1, 1, 0, 0, 1797654401, 1797654401, 0, '');
+(5, 'FISH_CENTER', 'COMMITTED', 0, 1, '', 1, 1, 0, 0, 1797654401, 1797654401, 0, ''),
+(9, 'CARGO', 'COMMITTED', 0, 1, '', 89, 1, 0, 0, 1797693124, 1797693124, 0, ''),
+(10, 'CARGO', 'COMMITTED', 0, 1, '', 89, 1, 0, 0, 1797735616, 1797735616, 0, ''),
+(11, 'CARGO', 'COMMITTED', 0, 1, '', 89, 3, 0, 0, 1797735668, 1797735668, 0, '');
 
 -- --------------------------------------------------------
 
@@ -703,6 +721,14 @@ CREATE TABLE `fish_vehicle_cargo` (
   `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `total_weight` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `fish_vehicle_cargo`
+--
+
+INSERT INTO `fish_vehicle_cargo` (`id`, `vehicle_db_id`, `vehicle_kind`, `species_key`, `quantity`, `total_weight`) VALUES
+(2, 89, 'boat', 'tongkol', 1, 10),
+(4, 89, 'boat', 'baronang', 1, 3);
 
 -- --------------------------------------------------------
 
@@ -1042,7 +1068,7 @@ INSERT INTO `inventory` (`ID`, `invID`, `invItem`, `invModel`, `invQuantity`) VA
 (1, 155, 'Antidepressant', 1575, 19),
 (1, 157, 'Fish Rod', 18632, 1),
 (1, 158, 'Bait', 19566, 50),
-(1, 159, 'Medicine', 1575, 17);
+(1, 159, 'Medicine', 1575, 13);
 
 -- --------------------------------------------------------
 
@@ -1186,7 +1212,12 @@ INSERT INTO `loglogin` (`no`, `username`, `reg_id`, `password`, `time`) VALUES
 (271, 'pectoree', 1, 'akunkecil', '2026-12-18 15:17:22'),
 (272, 'pectoree', 1, 'akunkecil', '2026-12-18 15:25:13'),
 (273, 'pectoree', 1, 'akunkecil', '2026-12-19 12:01:53'),
-(274, 'pectoree', 1, 'akunkecil', '2026-12-19 12:26:15');
+(274, 'pectoree', 1, 'akunkecil', '2026-12-19 12:26:15'),
+(275, 'pectoree', 1, 'akunkecil', '2026-12-19 13:35:23'),
+(276, 'pectoree', 1, 'akunkecil', '2026-12-19 13:37:18'),
+(277, 'pectoree', 1, 'akunkecil', '2026-12-19 22:17:16'),
+(278, 'pectoree', 1, 'akunkecil', '2026-12-19 23:00:32'),
+(279, 'pectoree', 1, 'akunkecil', '2026-12-20 10:50:19');
 
 -- --------------------------------------------------------
 
@@ -1651,8 +1682,8 @@ CREATE TABLE `players` (
 -- Dumping data for table `players`
 --
 
-INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `radarin`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `stress`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `fish_sell_txn`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `helptype`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`) VALUES
-(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 2, 5, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-19 12:27:35', 9867, 500, 236852, 1829, 12, 1, 1, 0, 0, 0, 0, 6, 10, 47, 18647, 137, 0, 1, '22/04/1999', -1, -1, -1, 374.384, -2058.13, 11.8513, 90, 0, 0, 100, 0, 80, 75, 60, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `radarin`, `radar_cooldown_until`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `stress`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `fish_sell_txn`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `helptype`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`) VALUES
+(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 2, 6, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-20 11:03:12', 9867, 500, 236852, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 7, 10, 43, 22243, 137, 0, 1, '22/04/1999', -1, -1, -1, 331.894, -2055.15, 1.66262, 297.484, 0, 0, 71, 0, 91, 89, 24, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -2313,8 +2344,8 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (46, 37, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 96, -529.694, -2217.25, 41.5867, 36.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059870),
 (48, 39, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.796, -1347.27, 12.9561, 111.824, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684060439),
 (49, 38, 515, 'Roadtrain', 1, 4, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 19000, 1915.82, 41, 1180.52, -1338.55, 15.2829, 122.774, 0, 0, 3145762, 131074, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(50, 1, 481, 'BMX', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 80, 2000, 100, 1361.34, -1437.95, 18.9398, 167.904, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 18.878, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(50, 1, 481, 'BMX', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 80, 2000, 100, 1361.34, -1437.95, 19.4398, 167.904, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 19.378, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (52, 41, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1882.56, 74, -775.782, -29.2794, 47.7677, 245.323, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071035),
 (53, 42, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1965.42, 86, 1272.36, -1315.27, 13.1862, 77.9766, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071162),
 (54, 40, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1954.77, 56, 1465.91, -1743.07, 13.1359, 265.606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071215),
@@ -2345,9 +2376,8 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (79, 60, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 95, 1135.17, -2034.66, 68.7052, 266.719, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081127),
 (80, 61, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 816.798, -1341.89, 13.2198, 78.8446, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081260),
 (81, 16, 422, 'Bobcat', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10000, 2000, 99, 1124.02, -1385.57, 13.8427, 89.4088, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684082769),
-(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 374.383, -2046.07, 7.84193, 17.2379, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(88, 1, 484, 'Marquis', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 25, 1955.89, 63, 741.047, -2219.29, 0.424377, 140.866, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1797665513),
-(89, 1, 595, 'Launch', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 25, 2000, 100, 341.951, -2071.49, 0.116388, 72.3685, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1797740083);
+(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 374.234, -2045.97, 7.71184, 16.9257, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(89, 1, 595, 'Launch', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 25, 1868.18, 35, 330.287, -2050.64, 0.193782, 13.2221, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1797740083);
 
 -- --------------------------------------------------------
 
@@ -2867,19 +2897,19 @@ ALTER TABLE `fish_center_deposit_items`
 -- AUTO_INCREMENT for table `fish_player_stock`
 --
 ALTER TABLE `fish_player_stock`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `fish_transaction_ledger`
 --
 ALTER TABLE `fish_transaction_ledger`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `fish_vehicle_cargo`
 --
 ALTER TABLE `fish_vehicle_cargo`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `inventory`
@@ -2891,7 +2921,7 @@ ALTER TABLE `inventory`
 -- AUTO_INCREMENT for table `loglogin`
 --
 ALTER TABLE `loglogin`
-  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=275;
+  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=280;
 
 --
 -- AUTO_INCREMENT for table `phonebook`
