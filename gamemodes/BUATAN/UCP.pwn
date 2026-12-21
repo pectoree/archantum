@@ -92,9 +92,9 @@ function LoadUcpLoginDates(playerid)
         cache_get_value_name(0, "last_login", lastLogin);
     }
 
-    if(accountCreated[0] == EOS)
+    if(accountCreated[0] == EOS || !strcmp(accountCreated, "NULL", true))
         format(accountCreated, sizeof(accountCreated), "Belum ada karakter");
-    if(lastLogin[0] == EOS)
+    if(lastLogin[0] == EOS || !strcmp(lastLogin, "NULL", true))
         format(lastLogin, sizeof(lastLogin), "Belum pernah");
 
     PlayerTextDrawSetString(playerid, R22TDON[playerid][7], accountCreated);
