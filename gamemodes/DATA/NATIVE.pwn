@@ -213,10 +213,10 @@ stock Sick_SaveState(playerid)
     if(!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn] || pData[playerid][pID] < 1)
         return 0;
 
-    new query[160];
+    new query[224];
     mysql_format(g_SQL, query, sizeof(query),
-        "UPDATE `players` SET `sick`=%d, `medicine`=%d WHERE `reg_id`=%d",
-        pData[playerid][pSick], pData[playerid][pMedicine], pData[playerid][pID]);
+        "UPDATE `players` SET `sick`=%d, `medicine`=%d, `hunger`=%d, `energy`=%d WHERE `reg_id`=%d",
+        pData[playerid][pSick], pData[playerid][pMedicine], pData[playerid][pHunger], pData[playerid][pEnergy], pData[playerid][pID]);
     if(!mysql_tquery(g_SQL, query, "Sick_OnStateSaved", "ddd",
         playerid, pData[playerid][pID], pData[playerid][pSick]))
     {
