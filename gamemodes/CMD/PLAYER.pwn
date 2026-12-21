@@ -1938,39 +1938,11 @@ CMD:use(playerid, params[])
 				return 1;
 			}
 		}
-		else if(strcmp(params,"medicine",true) == 0) 
-		{
-            new bool:useInventoryMedicine = (Inventory_Count(playerid, "Medicine") > 0);
-            if(!useInventoryMedicine && pData[playerid][pMedicine] < 1)
-                return ShowNotifStress(playerid, "Kamu tidak memiliki Medicine.", 6000);
-
-            if(useInventoryMedicine)
-                Inventory_Remove(playerid, "Medicine", 1);
-            else
-                pData[playerid][pMedicine]--;
-			pData[playerid][pSick] = 0;
-			pData[playerid][pSickTime] = 0;
-            // Medicine must also remove the hunger/thirst trigger that would
-            // immediately reactivate sickness on the next update or after relog.
-            if(pData[playerid][pHunger] < 10) pData[playerid][pHunger] = 10;
-            if(pData[playerid][pEnergy] < 10) pData[playerid][pEnergy] = 10;
-            PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
-            pData[playerid][pSickIconShown] = false;
-            PlayerTextDrawHide(playerid, StressRedScreen[playerid]);
-			Sick_SaveState(playerid);
-			ClearAnimations(playerid);
-			StopLoopingAnim(playerid);
-			SetPlayerDrunkLevel(playerid, 0);
-			if(pData[playerid][pStress] >= 80)
-			{
-				Stress_SetValue(playerid, 70);
-				ShowNotifStress(playerid, "Medicine menurunkan Stress menjadi 70.", 6000);
-			}
-			else ShowNotifStress(playerid, "Medicine berhasil digunakan.", 6000);
-			SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
-			ApplyAnimation(playerid,"SMOKING","M_smkstnd_loop",2.1,0,0,0,0,0);
-		}
-		else if(strcmp(params,"antidepressant",true) == 0)
+		else if(strcmp(params,"medicine",true) == 0)
+        {
+            return Medicine_Use(playerid, true);
+        }
+        else if(strcmp(params,"antidepressant",true) == 0)
 		{
 			if(pData[playerid][pStress] >= 80)
 				return ShowNotifStress(playerid, "Antidepressant hanya dapat digunakan saat Stress di bawah 80.", 6000);
