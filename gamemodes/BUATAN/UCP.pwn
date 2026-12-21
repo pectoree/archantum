@@ -69,6 +69,39 @@ function LoadUcpCharacter(playerid)
 	return 1;
 }
 
+stock MySQL_LoadUcpLoginDates(playerid)
+{
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT MIN(reg_date) AS account_created, MAX(last_login) AS last_login FROM players WHERE ucp_name = '%e'",
+        pData[playerid][pName]);
+    mysql_tquery(g_SQL, query, "LoadUcpLoginDates", "d", playerid);
+    return 1;
+}
+
+function LoadUcpLoginDates(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+
+    new accountCreated[50], lastLogin[50];
+    accountCreated[0] = EOS;
+    lastLogin[0] = EOS;
+    if(cache_num_rows() > 0)
+    {
+        cache_get_value_name(0, "account_created", accountCreated);
+        cache_get_value_name(0, "last_login", lastLogin);
+    }
+
+    if(accountCreated[0] == EOS)
+        format(accountCreated, sizeof(accountCreated), "Belum ada karakter");
+    if(lastLogin[0] == EOS)
+        format(lastLogin, sizeof(lastLogin), "Belum pernah");
+
+    PlayerTextDrawSetString(playerid, R22TDON[playerid][7], accountCreated);
+    PlayerTextDrawSetString(playerid, R22TDON[playerid][9], lastLogin);
+    return 1;
+}
+
 MySQL_SpawnUcpCharacter(playerid)
 {
 	new query[524];
