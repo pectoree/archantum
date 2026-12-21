@@ -3608,7 +3608,7 @@ CMD:destroyveh(playerid, params[])
     DestroyVehicle(vehicleid);
     adminVehicle{vehicleid} = false;
 
-    Servers(playerid, "Kendaraan admin %s (ID %d) berhasil dihapus permanen.",
+    SendClientMessageEx(playerid, COLOR_GREEN, "Kendaraan admin %s (ID %d) berhasil dihapus permanen.",
         GetVehicleModelName(model), vehicleid);
     return 1;
 }
