@@ -1912,7 +1912,7 @@ public Fish_OnMyFishBoxCheck(playerid, playerdbid)
     cache_get_value_name_int(0, "fish_weight", weight);
     FishMyFishBoxAvailable[playerid] = (count > 0);
     if(count > 0)
-        format(menu, sizeof(menu), "Personal Fish Inventory\\nFish from Box Item (%d kg)", weight);
+        format(menu, sizeof(menu), "Personal Fish Inventory\nFish from Box Item (%d kg)", weight);
     else
         format(menu, sizeof(menu), "Personal Fish Inventory");
     return ShowPlayerDialog(playerid, 0x7F52, DIALOG_STYLE_LIST, "My Fish", menu, "Pilih", "Tutup");
