@@ -2827,6 +2827,7 @@ public OnPlayerConnect(playerid)
 	PlayerTextDrawShow(playerid, R22TDON[playerid][9]);
 	format(tstr, sizeof(tstr), "Memuat...");
 	PlayerTextDrawSetString(playerid, R22TDON[playerid][9], tstr);
+	MySQL_LoadUcpLoginDates(playerid);
 
 	/*new query[128];
 	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM ucp WHERE ucp_name = '%s'", pData[playerid][pName]);
