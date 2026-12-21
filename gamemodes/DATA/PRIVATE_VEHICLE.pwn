@@ -1870,7 +1870,7 @@ CMD:destroypv(playerid, params[])
     pvData[index][cVeh] = 0;
     Iter_SafeRemove(PVehicles, index, index);
 
-    Servers(playerid, "Kendaraan pribadi %s (ID %d / DB %d) berhasil dihapus permanen.",
+    SendClientMessageEx(playerid, COLOR_GREEN, "Kendaraan pribadi %s (ID %d / DB %d) berhasil dihapus permanen.",
         GetVehicleModelName(vehicleModel), vehid, vehicleDbId);
     return 1;
 }
