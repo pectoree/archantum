@@ -238,6 +238,8 @@ stock Medicine_Use(playerid, bool:allowLegacy = true)
         pData[playerid][pSickTime] = 0;
         if(pData[playerid][pHunger] < 10) pData[playerid][pHunger] = 10;
         if(pData[playerid][pEnergy] < 10) pData[playerid][pEnergy] = 10;
+        pData[playerid][pHungerTime] = gettime();
+        pData[playerid][pEnergyTime] = gettime();
     }
 
     if(stressEffect)
@@ -250,6 +252,7 @@ stock Medicine_Use(playerid, bool:allowLegacy = true)
     StopLoopingAnim(playerid);
     SetPlayerDrunkLevel(playerid, 0);
     Sick_SaveState(playerid);
+    UpdatePlayerData(playerid);
 
     if(wasSick && stressEffect)
         ShowNotifStress(playerid, "Medicine menyembuhkan sakit dan menurunkan Stress menjadi 70.", 6000);
