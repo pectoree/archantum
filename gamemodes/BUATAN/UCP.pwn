@@ -22,6 +22,8 @@ function LoadUcpCharacter(playerid)
 {
 
 	new rows = cache_num_rows(), charname[128], lastlog[128], regdate[128], accountCreated[128], latestLogin[128], str[524], count = 0;
+	accountCreated[0] = EOS;
+	latestLogin[0] = EOS;
 
 	format(str, sizeof(str), "Character Name\tLevel\tLast Login\n");
 	for(new slot = 0; slot < MAX_UCP; slot++)
