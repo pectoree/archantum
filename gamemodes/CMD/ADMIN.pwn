@@ -3567,6 +3567,52 @@ CMD:veh(playerid, params[])
     return 1;
 }
 
+CMD:destroyveh(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 4)
+        return PermissionError(playerid);
+
+    if(!strcmp(params, "all", true))
+    {
+        new count = 0;
+        for(new vehicleid = 1; vehicleid < MAX_VEHICLES; vehicleid++)
+        {
+            if(!adminVehicle{vehicleid}) continue;
+            if(IsValidVehicle(vehicleid))
+                DestroyVehicle(vehicleid);
+            adminVehicle{vehicleid} = false;
+            count++;
+        }
+        Servers(playerid, "Berhasil menghapus permanen %d kendaraan yang di-spawn admin.", count);
+        return 1;
+    }
+
+    new vehicleid = INVALID_VEHICLE_ID;
+    if(isnull(params))
+    {
+        if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+            return Error(playerid, "Kamu harus berada di kursi pengemudi atau gunakan /destroyveh [id/all].");
+        vehicleid = GetPlayerVehicleID(playerid);
+    }
+    else if(sscanf(params, "d", vehicleid))
+        return Usage(playerid, "/destroyveh [id/all]");
+
+    if(vehicleid <= 0 || vehicleid >= MAX_VEHICLES || !IsValidVehicle(vehicleid))
+        return Error(playerid, "ID kendaraan tidak valid atau kendaraan tidak aktif.");
+    if(!adminVehicle{vehicleid})
+        return Error(playerid, "Kendaraan ini bukan kendaraan yang di-spawn melalui /veh.");
+
+    new model = GetVehicleModel(vehicleid);
+    if(GetPlayerVehicleID(playerid) == vehicleid)
+        RemovePlayerFromVehicle(playerid);
+    DestroyVehicle(vehicleid);
+    adminVehicle{vehicleid} = false;
+
+    Servers(playerid, "Kendaraan admin %s (ID %d) berhasil dihapus permanen.",
+        GetVehicleModelName(model), vehicleid);
+    return 1;
+}
+
 CMD:respawnstatic(playerid, params[])
 {
 	if(pData[playerid][pAdmin] < 4)
