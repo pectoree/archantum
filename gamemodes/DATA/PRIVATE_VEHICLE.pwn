@@ -89,7 +89,14 @@ stock PV_GetRentalTime(index)
     static output[32];
     new remaining;
     if(pvData[index][cRent] == -1)
+    {
         remaining = pvData[index][cRentRemaining];
+        if(pvData[index][cRentLastTick] > 0)
+        {
+            new elapsed = gettime() - pvData[index][cRentLastTick];
+            if(elapsed > 0) remaining -= elapsed;
+        }
+    }
     else if(pvData[index][cRent] > 0)
         remaining = pvData[index][cRent] - gettime();
     else
@@ -102,8 +109,6 @@ stock PV_GetRentalTime(index)
         remaining / 3600, (remaining % 3600) / 60, remaining % 60);
     return output;
 }
-
-
 
 enum E_VTOYS
 {
@@ -1810,6 +1815,64 @@ CMD:deletepv(playerid, params[])
 		}
 	}
 	return 1;
+}
+
+
+CMD:destroypv(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 5)
+        return PermissionError(playerid);
+
+    new vehid = INVALID_VEHICLE_ID;
+    if(isnull(params))
+    {
+        if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+            return Error(playerid, "Kamu harus menjadi pengemudi atau gunakan /destroypv [vehicleid].");
+        vehid = GetPlayerVehicleID(playerid);
+    }
+    else if(sscanf(params, "d", vehid))
+        return Usage(playerid, "/destroypv [vehicleid]");
+
+    if(vehid <= 0 || vehid >= MAX_VEHICLES || !IsValidVehicle(vehid))
+        return Error(playerid, "ID kendaraan tidak valid atau kendaraan tidak aktif.");
+
+    new index = -1;
+    foreach(new i : PVehicles)
+    {
+        if(pvData[i][cVeh] == vehid)
+        {
+            index = i;
+            break;
+        }
+    }
+    if(index == -1)
+        return Error(playerid, "Kendaraan tersebut bukan private vehicle.");
+
+    new vehicleDbId = pvData[index][cID];
+    new vehicleModel = pvData[index][cModel];
+    new query[160];
+
+    mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", vehicleDbId);
+    mysql_tquery(g_SQL, query);
+    mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d", vehicleDbId);
+    mysql_tquery(g_SQL, query);
+    mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM vehicle WHERE id=%d", vehicleDbId);
+    mysql_tquery(g_SQL, query);
+
+    MySQL_ResetVehicleToys(index);
+    if(GetPlayerVehicleID(playerid) == vehid)
+        RemovePlayerFromVehicle(playerid);
+    if(IsValidVehicle(pvData[index][cVeh]))
+        DestroyVehicle(pvData[index][cVeh]);
+    pvData[index][cVeh] = 0;
+    Iter_SafeRemove(PVehicles, index, index);
+
+    Servers(playerid, "Kendaraan pribadi %s (ID %d / DB %d) berhasil dihapus permanen.",
+        GetVehicleModelName(vehicleModel), vehid, vehicleDbId);
+    return 1;
 }
 
 /*CMD:deletepv(playerid, params[])
