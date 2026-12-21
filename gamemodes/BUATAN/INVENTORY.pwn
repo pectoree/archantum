@@ -216,6 +216,53 @@ stock Inventory_Remove(playerid, item[], quantity = 1)
 	return 0;
 }
 
+stock Medicine_Use(playerid, bool:allowLegacy = true)
+{
+    new bool:hasInventoryMedicine = (Inventory_Count(playerid, "Medicine") > 0);
+    if(!hasInventoryMedicine && (!allowLegacy || pData[playerid][pMedicine] < 1))
+        return ShowNotifStress(playerid, "Kamu tidak memiliki Medicine.", 6000);
+
+    new bool:wasSick = (pData[playerid][pSick] == 1);
+    new bool:stressEffect = (pData[playerid][pStress] > 80);
+    if(!wasSick && !stressEffect)
+        return ShowNotifStress(playerid, "Medicine hanya dapat digunakan saat sakit atau Stress di atas 80.", 6000);
+
+    if(hasInventoryMedicine)
+        Inventory_Remove(playerid, "Medicine", 1);
+    else
+        pData[playerid][pMedicine]--;
+
+    if(wasSick)
+    {
+        pData[playerid][pSick] = 0;
+        pData[playerid][pSickTime] = 0;
+        if(pData[playerid][pHunger] < 10) pData[playerid][pHunger] = 10;
+        if(pData[playerid][pEnergy] < 10) pData[playerid][pEnergy] = 10;
+    }
+
+    if(stressEffect)
+        Stress_SetValue(playerid, 70);
+
+    PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
+    pData[playerid][pSickIconShown] = false;
+    PlayerTextDrawHide(playerid, StressRedScreen[playerid]);
+    ClearAnimations(playerid);
+    StopLoopingAnim(playerid);
+    SetPlayerDrunkLevel(playerid, 0);
+    Sick_SaveState(playerid);
+
+    if(wasSick && stressEffect)
+        ShowNotifStress(playerid, "Medicine menyembuhkan sakit dan menurunkan Stress menjadi 70.", 6000);
+    else if(wasSick)
+        ShowNotifStress(playerid, "Medicine berhasil digunakan untuk menyembuhkan kondisi sakit.", 6000);
+    else
+        ShowNotifStress(playerid, "Medicine menurunkan Stress menjadi 70.", 6000);
+
+    SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
+    ApplyAnimation(playerid, "SMOKING", "M_smkstnd_loop", 2.1, 0, 0, 0, 0, 0);
+    return 1;
+}
+
 stock Inventory_Add(playerid, item[], model, quantity = 1)
 {
 	new
@@ -469,31 +516,10 @@ function OnPlayerUseItem(playerid, itemid, name[])
 		return Error(playerid, "Tidak bisa digunakan");
 	}
 	else if(!strcmp(name, "Medicine"))
-	{
-        if(Inventory_Count(playerid, "Medicine") < 1)
-            return Error(playerid, "Medicine tidak tersedia di inventory.");
-		if(pData[playerid][pStress] >= 80)
-		{
-			Stress_SetValue(playerid, 70);
-			ShowNotifError(playerid, "Medicine menurunkan Stress menjadi 70.", 6000);
-		}
-		else ShowNotifError(playerid, "Medicine berhasil digunakan untuk memulihkan kondisi sakit.", 6000);
-		pData[playerid][pSick] = 0;
-		pData[playerid][pSickTime] = 0;
-		if(pData[playerid][pHunger] < 10) pData[playerid][pHunger] = 10;
-		if(pData[playerid][pEnergy] < 10) pData[playerid][pEnergy] = 10;
-		Inventory_Remove(playerid, "Medicine", 1);
-		Sick_SaveState(playerid);
-		PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
-		pData[playerid][pSickIconShown] = false;
-		PlayerTextDrawHide(playerid, StressRedScreen[playerid]);
-		ClearAnimations(playerid);
-		StopLoopingAnim(playerid);
-		SetPlayerDrunkLevel(playerid, 0);
-		SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
-		ApplyAnimation(playerid,"SMOKING","M_smkstnd_loop",2.1,0,0,0,0,0);
-	}
-	else if(!strcmp(name, "Antidepressant"))
+    {
+        return Medicine_Use(playerid, false);
+    }
+    else if(!strcmp(name, "Antidepressant"))
 	{
 		if(pData[playerid][pStress] >= 80)
 			return ShowNotifError(playerid, "Antidepressant tidak dapat digunakan saat Stress 80 atau lebih. Gunakan Medicine.", 7000);
