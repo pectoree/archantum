@@ -384,9 +384,10 @@ CMD:plant(playerid, params[])
 		
 		if(total < 1) return ShowNotifError(playerid, "You dont have plant!", 10000);
 		GivePlayerMoneyEx(playerid, pay);
-		Food += total;
+		Server_AddFood(total);
 		Gandum += pData[playerid][pWheat];
 		Server_MinMoney(pay);
+		Server_Save();
 		
 		pData[playerid][pPotato] = 0;
 		pData[playerid][pWheat] = 0;

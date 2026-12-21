@@ -1,8 +1,30 @@
+forward BoxItem_ShowNearestGPS(playerid);
+
 //----------------[ Dialog System ]--------------
 
 //----------[ Dialog Login Register]----------
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(dialogid == 0x7F37)
+    {
+        if(!response)
+        {
+            FishCargo_ResetDialogState(playerid);
+            return 1;
+        }
+        if(pData[playerid][pID] < 1 ||
+            FishCargoDialogPlayerDbId[playerid] != pData[playerid][pID] ||
+            FishCargoDialogShownToken[playerid] < 1 ||
+            FishCargoDialogShownToken[playerid] != FishCargoDialogRequestToken[playerid] ||
+            listitem < 0 || listitem >= FishCargoDialogCount[playerid])
+            return Error(playerid, "Daftar cargo sudah kedaluwarsa. Buka kembali /unloadfish.");
+
+        new species[32];
+        format(species, sizeof(species), "%s", FishCargoDialogSpecies[playerid][listitem]);
+        if(!strlen(species))
+            return Error(playerid, "Pilihan jenis ikan tidak valid.");
+        return FishCargo_StartSpecies(playerid, species);
+    }
     if(dialogid == DIALOG_HELP_DESC_CATEGORY)
     {
         if(!response) return 1;
@@ -403,6 +425,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				{
 					return callcmd::togwt(playerid);
 				}
+                case 8:
+                {
+                    FishRadarEnabled[playerid] = !FishRadarEnabled[playerid];
+                    if(!FishRadarEnabled[playerid] && FishRadarVisible[playerid])
+                    {
+                        PlayerTextDrawHide(playerid, FishRadarText[playerid]);
+                        FishRadarVisible[playerid] = false;
+                    }
+                    Info(playerid, "Fishing Radar %s.", FishRadarEnabled[playerid] ? ("diaktifkan") : ("dinonaktifkan"));
+                    return callcmd::settings(playerid);
+                }
 			}
 		}
 		return 1;
@@ -5256,7 +5289,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			case 3:
 			{
 				new line3[1024];
-				strcat(line3, "{ffffff}Taxi\nMechanic\nLumberjack\nTrucker\nMiner\nProduct\nFarmer\nHauling\nPizza Man\nButcher\nReflenish\nWeapon Dealer\nDrug Dealer\nTrash Master(Side Job)");
+				strcat(line3, "{ffffff}Taxi\nMechanic\nLumberjack\nTrucker\nMiner\nProduct\nFarmer\nHauling\nPizza Man\nButcher\nReflenish\nWeapon Dealer\nDrug Dealer\nTrash Master\nFishing\nFish Center");
 				ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "Job Help", line3, "Pilih", "Batal");
 				return 1;
 			}
@@ -5430,20 +5463,20 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			case 11:
 			{
 				new str[3500];
-				strcat(str, "{ffffff}Lokasi pekerjaan ini tersembunyi kamu harus mencari nya sendiri\n\n{7fffd4}CMDS: /smugglemats /sellgun\n");
-				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"Weapon Dealer Job", str, "Close", "");
+				strcat(str, "{ffffff}Lokasi side job ini bisa anda cek di GPS Trash Master\n\n{7fffd4}CMDS: /unloadtrash /loadtrash /throwgarbage\n");
+				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"Trash Master (Side Job)", str, "Close", "");
+			}
+			case 12:
+			{
+				new str[3500];
+				strcat(str, "{ffffff}Perintah Fishing untuk menangkap, menjual, dan memindahkan stok ikan.\n\n{7fffd4}CMDS: /fish /sellfish /selfish /myfish /loadfish /unloadfish /fishveh\n");
+				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Fishing Commands", str, "Close", "");
 			}
 			case 13:
 			{
 				new str[3500];
-				strcat(str, "{ffffff}Lokasi pekerjaan ini tersembunyi kamu harus mencari nya sendiri\n\n{7fffd4}CMDS: /buydrugs /smuggledrugs /cookmeth\n");
-				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"Drug Dealer Job", str, "Close", "");
-			}
-			case 14:
-			{
-				new str[3500];
-				strcat(str, "{ffffff}Lokasi side job ini bisa anda cek di GPS Trash Master\n\n{7fffd4}CMDS: /unloadtrash /loadtrash /throwgarbage\n");
-				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"Trash Master (Side Job)", str, "Close", "");
+				strcat(str, "{ffffff}Perintah Fish Center untuk penyetoran dan penarikan ikan.\n\n{7fffd4}CMDS: /fishcenter\n");
+				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Fish Center Commands", str, "Close", "");
 			}
 		}
 	}				
@@ -5463,7 +5496,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 1:
 				{
-					ShowPlayerDialog(playerid, DIALOG_GPS_MORE, DIALOG_STYLE_LIST, "GPS PUBLIC", "Police Station\nHospital\nNews Agency\nRehabilitation\nFishing Area\nRental Boat\nMechanic City\nMaterial Store\nComponent Store\nCasino\nStrip Club\nVIP Lounge\nIsurance Vehicle\nCaffe Food\nShoroom GloryPeace", "Select", "Close");
+					ShowPlayerDialog(playerid, DIALOG_GPS_MORE, DIALOG_STYLE_LIST, "GPS PUBLIC", "Police Station\nHospital\nNews Agency\nRehabilitation\nFishing Area\nRental Boat\nMechanic City\nMaterial Store\nComponent Store\nCasino\nStrip Club\nVIP Lounge\nIsurance Vehicle\nCaffe Food\nShoroom GloryPeace\nFish Center\nFishing Point\nBox Item", "Select", "Close");
 				}
 				case 2:
 				{
@@ -5471,7 +5504,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 3:
 				{
-					ShowPlayerDialog(playerid, DIALOG_GPS_NEAREST, DIALOG_STYLE_LIST, "Nearest GPS", "Nearest Public Garage\nNearest Bisnis\nNearest Dealer\nNearest Workshop\nNearest Gas Station\nNearest FindAtm", "Select", "No");
+					ShowPlayerDialog(playerid, DIALOG_GPS_NEAREST, DIALOG_STYLE_LIST, "Nearest GPS", "Nearest Public Garage\nNearest Bisnis\nNearest Dealer\nNearest Workshop\nNearest Gas Station\nNearest FindAtm\nNearest Box Item", "Select", "No");
 				}
 				case 4:
 				{
@@ -5496,6 +5529,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				case 8:
 				{
 					ShowPlayerDialog(playerid, DIALOG_GPS_JOB, DIALOG_STYLE_LIST, "GPS JOBS LOCATION", "Taxi\nMechanic\nLumber Jack\nTrucker\nMiner\nProduction\nFarmer\nHauling\nPizza Man\nButcher (Pemotong Daging)\nReflenish (Pengisi ATM)\nCow Milker(Pemeras Susu)\nFisherman(Side Job)\nSweeper(Side Job)\nBus(Side Job)\nForklift(Side Job)\nLawn Mower(Side Job)\nTrash Master(Side Job)", "Select", "Close");
+				}
+				case 9:
+				{
+					ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "Cmd Job", "{ffffff}Taxi\nMechanic\nLumberjack\nTrucker\nMiner\nProduct\nFarmer\nHauling\nPizza Man\nButcher\nReflenish\nTrash Master\nFishing\nFish Center", "Pilih", "Kembali");
 				}
 			}
 		}
@@ -5705,6 +5742,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					}
 					else return ShowNotifError(playerid, "Kamu bukan pekerja reflenish", 10000);
 					return 1;
+				}
+				case 6:
+				{
+					return BoxItem_ShowNearestGPS(playerid);
 				}
 			}
 		}
@@ -5974,6 +6015,18 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					SetPlayerRaceCheckpoint(playerid,1, 1285.23, -1308.43, 13.54, 0.0, 0.0, 0.0, 3.5); //SHOROOM
 					Info(playerid, "GPS active! Ikuti Checkpoint.");
 				}
+				case 15:
+				{
+					FishCenter_ShowGPS(playerid, 1);
+				}
+				case 16:
+                {
+                    FishPoint_ShowList(playerid, 0, 2);
+                }
+                case 17:
+                {
+                    BoxItem_ShowGPS(playerid);
+                }
 			}
 		}
 	}
@@ -15232,6 +15285,33 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 		}
 		return 1;
 	}
+	if(dialogid == DIALOG_RENTCUSTOM)
+	{
+		if(!response) return 1;
+		if(listitem < 0 || listitem >= RentalCustomModelCount[playerid])
+			return Error(playerid, "Pilihan kendaraan Rental Custom tidak valid.");
+		new modelid = RentalCustomModelList[playerid][listitem];
+		if(!modelid) return Error(playerid, "Model kendaraan tidak tersedia.");
+		new renid = pData[playerid][pGetRENID], tstr[160];
+		pData[playerid][pBuyPvModel] = modelid;
+		format(tstr, sizeof(tstr),
+			"Anda akan menyewa kendaraan %s dengan harga %s / 1 hari. Warna kendaraan diacak saat spawn.",
+			GetVehicleModelName(modelid), FormatMoney(rnData[renid][rPrice]));
+		ShowPlayerDialog(playerid, DIALOG_RENTAL_CONFIRM, DIALOG_STYLE_MSGBOX,
+			"Rental Custom", tstr, "Rental", "Batal");
+		return 1;
+	}
+	if(dialogid == DIALOG_RENTCUSTOM_ADD)
+	{
+		if(!response) return 1;
+		new rentalid = RentalAdminEditId[playerid];
+		RentalAdminEditId[playerid] = -1;
+		if(rentalid < 0 || rentalid >= MAX_RENTAL || !Iter_Contains(Rental, rentalid))
+			return Error(playerid, "Rental Custom yang dipilih sudah tidak tersedia.");
+		if(isnull(inputtext))
+			return Error(playerid, "Masukkan ID atau nama kendaraan.");
+		return Rental_AdminAddCustomModel(playerid, rentalid, inputtext);
+	}
 	if(dialogid == DIALOG_RENTAL_CONFIRM)
 	{
 		new modelid = pData[playerid][pBuyPvModel], renid = pData[playerid][pGetRENID];
@@ -15261,9 +15341,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			new pid, model, color1, color2, rental;
 
 			pid = pData[playerid][pID];
-			color1 = 0;
-			color2 = 0;
-			model = modelid;
+			if(rnData[renid][rType] == 3)
+            {
+				color1 = RandomEx(0, 255);
+				color2 = RandomEx(0, 255);
+            }
+            else
+            {
+                color1 = 0;
+                color2 = 0;
+            }
+            model = modelid;
 			x = rnData[renid][rVehposX];
 			y = rnData[renid][rVehposY];
 			z = rnData[renid][rVehposZ]+0.5;
@@ -15787,6 +15875,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
+            new radarItem = 5 + (pData[playerid][pGpsIns] > 0 ? 1 : 0) +
+                (pData[playerid][pTwtIns] > 0 ? 1 : 0) + (pData[playerid][pAonaIns] > 0 ? 1 : 0);
+            if(pData[playerid][pRadarIns] > 0 && listitem == radarItem)
+            {
+                ShowPlayerDialog(playerid, 0x7F54, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");
+                return 1;
+            }
 			switch(listitem)
 			{
 				case 0:
@@ -15877,14 +15972,17 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					{
 						ads = ""LG_E"Terinstall";
 					}
-					format(string, sizeof(string),"Aplikasi\tStatus\n{7fffd4}Twitter ( 6Mb )\t%s\n{bab8a2}Gps ( 8Mb )\t%s\n{fcba03}Ads Of News Agency ( 3Mb )\t%s", twitter, gps, ads);
+					new radar[64];
+					if(pData[playerid][pRadarIns] < 1) radar = ""RED_E"Install";
+					else radar = ""LG_E"Terinstall";
+					format(string, sizeof(string),"Aplikasi\tStatus\n{7fffd4}Twitter ( 6Mb )\t%s\n{bab8a2}Gps ( 8Mb )\t%s\n{fcba03}Ads Of News Agency ( 3Mb )\t%s\n{ff4444}Fishing APK ( 5Mb )\t%s", twitter, gps, ads, radar);
 					ShowPlayerDialog(playerid, DIALOG_APPSTORE, DIALOG_STYLE_TABLIST_HEADERS, "App Store",string,"Download","Back");
 				}
 				case 5:
 				{
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 0 && pData[playerid][pAonaIns] == 0)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 					else if(pData[playerid][pGpsIns] == 0 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 0)
 					{
@@ -15898,7 +15996,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					}
 					else if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 0)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 					else if(pData[playerid][pGpsIns] == 0 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 1)
 					{
@@ -15931,11 +16029,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					}
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 0 && pData[playerid][pAonaIns] == 1)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 1)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 				}
 				case 7:
@@ -15945,6 +16043,34 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			}
 		}
 	}
+    if(dialogid == 0x7F54)
+    {
+        if(!response) return callcmd::phone(playerid, "");
+        switch(listitem)
+        {
+            case 0: return FishRadar_ShowApp(playerid);
+            case 1: return FishRadar_CheckNearby(playerid);
+            case 2: return FishPoint_ShowList(playerid, 0, 1);
+        }
+        return 1;
+    }
+    if(dialogid == 0x7F52)
+    {
+        if(!response) return 1;
+        if(listitem == 0) return Fish_ShowInventoryDialog(playerid);
+        if(listitem == 1 && FishMyFishBoxAvailable[playerid]) return BoxItem_ShowMyFish(playerid);
+        return 1;
+    }
+    if(dialogid == 0x7F50)
+    {
+        if(!response) return ShowPlayerDialog(playerid, 0x7F54, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");
+        return FishPoint_HandleList(playerid, listitem);
+    }
+    if(dialogid == 0x7F51)
+    {
+        if(!response) return ShowPlayerDialog(playerid, DIALOG_GPS_MORE, DIALOG_STYLE_LIST, "GPS PUBLIC", "Police Station\nHospital\nNews Agency\nRehabilitation\nFishing Area\nRental Boat\nMechanic City\nMaterial Store\nComponent Store\nCasino\nStrip Club\nVIP Lounge\nIsurance Vehicle\nCaffe Food\nShoroom GloryPeace\nFish Center\nFishing Point\nBox Item", "Select", "Close");
+        return FishPoint_HandleList(playerid, listitem);
+    }
 	if(dialogid == DIALOG_APPSTORE)
 	{
 		if(response)
@@ -15984,6 +16110,15 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					SetTimerEx("DownloadAona", 10000, false, "i", playerid);
 					GameTextForPlayer(playerid, "Downloading...", 10000, 4);
 				}
+                case 3:
+                {
+                    if(pData[playerid][pRadarIns] > 0)
+                        return Error(playerid, "Fishing APK sudah terpasang.");
+                    if(pData[playerid][pPhoneCredit] < 5)
+                        return Error(playerid, "Kredit telepon minimal 5 untuk mengunduh Fishing APK.");
+                    SetTimerEx("DownloadRadar", 10000, false, "dd", playerid, pData[playerid][pID]);
+                    GameTextForPlayer(playerid, "Downloading...", 10000, 4);
+                }
 			}
 		}
 		else
@@ -20035,19 +20170,23 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				
 				if(IsValidVehicle(pvData[vid][cVeh]))
 				{
-					new line9[900];
-				
-					format(line9, sizeof(line9), "{ffffff}[{7348EB}INFO VEHICLE{ffffff}]:\nVehicle ID: {ffff00}%d\n{ffffff}Model: {ffff00}%s\n{ffffff}Plate: {ffff00}%s{ffffff}\n\n{ffffff}[{7348EB}DATA VEHICLE{ffffff}]:\nInsurance: {ffff00}%d{ffffff}",
-					pvData[vid][cVeh], GetVehicleModelName(pvData[vid][cModel]), pvData[vid][cPlate], pvData[vid][cInsu]);
+					new line9[900], rentalLine[64];
+                    rentalLine[0] = 0;
+                    if(pvData[vid][cRent] == -1 || pvData[vid][cRent] > 0)
+                        format(rentalLine, sizeof(rentalLine), "\nRemaining Time: {ffff00}%s", PV_GetRentalTime(vid));
+                    format(line9, sizeof(line9), "{ffffff}[{7348EB}INFO VEHICLE{ffffff}]:\nVehicle ID: {ffff00}%d\n{ffffff}Model: {ffff00}%s\n{ffffff}Plate: {ffff00}%s{ffffff}\n\n{ffffff}[{7348EB}DATA VEHICLE{ffffff}]:\nInsurance: {ffff00}%d%s{ffffff}",
+                    pvData[vid][cVeh], GetVehicleModelName(pvData[vid][cModel]), pvData[vid][cPlate], pvData[vid][cInsu], rentalLine);
 
 					ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Vehicle Info", line9, "Close","");
 				}
 				else
 				{
-					new line9[900];
-				
-					format(line9, sizeof(line9), "{ffffff}[{7348EB}INFO VEHICLE{ffffff}]:\nVehicle UID: {ffff00}%d\n{ffffff}Model: {ffff00}%s\n{ffffff}Plate: {ffff00}%s{ffffff}\n\n{ffffff}[{7348EB}DATA VEHICLE{ffffff}]:\nInsurance: {ffff00}%d{ffffff}",
-					pvData[vid][cID], GetVehicleModelName(pvData[vid][cModel]), pvData[vid][cPlate], pvData[vid][cInsu]);
+					new line9[900], rentalLine[64];
+                    rentalLine[0] = 0;
+                    if(pvData[vid][cRent] == -1 || pvData[vid][cRent] > 0)
+                        format(rentalLine, sizeof(rentalLine), "\nRemaining Time: {ffff00}%s", PV_GetRentalTime(vid));
+                    format(line9, sizeof(line9), "{ffffff}[{7348EB}INFO VEHICLE{ffffff}]:\nVehicle UID: {ffff00}%d\n{ffffff}Model: {ffff00}%s\n{ffffff}Plate: {ffff00}%s{ffffff}\n\n{ffffff}[{7348EB}DATA VEHICLE{ffffff}]:\nInsurance: {ffff00}%d%s{ffffff}",
+                    pvData[vid][cID], GetVehicleModelName(pvData[vid][cModel]), pvData[vid][cPlate], pvData[vid][cInsu], rentalLine);
 
 					ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Vehicle Info", line9, "Close","");
 				}
@@ -20286,7 +20425,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     											if(!GetTrunkStatus(vehid))
     												return Error(playerid, "Kamu harus membuka trunk kendaraanmu untuk membuka storage");
     											{
-    												ShowPlayerDialog(playerid, DIALOG_BAGASI, DIALOG_STYLE_LIST, "BAGASI", "Storage Weapons\nStorage [1]\nstorage [2]", "Select", "<<<");
+    												ShowPlayerDialog(playerid, DIALOG_BAGASI, DIALOG_STYLE_LIST, "BAGASI", "Storage Weapons\nStorage [1]\nstorage [2]\nFish Storage", "Select", "<<<");
 	    										}
 	    									}
 	    								}
@@ -20423,6 +20562,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 						format(string, sizeof(string), "%sMaterial Storage (%d/2500)\n", string, pvData[i][cMaterial]);
 						ShowPlayerDialog(playerid, VEHICLE_STORAGE, DIALOG_STYLE_LIST, "Vehicle Storage", string, "Select", "Cancel");
 					}
+    			}
+    			case 3:
+    			{
+    				return FishCargo_ShowUnloadList(playerid, vehid);
     			}
     		}
     	}

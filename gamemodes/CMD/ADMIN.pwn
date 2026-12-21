@@ -21,11 +21,12 @@ CMD:acmds(playerid)
 	strcat(line3, "\n\n"WHITE_E"Junior Admin Commands:"LB2_E"\n\
  	/sethp /setbone /afuel /agl /clearreports /afix /setskin /akill /ann /cd /settime /setweather /gotows /setstress\n\
     /ojail /owarn /setam /gotoco /gotohouse /gotobisnis /gotodoor /gotolocker /gotogs /banip /unbanip /asalve\n\
-    /gotorent /gotows /sendto /frespawnveh /respawnsamd /respawnsana /respawnsapd /respawnsacf /respawnsags");
+    /gotorent /gotows /sendto /frespawnveh /respawnsamd /respawnsana /respawnsapd /respawnsacf /respawnsags /setfish /radarnotice");
 
 	strcat(line3, "\n\n"WHITE_E"Senior Admin Commands:"LB2_E"\n\
 	/oban /banucp /areloadweap /resetweap /sethbe /gotodealer /gotopark /gotoobj /gotopfarm /gotosignal\n\
- 	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint");
+ 	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint\n\
+    /createfc /editfc /deletefc /checkfc /createfishing /editfishing /deletefishing /restart fishing /restartradar");
 
 	strcat(line3, ""WHITE_E"\n\nExclusive Commands:"LB2_E"\n\
 	/setname /setvip /setfaction /setleader /takemoney /takegold /giveweap\n\
@@ -41,7 +42,8 @@ CMD:acmds(playerid)
 	/setadminlevel /setgold /givegold /setstock /setprice /setpassword /createven /editven\n\
 	/createhouse /edithouse /createbisnis /editbisnis /createdealer /editdealer /setitem(inventory) /itemlist(inventory)\n\
 	/restockalldealer /createpfarm /editpfarm /createrent /editrent /createws /wsdelete /wsedit\n\
-	/spdealerall /spbisnisall /sphouseall /restockalldealer /setjobprice /setarmorall /sethpall /sipbisnisall /sipdealerall");
+	/spdealerall /spbisnisall /sphouseall /restockalldealer /setjobprice /setarmorall /sethpall /sipbisnisall /sipdealerall\n\
+    /createfc /editfc /deletefc /chcekfc /setfish /restartradar");
 
 	strcat(line3, "\n"BLUE_E"Archantum:RP "WHITE_E"- Anti-Cheat is actived.\n\
 	"PINK_E"NOTE: All admin commands log is saved in database! | Abuse Commands? Kick And Demote Premanent!.");
@@ -3559,11 +3561,56 @@ CMD:veh(playerid, params[])
     if(GetPlayerVirtualWorld(playerid) != 0)
         SetVehicleVirtualWorld(vehicleid, GetPlayerVirtualWorld(playerid));
 
-    if(IsABoat(vehicleid) || IsAPlane(vehicleid) || IsAHelicopter(vehicleid))
-        PutPlayerInVehicle(playerid, vehicleid, 0);
+    PutPlayerInVehicle(playerid, vehicleid, 0);
 
     SetVehicleNumberPlate(vehicleid, "ADMIN");
     Servers(playerid, "Anda memunculkan %s (%d, %d).", GetVehicleModelName(model[0]), color1, color2);
+    return 1;
+}
+
+CMD:destroyveh(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 4)
+        return PermissionError(playerid);
+
+    if(!strcmp(params, "all", true))
+    {
+        new count = 0;
+        for(new vehicleid = 1; vehicleid < MAX_VEHICLES; vehicleid++)
+        {
+            if(!adminVehicle{vehicleid}) continue;
+            if(IsValidVehicle(vehicleid))
+                DestroyVehicle(vehicleid);
+            adminVehicle{vehicleid} = false;
+            count++;
+        }
+        Servers(playerid, "Berhasil menghapus permanen %d kendaraan yang di-spawn admin.", count);
+        return 1;
+    }
+
+    new vehicleid = INVALID_VEHICLE_ID;
+    if(isnull(params))
+    {
+        if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+            return Error(playerid, "Kamu harus berada di kursi pengemudi atau gunakan /destroyveh [id/all].");
+        vehicleid = GetPlayerVehicleID(playerid);
+    }
+    else if(sscanf(params, "d", vehicleid))
+        return Usage(playerid, "/destroyveh [id/all]");
+
+    if(vehicleid <= 0 || vehicleid >= MAX_VEHICLES || !IsValidVehicle(vehicleid))
+        return Error(playerid, "ID kendaraan tidak valid atau kendaraan tidak aktif.");
+    if(!adminVehicle{vehicleid})
+        return Error(playerid, "Kendaraan ini bukan kendaraan yang di-spawn melalui /veh.");
+
+    new model = GetVehicleModel(vehicleid);
+    if(GetPlayerVehicleID(playerid) == vehicleid)
+        RemovePlayerFromVehicle(playerid);
+    DestroyVehicle(vehicleid);
+    adminVehicle{vehicleid} = false;
+
+    SendClientMessageEx(playerid, COLOR_GREEN, "Kendaraan admin %s (ID %d) berhasil dihapus permanen.",
+        GetVehicleModelName(model), vehicleid);
     return 1;
 }
 
@@ -4467,7 +4514,7 @@ CMD:setstock(playerid, params[])
         if(stok < 0 || stok > 50000)
             return Error(playerid, "Kamu harus menspesifi setidaknya dari 0 sampai 50000.");
 
-        Food = stok;
+        Server_SetFood(stok);
 		Server_Save();
         SendAdminMessage(COLOR_RED, "%s set food stok to %d.", pData[playerid][pAdminname], stok);
     }
@@ -4824,4 +4871,19 @@ CMD:setnomor(playerid, params[])
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "SELECT phone FROM players WHERE phone = '%d'", number);
 	mysql_tquery(g_SQL, cQuery, "AdminSetNumber", "id", playerid, number);
 	return 1;
+}
+
+CMD:radarnotice(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 3)
+        return PermissionError(playerid);
+    if(!isnull(params))
+        return Usage(playerid, "/radarnotice");
+
+    new delivered = FishRadar_SendNotice();
+    if(delivered < 1)
+        return Error(playerid, "Tidak ada pemain online yang memiliki Radar Mod atau hotspot radar belum tersedia.");
+    SendClientMessageEx(playerid, COLOR_GREEN,
+        "Notifikasi Radar Mod dikirim kepada %d pemain yang online dan memasang aplikasi.", delivered);
+    return 1;
 }

@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 15, 2026 at 04:30 AM
+-- Generation Time: Dec 20, 2026 at 02:53 PM
 -- Server version: 10.11.14-MariaDB-0ubuntu0.24.04.1
 -- PHP Version: 8.3.6
 
@@ -270,6 +270,73 @@ CREATE TABLE `bisnis` (
   `song_url` varchar(254) NOT NULL DEFAULT '-'
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
+--
+-- Dumping data for table `bisnis`
+--
+
+INSERT INTO `bisnis` (`ID`, `owner`, `name`, `price`, `type`, `locked`, `money`, `prod`, `bprice0`, `bprice1`, `bprice2`, `bprice3`, `bprice4`, `bprice5`, `bprice6`, `bprice7`, `bprice8`, `bprice9`, `bint`, `extposx`, `extposy`, `extposz`, `extposa`, `intposx`, `intposy`, `intposz`, `intposa`, `pointx`, `pointy`, `pointz`, `visit`, `song_url`) VALUES
+(0, 'Thomas_Buscetta', 'Market', 0, 2, 0, 33, 97, 2, 2, 15, 18, 10, 10, 4, 8, 9, 5, 10, 816.178, -1386.36, 13.6092, 357.293, 5.73, -31.04, 1003.54, 355.73, 2.08358, -29.011, 1003.55, 1799932600, '-'),
+(1, 'Thomas_Buscetta', 'Santa Maria Beach', 0, 4, 0, 32, 76, 10, 12, 13, 13, 17, 10, 11, 1, 0, 0, 4, 394.117, -2070.05, 7.83594, 273.525, 285.93, -86, 1001.52, 352.95, 291.828, -84.1761, 1001.52, 1799943819, '-'),
+(2, 'Thomas_Buscetta', 'Santa Maria Beach', 0, 2, 0, 0, 100, 2, 2, 15, 18, 0, 6, 4, 8, 9, 5, 6, 393.057, -2067.34, 7.83594, 280.874, -26.68, -57.92, 1003.54, 357.58, 0, 0, 0, 1799948119, '-');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `box_item_items`
+--
+
+CREATE TABLE `box_item_items` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `box_id` int(10) UNSIGNED NOT NULL,
+  `owner_id` int(11) NOT NULL,
+  `item_type` enum('inventory','fish','junk') NOT NULL DEFAULT 'inventory',
+  `source_type` varchar(16) NOT NULL DEFAULT 'normal',
+  `item_name` varchar(32) NOT NULL DEFAULT '',
+  `item_model` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `item_quantity` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `species_key` varchar(32) NOT NULL DEFAULT '',
+  `total_weight` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `junk_key` varchar(24) NOT NULL DEFAULT '',
+  `created_at` int(10) UNSIGNED NOT NULL,
+  `expires_at` int(10) UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `box_item_items`
+--
+
+INSERT INTO `box_item_items` (`id`, `box_id`, `owner_id`, `item_type`, `source_type`, `item_name`, `item_model`, `item_quantity`, `species_key`, `total_weight`, `junk_key`, `created_at`, `expires_at`) VALUES
+(1, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 1, 'tongkol', 10, '', 1797742524, 1797915324);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `box_item_locations`
+--
+
+CREATE TABLE `box_item_locations` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `box_name` varchar(48) NOT NULL DEFAULT 'Public Box Item',
+  `retrieval_fee` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `pos_x` float NOT NULL,
+  `pos_y` float NOT NULL,
+  `pos_z` float NOT NULL,
+  `interior` int(11) NOT NULL DEFAULT 0,
+  `virtual_world` int(11) NOT NULL DEFAULT 0,
+  `created_by` varchar(24) NOT NULL,
+  `created_at` int(10) UNSIGNED NOT NULL,
+  `updated_at` int(10) UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `box_item_locations`
+--
+
+INSERT INTO `box_item_locations` (`id`, `box_name`, `retrieval_fee`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 'tes', 100, 371.117, -2051.75, 8.01562, 0, 0, 'Thomas_Buscetta', 1797403415, 1797403520),
+(2, 'mek', 10, 388.527, -2058.45, 10.7155, 0, 0, 'Thomas_Buscetta', 1797449829, 1797449895),
+(3, 'a', 20, 365.22, -2056.97, 15.4065, 0, 0, 'Thomas_Buscetta', 1797482198, 1797482198);
+
 -- --------------------------------------------------------
 
 --
@@ -461,6 +528,235 @@ CREATE TABLE `familys` (
   `Weapon15` int(11) NOT NULL DEFAULT 0,
   `Ammo15` int(11) NOT NULL DEFAULT 0
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `fish_centers`
+--
+
+CREATE TABLE `fish_centers` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `maxplayer` int(10) UNSIGNED NOT NULL DEFAULT 10,
+  `capacity_kg` int(10) UNSIGNED NOT NULL,
+  `pos_x` float NOT NULL,
+  `pos_y` float NOT NULL,
+  `pos_z` float NOT NULL,
+  `interior` int(11) NOT NULL DEFAULT 0,
+  `virtual_world` int(11) NOT NULL DEFAULT 0,
+  `created_by` varchar(24) NOT NULL,
+  `created_at` int(10) UNSIGNED NOT NULL,
+  `updated_at` int(10) UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `fish_centers`
+--
+
+INSERT INTO `fish_centers` (`id`, `maxplayer`, `capacity_kg`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 4, 20000, 384.311, -2059.73, 10.7253, 0, 0, 'Thomas_Buscetta', 1797653983, 1797654015),
+(3, 10, 50000, 2769.54, -1610.57, 10.9219, 0, 0, 'Thomas_Buscetta', 1797400881, 1797401024),
+(4, 10, 50000, 376.34, -2058.3, 10.6953, 0, 0, 'Thomas_Buscetta', 1797481268, 1797481268);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `fish_center_deposits`
+--
+
+CREATE TABLE `fish_center_deposits` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `center_id` int(10) UNSIGNED NOT NULL,
+  `player_id` int(11) NOT NULL,
+  `player_name` varchar(24) NOT NULL,
+  `total_weight` int(10) UNSIGNED NOT NULL,
+  `deposited_at` int(10) UNSIGNED NOT NULL,
+  `expires_at` int(10) UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `fish_center_deposit_items`
+--
+
+CREATE TABLE `fish_center_deposit_items` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `deposit_id` bigint(20) UNSIGNED NOT NULL,
+  `species_key` varchar(32) NOT NULL,
+  `quantity` int(10) UNSIGNED NOT NULL,
+  `total_weight` int(10) UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `fish_player_junk`
+--
+
+CREATE TABLE `fish_player_junk` (
+  `player_id` int(11) NOT NULL,
+  `junk_key` varchar(24) NOT NULL,
+  `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `fish_player_junk`
+--
+
+INSERT INTO `fish_player_junk` (`player_id`, `junk_key`, `quantity`) VALUES
+(1, 'bottle', 3),
+(1, 'iron_rust', 3),
+(1, 'plastic', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `fish_player_stock`
+--
+
+CREATE TABLE `fish_player_stock` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `player_id` int(11) NOT NULL,
+  `species_key` varchar(32) NOT NULL,
+  `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `total_weight` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `fish_player_stock`
+--
+
+INSERT INTO `fish_player_stock` (`id`, `player_id`, `species_key`, `quantity`, `total_weight`) VALUES
+(10, 1, 'barakuda', 1, 63),
+(11, 1, 'kakap_merah', 1, 18),
+(12, 1, 'kerapu', 1, 34),
+(13, 1, 'ekor_kuning', 2, 10),
+(14, 1, 'baronang', 1, 3);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `fish_points`
+--
+
+CREATE TABLE `fish_points` (
+  `id` int(11) NOT NULL,
+  `max_fish_id` tinyint(3) UNSIGNED NOT NULL,
+  `radius` float NOT NULL DEFAULT 3.5,
+  `fish_id_a` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
+  `fish_id_b` tinyint(3) UNSIGNED NOT NULL DEFAULT 2,
+  `pos_x` float NOT NULL,
+  `pos_y` float NOT NULL,
+  `pos_z` float NOT NULL,
+  `interior` int(11) NOT NULL DEFAULT 0,
+  `virtual_world` int(11) NOT NULL DEFAULT 0,
+  `created_by` varchar(24) NOT NULL DEFAULT '',
+  `created_at` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `updated_at` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `fish_points`
+--
+
+INSERT INTO `fish_points` (`id`, `max_fish_id`, `radius`, `fish_id_a`, `fish_id_b`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 5, 3.5, 1, 2, 381, -2087.89, 7.83594, 0, 0, 'Thomas_Buscetta', 1797765155, 1797765155);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `fish_species`
+--
+
+CREATE TABLE `fish_species` (
+  `species_key` varchar(32) NOT NULL,
+  `display_name` varchar(48) NOT NULL,
+  `english_name` varchar(48) NOT NULL,
+  `min_weight` smallint(5) UNSIGNED NOT NULL,
+  `max_weight` smallint(5) UNSIGNED NOT NULL,
+  `price_per_kg` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `production_value` tinyint(3) UNSIGNED NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `fish_species`
+--
+
+INSERT INTO `fish_species` (`species_key`, `display_name`, `english_name`, `min_weight`, `max_weight`, `price_per_kg`, `production_value`) VALUES
+('barakuda', 'Ikan Barakuda', 'Barracuda', 50, 100, 0, 1),
+('baronang', 'Ikan Baronang', 'Rabbitfish', 2, 4, 0, 1),
+('ekor_kuning', 'Ikan Ekor Kuning', 'Yellowtail Snapper', 4, 8, 0, 1),
+('gt', 'Ikan GT', 'Giant Trevally', 100, 170, 0, 1),
+('kakap_merah', 'Ikan Kakap Merah', 'Red Snapper', 16, 32, 0, 1),
+('kembung', 'Ikan Kembung', 'Indian Mackerel', 1, 2, 0, 1),
+('kerapu', 'Ikan Kerapu', 'Grouper', 32, 50, 0, 1),
+('marlin_biru', 'Ikan Marlin Biru', 'Blue Marlin', 300, 700, 0, 1),
+('tongkol', 'Ikan Tongkol', 'Skipjack Tuna', 8, 16, 0, 1),
+('tuna', 'Ikan Tuna', 'Yellowfin Tuna', 170, 300, 0, 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `fish_transaction_ledger`
+--
+
+CREATE TABLE `fish_transaction_ledger` (
+  `id` int(11) NOT NULL,
+  `transaction_type` enum('SELL','CARGO','FISH_CENTER') NOT NULL,
+  `state` enum('PREPARED','COMMITTED','PAYOUT_PENDING','PAID','ABORTED','RECOVERY_REQUIRED') NOT NULL DEFAULT 'PREPARED',
+  `economy_applied` tinyint(1) NOT NULL DEFAULT 0,
+  `player_id` int(11) NOT NULL,
+  `player_name` varchar(24) NOT NULL DEFAULT '',
+  `entity_id` int(11) NOT NULL DEFAULT 0,
+  `direction` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `amount` int(11) NOT NULL DEFAULT 0,
+  `total_weight` int(11) NOT NULL DEFAULT 0,
+  `created_at` int(10) UNSIGNED NOT NULL,
+  `updated_at` int(10) UNSIGNED NOT NULL,
+  `reconciled_at` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `last_error` varchar(255) NOT NULL DEFAULT ''
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `fish_transaction_ledger`
+--
+
+INSERT INTO `fish_transaction_ledger` (`id`, `transaction_type`, `state`, `economy_applied`, `player_id`, `player_name`, `entity_id`, `direction`, `amount`, `total_weight`, `created_at`, `updated_at`, `reconciled_at`, `last_error`) VALUES
+(3, 'FISH_CENTER', 'COMMITTED', 0, 1, '', 1, 1, 0, 0, 1797654027, 1797654027, 0, ''),
+(4, 'FISH_CENTER', 'COMMITTED', 0, 1, '', 1, 2, 0, 0, 1797654065, 1797654065, 0, ''),
+(5, 'FISH_CENTER', 'COMMITTED', 0, 1, '', 1, 1, 0, 0, 1797654401, 1797654401, 0, ''),
+(9, 'CARGO', 'COMMITTED', 0, 1, '', 89, 1, 0, 0, 1797693124, 1797693124, 0, ''),
+(10, 'CARGO', 'COMMITTED', 0, 1, '', 89, 1, 0, 0, 1797735616, 1797735616, 0, ''),
+(11, 'CARGO', 'COMMITTED', 0, 1, '', 89, 3, 0, 0, 1797735668, 1797735668, 0, '');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `fish_vehicle_cargo`
+--
+
+CREATE TABLE `fish_vehicle_cargo` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `vehicle_db_id` int(10) UNSIGNED NOT NULL,
+  `vehicle_kind` enum('personal','rental','boat') NOT NULL,
+  `species_key` varchar(32) NOT NULL,
+  `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `total_weight` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `fish_vehicle_junk`
+--
+
+CREATE TABLE `fish_vehicle_junk` (
+  `vehicle_db_id` int(10) UNSIGNED NOT NULL,
+  `vehicle_kind` enum('personal','rental','boat') NOT NULL,
+  `junk_key` varchar(24) NOT NULL,
+  `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -664,7 +960,7 @@ INSERT INTO `inventory` (`ID`, `invID`, `invItem`, `invModel`, `invQuantity`) VA
 (24, 18, 'Snack', 2768, 10),
 (25, 19, 'Sprunk', 2958, 10),
 (25, 20, 'Snack', 2768, 10),
-(1, 21, 'Phone', 18867, 1),
+(1, 21, 'Phone', 18867, 2),
 (1, 22, 'Portable Radio', 19942, 1),
 (1, 23, 'Boombox', 2226, 1),
 (27, 24, 'Phone', 18867, 1),
@@ -785,7 +1081,9 @@ INSERT INTO `inventory` (`ID`, `invID`, `invItem`, `invModel`, `invQuantity`) VA
 (45, 153, 'Water', 2958, 7),
 (16, 154, 'Portable Radio', 19942, 1),
 (1, 155, 'Antidepressant', 1575, 19),
-(1, 156, 'Medicine', 1575, 19);
+(1, 157, 'Fish Rod', 18632, 1),
+(1, 158, 'Bait', 19566, 50),
+(1, 159, 'Medicine', 1575, 6);
 
 -- --------------------------------------------------------
 
@@ -891,7 +1189,67 @@ INSERT INTO `loglogin` (`no`, `username`, `reg_id`, `password`, `time`) VALUES
 (233, 'pectoree', 1, 'akunkecil', '2026-12-15 09:40:16'),
 (234, 'pectoree', 1, 'akunkecil', '2026-12-15 09:55:43'),
 (235, 'pectoree', 1, 'akunkecil', '2026-12-15 10:16:00'),
-(236, 'pectoree', 1, 'akunkecil', '2026-12-15 10:16:24');
+(236, 'pectoree', 1, 'akunkecil', '2026-12-15 10:16:24'),
+(237, 'pectoree', 1, 'akunkecil', '2026-12-15 12:42:44'),
+(238, 'pectoree', 1, 'akunkecil', '2026-12-15 13:07:06'),
+(239, 'pectoree', 1, 'akunkecil', '2026-12-15 14:56:58'),
+(240, 'pectoree', 1, 'akunkecil', '2026-12-15 15:34:04'),
+(241, 'pectoree', 1, 'akunkecil', '2026-12-15 16:06:36'),
+(242, 'pectoree', 1, 'akunkecil', '2026-12-15 16:34:10'),
+(243, 'pectoree', 1, 'akunkecil', '2026-12-15 16:55:52'),
+(244, 'pectoree', 1, 'akunkecil', '2026-12-15 21:14:13'),
+(245, 'pectoree', 1, 'akunkecil', '2026-12-16 00:01:12'),
+(246, 'pectoree', 1, 'akunkecil', '2026-12-16 00:03:23'),
+(247, 'pectoree', 1, 'akunkecil', '2026-12-16 00:06:07'),
+(248, 'pectoree', 1, 'akunkecil', '2026-12-16 00:21:44'),
+(249, 'pectoree', 1, 'akunkecil', '2026-12-16 01:31:47'),
+(250, 'pectoree', 1, 'akunkecil', '2026-12-16 01:32:33'),
+(251, 'pectoree', 1, 'akunkecil', '2026-12-16 01:32:59'),
+(252, 'pectoree', 1, 'akunkecil', '2026-12-16 01:59:47'),
+(253, 'pectoree', 1, 'akunkecil', '2026-12-16 13:58:11'),
+(254, 'pectoree', 1, 'akunkecil', '2026-12-16 14:10:53'),
+(255, 'pectoree', 1, 'akunkecil', '2026-12-16 14:33:05'),
+(256, 'pectoree', 1, 'akunkecil', '2026-12-16 14:46:33'),
+(257, 'pectoree', 1, 'akunkecil', '2026-12-17 03:02:15'),
+(258, 'pectoree', 1, 'akunkecil', '2026-12-17 03:02:47'),
+(259, 'pectoree', 1, 'akunkecil', '2026-12-17 03:03:13'),
+(260, 'pectoree', 1, 'akunkecil', '2026-12-17 03:12:49'),
+(261, 'pectoree', 1, 'akunkecil', '2026-12-17 03:21:42'),
+(262, 'pectoree', 1, 'akunkecil', '2026-12-17 11:37:54'),
+(263, 'pectoree', 1, 'akunkecil', '2026-12-17 12:20:31'),
+(264, 'pectoree', 1, 'akunkecil', '2026-12-17 12:41:07'),
+(265, 'pectoree', 1, 'akunkecil', '2026-12-17 12:42:28'),
+(266, 'pectoree', 1, 'akunkecil', '2026-12-17 13:17:38'),
+(267, 'pectoree', 1, 'akunkecil', '2026-12-17 13:19:31'),
+(268, 'pectoree', 1, 'akunkecil', '2026-12-17 15:18:41'),
+(269, 'pectoree', 1, 'akunkecil', '2026-12-18 01:22:22'),
+(270, 'pectoree', 1, 'akunkecil', '2026-12-18 14:46:03'),
+(271, 'pectoree', 1, 'akunkecil', '2026-12-18 15:17:22'),
+(272, 'pectoree', 1, 'akunkecil', '2026-12-18 15:25:13'),
+(273, 'pectoree', 1, 'akunkecil', '2026-12-19 12:01:53'),
+(274, 'pectoree', 1, 'akunkecil', '2026-12-19 12:26:15'),
+(275, 'pectoree', 1, 'akunkecil', '2026-12-19 13:35:23'),
+(276, 'pectoree', 1, 'akunkecil', '2026-12-19 13:37:18'),
+(277, 'pectoree', 1, 'akunkecil', '2026-12-19 22:17:16'),
+(278, 'pectoree', 1, 'akunkecil', '2026-12-19 23:00:32'),
+(279, 'pectoree', 1, 'akunkecil', '2026-12-20 10:50:19'),
+(280, 'pectoree', 1, 'akunkecil', '2026-12-20 11:16:37'),
+(281, 'pectoree', 1, 'akunkecil', '2026-12-20 11:17:12'),
+(282, 'pectoree', 1, 'akunkecil', '2026-12-20 11:23:44'),
+(283, 'pectoree', 1, 'akunkecil', '2026-12-20 11:43:10'),
+(284, 'pectoree', 1, 'akunkecil', '2026-12-20 12:55:11'),
+(285, 'pectoree', 1, 'akunkecil', '2026-12-20 12:57:07'),
+(286, 'pectoree', 1, 'akunkecil', '2026-12-20 14:00:25'),
+(287, 'pectoree', 1, 'akunkecil', '2026-12-20 15:50:30'),
+(288, 'pectoree', 1, 'akunkecil', '2026-12-20 16:14:45'),
+(289, 'pectoree', 1, 'akunkecil', '2026-12-20 16:34:54'),
+(290, 'pectoree', 1, 'akunkecil', '2026-12-20 16:47:14'),
+(291, 'pectoree', 1, 'akunkecil', '2026-12-20 16:59:40'),
+(292, 'pectoree', 1, 'akunkecil', '2026-12-20 17:59:17'),
+(293, 'pectoree', 1, 'akunkecil', '2026-12-20 18:19:29'),
+(294, 'pectoree', 1, 'akunkecil', '2026-12-20 18:31:12'),
+(295, 'pectoree', 1, 'akunkecil', '2026-12-20 19:05:28'),
+(296, 'pectoree', 1, 'akunkecil', '2026-12-20 19:17:16');
 
 -- --------------------------------------------------------
 
@@ -923,6 +1281,14 @@ CREATE TABLE `logstaff` (
   `str` varchar(50) NOT NULL DEFAULT '*',
   `time` bigint(15) UNSIGNED NOT NULL
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+--
+-- Dumping data for table `logstaff`
+--
+
+INSERT INTO `logstaff` (`command`, `admin`, `adminid`, `player`, `playerid`, `str`, `time`) VALUES
+('SETVIP', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '3(0 days)', 1797351812),
+('SETMONEY', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '10000', 1797401900);
 
 -- --------------------------------------------------------
 
@@ -1207,6 +1573,8 @@ CREATE TABLE `players` (
   `gpsins` int(11) NOT NULL DEFAULT 0,
   `twtins` int(11) NOT NULL DEFAULT 0,
   `aonains` int(11) NOT NULL DEFAULT 0,
+  `radarin` tinyint(1) NOT NULL DEFAULT 0,
+  `radar_cooldown_until` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `wt` int(11) UNSIGNED NOT NULL DEFAULT 0,
   `hours` int(11) UNSIGNED NOT NULL DEFAULT 0,
   `minutes` int(11) UNSIGNED NOT NULL DEFAULT 0,
@@ -1287,6 +1655,7 @@ CREATE TABLE `players` (
   `plant_time` int(11) UNSIGNED NOT NULL DEFAULT 0,
   `fishtool` tinyint(3) NOT NULL DEFAULT 0,
   `fish` mediumint(8) NOT NULL DEFAULT 0,
+  `fish_sell_txn` int(11) NOT NULL DEFAULT 0,
   `worm` mediumint(8) NOT NULL DEFAULT 0,
   `idcard` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `idcard_time` bigint(16) UNSIGNED NOT NULL DEFAULT 0,
@@ -1345,8 +1714,8 @@ CREATE TABLE `players` (
 -- Dumping data for table `players`
 --
 
-INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `stress`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `helptype`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`) VALUES
-(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '182.8.65.146', '', '', 'None', 6, 0, 1, 0, 0, 0, 0, '2026-12-14 09:29:14', '2026-12-15 00:40:16', 1500, 500, 236852, 0, 0, 0, 0, 0, 0, 0, 0, 24, 39, 1479, 137, 0, 1, '22/04/1999', -1, -1, -1, 802.287, -1343.62, 13.6828, 321.694, 0, 0, 94, 0, 98, 96, 2, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `radarin`, `radar_cooldown_until`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `stress`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `fish_sell_txn`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `helptype`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`) VALUES
+(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 2, 7, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-20 19:29:19', 9810, 500, 236852, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 8, 24, 21, 26661, 137, 0, 1, '22/04/1999', -1, -1, -1, 381.228, -2087.72, 8.13594, 99.8904, 0, 0, 100, 0, 68, 59, 57, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -1396,7 +1765,54 @@ CREATE TABLE `rental` (
 --
 
 INSERT INTO `rental` (`id`, `type`, `price`, `extposx`, `extposy`, `extposz`, `extposa`, `vehposx`, `vehposy`, `vehposz`, `vehposa`) VALUES
-(0, 1, 30, 1762.17, -1862.84, 13.5745, 21.9981, 1758.44, -1862.65, 13.576, 2.24123);
+(0, 1, 30, 1762.17, -1862.84, 13.5745, 21.9981, 1758.44, -1862.65, 13.576, 2.24123),
+(1, 2, 25, 353.927, -2068.71, 10.6953, 34.8936, 341.951, -2071.49, -0.583612, 72.3685);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `rental_custom_models`
+--
+
+CREATE TABLE `rental_custom_models` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `rental_id` int(11) NOT NULL,
+  `model` smallint(5) UNSIGNED NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `rental_custom_models`
+--
+
+INSERT INTO `rental_custom_models` (`id`, `rental_id`, `model`) VALUES
+(1, 2, 560);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `rental_expiry_notices`
+--
+
+CREATE TABLE `rental_expiry_notices` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `owner_id` int(11) NOT NULL,
+  `vehicle_model` smallint(5) UNSIGNED NOT NULL,
+  `transferred_items` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` int(10) UNSIGNED NOT NULL,
+  `delivered_at` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `rental_vehicle_prices`
+--
+
+CREATE TABLE `rental_vehicle_prices` (
+  `rental_id` int(11) NOT NULL,
+  `model` smallint(5) UNSIGNED NOT NULL,
+  `hourly_price` int(11) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -1455,14 +1871,14 @@ CREATE TABLE `server` (
   `susu` int(11) NOT NULL DEFAULT 100,
   `susuprice` int(11) NOT NULL DEFAULT 10,
   `milkprice` int(11) NOT NULL DEFAULT 7
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
 -- Dumping data for table `server`
 --
 
 INSERT INTO `server` (`id`, `servermoney`, `material`, `materialprice`, `lumberprice`, `component`, `componentprice`, `metalprice`, `coalprice`, `product`, `productprice`, `apotek`, `medicineprice`, `medkitprice`, `food`, `foodprice`, `seedprice`, `potatoprice`, `gandum`, `gandumprice`, `wheatprice`, `orangeprice`, `marijuana`, `marijuanaprice`, `ephedrine`, `ephedrineprice`, `cocaine`, `cocaineprice`, `fishprice`, `gstationprice`, `firstspawnprice`, `daging`, `dagingprice`, `susu`, `susuprice`, `milkprice`) VALUES
-(0, 1777188, 670, 15, 250, 1670, 25, 20, 15, 62, 40, 500, 100, 250, 11974, 7, 10, 10, 435, 10, 9, 10, 200, 500, 447, 170, 0, 200, 25, 50, 1000, 497, 10, 320, 10, 7);
+(0, 1777195, 670, 15, 250, 1670, 25, 20, 15, 62, 40, 500, 100, 250, 11974, 7, 10, 10, 435, 10, 9, 10, 200, 500, 447, 170, 0, 200, 25, 50, 1000, 497, 10, 320, 10, 7);
 
 -- --------------------------------------------------------
 
@@ -1499,7 +1915,7 @@ INSERT INTO `sigenal` (`id`, `status`, `posx`, `posy`, `posz`, `posrx`, `posry`,
 (9, 0, 246.791, 136.262, 1007.35, 0, 0, 0, 10, 0),
 (8, 0, 894.316, 236.728, 1288.98, 0, 0, 0, 0, 0),
 (11, 0, -1527.17, 2636.38, 54.8359, 0, 0, 0, 0, 0),
-(10, 1, 1830.07, -1360.32, 13.9219, 0, 0, 0, 0, 0),
+(10, 0, 1830.07, -1360.32, 13.9219, 0, 0, 0, 0, 0),
 (13, 0, 253.44, 1847.79, 16.6481, 0, 0, 0, 0, 0),
 (12, 0, 2346.93, -277.793, 1304.4, 0, 0, 0, 0, 0),
 (14, 0, 1417.26, -33.5967, 5000.07, 0, 0, 0, 1, 0),
@@ -1936,90 +2352,92 @@ CREATE TABLE `vehicle` (
   `marijuana` int(11) NOT NULL DEFAULT 0,
   `money` int(11) NOT NULL DEFAULT 0,
   `gasoil` int(11) NOT NULL DEFAULT 0,
-  `rental` bigint(16) NOT NULL DEFAULT 0
+  `rental` bigint(16) NOT NULL DEFAULT 0,
+  `rental_remaining` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
 -- Dumping data for table `vehicle`
 --
 
-INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `paintjob`, `neon`, `locked`, `insu`, `claim`, `claim_time`, `plate`, `plate_time`, `ticket`, `parkid`, `price`, `health`, `fuel`, `x`, `y`, `z`, `a`, `int`, `vw`, `damage0`, `damage1`, `damage2`, `damage3`, `mod0`, `mod1`, `mod2`, `mod3`, `mod4`, `mod5`, `mod6`, `mod7`, `mod8`, `mod9`, `mod10`, `mod11`, `mod12`, `mod13`, `mod14`, `mod15`, `mod16`, `lumber`, `product`, `Weapon1`, `Ammo1`, `Weapon2`, `Ammo2`, `Weapon3`, `Ammo3`, `Weapon4`, `Ammo4`, `Weapon5`, `Ammo5`, `component`, `material`, `seed`, `marijuana`, `money`, `gasoil`, `rental`) VALUES
-(2, 2, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1949.91, 100, 1325.2, -934.77, 36.5386, 0.021553, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684028692),
-(3, 4, 510, 'Mountain Bike', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10, 1925.15, 100, 1338.98, -626.285, 109.002, 283.874, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684028950),
-(4, 5, 509, 'Bike', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1870, 100, -60.7285, -1129.35, 0.657535, 237.447, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684029272),
-(5, 6, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1952.27, 100, -53.9997, -1130.91, 1.07933, 272.922, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684029526),
-(6, 7, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1901.83, -1932.97, 12.9951, 90.209, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684030003),
-(7, 8, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1184.74, -1320.07, 13.1801, 132.234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684030622),
-(8, 9, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1000, 100, 1545.69, -1679.95, 13.1502, 124.822, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684031208),
-(9, 10, 509, 'Bike', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1937.19, 100, -83.3616, -1131.21, 1.28797, 204.351, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684031233),
-(10, 11, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1962, 100, -803.615, -120.555, 63.4706, 33.6794, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684031461),
-(11, 12, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, -76.3191, -1131.92, 1.30432, 269.139, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684031492),
-(12, 13, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1995.32, 100, 1711.2, -1054.87, 24.1778, 76.4855, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684032905),
-(13, 15, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1987.24, 100, 2090.47, -1786.79, 13.1636, 178.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684035934),
-(14, 16, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1992.4, 100, 1272.37, -1312.73, 13.1053, 341.169, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684035941),
-(38, 32, 509, 'Bike', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1693.72, -1533.94, 13.1478, 18.7649, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684058413),
-(16, 19, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, -80.59, -1112.89, 1.21087, 232.564, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684047275),
-(17, 20, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1455.85, -1020.62, 23.8879, 358.486, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684047432),
-(18, 21, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1999.32, 100, 2301.92, -2339.76, 13.1571, 36.1384, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684047452),
-(19, 22, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1981.1, 100, 2090, -1814.49, 13.0008, 182.893, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684048721),
-(20, 3, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1700.96, -1499.26, 13.0898, 234.392, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684048961),
-(21, 14, 510, 'Mountain Bike', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10, 1863.48, 100, 1124.7, -1378.22, 13.9703, 353.722, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684049062),
-(22, 23, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1985.76, 100, 829.079, -1386.91, 13.2167, 39.949, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684049780),
-(23, 24, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1286.08, -1309.17, 13.1586, 173.109, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684050466),
-(24, 25, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 900.449, -1411.97, 12.95, 245.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684050977),
-(25, 26, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 2302.09, -2122.41, 13.6211, 81.409, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684051172),
-(26, 27, 509, 'Bike', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1961.85, 100, 2095.79, -1806.43, 13.2595, 313.212, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684051874),
-(27, 28, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 22347.5, 100, -77.6881, -1134.67, 0.689819, 251.051, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684053210),
-(28, 29, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1993, 100, -54.8034, -1140.12, 0.684023, 20.0964, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684053720),
-(29, 29, 510, 'Mountain Bike', 0, 0, -1, 0, 0, 2, 1, 1683996112, 'None', 0, 0, -1, 100, 1644.34, 1000, 1462.08, -834.383, 60.1793, 356.33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(30, 28, 581, 'BF-400', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 5000, 22311, 99, 1279.51, -1299.17, 13.0396, 180.676, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(31, 30, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1717.22, -1544.77, 13.2205, 293.207, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684054386),
-(32, 29, 468, 'Sanchez', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 6800, 658, 981, 636.559, 833.88, -43.1913, 259.403, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(33, 15, 579, 'Huntley', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 6, 28000, 1880.27, 83, -684.177, 966.232, 12.2602, 274.864, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(39, 17, 560, 'Sultan', 2, 3, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 78000, 1000, 80, 262.23, -1221.79, 74.8671, 213.439, 0, 0, 0, 0, 0, 0, 1139, 1010, 1169, 1140, 1029, 0, 0, 0, 1033, 1031, 1030, 0, 0, 0, 0, 1080, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(36, 2, 403, 'Linerunner', 147, 201, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 9000, 1931.86, 86, 261.02, -1370.14, 53.8229, 133.831, 0, 0, 3145731, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(40, 12, 403, 'Linerunner', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 9000, 2454.18, 67, 288.799, -1159.79, 82.0201, 49.816, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(41, 33, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1743.01, -1860.7, 13.2265, 357.153, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684058632),
-(42, 31, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1981.72, 100, 1475.89, -1740.75, 13.1513, 234.717, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684058843),
-(43, 35, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 821.102, -1344.13, 13.1317, 178.568, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059338),
-(44, 36, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1991.07, 100, 2162.33, -1971.77, 13.4646, 316.996, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059350),
-(45, 37, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1269.79, -1327.7, 13.1083, 221.046, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059563),
-(46, 37, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 96, -529.694, -2217.25, 41.5867, 36.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059870),
-(48, 39, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.796, -1347.27, 12.9561, 111.824, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684060439),
-(49, 38, 515, 'Roadtrain', 1, 4, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 19000, 1915.82, 41, 1180.52, -1338.55, 15.2829, 122.774, 0, 0, 3145762, 131074, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(50, 1, 481, 'BMX', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 80, 2000, 100, 1361.34, -1437.95, 15.1398, 167.904, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 15.078, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(52, 41, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1882.56, 74, -775.782, -29.2794, 47.7677, 245.323, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071035),
-(53, 42, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1965.42, 86, 1272.36, -1315.27, 13.1862, 77.9766, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071162),
-(54, 40, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1954.77, 56, 1465.91, -1743.07, 13.1359, 265.606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071215),
-(55, 44, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1852.7, 84, -69.3186, -1109.56, 0.875446, 315.605, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071805),
-(56, 19, 507, 'Elegant', 126, 126, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 18000, 1831.95, 92, -826.245, -26.4156, 44.6675, 358.372, 0, 0, 0, 0, 0, 0, 0, 1010, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1080, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(57, 45, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1903, 56, 1108.79, -1382.62, 13.4745, 92.1185, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684072000),
-(58, 46, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 98, 1831.67, -1868.02, 13.0815, 88.8332, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684072296),
-(59, 47, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 824.692, -1357.73, -0.407813, 107.37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684072579),
-(60, 48, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1970.66, 97, 1481.05, -1771.31, 18.4889, 215.251, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684072813),
-(75, 56, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 98, 1535.52, -1664.4, 13.0739, 258.711, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684075842),
-(61, 49, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1989.86, 93, -772.697, -87.9755, 65.5399, 272.92, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684072964),
-(62, 50, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1983.29, 92, 1285.74, -1324.35, 13.2507, 1.95606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684073069),
-(63, 12, 521, 'FCR-900', 0, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 10500, 2000, 95, 2760.02, -2400.49, 13.454, 273.28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(64, 3, 550, 'Sunrise', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, -1, 974.896, 996, 557.946, -1235.33, 17.0578, 89.156, 0, 0, 1048577, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(65, 50, 510, 'Mountain Bike', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 100, 1982.94, 100, 1215.52, -1298.91, 16.3659, 276.305, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(66, 5, 560, 'Sultan', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 6, 25000, 1658.63, 96, -683.487, 966.015, 11.9379, 272.256, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(67, 15, 560, 'Sultan', 0, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 25000, 1587.94, 85, 1100.37, -1380.15, 13.5877, 155.414, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(68, 51, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 0, 1983.26, 32, 1180.2, -1337.33, 13.4326, 144.016, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684073642),
-(69, 52, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1917.46, 56, 1130.27, -1748.02, 13.2829, 354.198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684073964),
-(70, 17, 415, 'Cheetah', 1, 3, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 50000, 1000, 914, 251.873, -1228.25, 74.6919, 218.479, 0, 0, 0, 0, 0, 0, 1003, 1010, 0, 0, 1018, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(71, 53, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.57, -1348.24, 13.2179, 88.385, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684074246),
-(72, 54, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 0, 928.913, 90, 1179.62, -1338.51, 13.5201, 119.593, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684074289),
-(73, 36, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 1864.39, 62, -653.489, -2533.43, 52.0766, 199.681, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(74, 55, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1990.43, 72, -748.768, -95.1229, 66.059, 118.445, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684074984),
-(76, 4, 468, 'Sanchez', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 6800, 1978.81, 88, 592.659, 864.372, -43.6996, 93.1203, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(77, 58, 462, 'Faggio', 1, 0, -1, 0, 0, 2, 1, 1683999606, 'None', 0, 0, -1, 0, 1998.03, 1000, 1828.56, -1844.67, 13.2773, 261.049, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684078686),
-(78, 59, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1982.67, 87, 1004.5, -1805.55, 13.7453, 61.9809, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684079605),
-(79, 60, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 95, 1135.17, -2034.66, 68.7052, 266.719, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081127),
-(80, 61, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 816.798, -1341.89, 13.2198, 78.8446, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081260),
-(81, 16, 422, 'Bobcat', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10000, 2000, 99, 1124.02, -1385.57, 13.8427, 89.4088, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684082769),
-(82, 1, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1950.27, 96, 806.286, -1349.11, 14.0425, 151.919, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1797333913);
+INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `paintjob`, `neon`, `locked`, `insu`, `claim`, `claim_time`, `plate`, `plate_time`, `ticket`, `parkid`, `price`, `health`, `fuel`, `x`, `y`, `z`, `a`, `int`, `vw`, `damage0`, `damage1`, `damage2`, `damage3`, `mod0`, `mod1`, `mod2`, `mod3`, `mod4`, `mod5`, `mod6`, `mod7`, `mod8`, `mod9`, `mod10`, `mod11`, `mod12`, `mod13`, `mod14`, `mod15`, `mod16`, `lumber`, `product`, `Weapon1`, `Ammo1`, `Weapon2`, `Ammo2`, `Weapon3`, `Ammo3`, `Weapon4`, `Ammo4`, `Weapon5`, `Ammo5`, `component`, `material`, `seed`, `marijuana`, `money`, `gasoil`, `rental`, `rental_remaining`) VALUES
+(2, 2, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1949.91, 100, 1325.2, -934.77, 36.5386, 0.021553, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684028692, 0),
+(3, 4, 510, 'Mountain Bike', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10, 1925.15, 100, 1338.98, -626.285, 109.002, 283.874, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684028950, 0),
+(4, 5, 509, 'Bike', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1870, 100, -60.7285, -1129.35, 0.657535, 237.447, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684029272, 0),
+(5, 6, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1952.27, 100, -53.9997, -1130.91, 1.07933, 272.922, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684029526, 0),
+(6, 7, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1901.83, -1932.97, 12.9951, 90.209, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684030003, 0),
+(7, 8, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1184.74, -1320.07, 13.1801, 132.234, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684030622, 0),
+(8, 9, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1000, 100, 1545.69, -1679.95, 13.1502, 124.822, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684031208, 0),
+(9, 10, 509, 'Bike', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1937.19, 100, -83.3616, -1131.21, 1.28797, 204.351, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684031233, 0),
+(10, 11, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1962, 100, -803.615, -120.555, 63.4706, 33.6794, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684031461, 0),
+(11, 12, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, -76.3191, -1131.92, 1.30432, 269.139, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684031492, 0),
+(12, 13, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1995.32, 100, 1711.2, -1054.87, 24.1778, 76.4855, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684032905, 0),
+(13, 15, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1987.24, 100, 2090.47, -1786.79, 13.1636, 178.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684035934, 0),
+(14, 16, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1992.4, 100, 1272.37, -1312.73, 13.1053, 341.169, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684035941, 0),
+(38, 32, 509, 'Bike', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1693.72, -1533.94, 13.1478, 18.7649, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684058413, 0),
+(16, 19, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, -80.59, -1112.89, 1.21087, 232.564, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684047275, 0),
+(17, 20, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1455.85, -1020.62, 23.8879, 358.486, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684047432, 0),
+(18, 21, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1999.32, 100, 2301.92, -2339.76, 13.1571, 36.1384, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684047452, 0),
+(19, 22, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1981.1, 100, 2090, -1814.49, 13.0008, 182.893, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684048721, 0),
+(20, 3, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1700.96, -1499.26, 13.0898, 234.392, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684048961, 0),
+(21, 14, 510, 'Mountain Bike', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10, 1863.48, 100, 1124.7, -1378.22, 13.9703, 353.722, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684049062, 0),
+(22, 23, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1985.76, 100, 829.079, -1386.91, 13.2167, 39.949, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684049780, 0),
+(23, 24, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1286.08, -1309.17, 13.1586, 173.109, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684050466, 0),
+(24, 25, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 900.449, -1411.97, 12.95, 245.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684050977, 0),
+(25, 26, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 2302.09, -2122.41, 13.6211, 81.409, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684051172, 0),
+(26, 27, 509, 'Bike', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1961.85, 100, 2095.79, -1806.43, 13.2595, 313.212, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684051874, 0),
+(27, 28, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 22347.5, 100, -77.6881, -1134.67, 0.689819, 251.051, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684053210, 0),
+(28, 29, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1993, 100, -54.8034, -1140.12, 0.684023, 20.0964, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684053720, 0),
+(29, 29, 510, 'Mountain Bike', 0, 0, -1, 0, 0, 2, 1, 1683996112, 'None', 0, 0, -1, 100, 1644.34, 1000, 1462.08, -834.383, 60.1793, 356.33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(30, 28, 581, 'BF-400', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 5000, 22311, 99, 1279.51, -1299.17, 13.0396, 180.676, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(31, 30, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1717.22, -1544.77, 13.2205, 293.207, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684054386, 0),
+(32, 29, 468, 'Sanchez', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 6800, 658, 981, 636.559, 833.88, -43.1913, 259.403, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(33, 15, 579, 'Huntley', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 6, 28000, 1880.27, 83, -684.177, 966.232, 12.2602, 274.864, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(39, 17, 560, 'Sultan', 2, 3, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 78000, 1000, 80, 262.23, -1221.79, 74.8671, 213.439, 0, 0, 0, 0, 0, 0, 1139, 1010, 1169, 1140, 1029, 0, 0, 0, 1033, 1031, 1030, 0, 0, 0, 0, 1080, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(36, 2, 403, 'Linerunner', 147, 201, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 9000, 1931.86, 86, 261.02, -1370.14, 53.8229, 133.831, 0, 0, 3145731, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(40, 12, 403, 'Linerunner', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 9000, 2454.18, 67, 288.799, -1159.79, 82.0201, 49.816, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(41, 33, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1743.01, -1860.7, 13.2265, 357.153, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684058632, 0),
+(42, 31, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1981.72, 100, 1475.89, -1740.75, 13.1513, 234.717, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684058843, 0),
+(43, 35, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 821.102, -1344.13, 13.1317, 178.568, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059338, 0),
+(44, 36, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1991.07, 100, 2162.33, -1971.77, 13.4646, 316.996, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059350, 0),
+(45, 37, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1269.79, -1327.7, 13.1083, 221.046, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059563, 0),
+(46, 37, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 96, -529.694, -2217.25, 41.5867, 36.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059870, 0),
+(48, 39, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.796, -1347.27, 12.9561, 111.824, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684060439, 0),
+(49, 38, 515, 'Roadtrain', 1, 4, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 19000, 1915.82, 41, 1180.52, -1338.55, 15.2829, 122.774, 0, 0, 3145762, 131074, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(50, 1, 481, 'BMX', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 80, 2000, 100, 1361.34, -1437.95, 21.1398, 167.904, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 21.078, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(52, 41, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1882.56, 74, -775.782, -29.2794, 47.7677, 245.323, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071035, 0),
+(53, 42, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1965.42, 86, 1272.36, -1315.27, 13.1862, 77.9766, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071162, 0),
+(54, 40, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1954.77, 56, 1465.91, -1743.07, 13.1359, 265.606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071215, 0),
+(55, 44, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1852.7, 84, -69.3186, -1109.56, 0.875446, 315.605, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071805, 0),
+(56, 19, 507, 'Elegant', 126, 126, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 18000, 1831.95, 92, -826.245, -26.4156, 44.6675, 358.372, 0, 0, 0, 0, 0, 0, 0, 1010, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1080, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(57, 45, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1903, 56, 1108.79, -1382.62, 13.4745, 92.1185, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684072000, 0),
+(58, 46, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 98, 1831.67, -1868.02, 13.0815, 88.8332, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684072296, 0),
+(59, 47, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 824.692, -1357.73, -0.407813, 107.37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684072579, 0),
+(60, 48, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1970.66, 97, 1481.05, -1771.31, 18.4889, 215.251, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684072813, 0),
+(75, 56, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 98, 1535.52, -1664.4, 13.0739, 258.711, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684075842, 0),
+(61, 49, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1989.86, 93, -772.697, -87.9755, 65.5399, 272.92, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684072964, 0),
+(62, 50, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1983.29, 92, 1285.74, -1324.35, 13.2507, 1.95606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684073069, 0),
+(63, 12, 521, 'FCR-900', 0, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 10500, 2000, 95, 2760.02, -2400.49, 13.454, 273.28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(64, 3, 550, 'Sunrise', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, -1, 974.896, 996, 557.946, -1235.33, 17.0578, 89.156, 0, 0, 1048577, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(65, 50, 510, 'Mountain Bike', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 100, 1982.94, 100, 1215.52, -1298.91, 16.3659, 276.305, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(66, 5, 560, 'Sultan', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 6, 25000, 1658.63, 96, -683.487, 966.015, 11.9379, 272.256, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(67, 15, 560, 'Sultan', 0, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 25000, 1587.94, 85, 1100.37, -1380.15, 13.5877, 155.414, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(68, 51, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 0, 1983.26, 32, 1180.2, -1337.33, 13.4326, 144.016, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684073642, 0),
+(69, 52, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1917.46, 56, 1130.27, -1748.02, 13.2829, 354.198, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684073964, 0),
+(70, 17, 415, 'Cheetah', 1, 3, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 50000, 1000, 914, 251.873, -1228.25, 74.6919, 218.479, 0, 0, 0, 0, 0, 0, 1003, 1010, 0, 0, 1018, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(71, 53, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.57, -1348.24, 13.2179, 88.385, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684074246, 0),
+(72, 54, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 0, 928.913, 90, 1179.62, -1338.51, 13.5201, 119.593, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684074289, 0),
+(73, 36, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 1864.39, 62, -653.489, -2533.43, 52.0766, 199.681, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(74, 55, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1990.43, 72, -748.768, -95.1229, 66.059, 118.445, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684074984, 0),
+(76, 4, 468, 'Sanchez', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 6800, 1978.81, 88, 592.659, 864.372, -43.6996, 93.1203, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(77, 58, 462, 'Faggio', 1, 0, -1, 0, 0, 2, 1, 1683999606, 'None', 0, 0, -1, 0, 1998.03, 1000, 1828.56, -1844.67, 13.2773, 261.049, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684078686, 0),
+(78, 59, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1982.67, 87, 1004.5, -1805.55, 13.7453, 61.9809, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684079605, 0),
+(79, 60, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 95, 1135.17, -2034.66, 68.7052, 266.719, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081127, 0),
+(80, 61, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 816.798, -1341.89, 13.2198, 78.8446, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081260, 0),
+(81, 16, 422, 'Bobcat', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10000, 2000, 99, 1124.02, -1385.57, 13.8427, 89.4088, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684082769, 0),
+(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 379.769, -2045.71, 8.81212, 183.086, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(90, 1, 454, 'Tropic', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 25, 1989.78, 93, 153.06, -2161.21, 0.555214, 118.209, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1797823271, 0);
 
 -- --------------------------------------------------------
 
@@ -2171,6 +2589,21 @@ ALTER TABLE `bisnis`
   ADD PRIMARY KEY (`ID`);
 
 --
+-- Indexes for table `box_item_items`
+--
+ALTER TABLE `box_item_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_box_owner_expiry` (`owner_id`,`expires_at`),
+  ADD KEY `idx_box_location` (`box_id`),
+  ADD KEY `idx_box_expiry` (`expires_at`);
+
+--
+-- Indexes for table `box_item_locations`
+--
+ALTER TABLE `box_item_locations`
+  ADD PRIMARY KEY (`id`);
+
+--
 -- Indexes for table `carstorage`
 --
 ALTER TABLE `carstorage`
@@ -2199,6 +2632,77 @@ ALTER TABLE `faction_vehpoint`
 --
 ALTER TABLE `familys`
   ADD PRIMARY KEY (`ID`);
+
+--
+-- Indexes for table `fish_centers`
+--
+ALTER TABLE `fish_centers`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `fish_center_deposits`
+--
+ALTER TABLE `fish_center_deposits`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_fc_expiry` (`expires_at`),
+  ADD KEY `idx_fc_owner` (`center_id`,`player_id`),
+  ADD KEY `idx_fc_center` (`center_id`);
+
+--
+-- Indexes for table `fish_center_deposit_items`
+--
+ALTER TABLE `fish_center_deposit_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_fc_deposit` (`deposit_id`);
+
+--
+-- Indexes for table `fish_player_junk`
+--
+ALTER TABLE `fish_player_junk`
+  ADD PRIMARY KEY (`player_id`,`junk_key`);
+
+--
+-- Indexes for table `fish_player_stock`
+--
+ALTER TABLE `fish_player_stock`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_player_species` (`player_id`,`species_key`),
+  ADD KEY `idx_fish_player` (`player_id`);
+
+--
+-- Indexes for table `fish_points`
+--
+ALTER TABLE `fish_points`
+  ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `fish_species`
+--
+ALTER TABLE `fish_species`
+  ADD PRIMARY KEY (`species_key`);
+
+--
+-- Indexes for table `fish_transaction_ledger`
+--
+ALTER TABLE `fish_transaction_ledger`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_fish_txn_player_state` (`player_id`,`state`),
+  ADD KEY `idx_fish_txn_state_created` (`state`,`created_at`),
+  ADD KEY `idx_fish_txn_entity` (`transaction_type`,`entity_id`);
+
+--
+-- Indexes for table `fish_vehicle_cargo`
+--
+ALTER TABLE `fish_vehicle_cargo`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_vehicle_species` (`vehicle_db_id`,`species_key`),
+  ADD KEY `idx_vehicle_cargo` (`vehicle_db_id`);
+
+--
+-- Indexes for table `fish_vehicle_junk`
+--
+ALTER TABLE `fish_vehicle_junk`
+  ADD PRIMARY KEY (`vehicle_db_id`,`junk_key`);
 
 --
 -- Indexes for table `garkot`
@@ -2309,6 +2813,28 @@ ALTER TABLE `rental`
   ADD PRIMARY KEY (`id`);
 
 --
+-- Indexes for table `rental_custom_models`
+--
+ALTER TABLE `rental_custom_models`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_rental_custom_model` (`rental_id`,`model`),
+  ADD KEY `idx_rental_custom_rental` (`rental_id`);
+
+--
+-- Indexes for table `rental_expiry_notices`
+--
+ALTER TABLE `rental_expiry_notices`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_rental_notice_owner_pending` (`owner_id`,`delivered_at`);
+
+--
+-- Indexes for table `rental_vehicle_prices`
+--
+ALTER TABLE `rental_vehicle_prices`
+  ADD PRIMARY KEY (`rental_id`,`model`),
+  ADD KEY `idx_rental_vehicle_price_rental` (`rental_id`);
+
+--
 -- Indexes for table `salary`
 --
 ALTER TABLE `salary`
@@ -2412,22 +2938,70 @@ ALTER TABLE `banneds`
   MODIFY `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
+-- AUTO_INCREMENT for table `box_item_items`
+--
+ALTER TABLE `box_item_items`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT for table `box_item_locations`
+--
+ALTER TABLE `box_item_locations`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
 -- AUTO_INCREMENT for table `carstorage`
 --
 ALTER TABLE `carstorage`
   MODIFY `itemID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
+-- AUTO_INCREMENT for table `fish_centers`
+--
+ALTER TABLE `fish_centers`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `fish_center_deposits`
+--
+ALTER TABLE `fish_center_deposits`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `fish_center_deposit_items`
+--
+ALTER TABLE `fish_center_deposit_items`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+
+--
+-- AUTO_INCREMENT for table `fish_player_stock`
+--
+ALTER TABLE `fish_player_stock`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
+
+--
+-- AUTO_INCREMENT for table `fish_transaction_ledger`
+--
+ALTER TABLE `fish_transaction_ledger`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+
+--
+-- AUTO_INCREMENT for table `fish_vehicle_cargo`
+--
+ALTER TABLE `fish_vehicle_cargo`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
 -- AUTO_INCREMENT for table `inventory`
 --
 ALTER TABLE `inventory`
-  MODIFY `invID` int(12) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=157;
+  MODIFY `invID` int(12) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=160;
 
 --
 -- AUTO_INCREMENT for table `loglogin`
 --
 ALTER TABLE `loglogin`
-  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=237;
+  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=297;
 
 --
 -- AUTO_INCREMENT for table `phonebook`
@@ -2440,6 +3014,18 @@ ALTER TABLE `phonebook`
 --
 ALTER TABLE `players`
   MODIFY `reg_id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `rental_custom_models`
+--
+ALTER TABLE `rental_custom_models`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `rental_expiry_notices`
+--
+ALTER TABLE `rental_expiry_notices`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `salary`
@@ -2469,7 +3055,7 @@ ALTER TABLE `ucp`
 -- AUTO_INCREMENT for table `vehicle`
 --
 ALTER TABLE `vehicle`
-  MODIFY `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=83;
+  MODIFY `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=91;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

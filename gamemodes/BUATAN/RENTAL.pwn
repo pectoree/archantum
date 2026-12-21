@@ -2,6 +2,12 @@
 
 //Rental
 #define MAX_RENTAL 500
+#define DIALOG_RENTCUSTOM (0x7F39)
+#define DIALOG_RENTCUSTOM_ADD (0x7F3A)
+new RentalAdminEditId[MAX_PLAYERS];
+#define MAX_RENTAL_CUSTOM_MODELS 20
+new RentalCustomModelList[MAX_PLAYERS][MAX_RENTAL_CUSTOM_MODELS];
+new RentalCustomModelCount[MAX_PLAYERS];
 
 enum E_RENTAL
 {
@@ -23,6 +29,181 @@ enum E_RENTAL
 new rnData[MAX_RENTAL][E_RENTAL],
 	Iterator: Rental<MAX_RENTAL>;
 
+#define DIALOG_RENTAL_PRICE_LIST (0x7F3B)
+#define DIALOG_RENTAL_PRICE_INPUT (0x7F3C)
+
+#define DIALOG_RENTAL_VEHICLE_LIST (0x7F3D)
+#define DIALOG_RENTAL_HOURS (0x7F3E)
+#define DIALOG_RENTAL_CONFIRM_HOURLY (0x7F3F)
+new RentalBuyId[MAX_PLAYERS];
+new RentalBuyModel[MAX_PLAYERS];
+new RentalBuyPrice[MAX_PLAYERS];
+new RentalBuyHours[MAX_PLAYERS];
+new RentalBuyModelList[MAX_PLAYERS][MAX_RENTAL_CUSTOM_MODELS];
+new RentalBuyPriceList[MAX_PLAYERS][MAX_RENTAL_CUSTOM_MODELS];
+new RentalBuyCount[MAX_PLAYERS];
+new RentalPriceEditId[MAX_PLAYERS];
+new RentalPriceEditTarget[MAX_PLAYERS];
+new RentalPriceModelList[MAX_PLAYERS][MAX_RENTAL_CUSTOM_MODELS + 1];
+new RentalPriceModelCount[MAX_PLAYERS];
+
+stock Rental_ShowPriceEditor(playerid, rentalid)
+{
+    new query[1024];
+    switch(rnData[rentalid][rType])
+    {
+        case 1:
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT model, COALESCE((SELECT hourly_price FROM rental_vehicle_prices p WHERE p.rental_id=%d AND p.model=m.model),0) AS hourly_price FROM (SELECT 509 AS model UNION ALL SELECT 481 UNION ALL SELECT 510) AS m ORDER BY model",
+                rentalid);
+        case 2:
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT model, COALESCE((SELECT hourly_price FROM rental_vehicle_prices p WHERE p.rental_id=%d AND p.model=m.model),0) AS hourly_price FROM (SELECT 453 AS model UNION ALL SELECT 454 UNION ALL SELECT 484 UNION ALL SELECT 595) AS m ORDER BY model",
+                rentalid);
+        case 3:
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT rcm.model, COALESCE((SELECT hourly_price FROM rental_vehicle_prices p WHERE p.rental_id=%d AND p.model=rcm.model),0) AS hourly_price FROM rental_custom_models rcm WHERE rcm.rental_id=%d ORDER BY rcm.model LIMIT %d",
+                rentalid, rentalid, MAX_RENTAL_CUSTOM_MODELS);
+        default: return Error(playerid, "Tipe rental tidak valid.");
+    }
+    RentalPriceEditId[playerid] = rentalid;
+    mysql_tquery(g_SQL, query, "Rental_OnPriceEditorLoaded", "dd", playerid, rentalid);
+    return 1;
+}
+
+forward Rental_OnPriceEditorLoaded(playerid, rentalid);
+public Rental_OnPriceEditorLoaded(playerid, rentalid)
+{
+    if(!IsPlayerConnected(playerid) || RentalPriceEditId[playerid] != rentalid || !Iter_Contains(Rental, rentalid))
+        return 1;
+
+    new rows = cache_num_rows(), model, price, text[1800], line[128];
+    RentalPriceModelCount[playerid] = 0;
+    if(!rows) return Error(playerid, "Rental ini belum memiliki kendaraan.");
+    strcat(text, "Kendaraan\tModel ID\tHarga / jam\n");
+    for(new row; row < rows && row < MAX_RENTAL_CUSTOM_MODELS; row++)
+    {
+        cache_get_value_name_int(row, "model", model);
+        cache_get_value_name_int(row, "hourly_price", price);
+        RentalPriceModelList[playerid][RentalPriceModelCount[playerid]++] = model;
+        if(price <= 0) price = rnData[rentalid][rPrice];
+        format(line, sizeof(line), "%s\t%d\t%s\n", GetVehicleModelName(model), model, FormatMoney(price));
+        strcat(text, line);
+    }
+    if(!RentalPriceModelCount[playerid])
+        return Error(playerid, "Rental ini belum memiliki kendaraan.");
+    strcat(text, "{00D084}Atur Semua Kendaraan\tALL\tHarga yang sama\n");
+    ShowPlayerDialog(playerid, DIALOG_RENTAL_PRICE_LIST, DIALOG_STYLE_TABLIST_HEADERS,
+        "Atur Harga Rental per Jam", text, "Pilih", "Tutup");
+    return 1;
+}
+
+forward Rental_OnPriceSaved(playerid, rentalid, model, price);
+public Rental_OnPriceSaved(playerid, rentalid, model, price)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(model == -1)
+        SendAdminMessage(COLOR_RED, "%s mengatur harga semua kendaraan Rental #%d menjadi %s/jam.",
+            pData[playerid][pAdminname], rentalid, FormatMoney(price));
+    else
+        SendAdminMessage(COLOR_RED, "%s mengatur harga %s pada Rental #%d menjadi %s/jam.",
+            pData[playerid][pAdminname], GetVehicleModelName(model), rentalid, FormatMoney(price));
+    Info(playerid, "Harga rental berhasil disimpan ke database.");
+    return 1;
+}
+
+hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
+{
+    if(dialogid == DIALOG_RENTAL_PRICE_LIST)
+    {
+        if(!response) return 1;
+        new rentalid = RentalPriceEditId[playerid];
+        if(!Iter_Contains(Rental, rentalid)) return Error(playerid, "Rental tidak lagi tersedia.");
+        if(listitem < 0 || listitem > RentalPriceModelCount[playerid])
+            return Error(playerid, "Pilihan kendaraan tidak valid.");
+        RentalPriceEditTarget[playerid] = (listitem == RentalPriceModelCount[playerid]) ? -1 : RentalPriceModelList[playerid][listitem];
+        new prompt[192];
+        if(RentalPriceEditTarget[playerid] == -1)
+            format(prompt, sizeof(prompt), "Masukkan harga per jam untuk SEMUA kendaraan pada Rental #%d:", rentalid);
+        else
+            format(prompt, sizeof(prompt), "Masukkan harga per jam untuk %s pada Rental #%d:", GetVehicleModelName(RentalPriceEditTarget[playerid]), rentalid);
+        ShowPlayerDialog(playerid, DIALOG_RENTAL_PRICE_INPUT, DIALOG_STYLE_INPUT,
+            "Harga Rental per Jam", prompt, "Simpan", "Batal");
+        return 1;
+    }
+
+    if(dialogid == DIALOG_RENTAL_VEHICLE_LIST)
+    {
+        if(!response) return 1;
+        if(listitem < 0 || listitem >= RentalBuyCount[playerid]) return 1;
+        RentalBuyModel[playerid] = RentalBuyModelList[playerid][listitem];
+        RentalBuyPrice[playerid] = RentalBuyPriceList[playerid][listitem];
+        ShowPlayerDialog(playerid, DIALOG_RENTAL_HOURS, DIALOG_STYLE_INPUT,
+            "Durasi Sewa", "Masukkan durasi sewa dalam jam:", "Lanjut", "Batal");
+        return 1;
+    }
+    if(dialogid == DIALOG_RENTAL_HOURS)
+    {
+        if(!response) return 1;
+        if(!IsNumeric(inputtext)) return Error(playerid, "Durasi harus berupa angka dalam jam.");
+        new hours = strval(inputtext), price = RentalBuyPrice[playerid];
+        if(hours < 1 || hours > 12)
+            return Error(playerid, "Durasi sewa minimal 1 jam dan maksimal 12 jam.");
+        if(price < 1 || hours > (2147483647 / price) || hours > (2147483647 / 3600))
+            return Error(playerid, "Total biaya sewa melebihi batas yang diizinkan.");
+        RentalBuyHours[playerid] = hours;
+        new total = price * hours, prompt[256];
+        format(prompt, sizeof(prompt),
+            "Kendaraan: %s\nHarga: $%s / jam\nDurasi: %d jam\nTotal pembayaran: $%s\n\nLanjutkan penyewaan?",
+            GetVehicleModelName(RentalBuyModel[playerid]), FormatMoney(price), hours, FormatMoney(total));
+        ShowPlayerDialog(playerid, DIALOG_RENTAL_CONFIRM_HOURLY, DIALOG_STYLE_MSGBOX,
+            "Konfirmasi Rental", prompt, "Sewa", "Batal");
+        return 1;
+    }
+    if(dialogid == DIALOG_RENTAL_CONFIRM_HOURLY)
+    {
+        if(!response) return 1;
+        return Rental_StartHourlyPurchase(playerid, RentalBuyModel[playerid], RentalBuyPrice[playerid], RentalBuyHours[playerid]);
+    }
+    if(dialogid == DIALOG_RENTAL_PRICE_INPUT)
+    {
+        if(!response) return 1;
+        new rentalid = RentalPriceEditId[playerid], price;
+        if(!Iter_Contains(Rental, rentalid)) return Error(playerid, "Rental tidak lagi tersedia.");
+        if(!IsNumeric(inputtext) || (price = strval(inputtext)) < 1)
+            return Error(playerid, "Harga harus berupa angka minimal $1 per jam.");
+        new query[2048], target = RentalPriceEditTarget[playerid];
+        if(target == -1)
+        {
+            switch(rnData[rentalid][rType])
+            {
+                case 1:
+                    mysql_format(g_SQL, query, sizeof(query),
+                        "INSERT INTO rental_vehicle_prices (rental_id, model, hourly_price) SELECT %d, m.model, %d FROM (SELECT 509 AS model UNION ALL SELECT 481 UNION ALL SELECT 510) AS m ON DUPLICATE KEY UPDATE hourly_price=VALUES(hourly_price)",
+                        rentalid, price);
+                case 2:
+                    mysql_format(g_SQL, query, sizeof(query),
+                        "INSERT INTO rental_vehicle_prices (rental_id, model, hourly_price) SELECT %d, m.model, %d FROM (SELECT 453 AS model UNION ALL SELECT 454 UNION ALL SELECT 484 UNION ALL SELECT 595) AS m ON DUPLICATE KEY UPDATE hourly_price=VALUES(hourly_price)",
+                        rentalid, price);
+                case 3:
+                    mysql_format(g_SQL, query, sizeof(query),
+                        "INSERT INTO rental_vehicle_prices (rental_id, model, hourly_price) SELECT %d, model, %d FROM rental_custom_models WHERE rental_id=%d ON DUPLICATE KEY UPDATE hourly_price=VALUES(hourly_price)",
+                        rentalid, price, rentalid);
+            }
+        }
+        else
+        {
+            mysql_format(g_SQL, query, sizeof(query),
+                "INSERT INTO rental_vehicle_prices (rental_id, model, hourly_price) VALUES (%d, %d, %d) ON DUPLICATE KEY UPDATE hourly_price=VALUES(hourly_price)",
+                rentalid, target, price);
+        }
+        mysql_tquery(g_SQL, query, "Rental_OnPriceSaved", "dddd", playerid, rentalid, target, price);
+        return 1;
+    }
+    return 0;
+}
+
+
 Rental_Save(id)
 {
 	new cQuery[2248];
@@ -42,51 +223,195 @@ Rental_Save(id)
 	return mysql_tquery(g_SQL, cQuery);
 }
 
-Rental_BuyMenu(playerid, rentalid)
+stock Rental_IsAllowedCustomModel(model)
 {
-    if(rentalid <= -1 )
-        return 0;
+    // Custom rentals are restricted to ordinary, non-combat vehicle classes.
+    switch(model)
+    {
+        case 425, 432, 447, 464, 465, 476, 501, 520, 564, 601: return 0;
+    }
+    return (model >= 400 && model <= 611);
+}
 
+stock Rental_ParseVehicleModel(const input[])
+{
+    if(IsNumeric(input))
+    {
+        new model = strval(input);
+        return Rental_IsAllowedCustomModel(model) ? model : 0;
+    }
+    for(new model = 400; model <= 611; model++)
+        if(!strcmp(GetVehicleModelName(model), input, true))
+            return Rental_IsAllowedCustomModel(model) ? model : 0;
+    return 0;
+}
+
+stock Rental_AdminAddCustomModel(playerid, rentalid, const input[])
+{
+    if(!IsPlayerConnected(playerid) || !Iter_Contains(Rental, rentalid))
+        return Error(playerid, "Rental Custom tidak ditemukan.");
+    if(rnData[rentalid][rType] != 3)
+        return Error(playerid, "Penambahan model hanya tersedia untuk Rental Custom.");
+    new model = Rental_ParseVehicleModel(input);
+    if(!Rental_IsAllowedCustomModel(model))
+        return Error(playerid, "Model tidak ditemukan atau tidak termasuk kendaraan Rental Custom yang diizinkan.");
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT IGNORE INTO rental_custom_models (rental_id, model) VALUES (%d, %d)", rentalid, model);
+    mysql_tquery(g_SQL, query, "Rental_OnAdminCustomModelAdded", "ddd", playerid, rentalid, model);
+    return 1;
+}
+
+forward Rental_OnAdminCustomModelAdded(playerid, rentalid, model);
+public Rental_OnAdminCustomModelAdded(playerid, rentalid, model)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(cache_affected_rows() < 1)
+        return Error(playerid, "%s (%d) sudah terdaftar di Rental Custom #%d.", GetVehicleModelName(model), model, rentalid);
+    SendAdminMessage(COLOR_RED, "%s menambahkan %s (%d) ke Rental Custom #%d.",
+        pData[playerid][pAdminname], GetVehicleModelName(model), model, rentalid);
+    return 1;
+}
+
+stock Rental_ShowCustomMenu(playerid, rentalid)
+{
+    new query[160];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT model FROM rental_custom_models WHERE rental_id=%d ORDER BY model ASC LIMIT %d",
+        rentalid, MAX_RENTAL_CUSTOM_MODELS);
+    mysql_tquery(g_SQL, query, "Rental_OnCustomModels", "dd", playerid, rentalid);
+    return 1;
+}
+
+forward Rental_OnCustomModels(playerid, rentalid);
+public Rental_OnCustomModels(playerid, rentalid)
+{
+    if(!IsPlayerConnected(playerid) || pData[playerid][pGetRENID] != rentalid) return 1;
+    new rows = cache_num_rows(), model, text[1400], line[96];
+    RentalCustomModelCount[playerid] = 0;
+    if(!rows) return Error(playerid, "Rental Custom ini belum memiliki kendaraan.");
+    strcat(text, "Kendaraan\tModel ID\tHarga / 1 hari\n");
+    for(new row = 0; row < rows && row < MAX_RENTAL_CUSTOM_MODELS; row++)
+    {
+        cache_get_value_name_int(row, "model", model);
+        if(!Rental_IsAllowedCustomModel(model)) continue;
+        RentalCustomModelList[playerid][RentalCustomModelCount[playerid]] = model;
+        RentalCustomModelCount[playerid]++;
+        format(line, sizeof(line), "%s\t%d\t%s\n",
+            GetVehicleModelName(model), model, FormatMoney(rnData[rentalid][rPrice]));
+        strcat(text, line);
+    }
+    if(!RentalCustomModelCount[playerid])
+        return Error(playerid, "Rental Custom belum memiliki kendaraan yang dapat disewakan.");
+    ShowPlayerDialog(playerid, DIALOG_RENTCUSTOM, DIALOG_STYLE_TABLIST_HEADERS,
+        "Rental Custom - Pilih Kendaraan", text, "Pilih", "Kembali");
+    return 1;
+}
+
+forward Rental_OnAdminCustomList(playerid, rentalid);
+public Rental_OnAdminCustomList(playerid, rentalid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new rows = cache_num_rows(), model, text[1400], line[96];
+    if(!rows) return Error(playerid, "Rental Custom #%d belum memiliki model kendaraan.", rentalid);
+    strcat(text, "Model ID\tNama Kendaraan\n");
+    for(new row = 0; row < rows && row < 30; row++)
+    {
+        cache_get_value_name_int(row, "model", model);
+        if(!Rental_IsAllowedCustomModel(model)) continue;
+        format(line, sizeof(line), "%d\t%s\n", model, GetVehicleModelName(model));
+        strcat(text, line);
+    }
+    ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS,
+        "Daftar Kendaraan Rental Custom", text, "Tutup", "");
+    return 1;
+}
+
+
+stock Rental_ShowHourlyVehicleMenu(playerid, rentalid)
+{
+    new query[1200];
     switch(rnData[rentalid][rType])
     {
         case 1:
-        {
-			if(rnData[rentalid][rVehposX] == 0 && rnData[rentalid][rVehposY] == 0 && rnData[rentalid][rVehposZ] == 0)
-				return Error(playerid, "Rental ini belum memiliki spawn point kendaraan.");
-
-			new str[1024];
-			format(str, sizeof(str), ""WHITE_E"%s\t"LG_E"%s / one days\n%s\t"LG_E"%s / one days\n%s\t"LG_E"%s / one days",
-			GetVehicleModelName(509), 
-			FormatMoney(rnData[rentalid][rPrice]),
-			GetVehicleModelName(481),
-			FormatMoney(rnData[rentalid][rPrice]),
-			GetVehicleModelName(510),
-			FormatMoney(rnData[rentalid][rPrice])
-			);
-
-			ShowPlayerDialog(playerid, DIALOG_RENTBIKES, DIALOG_STYLE_LIST, "Rent Bikes", str, "Rent", "Close");
-        }
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT m.model, COALESCE(NULLIF(p.hourly_price,0),r.price) AS hourly_price FROM (SELECT 509 AS model UNION ALL SELECT 481 UNION ALL SELECT 510) m INNER JOIN rental r ON r.id=%d LEFT JOIN rental_vehicle_prices p ON p.rental_id=r.id AND p.model=m.model ORDER BY m.model",
+                rentalid);
         case 2:
-        {
-			if(rnData[rentalid][rVehposX] == 0 && rnData[rentalid][rVehposY] == 0 && rnData[rentalid][rVehposZ] == 0)
-				return Error(playerid, "Rental ini belum memiliki spawn point kendaraan.");
-
-			new str[1024];
-			format(str, sizeof(str), ""WHITE_E"%s\t"LG_E"%s / one days\n%s\t"LG_E"%s / one days\n%s\t"LG_E"%s / one days\n%s\t"LG_E"%s / one days",
-			GetVehicleModelName(453), 
-			FormatMoney(rnData[rentalid][rPrice]),
-			GetVehicleModelName(454),
-			FormatMoney(rnData[rentalid][rPrice]),
-			GetVehicleModelName(484),
-			FormatMoney(rnData[rentalid][rPrice]),
-			GetVehicleModelName(595),
-			FormatMoney(rnData[rentalid][rPrice])
-			);
-
-			ShowPlayerDialog(playerid, DIALOG_RENTBOAT, DIALOG_STYLE_LIST, "Rent Boat", str, "Rent", "Close");
-        }
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT m.model, COALESCE(NULLIF(p.hourly_price,0),r.price) AS hourly_price FROM (SELECT 453 AS model UNION ALL SELECT 454 UNION ALL SELECT 484 UNION ALL SELECT 595) m INNER JOIN rental r ON r.id=%d LEFT JOIN rental_vehicle_prices p ON p.rental_id=r.id AND p.model=m.model ORDER BY m.model",
+                rentalid);
+        case 3:
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT m.model, COALESCE(NULLIF(p.hourly_price,0),r.price) AS hourly_price FROM rental_custom_models m INNER JOIN rental r ON r.id=m.rental_id LEFT JOIN rental_vehicle_prices p ON p.rental_id=m.rental_id AND p.model=m.model WHERE m.rental_id=%d ORDER BY m.model LIMIT %d",
+                rentalid, MAX_RENTAL_CUSTOM_MODELS);
+        default: return Error(playerid, "Tipe rental tidak valid.");
     }
-    return 	1;
+    RentalBuyId[playerid] = rentalid;
+    RentalBuyCount[playerid] = 0;
+    mysql_tquery(g_SQL, query, "Rental_OnHourlyVehicleMenu", "dd", playerid, rentalid);
+    return 1;
+}
+
+forward Rental_OnHourlyVehicleMenu(playerid, rentalid);
+public Rental_OnHourlyVehicleMenu(playerid, rentalid)
+{
+    if(!IsPlayerConnected(playerid) || RentalBuyId[playerid] != rentalid || !Iter_Contains(Rental, rentalid))
+        return 1;
+    new rows = cache_num_rows(), model, price, text[1800], line[128];
+    RentalBuyCount[playerid] = 0;
+    if(!rows) return Error(playerid, "Rental ini belum memiliki kendaraan.");
+    strcat(text, "Kendaraan\tHarga / jam\n");
+    for(new row; row < rows && row < MAX_RENTAL_CUSTOM_MODELS; row++)
+    {
+        cache_get_value_name_int(row, "model", model);
+        cache_get_value_name_int(row, "hourly_price", price);
+        if(price < 1) continue;
+        RentalBuyModelList[playerid][RentalBuyCount[playerid]] = model;
+        RentalBuyPriceList[playerid][RentalBuyCount[playerid]] = price;
+        format(line, sizeof(line), "%s\t$%s/jam\n", GetVehicleModelName(model), FormatMoney(price));
+        strcat(text, line);
+        RentalBuyCount[playerid]++;
+    }
+    if(!RentalBuyCount[playerid]) return Error(playerid, "Harga kendaraan rental belum diatur.");
+    ShowPlayerDialog(playerid, DIALOG_RENTAL_VEHICLE_LIST, DIALOG_STYLE_TABLIST_HEADERS,
+        "Pilih Kendaraan Rental", text, "Pilih", "Tutup");
+    return 1;
+}
+
+stock Rental_StartHourlyPurchase(playerid, model, price, hours)
+{
+    new rentalid = RentalBuyId[playerid];
+    if(!Iter_Contains(Rental, rentalid)) return Error(playerid, "Rental tidak lagi tersedia.");
+    if(model < 400 || model > 611 || price < 1 || hours < 1 || price > (2147483647 / hours))
+        return Error(playerid, "Data harga atau durasi sewa tidak valid.");
+    new cost = price * hours;
+    if(pData[playerid][pMoney] < cost) return Error(playerid, "Uang kamu tidak cukup untuk membayar sewa.");
+    new count = GetOwnedVeh(playerid), limit = 3 + pData[playerid][pVip];
+    if(count >= limit) return Error(playerid, "Slot kendaraan kamu penuh.");
+    new Float:x = rnData[rentalid][rVehposX], Float:y = rnData[rentalid][rVehposY];
+    new Float:z = rnData[rentalid][rVehposZ] + 0.5, Float:a = rnData[rentalid][rVehposA];
+    new remaining = hours * 3600, query[512];
+    mysql_format(g_SQL, query, sizeof(query),
+        "INSERT INTO vehicle (owner, model, color1, color2, price, x, y, z, a, rental, rental_remaining) VALUES (%d,%d,0,0,%d,'%f','%f','%f','%f',-1,%d)",
+        pData[playerid][pID], model, cost, x, y, z, a, remaining);
+    GivePlayerMoneyEx(playerid, -cost);
+    if(!mysql_tquery(g_SQL, query, "OnVehRenidPVHourly", "ddddffffd",
+        playerid, pData[playerid][pID], model, cost, x, y, z, a, remaining))
+    {
+        GivePlayerMoneyEx(playerid, cost);
+        return Error(playerid, "Penyewaan gagal diproses. Pembayaran dikembalikan.");
+    }
+    RentalBuyId[playerid] = -1;
+    return 1;
+}
+
+Rental_BuyMenu(playerid, rentalid)
+{
+    if(rentalid < 0 || !Iter_Contains(Rental, rentalid)) return 0;
+    if(rnData[rentalid][rVehposX] == 0.0 && rnData[rentalid][rVehposY] == 0.0 && rnData[rentalid][rVehposZ] == 0.0)
+        return Error(playerid, "Rental ini belum memiliki spawn point kendaraan.");
+    return Rental_ShowHourlyVehicleMenu(playerid, rentalid);
 }
 
 Rental_Refresh(id)
@@ -109,6 +434,10 @@ Rental_Refresh(id)
         else if(rnData[id][rType] == 2)
         {
         	type = "Boat";
+        }
+        else if(rnData[id][rType] == 3)
+        {
+            type = "Custom";
         }
         else
         {
@@ -158,12 +487,16 @@ CMD:createrent(playerid, params[])
 	new rnid = Iter_Free(Rental), address[128];
 	if(rnid == -1) return Error(playerid, "You cant create more door!");
 	
-	new type;
-	if(sscanf(params, "dd", type))
-	 return Usage(playerid, "/createrental [type 1.Rental Bikes 2.Rental Boat]");
-
-	if(type < 0 || type > 2)
-		return Error(playerid, "You have specified an invalid rental type 1 - 2.");
+    new typeText[16], type;
+    if(sscanf(params, "s[16]", typeText))
+        return Usage(playerid, "/createrent [bikes/boat/custom]");
+    if(IsNumeric(typeText)) type = strval(typeText);
+    else if(!strcmp(typeText, "bikes", true)) type = 1;
+    else if(!strcmp(typeText, "boat", true)) type = 2;
+    else if(!strcmp(typeText, "custom", true)) type = 3;
+    else return Error(playerid, "Tipe rental harus bikes, boat, atau custom.");
+    if(type < 1 || type > 3)
+        return Error(playerid, "Tipe rental harus 1 (Bikes), 2 (Boat), atau 3 (Custom).");
 
 	GetPlayerPos(playerid, rnData[rnid][rExtposX], rnData[rnid][rExtposY], rnData[rnid][rExtposZ]);
 	GetPlayerFacingAngle(playerid, rnData[rnid][rExtposA]);
@@ -228,10 +561,7 @@ CMD:gotorent(playerid, params[])
 
 CMD:editrent(playerid, params[])
 {
-    static
-        rnid,
-        type[24],
-        string[128];
+    new rnid, type[24], string[128];
 
     if(pData[playerid][pAdmin] < 6)
         return PermissionError(playerid);
@@ -239,7 +569,7 @@ CMD:editrent(playerid, params[])
     if(sscanf(params, "ds[24]S()[128]", rnid, type, string))
     {
         Usage(playerid, "/editrental [id] [name]");
-        Names(playerid, "location, spawnpoint, type, price, delete");
+        Names(playerid, "location, spawnpoint, type, price, add, remove, list, delete");
         return 1;
     }
     if((rnid < 0 || rnid >= MAX_RENTAL))
@@ -269,32 +599,55 @@ CMD:editrent(playerid, params[])
     else if(!strcmp(type, "type", true))
     {
         new types;
-
-        if(sscanf(string, "d", types))
-            return Usage(playerid, "/editrental [id] [Type] [1.Rental Bikes 2.Rental Boat]");
-
-        if(0 < types || types > 2)
-        	return Error(playerid, "Rental type only 1-2");
-
+        if(IsNumeric(string)) types = strval(string);
+        else if(!strcmp(string, "bikes", true)) types = 1;
+        else if(!strcmp(string, "boat", true)) types = 2;
+        else if(!strcmp(string, "custom", true)) types = 3;
+        else return Usage(playerid, "/editrent [id] type [bikes/boat/custom]");
+        if(types < 1 || types > 3)
+            return Error(playerid, "Rental type hanya 1 (Bikes), 2 (Boat), atau 3 (Custom).");
         rnData[rnid][rType] = types;
         Rental_Save(rnid);
-		Rental_Refresh(rnid);
-        SendAdminMessage(COLOR_RED, "%s has adjusted the type of rental ID: %d to %d.", pData[playerid][pAdminname], rnid, types);
+        Rental_Refresh(rnid);
+        SendAdminMessage(COLOR_RED, "%s mengubah tipe Rental #%d menjadi %d.", pData[playerid][pAdminname], rnid, types);
+    }
+    else if(!strcmp(type, "add", true))
+    {
+        if(rnData[rnid][rType] != 3)
+            return Error(playerid, "Penambahan model hanya tersedia untuk Rental Custom.");
+        if(isnull(string))
+        {
+            RentalAdminEditId[playerid] = rnid;
+            return ShowPlayerDialog(playerid, DIALOG_RENTCUSTOM_ADD, DIALOG_STYLE_INPUT,
+                "Tambah Model Rental Custom", "Masukkan ID atau nama kendaraan yang ingin ditambahkan:", "Tambah", "Batal");
+        }
+        return Rental_AdminAddCustomModel(playerid, rnid, string);
+    }
+    else if(!strcmp(type, "remove", true))
+    {
+        if(rnData[rnid][rType] != 3)
+            return Error(playerid, "Penghapusan model hanya tersedia untuk Rental Custom.");
+        new model = Rental_ParseVehicleModel(string), query[256];
+        if(!Rental_IsAllowedCustomModel(model))
+            return Error(playerid, "Model tidak ditemukan atau tidak termasuk kendaraan Rental Custom yang diizinkan.");
+        mysql_format(g_SQL, query, sizeof(query),
+            "DELETE FROM rental_custom_models WHERE rental_id=%d AND model=%d", rnid, model);
+        mysql_tquery(g_SQL, query);
+        SendAdminMessage(COLOR_RED, "%s menghapus %s (%d) dari Rental Custom #%d.",
+            pData[playerid][pAdminname], GetVehicleModelName(model), model, rnid);
+    }
+    else if(!strcmp(type, "list", true))
+    {
+        if(rnData[rnid][rType] != 3)
+            return Error(playerid, "List model hanya tersedia untuk Rental Custom.");
+        new query[192];
+        mysql_format(g_SQL, query, sizeof(query),
+            "SELECT model FROM rental_custom_models WHERE rental_id=%d ORDER BY model ASC", rnid);
+        mysql_tquery(g_SQL, query, "Rental_OnAdminCustomList", "dd", playerid, rnid);
     }
     else if(!strcmp(type, "price", true))
     {
-        new ammount;
-
-        if(sscanf(string, "d", ammount))
-            return Usage(playerid, "/editrental [id] [price] [ammount]");
-
-        if(ammount < 0)
-        	return Error(playerid, "Rental price tidak boleh dibawah $0");
-
-        rnData[rnid][rPrice] = ammount;
-        Rental_Save(rnid);
-		Rental_Refresh(rnid);
-        SendAdminMessage(COLOR_RED, "%s has adjusted the price of rental ID: %d to %s.", pData[playerid][pAdminname], rnid, FormatMoney(ammount));
+        return Rental_ShowPriceEditor(playerid, rnid);
     }
 	else if(!strcmp(type, "delete", true))
     {

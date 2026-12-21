@@ -16,6 +16,17 @@ enum e_TRUNK_FLAGS
 	e_TRUNK_INVENTORY
 };
 
+stock PV_IsOwnerOnline(ownerid)
+{
+    if(ownerid < 1) return 0;
+    foreach(new playerid : Player)
+    {
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == ownerid && pData[playerid][IsLoggedIn] == true)
+            return 1;
+    }
+    return 0;
+}
+
 enum pvdata
 {
 	cID,
@@ -61,6 +72,8 @@ enum pvdata
 	cRefleMoney,
 	cGasOil,
 	cRent,
+	cRentRemaining,
+	cRentLastTick,
 	cVeh,
 	bool:cToys,
 	bool:LoadedStorage,
@@ -70,6 +83,32 @@ enum pvdata
 
 new pvData[MAX_PRIVATE_VEHICLE][pvdata],
 Iterator:PVehicles<MAX_PRIVATE_VEHICLE + 1>;
+
+stock PV_GetRentalTime(index)
+{
+    static output[32];
+    new remaining;
+    if(pvData[index][cRent] == -1)
+    {
+        remaining = pvData[index][cRentRemaining];
+        if(pvData[index][cRentLastTick] > 0)
+        {
+            new elapsed = gettime() - pvData[index][cRentLastTick];
+            if(elapsed > 0) remaining -= elapsed;
+        }
+    }
+    else if(pvData[index][cRent] > 0)
+        remaining = pvData[index][cRent] - gettime();
+    else
+    {
+        format(output, sizeof(output), "Owned");
+        return output;
+    }
+    if(remaining < 0) remaining = 0;
+    format(output, sizeof(output), "%02d:%02d:%02d",
+        remaining / 3600, (remaining % 3600) / 60, remaining % 60);
+    return output;
+}
 
 enum E_VTOYS
 {
@@ -695,6 +734,8 @@ function LoadPlayerVehicle(playerid)
 			cache_get_value_name_int(z, "money", pvData[i][cMoney]);
 			cache_get_value_name_int(z, "gasoil", pvData[i][cGasOil]);
 			cache_get_value_name_int(z, "rental", pvData[i][cRent]);
+			cache_get_value_name_int(z, "rental_remaining", pvData[i][cRentRemaining]);
+			pvData[i][cRentLastTick] = (pvData[i][cRent] == -1) ? gettime() : 0;
 
 			Iter_Add(PVehicles, i);
 			if(pvData[i][cClaim] == 0 && pvData[i][cParkid] == -1)
@@ -848,6 +889,14 @@ function RemovePlayerVehicle(playerid)
 			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`marijuana`=%d,", cQuery, pvData[i][cMarijuana]);
 			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`money`=%d,", cQuery, pvData[i][cMoney]);
 			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`gasoil`=%d,", cQuery, pvData[i][cGasOil]);
+			if(pvData[i][cRent] == -1)
+			{
+				new elapsed = gettime() - pvData[i][cRentLastTick];
+				if(elapsed > 0) pvData[i][cRentRemaining] -= elapsed;
+				if(pvData[i][cRentRemaining] < 0) pvData[i][cRentRemaining] = 0;
+				pvData[i][cRentLastTick] = gettime();
+			}
+			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`rental_remaining`=%d, ", cQuery, pvData[i][cRentRemaining]);
 			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`rental`=%d ", cQuery, pvData[i][cRent]);
 			mysql_format(g_SQL, cQuery, sizeof(cQuery), "%sWHERE `id` = %d", cQuery, pvData[i][cID]);
 			mysql_query(g_SQL, cQuery, true);
@@ -1494,17 +1543,230 @@ CMD:eject(playerid, params[])
 	return 1;
 }
 
+// SA-MP 0.3.7 vehicle palette (256 entries); HEX inputs are mapped to nearest palette entry.
+new const PVVehiclePalette[256] =
+{
+    0x000000,    0xF5F5F5,    0x2A77A1,    0x840410,    0x263739,    0x86446E,    0xD78E10,    0x4C75B7,
+    0xBDBEC6,    0x5E7072,    0x46597A,    0x656A79,    0x5D7E8D,    0x58595A,    0xD6DAD6,    0x9CA1A3,
+    0x335F3F,    0x730E1A,    0x7B0A2A,    0x9F9D94,    0x3B4E78,    0x732E3E,    0x691E3B,    0x96918C,
+    0x515459,    0x3F3E45,    0xA5A9A7,    0x635C5A,    0x3D4A68,    0x979592,    0x421F21,    0x5F272B,
+    0x8494AB,    0x767B7C,    0x646464,    0x5A5752,    0x252527,    0x2D3A35,    0x93A396,    0x6D7A88,
+    0x221918,    0x6F675F,    0x7C1C2A,    0x5F0A15,    0x193826,    0x5D1B20,    0x9D9872,    0x7A7560,
+    0x989586,    0xADB0B0,    0x848988,    0x304F45,    0x4D6268,    0x162248,    0x272F4B,    0x7D6256,
+    0x9EA4AB,    0x9C8D71,    0x6D1822,    0x4E6881,    0x9C9C98,    0x917347,    0x661C26,    0x949D9F,
+    0xA4A7A5,    0x8E8C46,    0x341A1E,    0x6A7A8C,    0xAAAD8E,    0xAB988F,    0x851F2E,    0x6F8297,
+    0x585853,    0x9AA790,    0x601A23,    0x20202C,    0xA4A096,    0xAA9D84,    0x78222B,    0x0E316D,
+    0x722A3F,    0x7B715E,    0x741D28,    0x1E2E32,    0x4D322F,    0x7C1B44,    0x2E5B20,    0x395A83,
+    0x6D2837,    0xA7A28F,    0xAFB1B1,    0x364155,    0x6D6C6E,    0x0F6A89,    0x204B6B,    0x2B3E57,
+    0x9B9F9D,    0x6C8495,    0x4D8495,    0xAE9B7F,    0x406C8F,    0x1F253B,    0xAB9276,    0x134573,
+    0x96816C,    0x64686A,    0x105082,    0xA19983,    0x385694,    0x525661,    0x7F6956,    0x8C929A,
+    0x596E87,    0x473532,    0x44624F,    0x730A27,    0x223457,    0x640D1B,    0xA3ADC6,    0x695853,
+    0x9B8B80,    0x620B1C,    0x5B5D5E,    0x624428,    0x731827,    0x1B376D,    0xEC6AAE,    0x000000,
+    0x177517,    0x210606,    0x125478,    0x452A0D,    0x571E1E,    0x010701,    0x25225A,    0x2C89AA,
+    0x8A4DBD,    0x35963A,    0xB7B7B7,    0x464C8D,    0x84888C,    0x817867,    0x817A26,    0x6A506F,
+    0x583E6F,    0x8CB972,    0x824F78,    0x6D276A,    0x1E1D13,    0x1E1306,    0x1F2518,    0x2C4531,
+    0x1E4C99,    0x2E5F43,    0x1E9948,    0x1E9999,    0x999976,    0x7C8499,    0x992E1E,    0x2C1E08,
+    0x142407,    0x993E4D,    0x1E4C99,    0x198181,    0x1A292A,    0x16616F,    0x1B6687,    0x6C3F99,
+    0x481A0E,    0x7A7399,    0x746D99,    0x53387E,    0x222407,    0x3E190C,    0x46210E,    0x991E1E,
+    0x8D4C8D,    0x805B80,    0x7B3E7E,    0x3C1737,    0x733517,    0x781818,    0x83341A,    0x8E2F1C,
+    0x7E3E53,    0x7C6D7C,    0x020C02,    0x072407,    0x163012,    0x16301B,    0x642B4F,    0x368452,
+    0x999590,    0x818D96,    0x99991E,    0x7F994C,    0x839292,    0x788222,    0x2B3C99,    0x3A3A0B,
+    0x8A794E,    0x0E1F49,    0x15371C,    0x15273A,    0x375775,    0x060820,    0x071326,    0x20394B,
+    0x2C5089,    0x15426C,    0x103250,    0x241663,    0x692015,    0x8C8D94,    0x516013,    0x090F02,
+    0x8C573A,    0x52888E,    0x995C52,    0x99581E,    0x993A63,    0x998F4E,    0x99311E,    0x0D1842,
+    0x521E1E,    0x42420D,    0x4C991E,    0x082A1D,    0x96821D,    0x197F19,    0x3B141F,    0x745217,
+    0x893F8D,    0x7E1A6C,    0x0B370B,    0x27450D,    0x071F24,    0x784573,    0x8A653A,    0x732617,
+    0x319490,    0x56941D,    0x59163D,    0x1B8A2F,    0x38160B,    0x041804,    0x355D8E,    0x2E3F5B,
+    0x561A28,    0x4E0E27,    0x706C67,    0x3B3E42,    0x2E2D33,    0x7B7E7D,    0x4A4442,    0x28344E
+
+};
+
+stock PV_HexDigit(value)
+{
+    if(value >= '0' && value <= '9') return value - '0';
+    if(value >= 'A' && value <= 'F') return value - 'A' + 10;
+    if(value >= 'a' && value <= 'f') return value - 'a' + 10;
+    return -1;
+}
+
+stock PV_ParseHexColor(const input[], &rgb)
+{
+    new value[16], len;
+    format(value, sizeof(value), "%s", input);
+    if(value[0] == '#')
+    {
+        new temp[16];
+        strmid(temp, value, 1, strlen(value), sizeof(temp));
+        format(value, sizeof(value), "%s", temp);
+    }
+    if(value[0] == '0' && (value[1] == 'x' || value[1] == 'X'))
+    {
+        new temp[16];
+        strmid(temp, value, 2, strlen(value), sizeof(temp));
+        format(value, sizeof(value), "%s", temp);
+    }
+    len = strlen(value);
+    if(len == 3)
+    {
+        new expanded[7];
+        format(expanded, sizeof(expanded), "%c%c%c%c%c%c",
+            value[0], value[0], value[1], value[1], value[2], value[2]);
+        format(value, sizeof(value), "%s", expanded);
+        len = 6;
+    }
+    if(len < 3 || len > 6) return 0;
+    while(len < 6)
+    {
+        strins(value, "0", 0);
+        len++;
+    }
+    rgb = 0;
+    for(new i = 0; i < 6; i++)
+    {
+        new digit = PV_HexDigit(value[i]);
+        if(digit < 0) return 0;
+        rgb = (rgb << 4) | digit;
+    }
+    return 1;
+}
+
+stock PV_IsAllowedVehicleModel(model)
+{
+    // Admin vehicle creation is limited to ordinary, non-combat vehicle models.
+    switch(model)
+    {
+        case 425, 432, 447, 464, 465, 476, 501, 520, 564, 601: return 0;
+    }
+    return (model >= 400 && model <= 611);
+}
+
+stock PV_ParseVehicleColor(const input[])
+{
+    if(IsNumeric(input))
+    {
+        new id = strval(input);
+        return (id >= 0 && id <= 255) ? id : -1;
+    }
+    if(!strcmp(input, "black", true)) return 0;
+    if(!strcmp(input, "white", true)) return 1;
+    if(!strcmp(input, "blue", true)) return 7;
+    if(!strcmp(input, "red", true)) return 3;
+    if(!strcmp(input, "yellow", true)) return 6;
+    if(!strcmp(input, "green", true)) return 128;
+    if(!strcmp(input, "darkgreen", true) || !strcmp(input, "dark_green", true)) return 37;
+    if(!strcmp(input, "purple", true)) return 5;
+    if(!strcmp(input, "pink", true)) return 126;
+    if(!strcmp(input, "silver", true)) return 15;
+    if(!strcmp(input, "gray", true) || !strcmp(input, "grey", true)) return 13;
+    if(!strcmp(input, "brown", true)) return 123;
+    if(!strcmp(input, "maroon", true)) return 17;
+    if(!strcmp(input, "cyan", true)) return 155;
+    new rgb;
+    if(!PV_ParseHexColor(input, rgb)) return -1;
+    new red = (rgb >> 16) & 0xFF, green = (rgb >> 8) & 0xFF, blue = rgb & 0xFF;
+    new best = 0, bestDistance = 2147483647;
+    for(new i = 0; i < 256; i++)
+    {
+        new pr = (PVVehiclePalette[i] >> 16) & 0xFF;
+        new pg = (PVVehiclePalette[i] >> 8) & 0xFF;
+        new pb = PVVehiclePalette[i] & 0xFF;
+        new dr = red-pr, dg = green-pg, db = blue-pb;
+        new distance = dr*dr + dg*dg + db*db;
+        if(distance < bestDistance) { bestDistance = distance; best = i; }
+    }
+    return best;
+}
+
+new ChechVehIndex[MAX_PLAYERS];
+new ChechVehDbId[MAX_PLAYERS];
+
+CMD:chechveh(playerid, params[])
+{
+    if(!isnull(params)) return Usage(playerid, "/chechveh");
+    new index = Vehicle_Nearest(playerid);
+    if(index < 0) return Error(playerid, "Tidak ada kendaraan terdekat.");
+    if(!IsValidVehicle(pvData[index][cVeh]))
+        return Error(playerid, "Kendaraan terdekat sedang tidak berada di dunia.");
+    ChechVehIndex[playerid] = index;
+    ChechVehDbId[playerid] = pvData[index][cID];
+    new query[640];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT username, (SELECT COALESCE(SUM(quantity),0) FROM fish_vehicle_cargo WHERE vehicle_db_id=%d) AS fish_quantity, (SELECT COALESCE(SUM(total_weight),0) FROM fish_vehicle_cargo WHERE vehicle_db_id=%d) AS fish_weight, (SELECT COALESCE(SUM(quantity),0) FROM fish_vehicle_junk WHERE vehicle_db_id=%d) AS junk_quantity FROM players WHERE reg_id=%d LIMIT 1",
+        pvData[index][cID], pvData[index][cID], pvData[index][cID], pvData[index][cOwner]);
+    mysql_tquery(g_SQL, query, "ChechVeh_OnLoaded", "dd", playerid, pvData[index][cID]);
+    return 1;
+}
+
+forward ChechVeh_OnLoaded(playerid, vehicle_db_id);
+public ChechVeh_OnLoaded(playerid, vehicle_db_id)
+{
+    if(!IsPlayerConnected(playerid) || ChechVehDbId[playerid] != vehicle_db_id) return 1;
+    new index = ChechVehIndex[playerid];
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE || pvData[index][cID] != vehicle_db_id)
+        return Error(playerid, "Data kendaraan berubah. Silakan ulangi /chechveh.");
+    new owner[MAX_PLAYER_NAME], fishQuantity, fishWeight, junkQuantity;
+    if(cache_num_rows())
+    {
+        cache_get_value_name(0, "username", owner);
+        cache_get_value_name_int(0, "fish_quantity", fishQuantity);
+        cache_get_value_name_int(0, "fish_weight", fishWeight);
+        cache_get_value_name_int(0, "junk_quantity", junkQuantity);
+    }
+    else format(owner, sizeof(owner), "Tidak diketahui");
+    new vehicleid = pvData[index][cVeh], locked[16], status[24], vehicleType[16];
+    if(pvData[index][cLocked]) format(locked, sizeof(locked), "Terkunci");
+    else format(locked, sizeof(locked), "Terbuka");
+    if(vehicleid > 0 && IsValidVehicle(vehicleid)) format(status, sizeof(status), "Spawned");
+    else format(status, sizeof(status), "Stored");
+    if(pvData[index][cRent] == -1 || pvData[index][cRent] > gettime()) format(vehicleType, sizeof(vehicleType), "Rental");
+    else format(vehicleType, sizeof(vehicleType), "Private");
+    SendClientMessageEx(playerid, COLOR_YELLOW, "===== INFORMASI KENDARAAN TERDEKAT =====");
+    SendClientMessageEx(playerid, COLOR_WHITE, "Model: %s (%d) | Vehicle ID: %d | Database ID: %d",
+        GetVehicleModelName(pvData[index][cModel]), pvData[index][cModel], vehicleid, vehicle_db_id);
+    SendClientMessageEx(playerid, COLOR_WHITE, "Pemilik: %s | Tipe: %s | Status: %s | Kunci: %s",
+        owner, vehicleType, status, locked);
+    if(vehicleid > 0 && IsValidVehicle(vehicleid))
+    {
+        new engineText[16], trunkText[16];
+        if(GetEngineStatus(vehicleid)) format(engineText, sizeof(engineText), "Aktif");
+        else format(engineText, sizeof(engineText), "Mati");
+        if(GetTrunkStatus(vehicleid)) format(trunkText, sizeof(trunkText), "Terbuka");
+        else format(trunkText, sizeof(trunkText), "Tertutup");
+        SendClientMessageEx(playerid, COLOR_WHITE, "Health: %.1f | Mesin: %s | Bagasi: %s",
+            pvData[index][cHealth], engineText, trunkText);
+    }
+    SendClientMessageEx(playerid, COLOR_GREEN, "Fish Cargo: %d ekor/unit | %d kg | Fishing Junk: %d unit",
+        fishQuantity, fishWeight, junkQuantity);
+    return 1;
+}
+
 CMD:createpv(playerid, params[])
 {
 	if(pData[playerid][pAdmin] < 5)
 		return PermissionError(playerid);
 
-	new model, color1, color2, otherid;
-	if(sscanf(params, "uddd", otherid, model, color1, color2)) return Usage(playerid, "/createpv [name/playerid] [model] [color1] [color2]");
-
-	if(color1 < 0 || color1 > 255) { Error(playerid, "Color Number can't be below 0 or above 255 !"); return 1; }
-	if(color2 < 0 || color2 > 255) { Error(playerid, "Color Number can't be below 0 or above 255 !"); return 1; }
-	if(model < 400 || model > 611) { Error(playerid, "Vehicle Number can't be below 400 or above 611 !"); return 1; }
+    new model, color1, color2, otherid, rest[128], modelName[64], color1Text[16], color2Text[16];
+    if(sscanf(params, "uS()[128]", otherid, rest))
+        return Usage(playerid, "/createpv [name/playerid] [model ID/name] [color1 ID/name/HEX] [color2 ID/name/HEX]");
+    new len = strlen(rest);
+    while(len > 0 && rest[len-1] <= ' ') len--;
+    new color2Start = len;
+    while(color2Start > 0 && rest[color2Start-1] > ' ') color2Start--;
+    if(color2Start == len) return Usage(playerid, "/createpv [name/playerid] [model] [color1] [color2]");
+    strmid(color2Text, rest, color2Start, len, sizeof(color2Text));
+    len = color2Start;
+    while(len > 0 && rest[len-1] <= ' ') len--;
+    new color1Start = len;
+    while(color1Start > 0 && rest[color1Start-1] > ' ') color1Start--;
+    if(color1Start == len) return Usage(playerid, "/createpv [name/playerid] [model] [color1] [color2]");
+    strmid(color1Text, rest, color1Start, len, sizeof(color1Text));
+    while(color1Start > 0 && rest[color1Start-1] <= ' ') color1Start--;
+    strmid(modelName, rest, 0, color1Start, sizeof(modelName));
+    model = GetVehicleModelByName(modelName);
+    color1 = PV_ParseVehicleColor(color1Text);
+    color2 = PV_ParseVehicleColor(color2Text);
+    if(!PV_IsAllowedVehicleModel(model)) return Error(playerid, "Model tidak ditemukan atau tidak termasuk kendaraan yang diizinkan: %s.", modelName);
+    if(color1 < 0 || color2 < 0) return Error(playerid, "Warna tidak valid. Gunakan ID 0-255, nama warna, atau HEX seperti #FFF000.");
 	if(otherid == INVALID_PLAYER_ID) return Error(playerid, "Invalid player ID!");
 	new count = 0, limit = MAX_PLAYER_VEHICLE + pData[otherid][pVip];
 	foreach(new ii : PVehicles)
@@ -1553,6 +1815,64 @@ CMD:deletepv(playerid, params[])
 		}
 	}
 	return 1;
+}
+
+
+CMD:destroypv(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 5)
+        return PermissionError(playerid);
+
+    new vehid = INVALID_VEHICLE_ID;
+    if(isnull(params))
+    {
+        if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
+            return Error(playerid, "Kamu harus menjadi pengemudi atau gunakan /destroypv [vehicleid].");
+        vehid = GetPlayerVehicleID(playerid);
+    }
+    else if(sscanf(params, "d", vehid))
+        return Usage(playerid, "/destroypv [vehicleid]");
+
+    if(vehid <= 0 || vehid >= MAX_VEHICLES || !IsValidVehicle(vehid))
+        return Error(playerid, "ID kendaraan tidak valid atau kendaraan tidak aktif.");
+
+    new index = -1;
+    foreach(new i : PVehicles)
+    {
+        if(pvData[i][cVeh] == vehid)
+        {
+            index = i;
+            break;
+        }
+    }
+    if(index == -1)
+        return Error(playerid, "Kendaraan tersebut bukan private vehicle.");
+
+    new vehicleDbId = pvData[index][cID];
+    new vehicleModel = pvData[index][cModel];
+    new query[160];
+
+    mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", vehicleDbId);
+    mysql_tquery(g_SQL, query);
+    mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d", vehicleDbId);
+    mysql_tquery(g_SQL, query);
+    mysql_format(g_SQL, query, sizeof(query),
+        "DELETE FROM vehicle WHERE id=%d", vehicleDbId);
+    mysql_tquery(g_SQL, query);
+
+    MySQL_ResetVehicleToys(index);
+    if(GetPlayerVehicleID(playerid) == vehid)
+        RemovePlayerFromVehicle(playerid);
+    if(IsValidVehicle(pvData[index][cVeh]))
+        DestroyVehicle(pvData[index][cVeh]);
+    pvData[index][cVeh] = 0;
+    Iter_SafeRemove(PVehicles, index, index);
+
+    SendClientMessageEx(playerid, COLOR_GREEN, "Kendaraan pribadi %s (ID %d / DB %d) berhasil dihapus permanen.",
+        GetVehicleModelName(vehicleModel), vehid, vehicleDbId);
+    return 1;
 }
 
 /*CMD:deletepv(playerid, params[])
@@ -1724,7 +2044,7 @@ CMD:apv(playerid, params[])
 				{
 					if(pvData[i][cRent] != 0)
 					{
-						format(msg2, sizeof(msg2), "%s%d\t%s\t%s(%s)\t%s\n", msg2, pvData[i][cVeh], GetVehicleModelName(pvData[i][cModel]), pvData[i][cPlate], ReturnTimelapse(gettime(), pvData[i][cPlateTime]), ReturnTimelapse(gettime(), pvData[i][cRent]));
+						format(msg2, sizeof(msg2), "%s%d\t%s\t%s(%s)\t%s\n", msg2, pvData[i][cVeh], GetVehicleModelName(pvData[i][cModel]), pvData[i][cPlate], ReturnTimelapse(gettime(), pvData[i][cPlateTime]), PV_GetRentalTime(i));
 						found = true;
 					}
 					else
@@ -1737,7 +2057,7 @@ CMD:apv(playerid, params[])
 				{
 					if(pvData[i][cRent] != 0)
 					{
-						format(msg2, sizeof(msg2), "%s%d\t%s\t%s\t%s\n", msg2, pvData[i][cVeh], GetVehicleModelName(pvData[i][cModel]), pvData[i][cPlate], ReturnTimelapse(gettime(), pvData[i][cRent]));
+						format(msg2, sizeof(msg2), "%s%d\t%s\t%s\t%s\n", msg2, pvData[i][cVeh], GetVehicleModelName(pvData[i][cModel]), pvData[i][cPlate], PV_GetRentalTime(i));
 						found = true;
 					}
 					else
@@ -1825,9 +2145,44 @@ CMD:getveh(playerid, params[])
 	if(!IsValidVehicle(vehid)) return Error(playerid, "Invalid veh id");
 	GetPlayerPos(playerid, posisiX, posisiY, posisiZ);
 	Servers(playerid, "Your get spawn vehicle to %s (vehicle id: %d).", GetLocation(posisiX, posisiY, posisiZ), vehid);
+    new driver = INVALID_PLAYER_ID;
+    foreach(new target : Player)
+    {
+        if(GetPlayerVehicleID(target) == vehid && GetPlayerVehicleSeat(target) == 0)
+        {
+            driver = target;
+            break;
+        }
+    }
+    if(driver != INVALID_PLAYER_ID && driver != playerid)
+        RemovePlayerFromVehicle(driver);
+
 	SetVehiclePos(vehid, posisiX, posisiY, posisiZ+0.5);
 	SetVehicleVirtualWorld(vehid, GetPlayerVirtualWorld(playerid));
 	LinkVehicleToInterior(vehid, GetPlayerInterior(playerid));
+
+    if(driver != INVALID_PLAYER_ID && driver != playerid)
+    {
+        new bool:passengerSeatOccupied = false;
+        foreach(new target : Player)
+        {
+            if(target != driver && GetPlayerVehicleID(target) == vehid &&
+                GetPlayerVehicleSeat(target) == 1)
+            {
+                passengerSeatOccupied = true;
+                break;
+            }
+        }
+        if(!passengerSeatOccupied)
+            PutPlayerInVehicle(driver, vehid, 1);
+        else
+        {
+            SetPlayerInterior(driver, GetPlayerInterior(playerid));
+            SetPlayerVirtualWorld(driver, GetPlayerVirtualWorld(playerid));
+            SetPlayerPos(driver, posisiX + 2.0, posisiY, posisiZ + 0.5);
+        }
+    }
+    PutPlayerInVehicle(playerid, vehid, 0);
 	return 1;
 }
 
@@ -2213,7 +2568,7 @@ CMD:v(playerid, params[])
 									if(!GetTrunkStatus(vehid))
 										return Error(playerid, "Kamu harus membuka trunk kendaraanmu untuk membuka storage");
 									{
-										ShowPlayerDialog(playerid, DIALOG_BAGASI, DIALOG_STYLE_LIST, "BAGASI", "Storage Weapons\nStorage [1]\nstorage [2]", "Select", "<<<");
+										ShowPlayerDialog(playerid, DIALOG_BAGASI, DIALOG_STYLE_LIST, "BAGASI", "Storage Weapons\nStorage [1]\nstorage [2]\nFish Storage", "Select", "<<<");
 									}
 								}
 							}
@@ -2568,4 +2923,96 @@ cmd:kunci(playerid, params[])
 		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Vehicles", "Anda tidak memeliki kendaraan", "Close", "");
 
 	return 1;
+}
+
+forward OnVehRenidPVHourly(playerid, ownerid, model, cost, Float:x, Float:y, Float:z, Float:a, remaining);
+public OnVehRenidPVHourly(playerid, ownerid, model, cost, Float:x, Float:y, Float:z, Float:a, remaining)
+{
+    new dbid = cache_insert_id();
+    if(mysql_errno(g_SQL) != 0 || dbid < 1)
+    {
+        printf("[RENTAL] Hourly vehicle insert failed for owner=%d model=%d (mysql_errno=%d).", ownerid, model, mysql_errno(g_SQL));
+        if(IsPlayerConnected(playerid) && pData[playerid][pID] == ownerid)
+        {
+            GivePlayerMoneyEx(playerid, cost);
+            Error(playerid, "Penyewaan gagal disimpan. Pembayaran dikembalikan.");
+        }
+        return 1;
+    }
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != ownerid)
+        return 1; // The database row will be loaded normally on the owner's next login.
+    new i = Iter_Free(PVehicles);
+    if(i == -1)
+    {
+        new query[96];
+        mysql_format(g_SQL, query, sizeof(query), "DELETE FROM vehicle WHERE id=%d", dbid);
+        mysql_tquery(g_SQL, query);
+        if(IsPlayerConnected(playerid)) GivePlayerMoneyEx(playerid, cost);
+        return 1;
+    }
+    pvData[i][cID] = dbid;
+    pvData[i][cOwner] = ownerid;
+    pvData[i][cModel] = model;
+    pvData[i][cColor1] = 0;
+    pvData[i][cColor2] = 0;
+    pvData[i][cPaintJob] = -1;
+    pvData[i][cNeon] = 0;
+    pvData[i][cTogNeon] = 0;
+    pvData[i][cLocked] = 0;
+    pvData[i][cInsu] = 3;
+    pvData[i][cClaim] = 0;
+    pvData[i][cClaimTime] = 0;
+    pvData[i][cTicket] = 0;
+    pvData[i][cParkid] = -1;
+    pvData[i][cPrice] = cost;
+    pvData[i][cHealth] = 2000.0;
+    pvData[i][cFuel] = 100;
+    pvData[i][cDamage0] = 0;
+    pvData[i][cDamage1] = 0;
+    pvData[i][cDamage2] = 0;
+    pvData[i][cDamage3] = 0;
+    pvData[i][cRefleMoney] = 0;
+    pvData[i][cToys] = false;
+    pvData[i][LoadedStorage] = false;
+    pvData[i][cVeh] = 0;
+    for(new trunk = 0; trunk < MAX_VEHICLE_STORAGE; trunk++)
+        pvData[i][vehTrunkType][trunk] = e_TRUNK_NOTHING;
+    format(pvData[i][cPlate], 16, "None");
+    format(pvData[i][cName], 128, GetVehicleModelName(model));
+    pvData[i][cPlateTime] = 0;
+    pvData[i][cPosX] = x;
+    pvData[i][cPosY] = y;
+    pvData[i][cPosZ] = z;
+    pvData[i][cPosA] = a;
+    pvData[i][cInt] = 0;
+    pvData[i][cVw] = 0;
+    pvData[i][cLumber] = -1;
+    pvData[i][cProduct] = 0;
+    pvData[i][cComponent] = 0;
+    pvData[i][cMaterial] = 0;
+    pvData[i][cSeed] = 0;
+    pvData[i][cMarijuana] = 0;
+    pvData[i][cMoney] = 0;
+    pvData[i][cGasOil] = 0;
+    pvData[i][cRent] = -1;
+    pvData[i][cRentRemaining] = remaining;
+    pvData[i][cRentLastTick] = gettime();
+    for(new j; j < 17; j++) pvData[i][cMod][j] = 0;
+    for(new gun; gun < 5; gun++)
+    {
+        pvData[i][cGun][gun] = 0;
+        pvData[i][cAmmo][gun] = 0;
+    }
+    Iter_Add(PVehicles, i);
+    OnPlayerVehicleRespawn(i);
+    if(IsPlayerConnected(playerid))
+    {
+        new message[160];
+        format(message, sizeof(message), "Sewa %s selama %d jam berhasil. Total biaya: $%s.",
+            GetVehicleModelName(model), remaining / 3600, FormatMoney(cost));
+        SendClientMessage(playerid, 0x33CC33FF, message);
+        SendClientMessage(playerid, 0xFFFFFFFF, "Pergi menuju checkpoint untuk mengambil kendaraan sewaan.");
+        SetPlayerRaceCheckpoint(playerid, 1, x, y, z, 0.0, 0.0, 0.0, 3.5);
+    }
+    return 1;
 }

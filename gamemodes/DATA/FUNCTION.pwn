@@ -157,6 +157,9 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "gpsins", pData[playerid][pGpsIns]);
 	cache_get_value_name_int(0, "twtins", pData[playerid][pTwtIns]);
 	cache_get_value_name_int(0, "aonains", pData[playerid][pAonaIns]);
+	cache_get_value_name_int(0, "radarin", pData[playerid][pRadarIns]);
+	cache_get_value_name_int(0, "radar_cooldown_until", FishRadarAppCooldown[playerid]);
+	FishRadarAppCooldownPlayerDbId[playerid] = pData[playerid][pID];
 	cache_get_value_name_int(0, "wt", pData[playerid][pWT]);
 	cache_get_value_name_int(0, "hours", pData[playerid][pHours]);
 	cache_get_value_name_int(0, "minutes", pData[playerid][pMinutes]);
@@ -182,6 +185,10 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "energy", pData[playerid][pEnergy]);
 	cache_get_value_name_int(0, "stress", pData[playerid][pStress]);
 	cache_get_value_name_int(0, "sick", pData[playerid][pSick]);
+	// pSickTime is a runtime damage interval, not a persisted timestamp.
+	// Restart its interval on login while retaining the durable sick flag.
+	pData[playerid][pSickTime] = (pData[playerid][pSick] == 1) ? gettime() : 0;
+	pData[playerid][pSickIconShown] = false;
 	cache_get_value_name_int(0, "hospital", pData[playerid][pHospital]);
 	cache_get_value_name_int(0, "injured", pData[playerid][pInjured]);
 	cache_get_value_name_int(0, "duty", pData[playerid][pOnDuty]);
@@ -313,6 +320,7 @@ function AssignPlayerData(playerid)
 	new invQuery[256];
 	mysql_format(g_SQL, invQuery, sizeof(invQuery), "SELECT * FROM `inventory` WHERE `ID` = '%d'", pData[playerid][pID]);
 	mysql_tquery(g_SQL, invQuery, "LoadPlayerItems", "d", playerid);
+	Fish_LoadPlayerStock(playerid);
 	
 	KillTimer(pData[playerid][LoginTimer]);
 	pData[playerid][LoginTimer] = 0;

@@ -651,6 +651,11 @@ new tolgate[10];
 
 // MySQL connection handle
 new MySQL: g_SQL;
+new MySQL: g_FishSQL;
+new bool:FishRadarEnabled[MAX_PLAYERS];
+new bool:FishRadarVisible[MAX_PLAYERS];
+new bool:FishRadarCreated[MAX_PLAYERS];
+new PlayerText:FishRadarText[MAX_PLAYERS];
 
 new TogOOC = 1;
 
@@ -750,6 +755,7 @@ enum E_PLAYERS
 	pGpsIns,
 	pTwtIns,
 	pAonaIns,
+	pRadarIns,
 	pMaterial,
 	pComponent,
 	pFood,
@@ -1241,7 +1247,9 @@ main()
 #include "JOB\JOB_MINER.pwn"
 #include "JOB\JOB_PRODUCTION.pwn"
 #include "JOB\JOB_TRUCKER.pwn"
-#include "JOB\JOB_FISH.pwn"
+#include "JOB\\JOB_FISH.pwn"
+#include "JOB\\JOB_FISH_CENTER.pwn"
+#include "JOB\\JOB_BOX_ITEM.pwn"
 #include "JOB\JOB_FARMER.pwn"
 #include "JOB\JOB_PIZZA.pwn"
 #include "JOB\JOB_LAWN_MOWER.pwn"
@@ -1463,6 +1471,128 @@ public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], 
     return 1;
 }
 
+public OnQueryError(errorid, const error[], const callback[], const query[], MySQL:handle)
+{
+	if(handle == g_SQL)
+	{
+		if(!strcmp(callback, "Fish_OnCatchSaved", true))
+		{
+			if(FishStockPendingWrites > 0) FishStockPendingWrites--;
+			printf("[FISH] Failed to save catch to database: #%d %s | %s", errorid, error, query);
+			return 1;
+		}
+        if(!strcmp(callback, "FishSell_OnPayoutUpdated", true) ||
+           !strcmp(callback, "FishSell_OnPayoutMarkerChecked", true))
+        {
+            printf("[FISH SELL] Payout query failed on primary SQL connection: #%d %s. Pending ledger remains for recovery.",
+                errorid, error);
+            return 1;
+        }
+        if(!strcmp(callback, "FishCenter_OnInfo", true) ||
+           !strcmp(callback, "FishCenter_OnInfoDeposits", true))
+        {
+            printf("[FISH CENTER] Information query failed: #%d %s | %s", errorid, error, query);
+            return 1;
+        }
+		if(!strcmp(callback, "FishCenter_OnCreateIdScan", true) ||
+		   !strcmp(callback, "FishCenter_OnCreated", true))
+		{
+			FishCenterCreateBusy = false;
+			if(IsPlayerConnected(FishCenterCreatePlayer))
+				Error(FishCenterCreatePlayer, "Database gagal memproses pembuatan Fish Center. Periksa log server.");
+			FishCenterCreatePlayer = INVALID_PLAYER_ID;
+		}
+		if(!strcmp(callback, "FishCenter_OnEdited", true) ||
+		   !strcmp(callback, "FishCenter_OnDeleted", true) ||
+		   !strcmp(callback, "BoxItem_OnCreated", true) ||
+		   !strcmp(callback, "BoxItem_OnEdited", true) ||
+		   !strcmp(callback, "BoxItem_OnDeleted", true) ||
+		   !strcmp(callback, "BoxItem_OnGPSLoaded", true) ||
+		   !strcmp(callback, "BoxItem_OnGPSSelected", true) ||
+		   !strcmp(callback, "BoxItem_OnPlayerItems", true))
+		{
+			printf("[PUBLIC STORAGE SQL ERROR] #%d: %s | callback=%s | query=%s", errorid, error, callback, query);
+		}
+		return 1;
+	}
+	if(handle != g_FishSQL) return 1;
+
+	printf("[FISH STORAGE SQL ERROR] #%d: %s | callback=%s | query=%s", errorid, error, callback, query);
+    if(!strcmp(callback, "FishCargo_OnCommitted", true) ||
+       !strcmp(callback, "FishCargo_OnRollback", true))
+    {
+        printf("[FISH CARGO] %s query error; reconciling ledger through a separate locking read.",
+            callback);
+        if(FishCargoTransactionBusy)
+            FishCargo_CheckCommitLedger(FishCargoPendingPlayer, FishCargoPendingPlayerDbId);
+        return 1;
+    }
+    if(!strcmp(callback, "FishSell_OnCommitted", true))
+    {
+        print("[FISH SELL] COMMIT query error; checking transaction ledger through a separate locking read.");
+        if(FishSellTransactionBusy)
+            FishSell_CheckCommitLedger(FishSellTransactionPlayer, FishSellTransactionDbId);
+        return 1;
+    }
+    if(!strcmp(callback, "FishSell_OnRollback", true))
+    {
+        print("[FISH SELL] ROLLBACK query error; reconciling ledger through a separate locking read.");
+        if(FishSellTransactionBusy)
+            FishSell_CheckCommitLedger(FishSellTransactionPlayer, FishSellTransactionDbId);
+        return 1;
+    }
+    if(!strcmp(callback, "FishSell_OnLedgerPaid", true))
+    {
+        print("[FISH SELL] PAID ledger update failed after payout stage; do not ROLLBACK. Keep transaction locked for reconciliation.");
+        return 1;
+    }
+	if(!strcmp(callback, "BoxItem_OnClaimRollback", true))
+	{
+		print("[BOX ITEM] ROLLBACK query failed; transaction lock remains held for safety.");
+		return 1;
+	}
+    if(!strcmp(callback, "FishCenter_OnDepositCommitted", true) ||
+       !strcmp(callback, "FishCenter_OnWithdrawCommitted", true) ||
+       !strcmp(callback, "FishCenter_OnRollback", true))
+    {
+        printf("[FISH CENTER] %s query error; reconciling ledger through a separate locking read.",
+            callback);
+        if(FishCenterTransactionBusy)
+            FishCenter_CheckCommitLedger(FishCenterTransactionPlayer, FishCenterTransactionDbId);
+        return 1;
+    }
+    if(FishSellTransactionBusy)
+    {
+        if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishSell_OnRollback", "dd",
+            FishSellTransactionPlayer, FishSellTransactionDbId))
+            print("[FISH SELL] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
+        return 1;
+    }
+	if(FishCargoTransactionBusy)
+	{
+		if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishCargo_OnRollback", "dd",
+			FishCargoPendingPlayer, FishCargoPendingPlayerDbId))
+			print("[FISH CARGO] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
+		return 1;
+	}
+	if(FishStorageTransactionBusy)
+	{
+		if(BoxItemClaimPlayer >= 0 && BoxItemClaimPlayer < MAX_PLAYERS)
+			format(BoxItemClaimError[BoxItemClaimPlayer], 128, "Transaksi Box Item gagal karena database error dan telah dibatalkan.");
+		if(!mysql_tquery(g_FishSQL, "ROLLBACK", "BoxItem_OnClaimRollback", "d", BoxItemClaimPlayer))
+			print("[BOX ITEM] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
+		return 1;
+	}
+	if(FishCenterTransactionBusy)
+	{
+		FishCenterTransactionError = FC_TX_ERROR_DATABASE;
+		if(!mysql_tquery(g_FishSQL, "ROLLBACK", "FishCenter_OnRollback", "dd",
+			FishCenterTransactionPlayer, FishCenterTransactionDbId))
+			print("[FISH CENTER] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
+	}
+	return 1;
+}
+
 public OnGameModeInit()
 {
 	SetTimer("BotStatus", 1000, true);
@@ -1471,6 +1601,7 @@ public OnGameModeInit()
 	new MySQLOpt: option_id = mysql_init_options();
 
 	mysql_set_option(option_id, AUTO_RECONNECT, true);
+	mysql_set_option(option_id, MULTI_STATEMENTS, true);
 
 	g_SQL = mysql_connect(MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE, option_id);
 	if (g_SQL == MYSQL_INVALID_HANDLE || mysql_errno(g_SQL) != 0)
@@ -1480,6 +1611,31 @@ public OnGameModeInit()
 		return 1;
 	}
 	print("MySQL connection is successful.");
+
+	// Dedicated serialized connection for Fish Center transactions.
+	// Temporarily allow a second handle to the same database, then restore the global default.
+	mysql_global_options(DUPLICATE_CONNECTIONS, true);
+	new MySQLOpt: fish_option_id = mysql_init_options();
+	mysql_set_option(fish_option_id, AUTO_RECONNECT, true);
+	mysql_set_option(fish_option_id, POOL_SIZE, 0);
+	g_FishSQL = mysql_connect(MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE, fish_option_id);
+	mysql_global_options(DUPLICATE_CONNECTIONS, false);
+	if(g_FishSQL == MYSQL_INVALID_HANDLE || mysql_errno(g_FishSQL) != 0)
+	{
+		print("[FISH CENTER] Dedicated MySQL connection failed. Fish Center transactions are unavailable.");
+		g_FishSQL = MYSQL_INVALID_HANDLE;
+	}
+	else print("[FISH CENTER] Dedicated transaction connection is ready.");
+
+    // Reconcile committed-but-unpaid Fish Sell transactions before enabling any fish transaction.
+    FishTransactionRecovery_Start();
+
+	// Load persistent Fishing and Box Item data only after database handles are ready.
+	FishCenter_LoadPoint();
+	FishPoint_LoadPoint();
+	FishCenter_CleanupExpired();
+	BoxItem_LoadLocations();
+	BoxItem_CleanupExpired();
 
 	mysql_tquery(g_SQL, "SELECT * FROM `server`", "LoadServer");
 	mysql_tquery(g_SQL, "SELECT * FROM `doors`", "LoadDoors");
@@ -1946,6 +2102,7 @@ public OnGameModeExit()
 	}
 	UnloadTazerSAPD();
 	//Audio_DestroyTCPServer();
+	if(g_FishSQL != MYSQL_INVALID_HANDLE) mysql_close(g_FishSQL);
 	mysql_close(g_SQL);
 	return 1;
 }
@@ -2612,6 +2769,7 @@ public OnPlayerConnect(playerid)
 	new PlayerIP[16];
 	g_MysqlRaceCheck[playerid]++;
 	IsAtEvent[playerid] = 0;
+	FishRadar_OnPlayerConnect(playerid);
 	ResetVariables(playerid);
 	CreatePlayerTextDraws(playerid);
 	TextDrawShowForPlayer(playerid, TextDate);
@@ -2664,11 +2822,12 @@ public OnPlayerConnect(playerid)
 	format(tstr, sizeof(tstr), "%s", pData[playerid][pName]);
 	PlayerTextDrawSetString(playerid, R22TDON[playerid][5], tstr);
 	PlayerTextDrawShow(playerid, R22TDON[playerid][7]);
-	format(tstr, sizeof(tstr), "NULL");
+	format(tstr, sizeof(tstr), "Memuat...");
 	PlayerTextDrawSetString(playerid, R22TDON[playerid][7], tstr);
 	PlayerTextDrawShow(playerid, R22TDON[playerid][9]);
-	format(tstr, sizeof(tstr), "NULL");
+	format(tstr, sizeof(tstr), "Memuat...");
 	PlayerTextDrawSetString(playerid, R22TDON[playerid][9], tstr);
+	MySQL_LoadUcpLoginDates(playerid);
 
 	/*new query[128];
 	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM ucp WHERE ucp_name = '%s'", pData[playerid][pName]);
@@ -4195,9 +4354,23 @@ public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
 	if(pData[playerid][pAdmin] != 0 && pData[playerid][pAdminDuty] != 0)
 	{
 		new Float:a;
-		GetPlayerFacingAngle(playerid, a);
-		SetPlayerPosition(playerid, fX, fY, fZ, a, 0);
-		SetPlayerVirtualWorld(playerid, 0);
+        if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
+        {
+            new vehicleid = GetPlayerVehicleID(playerid);
+            GetVehicleZAngle(vehicleid, a);
+            SetVehiclePos(vehicleid, fX, fY, fZ + 0.5);
+            SetVehicleZAngle(vehicleid, a);
+            SetVehicleVirtualWorld(vehicleid, 0);
+            LinkVehicleToInterior(vehicleid, 0);
+            SetPlayerInterior(playerid, 0);
+            SetPlayerVirtualWorld(playerid, 0);
+        }
+        else
+        {
+            GetPlayerFacingAngle(playerid, a);
+            SetPlayerPosition(playerid, fX, fY, fZ, a, 0);
+            SetPlayerVirtualWorld(playerid, 0);
+        }
 		Info(playerid, "Kamu telah diteleport menuju tempat yang telah ditandai");
 	}
 	foreach (new i : Player)
@@ -6026,23 +6199,44 @@ task VehicleUpdate[40000]()
 				SetVehicleNumberPlate(pvData[ii][cVeh], pvData[ii][cPlate]);
 				pvData[ii][cPlateTime] = 0;
 			}
-			if(pvData[ii][cRent] != 0 && pvData[ii][cRent] <= gettime())
+			if(pvData[ii][cRent] > 0 && pvData[ii][cRent] <= gettime())
 			{
-				pvData[ii][cRent] = 0;
-
-				new query[128];
-				mysql_format(g_SQL, query, sizeof(query), "DELETE FROM vehicle WHERE id = '%d'", pvData[ii][cID]);
-				mysql_tquery(g_SQL, query);
-
-				MySQL_ResetVehicleToys(ii);
-				if(IsValidVehicle(pvData[ii][cVeh])) 
-					DestroyVehicle(pvData[ii][cVeh]);
-
-				pvData[ii][cVeh] = 0;
-
-				Iter_SafeRemove(PVehicles, ii, ii);
-			}
+                // Legacy timestamp-based rentals (for existing starter-pack vehicles).
+                BoxItem_TransferRental(ii);
+            }
 		}
+        if(pvData[ii][cRent] == -1 && !BoxItemRentalPending[ii])
+        {
+            new now = gettime();
+            if(!PV_IsOwnerOnline(pvData[ii][cOwner]))
+            {
+                // Offline time is paused; move the tick anchor forward without charging time.
+                pvData[ii][cRentLastTick] = now;
+            }
+            else
+            {
+                new elapsed = now - pvData[ii][cRentLastTick];
+                if(elapsed > 0)
+                {
+                    pvData[ii][cRentRemaining] -= elapsed;
+                    pvData[ii][cRentLastTick] = now;
+                }
+                if(pvData[ii][cRentRemaining] <= 0)
+                {
+                    pvData[ii][cRentRemaining] = 0;
+                    BoxItem_TransferRental(ii);
+                }
+                else if((now % 30) == 0)
+                {
+                    // Persist periodically; disconnect saves the exact remaining time.
+                    new rentQuery[128];
+                    mysql_format(g_SQL, rentQuery, sizeof(rentQuery),
+                        "UPDATE vehicle SET rental_remaining=%d WHERE id=%d AND rental=-1",
+                        pvData[ii][cRentRemaining], pvData[ii][cID]);
+                    mysql_tquery(g_SQL, rentQuery);
+                }
+            }
+        }
 		if(pvData[ii][cClaimTime] != 0 && pvData[ii][cClaimTime] <= gettime())
 		{
 			pvData[ii][cClaimTime] = 0;
@@ -6679,15 +6873,17 @@ ptask PlayerUpdate[999](playerid)
 		}
 
 		// Hunger or thirst reaching zero immediately activates the sick state.
-		if((pData[playerid][pHunger] <= 0 || pData[playerid][pEnergy] <= 0) && pData[playerid][pSick] == 0)
+		if(pData[playerid][IsLoggedIn] && pData[playerid][pID] > 0 &&
+			(pData[playerid][pHunger] <= 0 || pData[playerid][pEnergy] <= 0) && pData[playerid][pSick] == 0)
 		{
 			pData[playerid][pSick] = 1;
 			pData[playerid][pSickTime] = currentTime;
+			Sick_SaveState(playerid);
 			SetPlayerDrunkLevel(playerid, 8000);
 			Info(playerid, "Kamu jatuh sakit karena lapar atau haus. Gunakan Medicine untuk sembuh.");
 		}
 
-		if(pData[playerid][pSick] == 1)
+		if(pData[playerid][IsLoggedIn] && pData[playerid][pSick] == 1)
 		{
 			if(pData[playerid][pSickTime] <= 0)
 				pData[playerid][pSickTime] = currentTime;

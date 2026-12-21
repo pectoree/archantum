@@ -13,7 +13,7 @@ new UcpData[MAX_PLAYERS][MAX_UCP][E_UCP];
 MySQL_LoadUcpCharacter(playerid)
 {
 	new query[524];
-	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM players WHERE ucp_name = '%s' LIMIT 3", pData[playerid][pName]);
+	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM players WHERE ucp_name = '%s' ORDER BY last_login DESC LIMIT 3", pData[playerid][pName]);
 	mysql_tquery(g_SQL, query, "LoadUcpCharacter", "d", playerid);
 	return 1;
 }
@@ -21,12 +21,15 @@ MySQL_LoadUcpCharacter(playerid)
 function LoadUcpCharacter(playerid)
 {
 
-	new rows = cache_num_rows(), charname[128], lastlog[128], str[524], count = 0;
+	new rows = cache_num_rows(), charname[128], lastlog[128], regdate[128], accountCreated[128], latestLogin[128], str[524], count = 0;
+	accountCreated[0] = EOS;
+	latestLogin[0] = EOS;
 
 	format(str, sizeof(str), "Character Name\tLevel\tLast Login\n");
 	for(new slot = 0; slot < MAX_UCP; slot++)
 	{
 		UcpData[playerid][slot][ucpCharacter] = EOS;
+		UcpData[playerid][slot][ucpLastLogin] = EOS;
 	}
 	if(rows)
 	{
@@ -36,11 +39,20 @@ function LoadUcpCharacter(playerid)
 			cache_get_value_name(i, "username", charname);
 			format(UcpData[playerid][i][ucpCharacter], 126, charname);
 			cache_get_value_name(i, "last_login", lastlog);
+			cache_get_value_name(i, "reg_date", regdate);
 			format(UcpData[playerid][i][ucpLastLogin], 126, lastlog);
+			if(regdate[0] != EOS && (accountCreated[0] == EOS || strcmp(regdate, accountCreated, false) < 0))
+				format(accountCreated, sizeof(accountCreated), "%s", regdate);
+			if(lastlog[0] != EOS && (latestLogin[0] == EOS || strcmp(lastlog, latestLogin, false) > 0))
+				format(latestLogin, sizeof(latestLogin), "%s", lastlog);
 			cache_get_value_name_int(i, "level" , UcpData[playerid][i][ucpLevel]);
 
 			format(str, sizeof(str), "%s%s\t%d\t%s\n", str, UcpData[playerid][i][ucpCharacter], UcpData[playerid][i][ucpLevel], UcpData[playerid][i][ucpLastLogin]);
 		}
+		if(accountCreated[0] == EOS) format(accountCreated, sizeof(accountCreated), "Tidak tersedia");
+		if(latestLogin[0] == EOS) format(latestLogin, sizeof(latestLogin), "Belum pernah");
+		PlayerTextDrawSetString(playerid, R22TDON[playerid][7], accountCreated);
+		PlayerTextDrawSetString(playerid, R22TDON[playerid][9], latestLogin);
 		if(count < 3)
 		{
 			format(str, sizeof(str), "%s"YELLOW_E"Create Character", str);
@@ -49,10 +61,45 @@ function LoadUcpCharacter(playerid)
 	}
 	else
 	{
+		PlayerTextDrawSetString(playerid, R22TDON[playerid][7], "Belum ada karakter");
+		PlayerTextDrawSetString(playerid, R22TDON[playerid][9], "Belum pernah");
 		format(str, sizeof(str), "%s"YELLOW_E"Create Character", str);
 		ShowPlayerDialog(playerid, UCP_CHARACTER, DIALOG_STYLE_TABLIST_HEADERS, "Load Character", str, "Select", "");
 	}
 	return 1;
+}
+
+stock MySQL_LoadUcpLoginDates(playerid)
+{
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT MIN(reg_date) AS account_created, MAX(last_login) AS last_login FROM players WHERE ucp_name = '%e'",
+        pData[playerid][pName]);
+    mysql_tquery(g_SQL, query, "LoadUcpLoginDates", "d", playerid);
+    return 1;
+}
+
+function LoadUcpLoginDates(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+
+    new accountCreated[50], lastLogin[50];
+    accountCreated[0] = EOS;
+    lastLogin[0] = EOS;
+    if(cache_num_rows() > 0)
+    {
+        cache_get_value_name(0, "account_created", accountCreated);
+        cache_get_value_name(0, "last_login", lastLogin);
+    }
+
+    if(accountCreated[0] == EOS || !strcmp(accountCreated, "NULL", true))
+        format(accountCreated, sizeof(accountCreated), "Belum ada karakter");
+    if(lastLogin[0] == EOS || !strcmp(lastLogin, "NULL", true))
+        format(lastLogin, sizeof(lastLogin), "Belum pernah");
+
+    PlayerTextDrawSetString(playerid, R22TDON[playerid][7], accountCreated);
+    PlayerTextDrawSetString(playerid, R22TDON[playerid][9], lastLogin);
+    return 1;
 }
 
 MySQL_SpawnUcpCharacter(playerid)

@@ -1,6 +1,6 @@
 name: Compile SA-MP Pawn Gamemode
 # Integration compile verification for Help ranks and Real-Time World System.
-# Build verification for the Help Description feature and existing gamemode.
+# Compile gate for Fishing, Fish Center, fish cargo, Box Item recovery, and consolidated UI callbacks.
 
 on:
   workflow_dispatch:
@@ -11,6 +11,8 @@ on:
       - feature/help-description-mode
       - codex/real-time-world-system
       - fix/sickness-revive-and-hbe
+      - feature/fishing-fishcenter-system
+      - fix/fishing-radar-coordinate-water
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
@@ -18,9 +20,11 @@ on:
       - "pawno/include/**/*.inc"
       - "pawno/pawncc.exe"
       - ".github/workflows/compile-pawn.yml"
+      - "database/**/*.sql"
   pull_request:
     branches:
       - main
+      - feature/fishing-fishcenter-system
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
@@ -28,6 +32,10 @@ on:
       - "pawno/include/**/*.inc"
       - "pawno/pawncc.exe"
       - ".github/workflows/compile-pawn.yml"
+
+concurrency:
+  group: pawn-compile-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -65,7 +73,7 @@ jobs:
           }
 
       - name: Publish AMX to gamemodes
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
           Copy-Item "build\\arch.amx" "gamemodes\\arch.amx" -Force
@@ -75,7 +83,25 @@ jobs:
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "Build: update gamemodes/arch.amx"
-            git push
+            $branch = $env:GITHUB_REF_NAME
+            $published = $false
+            for ($attempt = 1; $attempt -le 5; $attempt++) {
+              git fetch origin $branch
+              git rebase "origin/$branch"
+              if ($LASTEXITCODE -ne 0) {
+                git rebase --abort
+                throw "Could not rebase AMX build commit onto latest branch."
+              }
+              git push origin "HEAD:refs/heads/$branch"
+              if ($LASTEXITCODE -eq 0) {
+                $published = $true
+                break
+              }
+              Start-Sleep -Seconds 2
+            }
+            if (-not $published) {
+              throw "Could not publish arch.amx after 5 push attempts."
+            }
           }
 
       - name: Upload compiled AMX and compiler log

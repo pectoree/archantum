@@ -961,7 +961,7 @@ CMD:settings(playerid)
 	    return 1;
 	}
 	
-	new str[1024], hbemode[64], helptype[64], togpm[64], toglog[64], togads[64], togwt[64];
+	new str[1024], hbemode[64], helptype[64], togpm[64], toglog[64], togads[64], togwt[64], fishradar[32];
 	if(pData[playerid][pHBEMode] == 1)
 	{
 		hbemode = ""LG_E"Simple";
@@ -1014,14 +1014,17 @@ CMD:settings(playerid)
 		togwt = ""LG_E"Enable";
 	}
 	
-	format(str, sizeof(str), "Settings\tStatus\n"WHITEP_E"Email:\t"GREY3_E"%s\n"WHITEP_E"Change Password\n"WHITEP_E"HUD HBE Mode:\t%s\n"WHITEP_E"Type Help:\t%s\n"WHITEP_E"Toggle PM:\t%s\n"WHITEP_E"Toggle Log Server:\t%s\n"WHITEP_E"Toggle Ads:\t%s\n"WHITEP_E"Toggle WT:\t%s",
+    fishradar = FishRadarEnabled[playerid] ? (""LG_E"Enable") : (""RED_E"Disable");
+
+	format(str, sizeof(str), "Settings\tStatus\n"WHITEP_E"Email:\t"GREY3_E"%s\n"WHITEP_E"Change Password\n"WHITEP_E"HUD HBE Mode:\t%s\n"WHITEP_E"Type Help:\t%s\n"WHITEP_E"Toggle PM:\t%s\n"WHITEP_E"Toggle Log Server:\t%s\n"WHITEP_E"Toggle Ads:\t%s\n"WHITEP_E"Toggle WT:\t%s\n"WHITEP_E"Fishing Radar:\t%s",
 	pData[playerid][pEmail],
 	hbemode,
 	helptype,
 	togpm,
 	toglog,
 	togads,
-	togwt
+	togwt,
+    fishradar
 	);
 	
 	ShowPlayerDialog(playerid, DIALOG_SETTINGS, DIALOG_STYLE_TABLIST_HEADERS, "Settings", str, "Set", "Close");
@@ -1935,40 +1938,11 @@ CMD:use(playerid, params[])
 				return 1;
 			}
 		}
-		else if(strcmp(params,"medicine",true) == 0) 
-		{
-			if(pData[playerid][pMedicine] < 1)
-				return ShowNotifStress(playerid, "Kamu tidak memiliki Medicine.", 6000);
-			
-			pData[playerid][pMedicine]--;
-			pData[playerid][pSick] = 0;
-			pData[playerid][pSickTime] = 0;
-			// Medicine restores minimum HBE so the sickness timer cannot reactivate it immediately.
-			if(pData[playerid][pHunger] < 10) pData[playerid][pHunger] = 10;
-			if(pData[playerid][pEnergy] < 10) pData[playerid][pEnergy] = 10;
-			pData[playerid][pHungerTime] = gettime();
-			pData[playerid][pEnergyTime] = gettime();
-			if(pData[playerid][pSickIconShown])
-			{
-				PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
-				pData[playerid][pSickIconShown] = false;
-			}
-			ClearAnimations(playerid);
-			StopLoopingAnim(playerid);
-			SetPlayerDrunkLevel(playerid, 0);
-			if(pData[playerid][pStress] >= 80)
-			{
-				Stress_SetValue(playerid, 70);
-				ShowNotifStress(playerid, "Medicine menurunkan Stress menjadi 70.", 6000);
-			}
-			else ShowNotifStress(playerid, "Medicine berhasil digunakan.", 6000);
-			UpdatePlayerData(playerid);
-			SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mengambil medicine dan langsung menggunakannya", ReturnName(playerid));
-			
-			//InfoTD_MSG(playerid, 3000, "Restore +15 Hunger");
-			ApplyAnimation(playerid,"SMOKING","M_smkstnd_loop",2.1,0,0,0,0,0);
-		}
-		else if(strcmp(params,"antidepressant",true) == 0)
+		else if(strcmp(params,"medicine",true) == 0)
+        {
+            return Medicine_Use(playerid, true);
+        }
+        else if(strcmp(params,"antidepressant",true) == 0)
 		{
 			if(pData[playerid][pStress] >= 80)
 				return ShowNotifStress(playerid, "Antidepressant hanya dapat digunakan saat Stress di bawah 80.", 6000);
@@ -2959,6 +2933,13 @@ CMD:t(playerid, params[])
     return 1;
 }
 
+stock Phone_ShowMenu(playerid, const baseMenu[])
+{
+    new menu[512];
+    format(menu, sizeof(menu), "%s%s", baseMenu, pData[playerid][pRadarIns] > 0 ? ("\nFishing") : (""));
+    return ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", menu, "Select", "Exit");
+}
+
 CMD:phone(playerid, params[])
 {
 	/*if(pData[playerid][pPhone] == 0) 
@@ -2972,35 +2953,35 @@ CMD:phone(playerid, params[])
 
 	if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] < 1)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store");
 	}
 	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] > 0)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds Of News Agency", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds Of News Agency");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] < 1)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps");
 	}
 	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] < 1)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] < 1)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps\nTwitter", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps\nTwitter");
 	}
 	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] > 0)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nTwitter", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nTwitter");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] > 0)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nGps", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nGps");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] > 0)
 	{
-		ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter\nGps\nAds of New Agency", "Select", "Exit");
+		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter\nGps\nAds of New Agency");
 	}
 	return 1;
 }
@@ -3027,6 +3008,21 @@ public DownloadAona(playerid)
 	pData[playerid][pAonaIns] = 1;
 	pData[playerid][pPhoneCredit] -= 8;
 	Info(playerid, "Gps successfully downloaded");
+}
+
+forward DownloadRadar(playerid, playerdbid);
+public DownloadRadar(playerid, playerdbid)
+{
+    if(!IsPlayerConnected(playerid) || pData[playerid][pID] != playerdbid)
+        return 1;
+    if(pData[playerid][pRadarIns] > 0)
+        return Info(playerid, "Fishing APK sudah terpasang.");
+    if(pData[playerid][pPhoneCredit] < 5)
+        return Error(playerid, "Kredit telepon tidak cukup untuk menyelesaikan unduhan Fishing APK.");
+    pData[playerid][pRadarIns] = 1;
+    pData[playerid][pPhoneCredit] -= 5;
+    Info(playerid, "Fishing APK berhasil diunduh dan terpasang.");
+    return 1;
 }
 
 CMD:p(playerid, params[])

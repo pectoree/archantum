@@ -693,7 +693,7 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawSetProportional(playerid, R22TDON[playerid][6], 1);
 	PlayerTextDrawSetSelectable(playerid, R22TDON[playerid][6], 0);
 
-	R22TDON[playerid][7] = CreatePlayerTextDraw(playerid, 106.000000, 183.000000, "31/12/2222");
+	R22TDON[playerid][7] = CreatePlayerTextDraw(playerid, 122.000000, 183.000000, "31/12/2222");
 	PlayerTextDrawFont(playerid, R22TDON[playerid][7], 2);
 	PlayerTextDrawLetterSize(playerid, R22TDON[playerid][7], 0.191667, 1.650000);
 	PlayerTextDrawTextSize(playerid, R22TDON[playerid][7], 395.500000, 162.000000);
@@ -721,7 +721,7 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawSetProportional(playerid, R22TDON[playerid][8], 1);
 	PlayerTextDrawSetSelectable(playerid, R22TDON[playerid][8], 0);
 
-	R22TDON[playerid][9] = CreatePlayerTextDraw(playerid, 86.000000, 205.000000, "31/12/2222");
+	R22TDON[playerid][9] = CreatePlayerTextDraw(playerid, 105.000000, 205.000000, "31/12/2222");
 	PlayerTextDrawFont(playerid, R22TDON[playerid][9], 2);
 	PlayerTextDrawLetterSize(playerid, R22TDON[playerid][9], 0.191667, 1.650000);
 	PlayerTextDrawTextSize(playerid, R22TDON[playerid][9], 395.500000, 162.000000);

@@ -1,3 +1,5 @@
+new bool:FishSellTransactionPlayerBusy[MAX_PLAYERS];
+
 
 //----------[ Native Login Register]----------
 
@@ -77,7 +79,8 @@ UpdatePlayerData(playerid)
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`vip` = '%d', ", cQuery, pData[playerid][pVip]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`vip_time` = '%d', ", cQuery, pData[playerid][pVipTime]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`gold` = '%d', ", cQuery, pData[playerid][pGold]);
-	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`money` = '%d', ", cQuery, pData[playerid][pMoney]);
+	if(!FishSellTransactionPlayerBusy[playerid])
+		mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`money` = '%d', ", cQuery, pData[playerid][pMoney]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`bmoney` = '%d', ", cQuery, pData[playerid][pBankMoney]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`brek` = '%d', ", cQuery, pData[playerid][pBankRek]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`phone` = '%d', ", cQuery, pData[playerid][pPhone]);
@@ -86,6 +89,7 @@ UpdatePlayerData(playerid)
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`gpsins` = '%d', ", cQuery, pData[playerid][pGpsIns]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`twtins` = '%d', ", cQuery, pData[playerid][pTwtIns]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`aonains` = '%d', ", cQuery, pData[playerid][pAonaIns]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`radarin` = '%d', ", cQuery, pData[playerid][pRadarIns]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`wt` = '%d', ", cQuery, pData[playerid][pWT]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`hours` = '%d', ", cQuery, pData[playerid][pHours]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`minutes` = '%d', ", cQuery, pData[playerid][pMinutes]);
@@ -166,7 +170,8 @@ UpdatePlayerData(playerid)
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`plant` = '%d', ", cQuery, pData[playerid][pPlant]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`plant_time` = '%d', ", cQuery, pData[playerid][pPlantTime]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`fishtool` = '%d', ", cQuery, pData[playerid][pFishTool]);
-	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`fish` = '%d', ", cQuery, pData[playerid][pFish]);
+	if(!FishSellTransactionPlayerBusy[playerid])
+		mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`fish` = '%d', ", cQuery, pData[playerid][pFish]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`worm` = '%d', ", cQuery, pData[playerid][pWorm]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`idcard` = '%d', ", cQuery, pData[playerid][pIDCard]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`idcard_time` = '%d', ", cQuery, pData[playerid][pIDCardTime]);
@@ -200,6 +205,34 @@ UpdatePlayerData(playerid)
 	MySQL_SavePlayerToys(playerid);
 	SaveLunarSystem(playerid);
 	return 1;
+}
+
+// Persist sickness transitions immediately so a relog cannot restore a stale DB state.
+stock Sick_SaveState(playerid)
+{
+    if(!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn] || pData[playerid][pID] < 1)
+        return 0;
+
+    new query[224];
+    mysql_format(g_SQL, query, sizeof(query),
+        "UPDATE `players` SET `sick`=%d, `medicine`=%d, `hunger`=%d, `energy`=%d WHERE `reg_id`=%d",
+        pData[playerid][pSick], pData[playerid][pMedicine], pData[playerid][pHunger], pData[playerid][pEnergy], pData[playerid][pID]);
+    if(!mysql_tquery(g_SQL, query, "Sick_OnStateSaved", "ddd",
+        playerid, pData[playerid][pID], pData[playerid][pSick]))
+    {
+        printf("[SICK] Failed to enqueue sickness state save: player=%d dbid=%d.", playerid, pData[playerid][pID]);
+        return 0;
+    }
+    return 1;
+}
+
+forward Sick_OnStateSaved(playerid, playerdbid, sickstate);
+public Sick_OnStateSaved(playerid, playerdbid, sickstate)
+{
+    if(mysql_errno(g_SQL) != 0)
+        printf("[SICK] Database save failed: player_db_id=%d sick=%d mysql_errno=%d.",
+            playerdbid, sickstate, mysql_errno(g_SQL));
+    return 1;
 }
 
 ResetVariables(playerid)
@@ -2480,6 +2513,7 @@ SendPlayerToPlayer(playerid, targetid)
     if(IsPlayerInAnyVehicle(playerid))
     {
         SetVehiclePos(GetPlayerVehicleID(playerid), x, y + 2, z);
+        SetVehicleVirtualWorld(GetPlayerVehicleID(playerid), GetPlayerVirtualWorld(targetid));
         LinkVehicleToInterior(GetPlayerVehicleID(playerid), GetPlayerInterior(targetid));
     }
     else

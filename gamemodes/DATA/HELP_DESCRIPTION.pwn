@@ -30,7 +30,7 @@ static const HelpPlayerCommands[][32] =
     "/factionhelp", "/gshop",
     "/myhouse", "/mybis", "/mydealer", "/myvending", "/mypfarm",
     "/buy", "/givehouse", "/givebisnis", "/givedealer",
-    "/inventory", "/items", "/gps", "/calculate", "/whisper", "/sms"
+    "/inventory", "/items", "/gps", "/calculate", "/whisper", "/sms", "/myfish", "/chechveh"
 };
 
 static const HelpPlayerDescriptions[][128] =
@@ -90,7 +90,9 @@ static const HelpPlayerDescriptions[][128] =
     "Membuka sistem GPS untuk mencari lokasi.",
     "Menggunakan kalkulator sederhana.",
     "Mengirim pesan bisik kepada pemain di sekitar.",
-    "Mengirim pesan singkat melalui telepon."
+    "Mengirim pesan singkat melalui telepon.",
+    "Melihat stok ikan per spesies, jumlah, berat, dan kapasitas tersisa.",
+    "Melihat informasi kendaraan terdekat, pemilik, status, dan cargo ikan."
 };
 
 static const HelpPlayerCategory[] =
@@ -103,7 +105,7 @@ static const HelpPlayerCategory[] =
     4,5,
     5,5,5,5,5,
     5,5,5,5,
-    1,1,1,1,1,1
+    1,1,1,1,1,1,3,1
 };
 
 // Batas level mengikuti guard permission pada source command yang telah diaudit; command tanpa guard khusus memakai kelompok staff lama:
@@ -145,7 +147,10 @@ static const HelpAdminCommands[][32] =
     "/restockalldealer", "/createpfarm", "/editpfarm", "/createrent", "/editrent",
     "/createws", "/wsdelete", "/wsedit", "/spdealerall", "/spbisnisall",
     "/sphouseall", "/setjobprice", "/setarmorall", "/sethpall", "/sipbisnisall",
-    "/sipdealerall"
+    "/sipdealerall",
+    "/setfish", "/createfishing", "/editfishing", "/deletefishing",
+    "/createfc", "/editfc", "/deletefc", "/checkfc",
+    "/createboxitem", "/editboxitem", "/deleteboxitem", "/restart"
 };
 
 static const HelpAdminLevels[] =
@@ -161,7 +166,7 @@ static const HelpAdminLevels[] =
     5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 5,
     5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 5, 6, 6, 6, 6, 6,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    6, 6, 6
+    6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 3
 };
 
 static const HelpAdminDescriptions[][128] =
@@ -344,7 +349,19 @@ static const HelpAdminDescriptions[][128] =
     "Mengatur armor seluruh pemain.",
     "Mengatur health seluruh pemain.",
     "Mengatur seluruh bisnis secara massal.",
-    "Mengatur seluruh dealer secara massal."
+    "Mengatur seluruh dealer secara massal.",
+    "Memberikan satu ikan kepada pemain dengan validasi berat minimum dan maksimum spesies.",
+    "Membuat Spot Fishing dengan batas ID spesies ikan dan radius akses /fish dalam meter.",
+    "Mengubah lokasi, batas ID spesies, atau radius akses /fish pada Spot Fishing.",
+    "Menghapus Spot Fishing berdasarkan ID.",
+    "Membuat Fish Center pada posisi admin dengan jumlah slot pemain.",
+    "Mengubah pengaturan atau posisi Fish Center.",
+    "Menghapus Fish Center yang tidak memiliki deposit aktif.",
+    "Melihat daftar dan kapasitas seluruh Fish Center.",
+    "Membuat titik Box Item baru.",
+    "Mengubah lokasi, biaya, atau nama Box Item.",
+    "Menghapus titik Box Item yang kosong.",
+    "Mengacak ulang seluruh Fishing Point; gunakan /restart fishing. Jadwal acak berikutnya dimulai ulang selama dua jam."
 };
 
 
