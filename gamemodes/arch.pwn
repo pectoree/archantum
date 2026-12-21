@@ -2822,10 +2822,10 @@ public OnPlayerConnect(playerid)
 	format(tstr, sizeof(tstr), "%s", pData[playerid][pName]);
 	PlayerTextDrawSetString(playerid, R22TDON[playerid][5], tstr);
 	PlayerTextDrawShow(playerid, R22TDON[playerid][7]);
-	format(tstr, sizeof(tstr), "NULL");
+	format(tstr, sizeof(tstr), "Memuat...");
 	PlayerTextDrawSetString(playerid, R22TDON[playerid][7], tstr);
 	PlayerTextDrawShow(playerid, R22TDON[playerid][9]);
-	format(tstr, sizeof(tstr), "NULL");
+	format(tstr, sizeof(tstr), "Memuat...");
 	PlayerTextDrawSetString(playerid, R22TDON[playerid][9], tstr);
 
 	/*new query[128];
@@ -6872,7 +6872,8 @@ ptask PlayerUpdate[999](playerid)
 		}
 
 		// Hunger or thirst reaching zero immediately activates the sick state.
-		if((pData[playerid][pHunger] <= 0 || pData[playerid][pEnergy] <= 0) && pData[playerid][pSick] == 0)
+		if(pData[playerid][IsLoggedIn] && pData[playerid][pID] > 0 &&
+			(pData[playerid][pHunger] <= 0 || pData[playerid][pEnergy] <= 0) && pData[playerid][pSick] == 0)
 		{
 			pData[playerid][pSick] = 1;
 			pData[playerid][pSickTime] = currentTime;
@@ -6881,7 +6882,7 @@ ptask PlayerUpdate[999](playerid)
 			Info(playerid, "Kamu jatuh sakit karena lapar atau haus. Gunakan Medicine untuk sembuh.");
 		}
 
-		if(pData[playerid][pSick] == 1)
+		if(pData[playerid][IsLoggedIn] && pData[playerid][pSick] == 1)
 		{
 			if(pData[playerid][pSickTime] <= 0)
 				pData[playerid][pSickTime] = currentTime;
