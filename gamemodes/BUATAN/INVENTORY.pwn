@@ -163,13 +163,17 @@ stock Inventory_SetQuantity(playerid, item[], quantity)
 	    itemid = Inventory_GetItemID(playerid, item),
 	    string[128];
 
-	if (itemid != -1)
-	{
-	    format(string, sizeof(string), "UPDATE `inventory` SET `invQuantity` = %d WHERE `ID` = '%d' AND `invID` = '%d'", quantity, pData[playerid][pID], InventoryData[playerid][itemid][invID]);
-	    mysql_tquery(g_SQL, string);
+	if(itemid == -1 || quantity < 1)
+	    return 0;
 
-	    InventoryData[playerid][itemid][invQuantity] = quantity;
-	}
+	new currentQuantity = InventoryData[playerid][itemid][invQuantity];
+	new addedWeight = Inventory_GetItemWeight(item) * (quantity - currentQuantity);
+	if(addedWeight > 0 && Inventory_GetWeight(playerid) + addedWeight > 50000)
+	    return Error(playerid, "Berat inventory melebihi kapasitas 50 kg.");
+
+	format(string, sizeof(string), "UPDATE `inventory` SET `invQuantity` = %d WHERE `ID` = '%d' AND `invID` = '%d'", quantity, pData[playerid][pID], InventoryData[playerid][itemid][invID]);
+	mysql_tquery(g_SQL, string);
+	InventoryData[playerid][itemid][invQuantity] = quantity;
 	return 1;
 }
 
@@ -345,6 +349,12 @@ stock Inventory_Add(playerid, item[], model, quantity = 1)
 	new
 		itemid = Inventory_GetItemID(playerid, item),
 		string[128];
+
+	if(quantity < 1)
+	{
+		Error(playerid, "Jumlah item tidak valid.");
+		return -1;
+	}
 
 	if(!Inventory_CanAddWeight(playerid, item, quantity))
 	{
