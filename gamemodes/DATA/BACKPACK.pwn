@@ -26,6 +26,8 @@ new BackpackPendingRequester[MAX_PLAYERS];
 new BackpackPendingBag[MAX_PLAYERS];
 new BackpackGrantedBag[MAX_PLAYERS];
 new BackpackGrantedOwner[MAX_PLAYERS];
+new bool:BackpackAutoDropPending[MAX_PLAYERS];
+new BackpackAutoDropAttempts[MAX_PLAYERS];
 new BackpackUiBag[MAX_PLAYERS];
 new bool:BackpackUiReadOnly[MAX_PLAYERS];
 new BackpackWeaponBagId[MAX_PLAYERS];
@@ -363,6 +365,63 @@ public Backpack_OnDropRollback(playerid)
     Backpack_ReleaseDropTransaction(playerid);
     if(IsPlayerConnected(playerid))
         Error(playerid, "%s", message);
+    return 1;
+}
+
+stock Backpack_RequestAutoDrop(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 0;
+    if(Inventory_GetItemID(playerid, "Backpack") == -1 &&
+        Inventory_GetItemID(playerid, "Tas") == -1)
+        return 0;
+
+    BackpackAutoDropPending[playerid] = true;
+    BackpackAutoDropAttempts[playerid] = 0;
+    SetTimerEx("Backpack_AutoDropRetry", 500, false, "d", playerid);
+    return 1;
+}
+
+forward Backpack_AutoDropRetry(playerid);
+public Backpack_AutoDropRetry(playerid)
+{
+    if(playerid < 0 || playerid >= MAX_PLAYERS ||
+        !BackpackAutoDropPending[playerid])
+        return 0;
+    if(!IsPlayerConnected(playerid))
+    {
+        BackpackAutoDropPending[playerid] = false;
+        BackpackAutoDropAttempts[playerid] = 0;
+        return 0;
+    }
+    if(Inventory_GetItemID(playerid, "Backpack") == -1 &&
+        Inventory_GetItemID(playerid, "Tas") == -1)
+    {
+        BackpackAutoDropPending[playerid] = false;
+        BackpackAutoDropAttempts[playerid] = 0;
+        return 1;
+    }
+
+    if(g_FishSQL != MYSQL_INVALID_HANDLE &&
+        !FishStorageTransactionBusy && !InventoryTransferBusy[playerid])
+    {
+        if(Backpack_DropCarriedBag(playerid))
+        {
+            BackpackAutoDropPending[playerid] = false;
+            BackpackAutoDropAttempts[playerid] = 0;
+            return 1;
+        }
+    }
+
+    BackpackAutoDropAttempts[playerid]++;
+    if(BackpackAutoDropAttempts[playerid] >= 30)
+    {
+        BackpackAutoDropPending[playerid] = false;
+        printf("[BACKPACK] Could not auto-drop backpack for player %d after retries.", playerid);
+        if(IsPlayerConnected(playerid))
+            Error(playerid, "Backpack gagal dijatuhkan otomatis. Hubungi administrator.");
+        return 0;
+    }
+    SetTimerEx("Backpack_AutoDropRetry", 500, false, "d", playerid);
     return 1;
 }
 
@@ -963,6 +1022,8 @@ hook OnGameModeInit()
         BackpackPendingBag[i] = 0;
         BackpackGrantedBag[i] = 0;
         BackpackGrantedOwner[i] = 0;
+        BackpackAutoDropPending[i] = false;
+        BackpackAutoDropAttempts[i] = 0;
     }
     return 1;
 }
@@ -974,6 +1035,8 @@ hook OnPlayerDisconnect(playerid, reason)
     BackpackPendingBag[playerid] = 0;
     BackpackGrantedBag[playerid] = 0;
     BackpackGrantedOwner[playerid] = 0;
+    BackpackAutoDropPending[playerid] = false;
+    BackpackAutoDropAttempts[playerid] = 0;
     for(new i = 0; i < MAX_PLAYERS; i++)
     {
         if(BackpackPendingRequester[i] == playerid)
