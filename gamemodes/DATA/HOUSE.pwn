@@ -39,6 +39,19 @@ enum houseinfo
 
 new hData[MAX_HOUSES][houseinfo],
 	Iterator: Houses<MAX_HOUSES>;
+
+// General item-storage capacity, in grams, determined by house type.
+stock House_GetStorageCapacity(houseid)
+{
+    if(houseid < 0 || houseid >= MAX_HOUSES) return 0;
+    switch(hData[houseid][hType])
+    {
+        case 1: return 100000; // 100 kg
+        case 2: return 200000; // 200 kg
+        case 3: return 300000; // 300 kg
+    }
+    return 0;
+}
 	
 Player_OwnsHouse(playerid, houseid)
 {
@@ -117,7 +130,7 @@ House_WeaponStorage(playerid, houseid)
 
     string[0] = 0;
 
-    for (new i = 0; i < 5; i ++)
+    for (new i = 0; i < 10; i ++)
     {
         if(!hData[houseid][hWeapon][i])
             format(string, sizeof(string), "%sEmpty Slot\n", string);
@@ -138,25 +151,25 @@ House_OpenStorage(playerid, houseid)
         items[1],
         string[10 * 32];
 
-    for (new i = 0; i < 5; i ++) if(hData[houseid][hWeapon][i]) 
+    for (new i = 0; i < 10; i ++) if(hData[houseid][hWeapon][i]) 
 	{
         items[0]++;
     }
     if(!Player_OwnsHouse2(playerid, houseid))
     {
-    	format(string, sizeof(string), "Weapon Storage (%d/5)", items[0]);
+    	format(string, sizeof(string), "Weapon Storage (%d/10)", items[0]);
     }
     else if(hData[houseid][hType] == 1)
     {
-        format(string, sizeof(string), "Weapon Storage (%d/5)\nMoney Safe (%s/$1.000,000)\nComponent Safe (%d/5000)\nMaterial Safe (%d/5000)\n"RED_E"Marijuana Safe (%dg/1000g)\n"RED_E"Ephedrine Safe (%dg/1000g)\n"RED_E"Cocaine Safe (%dg/1000g)\n"RED_E"Meth Safe (%dg/1000g)"WHITE_E"", items[0], FormatMoney(hData[houseid][hMoney]), hData[houseid][hComponent], hData[houseid][hMaterial], hData[houseid][hMarijuana], hData[houseid][hEphedrine], hData[houseid][hCocaine], hData[houseid][hMeth]);
+        format(string, sizeof(string), "Weapon Storage (%d/10)\nMoney Safe (%s/$1.000,000)\nComponent Safe (%d/5000)\nMaterial Safe (%d/5000)\n"RED_E"Marijuana Safe (%dg/1000g)\n"RED_E"Ephedrine Safe (%dg/1000g)\n"RED_E"Cocaine Safe (%dg/1000g)\n"RED_E"Meth Safe (%dg/1000g)"WHITE_E"", items[0], FormatMoney(hData[houseid][hMoney]), hData[houseid][hComponent], hData[houseid][hMaterial], hData[houseid][hMarijuana], hData[houseid][hEphedrine], hData[houseid][hCocaine], hData[houseid][hMeth]);
     }
     else if(hData[houseid][hType] == 2)
     {
-    	format(string, sizeof(string), "Weapon Storage (%d/5)\nMoney Safe (%s/$3.000,000)\nComponent Safe (%d/10000)\nMaterial Safe (%d/10000)\n"RED_E"Marijuana Safe (%dg/3000g)\n"RED_E"Ephedrine Safe (%dg/3000g)\n"RED_E"Cocaine Safe (%dg/3000g)\n"RED_E"Meth Safe (%dg/3000g)"WHITE_E"", items[0], FormatMoney(hData[houseid][hMoney]), hData[houseid][hComponent], hData[houseid][hMaterial], hData[houseid][hMarijuana], hData[houseid][hEphedrine], hData[houseid][hCocaine], hData[houseid][hMeth]);
+    	format(string, sizeof(string), "Weapon Storage (%d/10)\nMoney Safe (%s/$3.000,000)\nComponent Safe (%d/10000)\nMaterial Safe (%d/10000)\n"RED_E"Marijuana Safe (%dg/3000g)\n"RED_E"Ephedrine Safe (%dg/3000g)\n"RED_E"Cocaine Safe (%dg/3000g)\n"RED_E"Meth Safe (%dg/3000g)"WHITE_E"", items[0], FormatMoney(hData[houseid][hMoney]), hData[houseid][hComponent], hData[houseid][hMaterial], hData[houseid][hMarijuana], hData[houseid][hEphedrine], hData[houseid][hCocaine], hData[houseid][hMeth]);
     }
     else if(hData[houseid][hType] == 3)
     {
-    	format(string, sizeof(string), "Weapon Storage (%d/5)\nMoney Safe (%s/$5.000,000)\nComponent Safe (%d/15000)\nMaterial Safe (%d/15000)\n"RED_E"Marijuana Safe (%dg/5000g)\n"RED_E"Ephedrine Safe (%dg/5000g)\n"RED_E"Cocaine Safe (%dg/5000g)\n"RED_E"Meth Safe (%dg/5000g)"WHITE_E"", items[0], FormatMoney(hData[houseid][hMoney]), hData[houseid][hComponent], hData[houseid][hMaterial], hData[houseid][hMarijuana], hData[houseid][hEphedrine], hData[houseid][hCocaine], hData[houseid][hMeth]);
+    	format(string, sizeof(string), "Weapon Storage (%d/10)\nMoney Safe (%s/$5.000,000)\nComponent Safe (%d/15000)\nMaterial Safe (%d/15000)\n"RED_E"Marijuana Safe (%dg/5000g)\n"RED_E"Ephedrine Safe (%dg/5000g)\n"RED_E"Cocaine Safe (%dg/5000g)\n"RED_E"Meth Safe (%dg/5000g)"WHITE_E"", items[0], FormatMoney(hData[houseid][hMoney]), hData[houseid][hComponent], hData[houseid][hMaterial], hData[houseid][hMarijuana], hData[houseid][hEphedrine], hData[houseid][hCocaine], hData[houseid][hMeth]);
     }
     ShowPlayerDialog(playerid, HOUSE_STORAGE, DIALOG_STYLE_LIST, "House Storage", string, "Select", "Cancel");
     return 1;
