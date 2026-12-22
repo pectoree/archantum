@@ -5,6 +5,7 @@ forward BoxItem_ShowNearestGPS(playerid);
 //----------[ Dialog Login Register]----------
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(dialogid == 0x7F37)
     {
         if(!response)
@@ -3608,6 +3609,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			{
 				ShowPlayerDialog(playerid, HOUSE_METH, DIALOG_STYLE_LIST, "Meth Safe", "Withdraw from safe\nDeposit into safe", "Select", "Back");
 			}
+            else if(listitem == 8)
+            {
+                if(!Player_OwnsHouse2(playerid, hid))
+                    return Error(playerid, "Hanya pemilik rumah yang dapat mengakses Add Item Storage.");
+                return ItemStorage_Open(playerid, ITEM_STORAGE_HOUSE, hid);
+            }
 		}
 		return 1;
 	}
@@ -6118,6 +6125,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			{
 				Family_WeaponStorage(playerid, fid);
 			}
+            else if(listitem == 1)
+            {
+                return ItemStorage_Open(playerid, ITEM_STORAGE_FAMILY, fid);
+            }
 		}
 		return 1;
 	}
