@@ -497,10 +497,16 @@ stock Inventory_TryPickupNearbyDrop(playerid)
     format(itemName, sizeof(itemName), "%s", InventoryDropData[nearest][dropName]);
 
     if(!Inventory_CanAddItem(playerid, itemName, quantity))
-        return Error(playerid, "Inventory tidak cukup slot atau berat untuk mengambil item."), 1;
+    {
+        Error(playerid, "Inventory tidak cukup slot atau berat untuk mengambil item.");
+        return 1;
+    }
 
     if(Inventory_Add(playerid, itemName, InventoryDropData[nearest][dropModel], quantity) == -1)
-        return Error(playerid, "Item gagal dimasukkan ke inventory. Item tetap berada di dunia."), 1;
+    {
+        Error(playerid, "Item gagal dimasukkan ke inventory. Item tetap berada di dunia.");
+        return 1;
+    }
 
     if(IsValidDynamicObject(InventoryDropData[nearest][dropObject]))
         DestroyDynamicObject(InventoryDropData[nearest][dropObject]);
