@@ -13,6 +13,38 @@
 #define ITEM_STORAGE_BACKPACK_SLOTS (25)
 #define ITEM_STORAGE_FARM_CAPACITY (60000)
 
+// Serialized database transaction owners share g_FishSQL. OnQueryError routes
+// failures to the subsystem that actually opened the transaction.
+#define FISH_STORAGE_OWNER_NONE (0)
+#define FISH_STORAGE_OWNER_ITEM_STORAGE (1)
+#define FISH_STORAGE_OWNER_BACKPACK_DROP (2)
+#define FISH_STORAGE_OWNER_BACKPACK_CLEANUP (3)
+#define FISH_STORAGE_OWNER_BACKPACK_WEAPON (4)
+#define FISH_STORAGE_OWNER_BOXITEM_CLAIM (5)
+#define FISH_STORAGE_OWNER_BOXITEM_INSURANCE (6)
+#define FISH_STORAGE_OWNER_BOXITEM_RENTAL (7)
+#define FISH_STORAGE_OWNER_VEHICLE_TRUNK (8)
+
+new FishStorageTransactionOwner = FISH_STORAGE_OWNER_NONE;
+
+stock FishStorageTransaction_End(owner)
+{
+    if(FishStorageTransactionOwner != owner)
+    {
+        printf("[STORAGE TXN] Refused to release mismatched owner=%d active=%d.",
+            owner, FishStorageTransactionOwner);
+        return 0;
+    }
+    FishStorageTransactionOwner = FISH_STORAGE_OWNER_NONE;
+    FishStorageTransactionBusy = false;
+    return 1;
+}
+
+stock FishStorageTransaction_IsOwner(owner)
+{
+    return FishStorageTransactionBusy && FishStorageTransactionOwner == owner;
+}
+
 new ItemStorageContextType[MAX_PLAYERS];
 new ItemStorageContextOwner[MAX_PLAYERS];
 new bool:ItemStorageContextReadOnly[MAX_PLAYERS];
@@ -40,6 +72,8 @@ new ItemStorageTxnStorageQuantity;
 new ItemStorageTxnCapacity;
 new ItemStorageTxnNewInventoryId;
 new bool:ItemStorageTxnInventoryExists;
+new bool:ItemStorageCommitVerifyBusy;
+new bool:ItemStorageRollbackPending;
 new ItemStorageTxnItem[32];
 new ItemStorageTxnError[MAX_PLAYERS][128];
 
@@ -298,6 +332,7 @@ stock ItemStorage_StartTransaction(playerid, quantity)
 
     ItemStorageTxnPlayerBusy[playerid] = true;
     InventoryTransferBusy[playerid] = true;
+    FishStorageTransactionOwner = FISH_STORAGE_OWNER_ITEM_STORAGE;
     FishStorageTransactionBusy = true;
     ItemStorageTxnPlayer = playerid;
     ItemStorageTxnType = ItemStorageContextType[playerid];
@@ -318,7 +353,7 @@ stock ItemStorage_StartTransaction(playerid, quantity)
     {
         ItemStorageTxnPlayerBusy[playerid] = false;
         InventoryTransferBusy[playerid] = false;
-        FishStorageTransactionBusy = false;
+        FishStorageTransaction_End(FISH_STORAGE_OWNER_ITEM_STORAGE);
         ItemStorageTxnPlayer = INVALID_PLAYER_ID;
         return Error(playerid, "Transaksi storage tidak dapat dimulai.");
     }
@@ -327,14 +362,16 @@ stock ItemStorage_StartTransaction(playerid, quantity)
 
 stock ItemStorage_TransactionIsCurrent(playerid)
 {
-    return FishStorageTransactionBusy && ItemStorageTxnPlayer == playerid &&
+    return FishStorageTransaction_IsOwner(FISH_STORAGE_OWNER_ITEM_STORAGE) && ItemStorageTxnPlayer == playerid &&
         playerid >= 0 && playerid < MAX_PLAYERS && ItemStorageTxnPlayerBusy[playerid];
 }
 
 stock ItemStorage_ReleaseTransaction(playerid)
 {
     if(!ItemStorage_TransactionIsCurrent(playerid)) return 0;
-    FishStorageTransactionBusy = false;
+    FishStorageTransaction_End(FISH_STORAGE_OWNER_ITEM_STORAGE);
+    ItemStorageRollbackPending = false;
+    ItemStorageCommitVerifyBusy = false;
     ItemStorageTxnPlayer = INVALID_PLAYER_ID;
     ItemStorageTxnPlayerBusy[playerid] = false;
     InventoryTransferBusy[playerid] = false;
@@ -344,7 +381,9 @@ stock ItemStorage_ReleaseTransaction(playerid)
 stock ItemStorage_AbortTransaction(playerid, const message[])
 {
     if(!ItemStorage_TransactionIsCurrent(playerid)) return 0;
+    if(ItemStorageRollbackPending) return 1;
     format(ItemStorageTxnError[playerid], 128, "%s", message);
+    ItemStorageRollbackPending = true;
     if(!mysql_tquery(g_FishSQL, "ROLLBACK", "ItemStorage_OnRollback", "d", playerid))
     {
         print("[ITEM STORAGE] ROLLBACK could not be queued; transaction lock remains held.");

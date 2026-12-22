@@ -54,6 +54,11 @@ new BackpackDropTxnInventorySlot;
 new BackpackDropTxnDropSlot;
 new BackpackDropTxnError[128];
 new bool:BackpackCleanupBusy;
+new bool:BackpackCleanupVerifyBusy;
+new bool:BackpackDropVerifyBusy;
+new bool:BackpackDropRollbackPending;
+new bool:BackpackWeaponVerifyBusy;
+new bool:BackpackWeaponRollbackPending;
 new BackpackCleanupError[128];
 
 stock Backpack_FindDropByBag(bagid)
@@ -181,7 +186,9 @@ stock Backpack_CreateDropObject(playerid, bagid, dropSlot)
 
 stock Backpack_ReleaseDropTransaction(playerid)
 {
-    FishStorageTransactionBusy = false;
+    FishStorageTransaction_End(FISH_STORAGE_OWNER_BACKPACK_DROP);
+    BackpackDropVerifyBusy = false;
+    BackpackDropRollbackPending = false;
     if(playerid >= 0 && playerid < MAX_PLAYERS)
         InventoryTransferBusy[playerid] = false;
     BackpackDropTxnPlayer = INVALID_PLAYER_ID;
@@ -194,7 +201,9 @@ stock Backpack_ReleaseDropTransaction(playerid)
 
 stock Backpack_AbortDropTransaction(playerid, const message[])
 {
+    if(BackpackDropRollbackPending) return 1;
     format(BackpackDropTxnError, sizeof(BackpackDropTxnError), "%s", message);
+    BackpackDropRollbackPending = true;
     if(!mysql_tquery(g_FishSQL, "ROLLBACK", "Backpack_OnDropRollback", "d", playerid))
     {
         print("[BACKPACK] Could not queue rollback. The storage lock is retained.");
@@ -233,6 +242,7 @@ stock Backpack_DropCarriedBag(playerid)
     BackpackDropTxnInventorySlot = slot;
     BackpackDropTxnDropSlot = dropSlot;
     InventoryTransferBusy[playerid] = true;
+    FishStorageTransactionOwner = FISH_STORAGE_OWNER_BACKPACK_DROP;
     FishStorageTransactionBusy = true;
 
     if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "Backpack_OnDropStarted", "d", playerid))
@@ -655,7 +665,8 @@ public Backpack_OnEmptyMarked(bagid)
 stock Backpack_CleanupRelease()
 {
     BackpackCleanupBusy = false;
-    FishStorageTransactionBusy = false;
+    BackpackCleanupVerifyBusy = false;
+    FishStorageTransaction_End(FISH_STORAGE_OWNER_BACKPACK_CLEANUP);
     return 1;
 }
 
@@ -681,6 +692,7 @@ public Backpack_CleanupDropped()
         return 0;
     }
     BackpackCleanupBusy = true;
+    FishStorageTransactionOwner = FISH_STORAGE_OWNER_BACKPACK_CLEANUP;
     FishStorageTransactionBusy = true;
     if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "Backpack_OnCleanupStarted"))
     {
@@ -872,7 +884,9 @@ stock Backpack_WeaponRelease(playerid)
     if(BackpackWeaponTxnPlayer != playerid) return 0;
     BackpackWeaponBusy[playerid] = false;
     InventoryTransferBusy[playerid] = false;
-    FishStorageTransactionBusy = false;
+    FishStorageTransaction_End(FISH_STORAGE_OWNER_BACKPACK_WEAPON);
+    BackpackWeaponVerifyBusy = false;
+    BackpackWeaponRollbackPending = false;
     BackpackWeaponTxnPlayer = INVALID_PLAYER_ID;
     BackpackWeaponTxnBagId = 0;
     BackpackWeaponTxnPlayerDbId = 0;
@@ -888,7 +902,9 @@ stock Backpack_WeaponRelease(playerid)
 stock Backpack_WeaponAbort(playerid, const message[])
 {
     if(BackpackWeaponTxnPlayer != playerid) return 0;
+    if(BackpackWeaponRollbackPending) return 1;
     format(BackpackDropTxnError, sizeof(BackpackDropTxnError), "%s", message);
+    BackpackWeaponRollbackPending = true;
     if(!mysql_tquery(g_FishSQL, "ROLLBACK", "Backpack_OnWeaponRollback", "d", playerid))
     {
         print("[BACKPACK] Weapon transaction rollback failed to queue; lock retained.");
@@ -936,6 +952,7 @@ stock Backpack_StartWeaponTransaction(playerid, slot, direction)
 
     BackpackWeaponBusy[playerid] = true;
     InventoryTransferBusy[playerid] = true;
+    FishStorageTransactionOwner = FISH_STORAGE_OWNER_BACKPACK_WEAPON;
     FishStorageTransactionBusy = true;
     BackpackWeaponTxnPlayer = playerid;
     BackpackWeaponTxnBagId = bagid;

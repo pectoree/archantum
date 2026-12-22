@@ -41,6 +41,8 @@ new BoxItemInsuranceError[MAX_PRIVATE_VEHICLE][128];
 
 
 new bool:BoxItemClaimBusy[MAX_PLAYERS];
+new bool:BoxItemClaimVerifyBusy[MAX_PLAYERS];
+new bool:BoxItemClaimRollbackPending[MAX_PLAYERS];
 new BoxItemClaimPlayer = INVALID_PLAYER_ID;
 new bool:BoxItemClaimInventoryAdded[MAX_PLAYERS];
 new BoxItemClaimError[MAX_PLAYERS][128];
@@ -396,6 +398,7 @@ stock BoxItem_StartClaim(playerid, id)
         return Error(playerid, "Transaksi penyimpanan ikan lain sedang diproses.");
     BoxItemClaimBusy[playerid] = true;
     BoxItemClaimPlayer = playerid;
+    FishStorageTransactionOwner = FISH_STORAGE_OWNER_BOXITEM_CLAIM;
     FishStorageTransactionBusy = true;
     BoxItemClaimId[playerid] = id;
     BoxItemClaimInventoryAdded[playerid] = false;
@@ -404,7 +407,7 @@ stock BoxItem_StartClaim(playerid, id)
     {
         BoxItemClaimBusy[playerid] = false;
         BoxItemClaimPlayer = INVALID_PLAYER_ID;
-        FishStorageTransactionBusy = false;
+        FishStorageTransaction_End(FISH_STORAGE_OWNER_BOXITEM_CLAIM);
         return Error(playerid, "Transaksi Box Item tidak dapat dimulai.");
     }
     return 1;
@@ -434,7 +437,9 @@ public BoxItem_OnClaimTxnStart(playerid)
 
 stock BoxItem_AbortClaim(playerid, const message[])
 {
+    if(BoxItemClaimRollbackPending[playerid]) return 1;
     format(BoxItemClaimError[playerid], 128, "%s", message);
+    BoxItemClaimRollbackPending[playerid] = true;
     mysql_tquery(g_FishSQL, "ROLLBACK", "BoxItem_OnClaimRollback", "d", playerid);
     return 1;
 }
@@ -442,7 +447,12 @@ stock BoxItem_AbortClaim(playerid, const message[])
 forward BoxItem_OnClaimRollback(playerid);
 public BoxItem_OnClaimRollback(playerid)
 {
-    FishStorageTransactionBusy = false;
+    FishStorageTransaction_End(FISH_STORAGE_OWNER_BOXITEM_CLAIM);
+    if(playerid >= 0 && playerid < MAX_PLAYERS)
+    {
+        BoxItemClaimVerifyBusy[playerid] = false;
+        BoxItemClaimRollbackPending[playerid] = false;
+    }
     if(playerid >= 0 && playerid < MAX_PLAYERS)
     {
         if(IsPlayerConnected(playerid) && BoxItemClaimInventoryAdded[playerid])
@@ -588,7 +598,7 @@ public BoxItem_OnClaimDeleted(playerid)
 forward BoxItem_OnClaimCommitted(playerid);
 public BoxItem_OnClaimCommitted(playerid)
 {
-    FishStorageTransactionBusy = false;
+    FishStorageTransaction_End(FISH_STORAGE_OWNER_BOXITEM_CLAIM);
     if(playerid >= 0 && playerid < MAX_PLAYERS)
     {
         BoxItemClaimBusy[playerid] = false;
@@ -668,7 +678,7 @@ stock BoxItem_InsuranceRelease(index)
     BoxItemInsurancePlayer[index] = INVALID_PLAYER_ID;
     BoxItemInsuranceDbId[index] = 0;
     BoxItemInsuranceDeleteStage[index] = 0;
-    FishStorageTransactionBusy = false;
+    FishStorageTransaction_End(FISH_STORAGE_OWNER_BOXITEM_INSURANCE);
     return 1;
 }
 
@@ -733,6 +743,7 @@ stock BoxItem_StartInsuranceClaim(playerid, index)
     BoxItemInsuranceFishCount[index] = 0;
     BoxItemInsuranceJunkCount[index] = 0;
     BoxItemInsuranceDeleteStage[index] = 0;
+    FishStorageTransactionOwner = FISH_STORAGE_OWNER_BOXITEM_INSURANCE;
     FishStorageTransactionBusy = true;
 
     if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "BoxItem_OnInsuranceStarted", "d", index))
@@ -936,7 +947,7 @@ stock BoxItem_RentalRelease(index, bool:clearPending = true)
 {
     if(index < 0 || index >= MAX_PRIVATE_VEHICLE) return 0;
     if(clearPending) BoxItemRentalPending[index] = false;
-    FishStorageTransactionBusy = false;
+    FishStorageTransaction_End(FISH_STORAGE_OWNER_BOXITEM_RENTAL);
     return 1;
 }
 
@@ -982,6 +993,7 @@ stock BoxItem_TransferRental(index)
     BoxItemRentalItems[index] = 0;
     BoxItemRentalOwner[index] = 0;
     BoxItemRentalModel[index] = 0;
+    FishStorageTransactionOwner = FISH_STORAGE_OWNER_BOXITEM_RENTAL;
     FishStorageTransactionBusy = true;
 
     if(!mysql_tquery(g_FishSQL, "START TRANSACTION",
@@ -1160,7 +1172,7 @@ public BoxItem_OnRentalCommitted(index)
         return 1;
     }
 
-    FishStorageTransactionBusy = false;
+    FishStorageTransaction_End(FISH_STORAGE_OWNER_BOXITEM_RENTAL);
     new dbid = BoxItemRentalDbId[index];
     mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery),
         "DELETE FROM vehicle WHERE id=%d", dbid);
