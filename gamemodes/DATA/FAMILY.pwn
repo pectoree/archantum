@@ -213,7 +213,6 @@ function LoadFamilys()
 			cache_get_value_name_int(i, "storage_slots", fData[fid][fStorageSlots]);
 			if(fData[fid][fStorageMax] < 1000) fData[fid][fStorageMax] = 100000;
 			if(fData[fid][fMaxGun] < 1 || fData[fid][fMaxGun] > 15) fData[fid][fMaxGun] = 15;
-	fData[fid][fStorageSlots] = 10;
 			if(fData[fid][fStorageSlots] < 1 || fData[fid][fStorageSlots] > 30) fData[fid][fStorageSlots] = 10;
 			
 			cache_get_value_name_int(i, "Weapon1", fData[fid][fGun][0]);
@@ -296,6 +295,7 @@ CMD:fcreate(playerid, params[])
 	format(fData[fid][fMotd], 50, "None");
 	fData[fid][fStorageMax] = 100000;
 	fData[fid][fMaxGun] = 15;
+	fData[fid][fStorageSlots] = 10;
 	fData[fid][fColor] = 0;
 	fData[fid][fExtposX] = 0;
 	fData[fid][fExtposY] = 0;
