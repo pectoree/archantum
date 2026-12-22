@@ -124,34 +124,10 @@ public Pfarm_OnStorageDeleted(playerid, pfid)
     if(mysql_errno(g_FishSQL) != 0 || !Iter_Contains(PFarm, pfid))
     {
         pfStorageMaintenance[pfid] = false;
-        printf("[PRIVATE FARM] Failed to clear item storage for deleted farm ID %d.", pfid);
+        printf("[PRIVATE FARM] Failed to delete farm and item storage for ID %d.", pfid);
         if(IsPlayerConnected(playerid))
-            Error(playerid, "Storage Farm gagal dihapus. Data Farm lama tidak dihapus dari database.");
+            Error(playerid, "Penghapusan Farm gagal. Data tetap dipertahankan.");
         Pfarm_Refresh(pfid);
-        return 0;
-    }
-    new query[128];
-    mysql_format(g_FishSQL, query, sizeof(query), "DELETE FROM privatefarm WHERE id=%d", pfid);
-    if(!mysql_tquery(g_FishSQL, query, "Pfarm_OnParentDeleted", "dd", playerid, pfid))
-    {
-        pfStorageMaintenance[pfid] = false;
-        Pfarm_Refresh(pfid);
-        if(IsPlayerConnected(playerid))
-            Error(playerid, "Gagal menghapus data Private Farm.");
-        return 0;
-    }
-    return 1;
-}
-
-forward Pfarm_OnParentDeleted(playerid, pfid);
-public Pfarm_OnParentDeleted(playerid, pfid)
-{
-    if(mysql_errno(g_FishSQL) != 0 || !Iter_Contains(PFarm, pfid))
-    {
-        pfStorageMaintenance[pfid] = false;
-        Pfarm_Refresh(pfid);
-        if(IsPlayerConnected(playerid))
-            Error(playerid, "Penghapusan data Farm gagal. Periksa database sebelum mencoba lagi.");
         return 0;
     }
     pfData[pfid][pfPrice] = 0;
@@ -327,7 +303,7 @@ CMD:editpfarm(playerid, params[])
         pfStorageMaintenance[pfid] = true;
         new query[160];
         mysql_format(g_FishSQL, query, sizeof(query),
-            "DELETE FROM privatefarm_storage_items WHERE farm_id=%d", pfid);
+            "DELETE pf, storage FROM privatefarm AS pf LEFT JOIN privatefarm_storage_items AS storage ON storage.farm_id=pf.id WHERE pf.id=%d", pfid);
         if(!mysql_tquery(g_FishSQL, query, "Pfarm_OnStorageDeleted", "dd", playerid, pfid))
         {
             pfStorageMaintenance[pfid] = false;
@@ -367,8 +343,8 @@ CMD:gotopfarm(playerid, params[])
 
 stock Pfarm_IsStorageAuthorized(playerid, pfid)
 {
-    if(pfStorageMaintenance[pfid]) return 0;
     if(!IsPlayerConnected(playerid) || pfid < 0 || pfid >= MAX_PFARM || !Iter_Contains(PFarm, pfid)) return 0;
+    if(pfStorageMaintenance[pfid]) return 0;
 	if(!Player_OwnsPfarm(playerid, pfid)) return 0;
 	if(!IsPlayerInRangeOfPoint(playerid, 4.0, pfData[pfid][pfX], pfData[pfid][pfY], pfData[pfid][pfZ])) return 0;
 	return 1;
