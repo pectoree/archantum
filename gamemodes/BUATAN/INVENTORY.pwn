@@ -364,7 +364,7 @@ stock Inventory_GetRegistryIndex(const item[])
     return -1;
 }
 
-stock Inventory_DropItem(playerid, inventorySlot, dropQuantity)
+stock Inventory_DropItem(playerid, inventorySlot, quantityToDrop)
 {
     if(!IsPlayerConnected(playerid)) return 0;
     if(inventorySlot < 0 || inventorySlot >= MAX_INVENTORY ||
@@ -372,7 +372,7 @@ stock Inventory_DropItem(playerid, inventorySlot, dropQuantity)
         return Error(playerid, "Slot inventory tidak valid.");
     if(InventoryTransferBusy[playerid])
         return Error(playerid, "Inventory sedang diproses transaksi lain.");
-    if(dropQuantity < 1 || dropQuantity > InventoryData[playerid][inventorySlot][invQuantity])
+    if(quantityToDrop < 1 || quantityToDrop > InventoryData[playerid][inventorySlot][invQuantity])
         return Error(playerid, "Jumlah item yang dijatuhkan tidak valid.");
 
     new itemName[32];
@@ -381,7 +381,7 @@ stock Inventory_DropItem(playerid, inventorySlot, dropQuantity)
     // A Backpack is dropped as a persistent bag object with its own storage.
     if(!strcmp(itemName, "Tas", true) || !strcmp(itemName, "Backpack", true))
     {
-        if(dropQuantity != 1)
+        if(quantityToDrop != 1)
             return Error(playerid, "Backpack hanya dapat dijatuhkan sebagai satu objek.");
         return Backpack_DropCarriedBag(playerid);
     }
@@ -418,7 +418,7 @@ stock Inventory_DropItem(playerid, inventorySlot, dropQuantity)
         return Error(playerid, "Objek item dunia gagal dibuat.");
 
     new label[96];
-    format(label, sizeof(label), "%s x%d", itemName, dropQuantity);
+    format(label, sizeof(label), "%s x%d", itemName, quantityToDrop);
     new STREAMER_TAG_3D_TEXT_LABEL:labelid = CreateDynamic3DTextLabel(
         label, COLOR_YELLOW, x, y, z + 0.35, 8.0,
         INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, world, interior
@@ -427,7 +427,7 @@ stock Inventory_DropItem(playerid, inventorySlot, dropQuantity)
     InventoryDropData[dropSlot][dropExists] = true;
     format(InventoryDropData[dropSlot][dropName], 32, "%s", itemName);
     InventoryDropData[dropSlot][dropModel] = g_aInventoryItems[registryIndex][e_InventoryModel];
-    InventoryDropData[dropSlot][dropQuantity] = dropQuantity;
+    InventoryDropData[dropSlot][quantityToDrop] = quantityToDrop;
     InventoryDropData[dropSlot][dropX] = x;
     InventoryDropData[dropSlot][dropY] = y;
     InventoryDropData[dropSlot][dropZ] = z;
@@ -436,7 +436,7 @@ stock Inventory_DropItem(playerid, inventorySlot, dropQuantity)
     InventoryDropData[dropSlot][dropObject] = objectid;
     InventoryDropData[dropSlot][dropLabel] = labelid;
 
-    if(dropQuantity == InventoryData[playerid][inventorySlot][invQuantity])
+    if(quantityToDrop == InventoryData[playerid][inventorySlot][invQuantity])
     {
         if(!Inventory_Remove(playerid, itemName, -1))
         {
@@ -446,7 +446,7 @@ stock Inventory_DropItem(playerid, inventorySlot, dropQuantity)
             return Error(playerid, "Item gagal dikeluarkan dari inventory.");
         }
     }
-    else if(!Inventory_Remove(playerid, itemName, dropQuantity))
+    else if(!Inventory_Remove(playerid, itemName, quantityToDrop))
     {
         DestroyDynamicObject(objectid);
         DestroyDynamic3DTextLabel(labelid);
@@ -456,7 +456,7 @@ stock Inventory_DropItem(playerid, inventorySlot, dropQuantity)
 
     SendClientMessageEx(playerid, COLOR_GREEN,
         "Kamu menjatuhkan %s x%d. Jongkok lalu tekan tombol interaksi untuk mengambilnya.",
-        itemName, dropQuantity);
+        itemName, quantityToDrop);
     return 1;
 }
 
