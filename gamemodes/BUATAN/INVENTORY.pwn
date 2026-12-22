@@ -460,7 +460,6 @@ stock Inventory_DropItem(playerid, inventorySlot, dropQuantity)
     return 1;
 }
 
-forward OnPlayerPickUpItem(playerid, itemid);
 public OnPlayerPickUpItem(playerid, itemid)
 {
     if(GetItemExtraData(itemid) != INVENTORY_DROP_MARKER)
@@ -469,7 +468,10 @@ public OnPlayerPickUpItem(playerid, itemid)
     new keys, updown, leftright;
     GetPlayerKeys(playerid, keys, updown, leftright);
     if(!(keys & KEY_CROUCH))
-        return Error(playerid, "Untuk mengambil item, tahan jongkok lalu tekan tombol interaksi."), 1;
+    {
+        Error(playerid, "Untuk mengambil item, tahan jongkok lalu tekan tombol interaksi.");
+        return 1;
+    }
 
     new registryIndex = InventoryDropRegistry[itemid];
     new quantity = InventoryDropQuantity[itemid];
@@ -477,12 +479,14 @@ public OnPlayerPickUpItem(playerid, itemid)
         return 1;
 
     if(!Inventory_CanAddItem(playerid, g_aInventoryItems[registryIndex][e_InventoryItem], quantity))
-        return Error(playerid, "Inventory tidak cukup slot atau berat untuk mengambil item."), 1;
+    {
+        Error(playerid, "Inventory tidak cukup slot atau berat untuk mengambil item.");
+        return 1;
+    }
 
     return 0;
 }
 
-forward OnPlayerPickedUpItem(playerid, itemid);
 public OnPlayerPickedUpItem(playerid, itemid)
 {
     if(GetItemExtraData(itemid) != INVENTORY_DROP_MARKER)
