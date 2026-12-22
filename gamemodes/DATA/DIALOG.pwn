@@ -19033,6 +19033,17 @@ if(dialogid == DIALOG_MY_PFARM)
 					pData[playerid][pListitem] = itemid;
 					ShowPlayerDialog(playerid, DIALOG_GIVEITEM, DIALOG_STYLE_INPUT, "Give Item", "Please enter the name or the ID of the player:", "Submit", "Cancel");
 		        }
+		        case 2:
+		        {
+		            Inventory_DropItem(playerid, itemid, 1);
+		        }
+		        case 3:
+		        {
+		            if(itemid >= 0 && itemid < MAX_INVENTORY && InventoryData[playerid][itemid][invExists])
+		                Inventory_DropItem(playerid, itemid, InventoryData[playerid][itemid][invQuantity]);
+		            else
+		                Error(playerid, "Slot inventory tidak valid.");
+		        }
 			}
 		}
 	}
@@ -19050,7 +19061,7 @@ if(dialogid == DIALOG_MY_PFARM)
             	return Error(playerid, "There is no item on selected slot!");
 
 		    format(name, sizeof(name), "%s (%d)", name, InventoryData[playerid][listitem][invQuantity]);
-		    ShowPlayerDialog(playerid, DIALOG_INVACTION, DIALOG_STYLE_LIST, name, "Use Item\nGive Item", "Select", "Cancel");
+		    ShowPlayerDialog(playerid, DIALOG_INVACTION, DIALOG_STYLE_LIST, name, "Use Item\nGive Item\nDrop Item\nDrop All", "Select", "Cancel");
 		}
 	}
 	if(dialogid == DIALOG_JOBCENTER)
