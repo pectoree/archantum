@@ -423,7 +423,7 @@ stock Backpack_TryInteractDropped(playerid)
     new bagid = BackpackDropData[dropSlot][backpackDropBagId];
     new ownerDbId = BackpackDropData[dropSlot][backpackDropOwnerId];
     if(pData[playerid][pID] == ownerDbId)
-        return ItemStorage_Open(playerid, ITEM_STORAGE_BACKPACK, bagid, false);
+        return Backpack_OpenBagMenu(playerid, bagid);
 
     new ownerPlayer = INVALID_PLAYER_ID;
     for(new i = 0; i < MAX_PLAYERS; i++)
@@ -480,7 +480,7 @@ stock Backpack_AcceptAccess(playerid)
 
     SendClientMessageEx(playerid, COLOR_GREEN, "Kamu menyetujui akses isi Backpack untuk %s. Tas tetap menjadi milikmu.", ReturnName(requester));
     SendClientMessageEx(requester, COLOR_GREEN, "Pemilik menyetujui akses. Kamu hanya dapat mengambil isi Backpack, bukan membawa tasnya.");
-    return ItemStorage_Open(requester, ITEM_STORAGE_BACKPACK, bagid, true);
+    return Backpack_OpenBagMenu(requester, bagid);
 }
 
 stock Backpack_DenyAccess(playerid)
@@ -504,13 +504,11 @@ stock Backpack_Open(playerid)
     new slot = Inventory_GetItemID(playerid, "Backpack");
     if(slot == -1) slot = Inventory_GetItemID(playerid, "Tas");
     if(slot != -1)
-        return ItemStorage_Open(playerid, ITEM_STORAGE_BACKPACK,
-            InventoryData[playerid][slot][invID], false);
+        return Backpack_OpenBagMenu(playerid, InventoryData[playerid][slot][invID]);
 
     if(BackpackGrantedBag[playerid] > 0 &&
         Backpack_IsStorageAuthorized(playerid, BackpackGrantedBag[playerid]))
-        return ItemStorage_Open(playerid, ITEM_STORAGE_BACKPACK,
-            BackpackGrantedBag[playerid], true);
+        return Backpack_OpenBagMenu(playerid, BackpackGrantedBag[playerid]);
 
     return Backpack_TryInteractDropped(playerid);
 }
@@ -899,12 +897,16 @@ public Backpack_OnWeaponCommitted(playerid)
             GivePlayerWeaponEx(playerid, BackpackWeaponTxnWeaponId, BackpackWeaponTxnAmmo);
     }
     new bagid = BackpackWeaponTxnBagId;
+    new direction = BackpackWeaponTxnDirection;
     Backpack_WeaponRelease(playerid);
+    if(Backpack_FindDropByBag(bagid) != -1)
+        Backpack_CheckEmpty(bagid);
     if(IsPlayerConnected(playerid))
     {
-        Backpack_OpenWeaponStorage(playerid, bagid);
-        Info(playerid, BackpackWeaponTxnDirection == BACKPACK_WEAPON_STORE ?
+        SendClientMessageEx(playerid, COLOR_GREEN,
+            direction == BACKPACK_WEAPON_STORE ?
             "Senjata berhasil disimpan di Backpack." : "Senjata berhasil diambil dari Backpack.");
+        Backpack_OpenWeaponStorage(playerid, bagid);
     }
     return 1;
 }
