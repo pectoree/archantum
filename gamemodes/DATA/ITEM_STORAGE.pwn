@@ -237,6 +237,9 @@ stock ItemStorage_StartTransaction(playerid, quantity)
     }
     else
     {
+        if(ItemStorageSelectedSlot[playerid] < 0 ||
+            ItemStorageSelectedSlot[playerid] >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+            return Error(playerid, "Slot storage tidak valid.");
         if(ItemStorageSlotQuantity[playerid][ItemStorageSelectedSlot[playerid]] < quantity)
             return Error(playerid, "Jumlah item di storage tidak mencukupi.");
         if(Inventory_GetWeight(playerid) + Inventory_GetItemWeight(ItemStorageTxnItem) * quantity > 50000)
@@ -626,6 +629,8 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
     if(dialogid == DIALOG_STORAGE_SLOTS)
     {
         if(!response) return 1;
+        if(!ItemStorage_IsAuthorized(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+            return Error(playerid, "Kamu tidak lagi memiliki akses ke storage ini.");
         new slots = ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
         if(listitem < 0 || listitem >= slots) return 1;
         ItemStorageSelectedSlot[playerid] = listitem;
