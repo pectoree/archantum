@@ -5,13 +5,16 @@
 #define ITEM_STORAGE_FAMILY (1)
 #define ITEM_STORAGE_HOUSE (2)
 #define ITEM_STORAGE_FARM (3)
+#define ITEM_STORAGE_BACKPACK (4)
 #define ITEM_STORAGE_DEPOSIT (1)
 #define ITEM_STORAGE_WITHDRAW (2)
 #define ITEM_STORAGE_MAX_SLOTS (30)
 #define ITEM_STORAGE_HOUSE_SLOTS (10)
+#define ITEM_STORAGE_BACKPACK_SLOTS (25)
 
 new ItemStorageContextType[MAX_PLAYERS];
 new ItemStorageContextOwner[MAX_PLAYERS];
+new bool:ItemStorageContextReadOnly[MAX_PLAYERS];
 new ItemStorageSelectedSlot[MAX_PLAYERS];
 new ItemStorageDirection[MAX_PLAYERS];
 new ItemStoragePendingItem[MAX_PLAYERS][32];
@@ -52,6 +55,8 @@ stock ItemStorage_GetSlotCount(type, ownerid)
         return ITEM_STORAGE_HOUSE_SLOTS;
     if(type == ITEM_STORAGE_FARM)
         return ITEM_STORAGE_MAX_SLOTS;
+    if(type == ITEM_STORAGE_BACKPACK)
+        return ITEM_STORAGE_BACKPACK_SLOTS;
     return 0;
 }
 
@@ -67,6 +72,8 @@ stock ItemStorage_GetCapacity(type, ownerid)
     // Private Farm storage has a fixed slot count and no weight ceiling.
     if(type == ITEM_STORAGE_FARM)
         return 0;
+    if(type == ITEM_STORAGE_BACKPACK)
+        return 50000;
     return 0;
 }
 
@@ -75,6 +82,7 @@ stock ItemStorage_GetOwnerColumn(type, column[], size)
     if(type == ITEM_STORAGE_FAMILY) format(column, size, "family_id");
     else if(type == ITEM_STORAGE_HOUSE) format(column, size, "house_id");
     else if(type == ITEM_STORAGE_FARM) format(column, size, "farm_id");
+    else if(type == ITEM_STORAGE_BACKPACK) format(column, size, "backpack_id");
     else return 0;
     return 1;
 }
@@ -87,6 +95,8 @@ stock ItemStorage_GetTable(type, table[], size)
         format(table, size, "house_storage_items");
     else if(type == ITEM_STORAGE_FARM)
         format(table, size, "privatefarm_storage_items");
+    else if(type == ITEM_STORAGE_BACKPACK)
+        format(table, size, "backpack_storage_items");
     else
         return 0;
     return 1;
@@ -112,10 +122,12 @@ stock ItemStorage_IsAuthorized(playerid, type, ownerid)
     }
     if(type == ITEM_STORAGE_FARM)
         return Pfarm_IsStorageAuthorized(playerid, ownerid);
+    if(type == ITEM_STORAGE_BACKPACK)
+        return Backpack_IsStorageAuthorized(playerid, ownerid);
     return 0;
 }
 
-stock ItemStorage_Open(playerid, type, ownerid)
+stock ItemStorage_Open(playerid, type, ownerid, bool:readOnly = false)
 {
     if(!ItemStorage_IsAuthorized(playerid, type, ownerid))
         return Error(playerid, "Kamu tidak memiliki akses ke penyimpanan ini.");
@@ -127,6 +139,7 @@ stock ItemStorage_Open(playerid, type, ownerid)
 
     ItemStorageContextType[playerid] = type;
     ItemStorageContextOwner[playerid] = ownerid;
+    ItemStorageContextReadOnly[playerid] = readOnly;
 
     new query[256], table[32], ownerColumn[16];
     ItemStorage_GetTable(type, table, sizeof(table));
@@ -179,6 +192,8 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
     new dialog[4096], line[112], title[96];
     if(type == ITEM_STORAGE_FARM)
         format(title, sizeof(title), "Private Farm Storage - %d.%03d kg / No weight limit", totalWeight / 1000, totalWeight % 1000);
+    else if(type == ITEM_STORAGE_BACKPACK)
+        format(title, sizeof(title), "Backpack - %d.%03d / 50.000 kg%s", totalWeight / 1000, totalWeight % 1000, ItemStorageContextReadOnly[playerid] ? " (Read only)" : "");
     else
         format(title, sizeof(title), "Item Storage - %d.%03d / %d.%03d kg",
             totalWeight / 1000, totalWeight % 1000, capacity / 1000, capacity % 1000);
@@ -236,6 +251,8 @@ stock ItemStorage_ShowAmount(playerid)
 stock ItemStorage_StartTransaction(playerid, quantity)
 {
     if(quantity < 1) return Error(playerid, "Jumlah item harus lebih dari 0.");
+    if(ItemStorageContextReadOnly[playerid] && ItemStorageDirection[playerid] == ITEM_STORAGE_DEPOSIT)
+        return Error(playerid, "Pemain lain hanya dapat mengambil isi Backpack, bukan menyimpan item.");
     if(!ItemStorage_IsAuthorized(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
         return Error(playerid, "Akses penyimpanan sudah tidak berlaku.");
     if(ItemStorageTxnPlayerBusy[playerid] || FishStorageTransactionBusy ||
@@ -596,6 +613,7 @@ public ItemStorage_OnCommitted(playerid)
         }
     }
 
+    new bool:wasReadOnly = ItemStorageContextReadOnly[playerid];
     ItemStorage_ReleaseTransaction(playerid);
     if(IsPlayerConnected(playerid))
     {
@@ -603,7 +621,7 @@ public ItemStorage_OnCommitted(playerid)
             Info(playerid, "Berhasil menyimpan %d %s ke storage.", ItemStorageTxnQuantity, ItemStorageTxnItem);
         else
             Info(playerid, "Berhasil mengambil %d %s dari storage.", ItemStorageTxnQuantity, ItemStorageTxnItem);
-        ItemStorage_Open(playerid, ItemStorageTxnType, ItemStorageTxnOwner);
+        ItemStorage_Open(playerid, ItemStorageTxnType, ItemStorageTxnOwner, wasReadOnly);
     }
     return 1;
 }
@@ -635,20 +653,27 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
         {
             new title[96], body[96];
             format(title, sizeof(title), "%s", ItemStorageSlotItem[playerid][listitem]);
-            format(body, sizeof(body), "Ambil Item\nTambah Item");
+            if(ItemStorageContextReadOnly[playerid])
+                format(body, sizeof(body), "Ambil Item");
+            else
+                format(body, sizeof(body), "Ambil Item\nTambah Item");
             ShowPlayerDialog(playerid, DIALOG_STORAGE_ACTION, DIALOG_STYLE_LIST,
                 title, body, "Pilih", "Kembali");
         }
         else
+        {
+            if(ItemStorageContextReadOnly[playerid])
+                return Error(playerid, "Backpack tersebut kosong pada slot ini.");
             ItemStorage_ShowInventoryItems(playerid);
+        }
         return 1;
     }
     if(dialogid == DIALOG_STORAGE_ACTION)
     {
-        if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
+        if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid], ItemStorageContextReadOnly[playerid]);
         if(!ItemStorage_IsAuthorized(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
             return Error(playerid, "Kamu tidak lagi memiliki akses ke storage ini.");
-        if(listitem < 0 || listitem > 1) return 1;
+        if(listitem < 0 || listitem > (ItemStorageContextReadOnly[playerid] ? 0 : 1)) return 1;
         new slot = ItemStorageSelectedSlot[playerid];
         if(slot < 0 || slot >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
             return Error(playerid, "Slot storage tidak valid.");
@@ -658,12 +683,14 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
             ItemStorageDirection[playerid] = ITEM_STORAGE_WITHDRAW;
         else
             ItemStorageDirection[playerid] = ITEM_STORAGE_DEPOSIT;
+        if(ItemStorageContextReadOnly[playerid] && ItemStorageDirection[playerid] != ITEM_STORAGE_WITHDRAW)
+            return Error(playerid, "Pemain lain hanya dapat mengambil isi Backpack.");
         ItemStorage_ShowAmount(playerid);
         return 1;
     }
     if(dialogid == DIALOG_STORAGE_INVENTORY)
     {
-        if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
+        if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid], ItemStorageContextReadOnly[playerid]);
         if(!ItemStorage_IsAuthorized(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
             return Error(playerid, "Kamu tidak lagi memiliki akses ke storage ini.");
         if(listitem < 0 || listitem >= MAX_INVENTORY) return 1;
@@ -678,12 +705,14 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
     }
     if(dialogid == DIALOG_STORAGE_AMOUNT)
     {
-        if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
+        if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid], ItemStorageContextReadOnly[playerid]);
         if(!ItemStorage_IsAuthorized(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
             return Error(playerid, "Kamu tidak lagi memiliki akses ke storage ini.");
         new quantity;
         if(sscanf(inputtext, "d", quantity) || quantity < 1)
             return Error(playerid, "Masukkan jumlah berupa angka lebih dari 0.");
+        if(ItemStorageContextReadOnly[playerid] && ItemStorageDirection[playerid] == ITEM_STORAGE_DEPOSIT)
+            return Error(playerid, "Pemain lain hanya dapat mengambil isi Backpack.");
         if(ItemStorageDirection[playerid] == ITEM_STORAGE_DEPOSIT)
         {
             new invslot = Inventory_GetItemID(playerid, ItemStoragePendingItem[playerid]);
