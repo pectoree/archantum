@@ -14,6 +14,7 @@ enum E_VEHICLE_STORAGE_DATA {
 };
 
 new VehicleStorageData[MAX_PRIVATE_VEHICLE][MAX_VEHICLE_STORAGE][E_VEHICLE_STORAGE_DATA];
+new VehicleItemSelection[MAX_PLAYERS][MAX_INVENTORY];
 
 function VehicleInventoryLoaded(index)
 {
@@ -102,6 +103,33 @@ stock Vehicle_GetStoredItemWeight(index)
         total += Inventory_GetItemWeight(itemName) * VehicleStorageData[index][slot][vehInvQuantity];
     }
     return total;
+}
+
+stock Vehicle_ShowInventoryItems(playerid)
+{
+    new output[2048], itemName[32], line[96], count;
+    output[0] = EOS;
+
+    for(new i = 0; i < MAX_INVENTORY; i++)
+    {
+        if(!InventoryData[playerid][i][invExists] || InventoryData[playerid][i][invQuantity] < 1)
+            continue;
+
+        strunpack(itemName, InventoryData[playerid][i][invItem]);
+        format(line, sizeof(line), "%s (%d) - %dg/unit\n",
+            itemName,
+            InventoryData[playerid][i][invQuantity],
+            Inventory_GetItemWeight(itemName));
+        strcat(output, line, sizeof(output));
+        VehicleItemSelection[playerid][count++] = i;
+    }
+
+    if(!count)
+        return Error(playerid, "Inventory kamu tidak memiliki item untuk disimpan.");
+
+    SetPVarInt(playerid, "VehicleItemSelectionCount", count);
+    ShowPlayerDialog(playerid, DIALOG_VSTITEMS, DIALOG_STYLE_LIST, "Store Inventory Item", output, "Store", "Back");
+    return 1;
 }
 
 Vehicle_AddItem(playerid, index, slot, items[], model)
@@ -217,7 +245,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				case 0: ShowPlayerDialog(playerid, DIALOG_VSTDURGS, DIALOG_STYLE_LIST, "Select Drugs", "Marijuana\nCocaine\nMuriatic\nEphedrine\nMeth", "Store", "<<");
 				case 1: ShowPlayerDialog(playerid, DIALOG_VSTSEEDS, DIALOG_STYLE_LIST, "Select Seeds", "Seeds", "Store", "<<");
 				case 2: ShowPlayerDialog(playerid, DIALOG_VSTFOODS, DIALOG_STYLE_LIST, "Select Foods", "Snack\nBig Burger\nSteak\nMilk\nRoti\nWater", "Store", "<<");
-				case 3: ShowPlayerDialog(playerid, DIALOG_VSTITEMS, DIALOG_STYLE_LIST, "Select Items", "Clip Pistol\nClip Rifle\nBomb", "Store", "<<");
+				case 3: Vehicle_ShowInventoryItems(playerid);
 
 			}
 		}
@@ -262,20 +290,23 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
+			new count = GetPVarInt(playerid, "VehicleItemSelectionCount");
+			if(listitem < 0 || listitem >= count || listitem >= MAX_INVENTORY)
+				return Error(playerid, "Pilihan item tidak valid.");
 
-			new 
-			slot = GetPVarInt(playerid, "VehicleTrunkList"),
-			index = GetPVarInt(playerid, "CarStorageIndex");
-			
-			switch(listitem)
-			{
-				case 0: Vehicle_AddItem(playerid, index, slot, "Clip Pistol", 19995);
-				case 1: Vehicle_AddItem(playerid, index, slot, "Clip Rifle", 19995);
-				case 2: Vehicle_AddItem(playerid, index, slot, "Bomb", 363);
-			}
+			new inventorySlot = VehicleItemSelection[playerid][listitem];
+			if(inventorySlot < 0 || inventorySlot >= MAX_INVENTORY || !InventoryData[playerid][inventorySlot][invExists])
+				return Error(playerid, "Item sudah tidak tersedia di inventory.");
+
+			new itemName[32];
+			strunpack(itemName, InventoryData[playerid][inventorySlot][invItem]);
+			new slot = GetPVarInt(playerid, "VehicleTrunkList");
+			new index = GetPVarInt(playerid, "CarStorageIndex");
+			Vehicle_AddItem(playerid, index, slot, itemName, InventoryData[playerid][inventorySlot][invModel]);
 		}
 		return 1;
 	}
+
 	if(dialogid == DIALOG_VSTFOODS)
 	{
 		if(response)
