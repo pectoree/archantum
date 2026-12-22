@@ -40,7 +40,6 @@
 //#include <nex-ac>
 
 #include <discord-connector.inc>
-forward OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success);
 #include <discord-cmd.inc>
 
 #include <ui_showbar>
@@ -48,10 +47,6 @@ forward OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[],
 #include <ui_showbox.inc>
 
 //-----[ Modular ]-----
-// Forward declarations for callbacks implemented by later modular includes.
-forward InfoTD_MSG(playerid, ms_time, text[]);
-forward SaveLunarSystem(playerid);
-forward ResetVariableTazer(playerid);
 #include "DEFINE.pwn"
 
 //====== QUIZ
@@ -1310,6 +1305,7 @@ function BotStatus()
 	DCC_SetBotActivity(statuz);
 }
 
+forward SaveLunarSystem(playerid);
 public SaveLunarSystem(playerid)
 {
 	format(File, sizeof(File), "[AkunPlayer]/Stats/%s.ini", pData[playerid][pName]);
@@ -7270,65 +7266,4 @@ ptask PlayerUpdate[999](playerid)
 		}
 	}
 	return 1;
-}
-
-
-/*
- * Empty extension callbacks required by the bundled EVF2 and PreviewModelDialog
- * includes. No custom handlers are registered for these callbacks in this
- * gamemode; returning success preserves the include's default behavior.
- */
-public EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ)
-{
-    return 1;
-}
-
-public EVF_OnPlayerEditDynamicObject(playerid, objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
-{
-    return 1;
-}
-
-public EVF_OnPlayerUpdate(playerid)
-{
-    return 1;
-}
-
-public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
-{
-    return 1;
-}
-
-public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
-{
-    return 1;
-}
-
-public EVF_OnVehicleSpawn(vehicleid)
-{
-    return 1;
-}
-
-public PDialog_OnGameModeInit()
-{
-    return 1;
-}
-
-public PDialog_OnGameModeExit()
-{
-    return 1;
-}
-
-public PDialog_OnPlayerConnect(playerid)
-{
-    return 1;
-}
-
-public PDialog_OnPlayerDisconnect(playerid, reason)
-{
-    return 1;
-}
-
-public PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid)
-{
-    return 1;
 }
