@@ -610,15 +610,9 @@ public ItemStorage_OnInventoryCredited(playerid)
     return 1;
 }
 
-forward ItemStorage_OnCommitted(playerid);
-public ItemStorage_OnCommitted(playerid)
+stock ItemStorage_FinalizeCommitted(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
-    if(mysql_errno(g_FishSQL) != 0)
-    {
-        print("[ITEM STORAGE] COMMIT result is uncertain; transaction lock remains held for safety.");
-        return 1;
-    }
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 0;
 
     if(IsPlayerConnected(playerid) && pData[playerid][pID] == ItemStorageTxnDbId)
     {
@@ -658,18 +652,106 @@ public ItemStorage_OnCommitted(playerid)
     }
 
     new bool:wasReadOnly = ItemStorageContextReadOnly[playerid];
-    if(ItemStorageTxnType == ITEM_STORAGE_BACKPACK)
-        Backpack_CheckEmpty(ItemStorageTxnOwner);
+    new storageType = ItemStorageTxnType;
+    new storageOwner = ItemStorageTxnOwner;
+    new quantity = ItemStorageTxnQuantity;
+    new itemName[32];
+    format(itemName, sizeof(itemName), "%s", ItemStorageTxnItem);
+
+    if(storageType == ITEM_STORAGE_BACKPACK)
+        Backpack_CheckEmpty(storageOwner);
+
     ItemStorage_ReleaseTransaction(playerid);
     if(IsPlayerConnected(playerid))
     {
         if(ItemStorageTxnDirection == ITEM_STORAGE_DEPOSIT)
-            Info(playerid, "Berhasil menyimpan %d %s ke storage.", ItemStorageTxnQuantity, ItemStorageTxnItem);
+            Info(playerid, "Berhasil menyimpan %d %s ke storage.", quantity, itemName);
         else
-            Info(playerid, "Berhasil mengambil %d %s dari storage.", ItemStorageTxnQuantity, ItemStorageTxnItem);
-        ItemStorage_Open(playerid, ItemStorageTxnType, ItemStorageTxnOwner, wasReadOnly);
+            Info(playerid, "Berhasil mengambil %d %s dari storage.", quantity, itemName);
+        ItemStorage_Open(playerid, storageType, storageOwner, wasReadOnly);
     }
     return 1;
+}
+
+stock ItemStorage_VerifyCommit(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid) || ItemStorageCommitVerifyBusy)
+        return 0;
+
+    ItemStorageCommitVerifyBusy = true;
+    new table[32], ownerColumn[16], query[768];
+    ItemStorage_GetTable(ItemStorageTxnType, table, sizeof(table));
+    ItemStorage_GetOwnerColumn(ItemStorageTxnType, ownerColumn, sizeof(ownerColumn));
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT COALESCE((SELECT quantity FROM %s WHERE %s=%d AND slot_id=%d AND item_name='%e' LIMIT 1),0) AS storage_quantity, COALESCE((SELECT SUM(invQuantity) FROM inventory WHERE ID=%d AND invItem='%e'),0) AS inventory_quantity",
+        table, ownerColumn, ItemStorageTxnOwner, ItemStorageTxnSlot,
+        ItemStorageTxnItem, ItemStorageTxnDbId, ItemStorageTxnItem);
+    if(!mysql_tquery(g_SQL, query, "ItemStorage_OnCommitVerified", "d", playerid))
+    {
+        ItemStorageCommitVerifyBusy = false;
+        print("[ITEM STORAGE] Could not queue COMMIT reconciliation; transaction remains locked.");
+        return 0;
+    }
+    return 1;
+}
+
+forward ItemStorage_OnCommitVerified(playerid);
+public ItemStorage_OnCommitVerified(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    ItemStorageCommitVerifyBusy = false;
+    if(mysql_errno(g_SQL) != 0 || cache_num_rows() != 1)
+    {
+        print("[ITEM STORAGE] COMMIT reconciliation query failed; transaction remains quarantined.");
+        return 1;
+    }
+
+    new storageQuantity, inventoryQuantity;
+    cache_get_value_name_int(0, "storage_quantity", storageQuantity);
+    cache_get_value_name_int(0, "inventory_quantity", inventoryQuantity);
+
+    new expectedStorage = ItemStorageTxnStorageQuantity;
+    new expectedInventory = ItemStorageTxnInventoryQuantity;
+    if(ItemStorageTxnDirection == ITEM_STORAGE_DEPOSIT)
+    {
+        expectedStorage += ItemStorageTxnQuantity;
+        expectedInventory -= ItemStorageTxnQuantity;
+    }
+    else
+    {
+        expectedStorage -= ItemStorageTxnQuantity;
+        expectedInventory += ItemStorageTxnQuantity;
+    }
+
+    if(storageQuantity == expectedStorage && inventoryQuantity == expectedInventory)
+    {
+        print("[ITEM STORAGE] COMMIT verified from primary database state.");
+        return ItemStorage_FinalizeCommitted(playerid);
+    }
+
+    if(storageQuantity == ItemStorageTxnStorageQuantity &&
+        inventoryQuantity == ItemStorageTxnInventoryQuantity)
+    {
+        print("[ITEM STORAGE] COMMIT not applied; issuing rollback and releasing after confirmation.");
+        return ItemStorage_AbortTransaction(playerid,
+            "Transaksi storage tidak tersimpan. Tidak ada item yang dipindahkan.");
+    }
+
+    printf("[ITEM STORAGE] COMMIT state is mixed (storage=%d inventory=%d); lock retained for manual reconciliation.",
+        storageQuantity, inventoryQuantity);
+    return 1;
+}
+
+forward ItemStorage_OnCommitted(playerid);
+public ItemStorage_OnCommitted(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        print("[ITEM STORAGE] COMMIT status uncertain; verifying persisted quantities.");
+        return ItemStorage_VerifyCommit(playerid);
+    }
+    return ItemStorage_FinalizeCommitted(playerid);
 }
 
 forward ItemStorage_OnRollback(playerid);
