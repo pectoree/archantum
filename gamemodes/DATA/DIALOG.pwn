@@ -12547,7 +12547,7 @@ if(dialogid == DIALOG_MY_PFARM)
 			new amount = floatround(strval(inputtext));
 			new total = Inventory_Count(playerid, "Seed") + amount;
 			new value = amount * SeedPrice;
-			if(amount < 0 || amount > 100) return Error(playerid, "amount maximal 0 - 100.");
+			if(amount < 1 || amount > 100) return Error(playerid, "amount maximal 1 - 100.");
 			if(total > 100) return Error(playerid, "Seed terlalu penuh di Inventory! Maximal 100.");
 			if(pData[playerid][pMoney] < value) return Error(playerid, "Uang anda kurang.");
 			if(Food < amount) return Error(playerid, "Food stock tidak mencukupi.");
@@ -12566,7 +12566,7 @@ if(dialogid == DIALOG_MY_PFARM)
 			new amount = floatround(strval(inputtext));
 			new total = Inventory_Count(playerid, "Wheat") + amount;
 			new value = amount * GandumPrice;
-			if(amount < 0 || amount > 500) return Error(playerid, "amount maximal 0 - 500.");
+			if(amount < 1 || amount > 500) return Error(playerid, "amount maximal 1 - 500.");
 			if(total > 500) return Error(playerid, "Wheat terlalu penuh di Inventory! Maximal 500.");
 			if(pData[playerid][pMoney] < value) return Error(playerid, "Uang anda kurang.");
 			if(Gandum < amount) return Error(playerid, "Gandum di stock tidak mencukupi.");
