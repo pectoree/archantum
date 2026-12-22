@@ -53,6 +53,8 @@ new BackpackDropTxnBagId;
 new BackpackDropTxnInventorySlot;
 new BackpackDropTxnDropSlot;
 new BackpackDropTxnError[128];
+new bool:BackpackCleanupBusy;
+new BackpackCleanupError[128];
 
 stock Backpack_FindDropByBag(bagid)
 {
@@ -435,7 +437,7 @@ public Backpack_AutoDropRetry(playerid)
 
 stock Backpack_OnInventoryCreated(playerid, itemid)
 {
-    if(!IsPlayerConnected(playerid) || g_FishSQL == MYSQL_INVALID_HANDLE ||
+    if(!IsPlayerConnected(playerid) || g_SQL == MYSQL_INVALID_HANDLE ||
         pData[playerid][pID] < 1 || itemid < 0 || itemid >= MAX_INVENTORY)
         return 0;
 
@@ -445,10 +447,10 @@ stock Backpack_OnInventoryCreated(playerid, itemid)
         return 0;
 
     new query[256];
-    mysql_format(g_FishSQL, query, sizeof(query),
+    mysql_format(g_SQL, query, sizeof(query),
         "INSERT INTO backpack_bags (id, owner_id, state, created_at) VALUES (%d, %d, 0, UNIX_TIMESTAMP()) ON DUPLICATE KEY UPDATE owner_id=VALUES(owner_id)",
         InventoryData[playerid][itemid][invID], pData[playerid][pID]);
-    return mysql_tquery(g_FishSQL, query);
+    return mysql_tquery(g_SQL, query);
 }
 
 stock Backpack_IsStorageAuthorized(playerid, bagid)
@@ -618,49 +620,147 @@ stock Backpack_CheckEmpty(bagid)
 {
     if(Backpack_FindDropByBag(bagid) == -1) return 0;
     new query[256];
-    mysql_format(g_FishSQL, query, sizeof(query),
+    mysql_format(g_SQL, query, sizeof(query),
         "SELECT (SELECT COUNT(*) FROM backpack_storage_items WHERE backpack_id=%d) AS item_count, (SELECT COUNT(*) FROM backpack_weapons WHERE backpack_id=%d) AS weapon_count",
         bagid, bagid);
-    return mysql_tquery(g_FishSQL, query, "Backpack_OnEmptyChecked", "d", bagid);
+    return mysql_tquery(g_SQL, query, "Backpack_OnEmptyChecked", "d", bagid);
 }
 
 forward Backpack_OnEmptyChecked(bagid);
 public Backpack_OnEmptyChecked(bagid)
 {
-    if(mysql_errno(g_FishSQL) != 0 || cache_num_rows() != 1) return 0;
+    if(mysql_errno(g_SQL) != 0 || cache_num_rows() != 1) return 0;
     new items, weapons;
     cache_get_value_name_int(0, "item_count", items);
     cache_get_value_name_int(0, "weapon_count", weapons);
     if(items > 0 || weapons > 0) return 1;
 
     new query[160];
-    mysql_format(g_FishSQL, query, sizeof(query),
+    mysql_format(g_SQL, query, sizeof(query),
         "UPDATE backpack_bags SET state=2 WHERE id=%d AND state=1", bagid);
-    mysql_tquery(g_FishSQL, query, "Backpack_OnEmptyMarked", "d", bagid);
+    mysql_tquery(g_SQL, query, "Backpack_OnEmptyMarked", "d", bagid);
     return 1;
 }
 
 forward Backpack_OnEmptyMarked(bagid);
 public Backpack_OnEmptyMarked(bagid)
 {
-    if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() < 1) return 0;
+    if(mysql_errno(g_SQL) != 0 || cache_affected_rows() < 1) return 0;
     new dropSlot = Backpack_FindDropByBag(bagid);
     if(dropSlot != -1)
         Backpack_DestroyDrop(dropSlot);
     return 1;
 }
 
+stock Backpack_CleanupRelease()
+{
+    BackpackCleanupBusy = false;
+    FishStorageTransactionBusy = false;
+    return 1;
+}
+
+stock Backpack_CleanupAbort(const message[])
+{
+    format(BackpackCleanupError, sizeof(BackpackCleanupError), "%s", message);
+    if(!mysql_tquery(g_FishSQL, "ROLLBACK", "Backpack_OnCleanupRollback"))
+    {
+        print("[BACKPACK] Cleanup rollback could not be queued; storage lock retained.");
+        return 0;
+    }
+    return 1;
+}
+
 forward Backpack_CleanupDropped();
 public Backpack_CleanupDropped()
 {
-    if(g_FishSQL == MYSQL_INVALID_HANDLE) return 0;
-    // Dropped bags are deliberately temporary. Their contents are removed
-    // on restart even when the object was not emptied before shutdown.
-    mysql_tquery(g_FishSQL,
-        "DELETE FROM backpack_storage_items WHERE backpack_id IN (SELECT id FROM backpack_bags WHERE state IN (1,2))");
-    mysql_tquery(g_FishSQL,
-        "DELETE FROM backpack_weapons WHERE backpack_id IN (SELECT id FROM backpack_bags WHERE state IN (1,2))");
-    mysql_tquery(g_FishSQL, "DELETE FROM backpack_bags WHERE state IN (1,2)");
+    if(g_FishSQL == MYSQL_INVALID_HANDLE || BackpackCleanupBusy) return 0;
+    if(FishStorageTransactionBusy || FishCargoTransactionBusy ||
+        FishCenterTransactionBusy || FishSellTransactionBusy)
+    {
+        SetTimer("Backpack_CleanupDropped", 1000, false);
+        return 0;
+    }
+    BackpackCleanupBusy = true;
+    FishStorageTransactionBusy = true;
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "Backpack_OnCleanupStarted"))
+    {
+        Backpack_CleanupRelease();
+        SetTimer("Backpack_CleanupDropped", 5000, false);
+        return 0;
+    }
+    return 1;
+}
+
+forward Backpack_OnCleanupStarted();
+public Backpack_OnCleanupStarted()
+{
+    if(mysql_errno(g_FishSQL) != 0)
+        return Backpack_CleanupAbort("Gagal memulai cleanup Backpack dropped.");
+
+    if(!mysql_tquery(g_FishSQL,
+        "DELETE FROM backpack_storage_items WHERE backpack_id IN (SELECT id FROM backpack_bags WHERE state IN (1,2))",
+        "Backpack_OnCleanupItemsDeleted"))
+        return Backpack_CleanupAbort("Gagal menghapus item pada Backpack dropped.");
+    return 1;
+}
+
+forward Backpack_OnCleanupItemsDeleted();
+public Backpack_OnCleanupItemsDeleted()
+{
+    if(mysql_errno(g_FishSQL) != 0)
+        return Backpack_CleanupAbort("Penghapusan item Backpack dropped gagal.");
+
+    if(!mysql_tquery(g_FishSQL,
+        "DELETE FROM backpack_weapons WHERE backpack_id IN (SELECT id FROM backpack_bags WHERE state IN (1,2))",
+        "Backpack_OnCleanupWeaponsDeleted"))
+        return Backpack_CleanupAbort("Gagal menghapus senjata pada Backpack dropped.");
+    return 1;
+}
+
+forward Backpack_OnCleanupWeaponsDeleted();
+public Backpack_OnCleanupWeaponsDeleted()
+{
+    if(mysql_errno(g_FishSQL) != 0)
+        return Backpack_CleanupAbort("Penghapusan senjata Backpack dropped gagal.");
+
+    if(!mysql_tquery(g_FishSQL,
+        "DELETE FROM backpack_bags WHERE state IN (1,2)",
+        "Backpack_OnCleanupBagsDeleted"))
+        return Backpack_CleanupAbort("Gagal menghapus data Backpack dropped.");
+    return 1;
+}
+
+forward Backpack_OnCleanupBagsDeleted();
+public Backpack_OnCleanupBagsDeleted()
+{
+    if(mysql_errno(g_FishSQL) != 0)
+        return Backpack_CleanupAbort("Penghapusan daftar Backpack dropped gagal.");
+    if(!mysql_tquery(g_FishSQL, "COMMIT", "Backpack_OnCleanupCommitted"))
+        return Backpack_CleanupAbort("Commit cleanup Backpack dropped gagal dimulai.");
+    return 1;
+}
+
+forward Backpack_OnCleanupCommitted();
+public Backpack_OnCleanupCommitted()
+{
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        print("[BACKPACK] Cleanup commit result uncertain; storage lock retained.");
+        return 1;
+    }
+    Backpack_CleanupRelease();
+    print("[BACKPACK] Previous-session dropped bags and their contents were removed.");
+    return 1;
+}
+
+forward Backpack_OnCleanupRollback();
+public Backpack_OnCleanupRollback()
+{
+    new message[128];
+    format(message, sizeof(message), "%s", BackpackCleanupError);
+    Backpack_CleanupRelease();
+    printf("[BACKPACK] Cleanup rolled back: %s", message);
+    SetTimer("Backpack_CleanupDropped", 10000, false);
     return 1;
 }
 
