@@ -795,7 +795,6 @@ stock BoxItem_InsuranceAbort(index, const message[])
     if(!mysql_tquery(g_FishSQL, "ROLLBACK", "BoxItem_OnInsuranceRollback", "d", index))
     {
         BoxItemInsuranceRollbackPending[index] = false;
-    {
         print("[BOX ITEM] Insurance transfer rollback could not be queued; storage lock retained.");
         return 0;
     }
