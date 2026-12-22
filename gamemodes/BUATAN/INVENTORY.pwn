@@ -183,6 +183,11 @@ stock Inventory_Remove(playerid, item[], quantity = 1)
 		itemid = Inventory_GetItemID(playerid, item),
 		string[128];
 
+	// Only -1 means remove the complete stack. Zero and other negative
+	// values must never reach the quantity arithmetic or SQL update.
+	if(quantity == 0 || quantity < -1)
+		return 0;
+
 	if (itemid != -1)
 	{
 	    if (InventoryData[playerid][itemid][invQuantity] > 0)
@@ -333,7 +338,8 @@ stock Inventory_CanAddWeight(playerid, item[], quantity)
 }
 stock Inventory_ShowMaxItems(playerid)
 {
-    new dialog[4096], line[96];
+    // 49+ item rows with tab-separated labels; keep sufficient room for all.
+    new dialog[8192], line[128];
     format(dialog, sizeof(dialog), "Item\tBerat/unit (gram)\n");
     for(new i = 0; i < sizeof(g_aInventoryItems); i++)
     {
