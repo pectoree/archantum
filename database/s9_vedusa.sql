@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 22, 2026 at 08:54 AM
+-- Generation Time: Dec 22, 2026 at 12:26 PM
 -- Server version: 10.11.14-MariaDB-0ubuntu0.24.04.1
 -- PHP Version: 8.3.6
 
@@ -191,15 +191,16 @@ CREATE TABLE `backpack_bags` (
   `id` int(11) NOT NULL,
   `owner_id` int(11) NOT NULL,
   `state` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=carried, 1=dropped, 2=empty drop removed',
-  `created_at` int(10) UNSIGNED NOT NULL DEFAULT 0
+  `created_at` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `money` int(11) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
 -- Dumping data for table `backpack_bags`
 --
 
-INSERT INTO `backpack_bags` (`id`, `owner_id`, `state`, `created_at`) VALUES
-(161, 1, 0, 1797928498);
+INSERT INTO `backpack_bags` (`id`, `owner_id`, `state`, `created_at`, `money`) VALUES
+(161, 1, 0, 1797928498, 0);
 
 -- --------------------------------------------------------
 
@@ -243,6 +244,13 @@ CREATE TABLE `backpack_weapons` (
   `weapon_id` smallint(5) UNSIGNED NOT NULL,
   `ammo` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+--
+-- Dumping data for table `backpack_weapons`
+--
+
+INSERT INTO `backpack_weapons` (`id`, `backpack_id`, `slot_id`, `weapon_id`, `ammo`) VALUES
+(1, 161, 0, 6, 250);
 
 -- --------------------------------------------------------
 
@@ -363,6 +371,18 @@ CREATE TABLE `box_item_items` (
   `created_at` int(10) UNSIGNED NOT NULL,
   `expires_at` int(10) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `box_item_items`
+--
+
+INSERT INTO `box_item_items` (`id`, `box_id`, `owner_id`, `item_type`, `source_type`, `item_name`, `item_model`, `item_quantity`, `species_key`, `total_weight`, `junk_key`, `created_at`, `expires_at`) VALUES
+(4, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 1, 'barakuda', 63, '', 1797938664, 1798111464),
+(5, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 1, 'kakap_merah', 18, '', 1797938664, 1798111464),
+(6, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 1, 'kerapu', 34, '', 1797938664, 1798111464),
+(7, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 2, 'ekor_kuning', 10, '', 1797938664, 1798111464),
+(8, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 1, 'baronang', 3, '', 1797938664, 1798111464),
+(9, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 1, 'kembung', 1, '', 1797938664, 1798111464);
 
 -- --------------------------------------------------------
 
@@ -593,7 +613,7 @@ CREATE TABLE `familys` (
 --
 
 INSERT INTO `familys` (`ID`, `name`, `leader`, `motd`, `color`, `extposx`, `extposy`, `extposz`, `extposa`, `intposx`, `intposy`, `intposz`, `intposa`, `fint`, `Weapon1`, `Ammo1`, `Weapon2`, `Ammo2`, `Weapon3`, `Ammo3`, `Weapon4`, `Ammo4`, `Weapon5`, `Ammo5`, `Weapon6`, `Ammo6`, `Weapon7`, `Ammo7`, `Weapon8`, `Ammo8`, `Weapon9`, `Ammo9`, `Weapon10`, `Ammo10`, `safex`, `safey`, `safez`, `money`, `marijuana`, `component`, `material`, `Weapon11`, `Ammo11`, `Weapon12`, `Ammo12`, `Weapon13`, `Ammo13`, `Weapon14`, `Ammo14`, `Weapon15`, `Ammo15`, `storage_slots`, `storage_max`, `max_gun`) VALUES
-(0, 'ror', 'Thomas_Buscetta', 'None', 0, 367.753, -2045.07, 7.67188, 243.296, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 363.186, -2045.39, 7.83594, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 10000, 15);
+(0, 'ror', 'Thomas_Buscetta', 'None', 0, 367.753, -2045.07, 7.67188, 243.296, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 363.186, -2045.39, 7.83594, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10000, 10);
 
 -- --------------------------------------------------------
 
@@ -609,6 +629,13 @@ CREATE TABLE `family_storage_items` (
   `item_model` int(11) NOT NULL DEFAULT 0,
   `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `family_storage_items`
+--
+
+INSERT INTO `family_storage_items` (`id`, `family_id`, `slot_id`, `item_name`, `item_model`, `quantity`) VALUES
+(1, 0, 0, 'Marijuana', 1580, 10);
 
 -- --------------------------------------------------------
 
@@ -731,8 +758,8 @@ CREATE TABLE `fish_points` (
 --
 
 INSERT INTO `fish_points` (`id`, `max_fish_id`, `radius`, `fish_id_a`, `fish_id_b`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `created_by`, `created_at`, `updated_at`) VALUES
-(1, 6, 10, 3, 4, 381.662, -2087.86, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779386, 1797927744),
-(2, 5, 10, 2, 1, 386.93, -2088.1, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779038, 1797927744);
+(1, 6, 10, 5, 1, 381.662, -2087.86, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779386, 1797937233),
+(2, 5, 10, 3, 2, 386.93, -2088.1, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779038, 1797937233);
 
 -- --------------------------------------------------------
 
@@ -817,18 +844,6 @@ CREATE TABLE `fish_vehicle_cargo` (
   `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0,
   `total_weight` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `fish_vehicle_cargo`
---
-
-INSERT INTO `fish_vehicle_cargo` (`id`, `vehicle_db_id`, `vehicle_kind`, `species_key`, `quantity`, `total_weight`) VALUES
-(5, 92, 'personal', 'barakuda', 1, 63),
-(6, 92, 'personal', 'kakap_merah', 1, 18),
-(7, 92, 'personal', 'kerapu', 1, 34),
-(8, 92, 'personal', 'ekor_kuning', 2, 10),
-(9, 92, 'personal', 'baronang', 1, 3),
-(10, 92, 'personal', 'kembung', 1, 1);
 
 -- --------------------------------------------------------
 
@@ -1005,8 +1020,23 @@ CREATE TABLE `houses` (
   `houseWeapon9` int(12) DEFAULT 0,
   `houseAmmo9` int(12) DEFAULT 0,
   `houseWeapon10` int(12) DEFAULT 0,
-  `houseAmmo10` int(12) DEFAULT 0
+  `houseAmmo10` int(12) DEFAULT 0,
+  `storage_x` float NOT NULL DEFAULT 0,
+  `storage_y` float NOT NULL DEFAULT 0,
+  `storage_z` float NOT NULL DEFAULT 0,
+  `storage_a` float NOT NULL DEFAULT 0,
+  `storage_int` int(11) NOT NULL DEFAULT 0,
+  `storage_vw` int(11) NOT NULL DEFAULT 0
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+--
+-- Dumping data for table `houses`
+--
+
+INSERT INTO `houses` (`ID`, `owner`, `owner2`, `address`, `price`, `type`, `locked`, `money`, `component`, `material`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `houseint`, `extposx`, `extposy`, `extposz`, `extposa`, `intposx`, `intposy`, `intposz`, `intposa`, `visit`, `houseWeapon1`, `houseAmmo1`, `houseWeapon2`, `houseAmmo2`, `houseWeapon3`, `houseAmmo3`, `houseWeapon4`, `houseAmmo4`, `houseWeapon5`, `houseAmmo5`, `houseWeapon6`, `houseAmmo6`, `houseWeapon7`, `houseAmmo7`, `houseWeapon8`, `houseAmmo8`, `houseWeapon9`, `houseAmmo9`, `houseWeapon10`, `houseAmmo10`, `storage_x`, `storage_y`, `storage_z`, `storage_a`, `storage_int`, `storage_vw`) VALUES
+(0, 'Thomas_Buscetta', '-', 'Santa Maria Beach', 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 9, 364.365, -2051.78, 8.01562, 168.785, 260.85, 1237.24, 1084.26, 85.69, 1800530668, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(1, 'Thomas_Buscetta', '-', 'Santa Maria Beach', 1, 2, 1, 0, 0, 0, 0, 0, 0, 0, 6, 360.966, -2051.58, 8.01562, 331.814, 2196.85, -1204.25, 1049.02, 84.7, 1800530685, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(2, 'Thomas_Buscetta', '-', 'Santa Maria Beach', 1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 12, 357.159, -2052.29, 8.01562, 153.069, 2324.53, -1149.54, 1050.71, 353.78, 1800530695, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -1184,7 +1214,6 @@ INSERT INTO `inventory` (`ID`, `invID`, `invItem`, `invModel`, `invQuantity`) VA
 (1, 157, 'Fish Rod', 18632, 1),
 (1, 158, 'Bait', 19566, 50),
 (1, 159, 'Medicine', 1575, 6),
-(1, 160, 'Weed', 1578, 3),
 (1, 161, 'Backpack', 3026, 1);
 
 -- --------------------------------------------------------
@@ -1375,7 +1404,8 @@ INSERT INTO `loglogin` (`no`, `username`, `reg_id`, `password`, `time`) VALUES
 (302, 'pectoree', 1, 'akunkecil', '2026-12-21 22:31:29'),
 (303, 'pectoree', 1, 'akunkecil', '2026-12-21 23:13:22'),
 (304, 'pectoree', 1, 'akunkecil', '2026-12-22 12:53:16'),
-(305, 'pectoree', 1, 'akunkecil', '2026-12-22 16:23:40');
+(305, 'pectoree', 1, 'akunkecil', '2026-12-22 16:23:40'),
+(306, 'pectoree', 1, 'akunkecil', '2026-12-22 19:01:01');
 
 -- --------------------------------------------------------
 
@@ -1844,7 +1874,7 @@ CREATE TABLE `players` (
 --
 
 INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `radarin`, `radar_cooldown_until`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `stress`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `fish_sell_txn`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `helptype`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`) VALUES
-(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 10, 8, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-22 16:53:03', 9999, 500, 236852, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 9, 59, 5, 32345, 137, 0, 1, '22/04/1999', -1, -1, -1, 362.75, -2045.63, 8.13594, 125.441, 0, 0, 95, 0, 34, 31, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 13, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 250, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 10, 9, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-22 19:40:03', 9996, 500, 236852, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 10, 37, 57, 34677, 137, 0, 1, '22/04/1999', -1, -1, -1, 381.574, -2044.73, 8.13594, 51.7093, 0, 0, 95, 0, 19, 12, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 13, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -1976,7 +2006,8 @@ CREATE TABLE `rental_expiry_notices` (
 --
 
 INSERT INTO `rental_expiry_notices` (`id`, `owner_id`, `vehicle_model`, `transferred_items`, `created_at`, `delivered_at`) VALUES
-(1, 1, 454, 0, 1797860484, 1797860484);
+(1, 1, 454, 0, 1797860484, 1797860484),
+(2, 1, 543, 6, 1797938664, 1797938664);
 
 -- --------------------------------------------------------
 
@@ -2061,7 +2092,7 @@ CREATE TABLE `server` (
 --
 
 INSERT INTO `server` (`id`, `servermoney`, `material`, `materialprice`, `lumberprice`, `component`, `componentprice`, `metalprice`, `coalprice`, `product`, `productprice`, `apotek`, `medicineprice`, `medkitprice`, `food`, `foodprice`, `seedprice`, `potatoprice`, `gandum`, `gandumprice`, `wheatprice`, `orangeprice`, `marijuana`, `marijuanaprice`, `ephedrine`, `ephedrineprice`, `cocaine`, `cocaineprice`, `fishprice`, `gstationprice`, `firstspawnprice`, `daging`, `dagingprice`, `susu`, `susuprice`, `milkprice`) VALUES
-(0, 1777119, 670, 15, 250, 1670, 25, 20, 15, 62, 40, 500, 100, 250, 11977, 7, 10, 10, 435, 10, 9, 10, 200, 500, 447, 170, 0, 200, 25, 50, 1000, 497, 10, 320, 10, 7);
+(0, 1777122, 670, 15, 250, 1670, 25, 20, 15, 62, 40, 500, 100, 250, 11977, 7, 10, 10, 435, 10, 9, 10, 200, 500, 447, 170, 0, 200, 25, 50, 1000, 497, 10, 320, 10, 7);
 
 -- --------------------------------------------------------
 
@@ -2587,7 +2618,7 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (46, 37, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 96, -529.694, -2217.25, 41.5867, 36.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059870, 0),
 (48, 39, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.796, -1347.27, 12.9561, 111.824, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684060439, 0),
 (49, 38, 515, 'Roadtrain', 1, 4, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 19000, 1915.82, 41, 1180.52, -1338.55, 15.2829, 122.774, 0, 0, 3145762, 131074, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 21.978, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 22.078, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (52, 41, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1882.56, 74, -775.782, -29.2794, 47.7677, 245.323, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071035, 0),
 (53, 42, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1965.42, 86, 1272.36, -1315.27, 13.1862, 77.9766, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071162, 0),
 (54, 40, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1954.77, 56, 1465.91, -1743.07, 13.1359, 265.606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071215, 0),
@@ -2618,8 +2649,7 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (79, 60, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 95, 1135.17, -2034.66, 68.7052, 266.719, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081127, 0),
 (80, 61, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 816.798, -1341.89, 13.2198, 78.8446, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081260, 0),
 (81, 16, 422, 'Bobcat', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10000, 2000, 99, 1124.02, -1385.57, 13.8427, 89.4088, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684082769, 0),
-(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 379.769, -2045.71, 9.71212, 183.086, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(92, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 25, 2000, 100, 361.128, -2072.68, 11.5953, 181.047, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 1376);
+(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 380.02, -2045.79, 7.7472, 170.787, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -2819,8 +2849,7 @@ ALTER TABLE `box_item_locations`
 -- Indexes for table `carstorage`
 --
 ALTER TABLE `carstorage`
-  ADD PRIMARY KEY (`itemID`) USING BTREE,
-  ADD KEY `idx_carstorage_vehicle` (`itemVehicle`);
+  ADD PRIMARY KEY (`itemID`) USING BTREE;
 
 --
 -- Indexes for table `dealer`
@@ -2961,8 +2990,7 @@ ALTER TABLE `house_storage_items`
 -- Indexes for table `inventory`
 --
 ALTER TABLE `inventory`
-  ADD PRIMARY KEY (`invID`),
-  ADD KEY `idx_inventory_owner_item` (`ID`,`invItem`);
+  ADD PRIMARY KEY (`invID`);
 
 --
 -- Indexes for table `inventory_farm_legacy_backup`
@@ -3185,13 +3213,13 @@ ALTER TABLE `911calls`
 -- AUTO_INCREMENT for table `backpack_storage_items`
 --
 ALTER TABLE `backpack_storage_items`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `backpack_weapons`
 --
 ALTER TABLE `backpack_weapons`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `banneds`
@@ -3203,7 +3231,7 @@ ALTER TABLE `banneds`
 -- AUTO_INCREMENT for table `box_item_items`
 --
 ALTER TABLE `box_item_items`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `box_item_locations`
@@ -3221,7 +3249,7 @@ ALTER TABLE `carstorage`
 -- AUTO_INCREMENT for table `family_storage_items`
 --
 ALTER TABLE `family_storage_items`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `fish_centers`
@@ -3269,13 +3297,13 @@ ALTER TABLE `house_storage_items`
 -- AUTO_INCREMENT for table `inventory`
 --
 ALTER TABLE `inventory`
-  MODIFY `invID` int(12) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=162;
+  MODIFY `invID` int(12) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=163;
 
 --
 -- AUTO_INCREMENT for table `loglogin`
 --
 ALTER TABLE `loglogin`
-  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=306;
+  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=307;
 
 --
 -- AUTO_INCREMENT for table `phonebook`
@@ -3305,7 +3333,7 @@ ALTER TABLE `rental_custom_models`
 -- AUTO_INCREMENT for table `rental_expiry_notices`
 --
 ALTER TABLE `rental_expiry_notices`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `salary`
