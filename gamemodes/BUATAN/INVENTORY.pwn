@@ -275,6 +275,20 @@ stock Medicine_Use(playerid, bool:allowLegacy = true)
     return 1;
 }
 
+// Strict registry validation for persistent general-item storage.
+// Do not use Inventory_GetItemID here: that function only searches the
+// player's current inventory and would reject valid items not carried yet.
+stock Inventory_IsKnownItem(const item[])
+{
+    if(isnull(item)) return 0;
+    for(new i = 0; i < sizeof(g_aInventoryItems); i++)
+    {
+        if(!strcmp(item, g_aInventoryItems[i][e_InventoryItem], true))
+            return 1;
+    }
+    return 0;
+}
+
 // Storage System Phase 1: centralized item weights in grams.
 stock Inventory_GetItemWeight(item[])
 {
