@@ -230,9 +230,7 @@ public Backpack_OnDropStarted(playerid)
 
     new query[512];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "SELECT b.owner_id, b.state, i.invQuantity FROM backpack_bags b "
-        "INNER JOIN inventory i ON i.invID=b.id AND i.ID=b.owner_id "
-        "WHERE b.id=%d AND (i.invItem='Backpack' OR i.invItem='Tas') FOR UPDATE",
+        "SELECT b.owner_id, b.state, i.invQuantity FROM backpack_bags b INNER JOIN inventory i ON i.invID=b.id AND i.ID=b.owner_id WHERE b.id=%d AND (i.invItem='Backpack' OR i.invItem='Tas') FOR UPDATE",
         BackpackDropTxnBagId);
     if(!mysql_tquery(g_FishSQL, query, "Backpack_OnDropBagLocked", "d", playerid))
         return Backpack_AbortDropTransaction(playerid, "Gagal mengunci data Backpack.");
@@ -255,8 +253,7 @@ public Backpack_OnDropBagLocked(playerid)
 
     new query[256];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "DELETE FROM inventory WHERE ID=%d AND invID=%d AND invQuantity=1 "
-        "AND (invItem='Backpack' OR invItem='Tas')",
+        "DELETE FROM inventory WHERE ID=%d AND invID=%d AND invQuantity=1 AND (invItem='Backpack' OR invItem='Tas')",
         BackpackDropTxnOwnerId, BackpackDropTxnBagId);
     if(!mysql_tquery(g_FishSQL, query, "Backpack_OnDropInventoryDeleted", "d", playerid))
         return Backpack_AbortDropTransaction(playerid, "Gagal mengeluarkan Backpack dari inventory.");
@@ -363,9 +360,7 @@ stock Backpack_OnInventoryCreated(playerid, itemid)
 
     new query[256];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO backpack_bags (id, owner_id, state, created_at) "
-        "VALUES (%d, %d, 0, UNIX_TIMESTAMP()) "
-        "ON DUPLICATE KEY UPDATE owner_id=VALUES(owner_id)",
+        "INSERT INTO backpack_bags (id, owner_id, state, created_at) VALUES (%d, %d, 0, UNIX_TIMESTAMP()) ON DUPLICATE KEY UPDATE owner_id=VALUES(owner_id)",
         InventoryData[playerid][itemid][invID], pData[playerid][pID]);
     return mysql_tquery(g_FishSQL, query);
 }
@@ -542,8 +537,7 @@ stock Backpack_CheckEmpty(bagid)
     if(Backpack_FindDropByBag(bagid) == -1) return 0;
     new query[256];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "SELECT (SELECT COUNT(*) FROM backpack_storage_items WHERE backpack_id=%d) AS item_count, "
-        "(SELECT COUNT(*) FROM backpack_weapons WHERE backpack_id=%d) AS weapon_count",
+        "SELECT (SELECT COUNT(*) FROM backpack_storage_items WHERE backpack_id=%d) AS item_count, (SELECT COUNT(*) FROM backpack_weapons WHERE backpack_id=%d) AS weapon_count",
         bagid, bagid);
     return mysql_tquery(g_FishSQL, query, "Backpack_OnEmptyChecked", "d", bagid);
 }
