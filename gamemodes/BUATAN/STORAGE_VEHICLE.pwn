@@ -132,7 +132,7 @@ stock Vehicle_ShowInventoryItems(playerid)
     return 1;
 }
 
-Vehicle_AddItem(playerid, index, slot, items[], model)
+Vehicle_AddItem(playerid, index, slot, items[], model, requestedQuantity = -1)
 {
 	if(index < 0 || index >= MAX_PRIVATE_VEHICLE || slot < 0 || slot >= MAX_VEHICLE_STORAGE)
 		return Error(playerid, "Slot bagasi tidak valid.");
@@ -149,8 +149,12 @@ Vehicle_AddItem(playerid, index, slot, items[], model)
 		return Error(playerid, "Kamu tidak memiliki item %s", items);
 	}
 
-	new quantity = Inventory_Count(playerid, items),
-		nearest_vehicle = GetPVarInt(playerid, "CarStorage");
+	new availableQuantity = Inventory_Count(playerid, items);
+	new quantity = (requestedQuantity < 1) ? availableQuantity : requestedQuantity;
+	new nearest_vehicle = GetPVarInt(playerid, "CarStorage");
+
+	if(quantity < 1 || quantity > availableQuantity)
+		return Error(playerid, "Jumlah item tidak valid atau stok inventory tidak cukup.");
 
 	if(Vehicle_Nearest(playerid) != nearest_vehicle)
 		return Error(playerid, "Terlalu jauh dari posisi kendaraan yang kamu operasikan, gagal meletakkan item!"), SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
@@ -288,6 +292,25 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == DIALOG_VSTITEMS)
 	{
+		if(GetPVarInt(playerid, "VehiclePendingItemAmount"))
+		{
+			SetPVarInt(playerid, "VehiclePendingItemAmount", 0);
+			if(!response) return 1;
+
+			new amount = strval(inputtext);
+			new inventorySlot = GetPVarInt(playerid, "VehiclePendingInventorySlot");
+			if(inventorySlot < 0 || inventorySlot >= MAX_INVENTORY || !InventoryData[playerid][inventorySlot][invExists])
+				return Error(playerid, "Item sudah tidak tersedia di inventory.");
+			if(amount < 1 || amount > InventoryData[playerid][inventorySlot][invQuantity])
+				return Error(playerid, "Jumlah harus sesuai stok item di inventory.");
+
+			new itemName[32];
+			strunpack(itemName, InventoryData[playerid][inventorySlot][invItem]);
+			new slot = GetPVarInt(playerid, "VehicleTrunkList");
+			new index = GetPVarInt(playerid, "CarStorageIndex");
+			return Vehicle_AddItem(playerid, index, slot, itemName, InventoryData[playerid][inventorySlot][invModel], amount);
+		}
+
 		if(response)
 		{
 			new count = GetPVarInt(playerid, "VehicleItemSelectionCount");
@@ -298,11 +321,12 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			if(inventorySlot < 0 || inventorySlot >= MAX_INVENTORY || !InventoryData[playerid][inventorySlot][invExists])
 				return Error(playerid, "Item sudah tidak tersedia di inventory.");
 
-			new itemName[32];
+			new itemName[32], prompt[128];
 			strunpack(itemName, InventoryData[playerid][inventorySlot][invItem]);
-			new slot = GetPVarInt(playerid, "VehicleTrunkList");
-			new index = GetPVarInt(playerid, "CarStorageIndex");
-			Vehicle_AddItem(playerid, index, slot, itemName, InventoryData[playerid][inventorySlot][invModel]);
+			format(prompt, sizeof(prompt), "Masukkan jumlah %s (tersedia: %d):", itemName, InventoryData[playerid][inventorySlot][invQuantity]);
+			SetPVarInt(playerid, "VehiclePendingInventorySlot", inventorySlot);
+			SetPVarInt(playerid, "VehiclePendingItemAmount", 1);
+			ShowPlayerDialog(playerid, DIALOG_VSTITEMS, DIALOG_STYLE_INPUT, "Jumlah Item Bagasi", prompt, "Simpan", "Batal");
 		}
 		return 1;
 	}
