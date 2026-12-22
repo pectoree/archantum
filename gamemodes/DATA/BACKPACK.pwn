@@ -244,11 +244,11 @@ public Backpack_OnDropBagLocked(playerid)
     if(mysql_errno(g_FishSQL) != 0 || cache_num_rows() != 1)
         return Backpack_AbortDropTransaction(playerid, "Backpack tidak ditemukan atau sudah berubah.");
 
-    new ownerid, state, quantity;
+    new ownerid, bagState, quantity;
     cache_get_value_name_int(0, "owner_id", ownerid);
-    cache_get_value_name_int(0, "state", state);
+    cache_get_value_name_int(0, "state", bagState);
     cache_get_value_name_int(0, "invQuantity", quantity);
-    if(ownerid != BackpackDropTxnOwnerId || state != 0 || quantity != 1)
+    if(ownerid != BackpackDropTxnOwnerId || bagState != 0 || quantity != 1)
         return Backpack_AbortDropTransaction(playerid, "Kepemilikan atau kondisi Backpack tidak valid.");
 
     new query[256];
@@ -328,7 +328,7 @@ public Backpack_OnDropCommitted(playerid)
 
     Backpack_ReleaseDropTransaction(playerid);
     if(IsPlayerConnected(playerid))
-        Info(playerid, "Backpack berhasil dijatuhkan. Isinya tetap menjadi milikmu.");
+        SendClientMessageEx(playerid, COLOR_GREEN, "Backpack berhasil dijatuhkan. Isinya tetap menjadi milikmu.");
     return 1;
 }
 
@@ -425,9 +425,8 @@ stock Backpack_TryInteractDropped(playerid)
     BackpackPendingRequester[ownerPlayer] = playerid;
     BackpackPendingBag[ownerPlayer] = bagid;
 
-    Info(ownerPlayer, "%s meminta izin melihat isi Backpack milikmu. Gunakan /accept backpack untuk mengizinkan atau /deny backpack untuk menolak.",
-        ReturnName(playerid));
-    Info(playerid, "Permintaan akses sudah dikirim kepada pemilik Backpack. Kamu hanya dapat mengambil isi setelah disetujui.");
+    SendClientMessageEx(ownerPlayer, COLOR_YELLOW, "%s meminta izin melihat isi Backpack milikmu. Gunakan /accept backpack untuk mengizinkan atau /deny backpack untuk menolak.", ReturnName(playerid));
+    SendClientMessageEx(playerid, COLOR_YELLOW, "Permintaan akses sudah dikirim kepada pemilik Backpack. Kamu hanya dapat mengambil isi setelah disetujui.");
     return 1;
 }
 
@@ -460,9 +459,8 @@ stock Backpack_AcceptAccess(playerid)
     BackpackPendingRequester[playerid] = INVALID_PLAYER_ID;
     BackpackPendingBag[playerid] = 0;
 
-    Info(playerid, "Kamu menyetujui akses isi Backpack untuk %s. Tas tetap menjadi milikmu.",
-        ReturnName(requester));
-    Info(requester, "Pemilik menyetujui akses. Kamu hanya dapat mengambil isi Backpack, bukan membawa tasnya.");
+    SendClientMessageEx(playerid, COLOR_GREEN, "Kamu menyetujui akses isi Backpack untuk %s. Tas tetap menjadi milikmu.", ReturnName(requester));
+    SendClientMessageEx(requester, COLOR_GREEN, "Pemilik menyetujui akses. Kamu hanya dapat mengambil isi Backpack, bukan membawa tasnya.");
     return ItemStorage_Open(requester, ITEM_STORAGE_BACKPACK, bagid, true);
 }
 
@@ -474,8 +472,8 @@ stock Backpack_DenyAccess(playerid)
 
     BackpackPendingRequester[playerid] = INVALID_PLAYER_ID;
     BackpackPendingBag[playerid] = 0;
-    Info(playerid, "Kamu menolak permintaan akses Backpack.");
-    Info(requester, "Pemilik Backpack menolak permintaan akses.");
+    SendClientMessageEx(playerid, COLOR_GREY, "Kamu menolak permintaan akses Backpack.");
+    SendClientMessageEx(requester, COLOR_GREY, "Pemilik Backpack menolak permintaan akses.");
     return 1;
 }
 
