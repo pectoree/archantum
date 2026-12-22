@@ -29,7 +29,7 @@
 #include <YSI\y_timers>
 #include <sscanf2.inc>
 #include <yom_buttons.inc>
-#include <SIF\item>
+
 #include <geoiplite.inc>
 #include <garageblock.inc>
 #include <timerfix.inc>
@@ -5237,6 +5237,13 @@ public Sick_HideRedScreen(playerid)
 
 public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
+    // Inventory world drops require crouch + the normal interaction key.
+    if((newkeys & KEY_CROUCH) && (newkeys & KEY_SECONDARY_ATTACK) &&
+        pData[playerid][pInjured] == 0)
+    {
+        if(Inventory_TryPickupNearbyDrop(playerid))
+            return 1;
+    }
 	if(pData[playerid][pSick] == 1 && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (newkeys & KEY_SPRINT))
 	{
 		ApplyAnimation(playerid, "PED", "FALL_front", 4.1, 0, 1, 1, 0, 900, 1);
