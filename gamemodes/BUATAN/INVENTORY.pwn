@@ -344,6 +344,171 @@ stock Inventory_GetItemWeight(item[])
     if(!strcmp(item, "Potato", true) || !strcmp(item, "Orange", true) || !strcmp(item, "Wheat", true)) return 1000;
     return 1;
 }
+new ItemType:InventoryDropTypes[sizeof(g_aInventoryItems)];
+new InventoryDropRegistry[ITM_MAX];
+new InventoryDropQuantity[ITM_MAX];
+#define INVENTORY_DROP_MARKER (19771101)
+
+stock Inventory_GetRegistryIndex(const item[])
+{
+    for(new i = 0; i < sizeof(g_aInventoryItems); i++)
+    {
+        if(!strcmp(item, g_aInventoryItems[i][e_InventoryItem], true))
+            return i;
+    }
+    return -1;
+}
+
+stock Inventory_InitDropTypes()
+{
+    for(new i = 0; i < sizeof(g_aInventoryItems); i++)
+    {
+        new uniqueName[32];
+        format(uniqueName, sizeof(uniqueName), "inv_drop_%d", i);
+        InventoryDropTypes[i] = DefineItemType(
+            g_aInventoryItems[i][e_InventoryItem],
+            uniqueName,
+            g_aInventoryItems[i][e_InventoryModel],
+            1,
+            0.0, 0.0, 0.0, -0.05
+        );
+        if(!IsValidItemType(InventoryDropTypes[i]))
+        {
+            printf("[INVENTORY DROP] Failed to define world item type for %s.",
+                g_aInventoryItems[i][e_InventoryItem]);
+            return 0;
+        }
+    }
+    print("[INVENTORY DROP] SIF world item types registered.");
+    return 1;
+}
+
+hook OnGameModeInit()
+{
+    Inventory_InitDropTypes();
+    return 1;
+}
+
+stock Inventory_DropItem(playerid, inventorySlot, dropQuantity)
+{
+    if(!IsPlayerConnected(playerid)) return 0;
+    if(inventorySlot < 0 || inventorySlot >= MAX_INVENTORY ||
+        !InventoryData[playerid][inventorySlot][invExists])
+        return Error(playerid, "Slot inventory tidak valid.");
+    if(InventoryTransferBusy[playerid])
+        return Error(playerid, "Inventory sedang diproses transaksi lain.");
+    if(dropQuantity < 1 || dropQuantity > InventoryData[playerid][inventorySlot][invQuantity])
+        return Error(playerid, "Jumlah item yang dijatuhkan tidak valid.");
+
+    new itemName[32];
+    strunpack(itemName, InventoryData[playerid][inventorySlot][invItem]);
+
+    // Backpack contents are handled by the dedicated Backpack subsystem.
+    // Do not allow the bag to be detached from its contents as a plain stack.
+    if(!strcmp(itemName, "Tas", true) || !strcmp(itemName, "Backpack", true))
+        return Error(playerid, "Backpack harus dijatuhkan melalui menu Backpack agar seluruh isinya tetap terikat.");
+
+    new registryIndex = Inventory_GetRegistryIndex(itemName);
+    if(registryIndex == -1) return Error(playerid, "Item tidak terdaftar untuk dijatuhkan.");
+
+    new Float:x, Float:y, Float:z, Float:angle;
+    GetPlayerPos(playerid, x, y, z);
+    GetPlayerFacingAngle(playerid, angle);
+
+    new itemid = CreateItem(
+        InventoryDropTypes[registryIndex],
+        x + (0.65 * floatsin(-angle, degrees)),
+        y + (0.65 * floatcos(-angle, degrees)),
+        z - FLOOR_OFFSET,
+        0.0, 0.0, angle,
+        GetPlayerVirtualWorld(playerid),
+        GetPlayerInterior(playerid),
+        1
+    );
+    if(itemid == INVALID_ITEM_ID)
+        return Error(playerid, "Objek item dunia gagal dibuat.");
+
+    InventoryDropRegistry[itemid] = registryIndex;
+    InventoryDropQuantity[itemid] = dropQuantity;
+    SetItemExtraData(itemid, INVENTORY_DROP_MARKER);
+
+    new label[96];
+    format(label, sizeof(label), "%s x%d", itemName, dropQuantity);
+    SetItemLabel(itemid, label, COLOR_YELLOW, 12.0);
+
+    if(dropQuantity == InventoryData[playerid][inventorySlot][invQuantity])
+    {
+        if(!Inventory_Remove(playerid, itemName, -1))
+        {
+            DestroyItem(itemid);
+            InventoryDropRegistry[itemid] = 0;
+            InventoryDropQuantity[itemid] = 0;
+            return Error(playerid, "Item gagal dikeluarkan dari inventory.");
+        }
+    }
+    else if(!Inventory_Remove(playerid, itemName, dropQuantity))
+    {
+        DestroyItem(itemid);
+        InventoryDropRegistry[itemid] = 0;
+        InventoryDropQuantity[itemid] = 0;
+        return Error(playerid, "Item gagal dikeluarkan dari inventory.");
+    }
+
+    SendClientMessageEx(playerid, COLOR_GREEN,
+        "Kamu menjatuhkan %s x%d. Jongkok lalu tekan tombol interaksi untuk mengambilnya.",
+        itemName, dropQuantity);
+    return 1;
+}
+
+forward OnPlayerPickUpItem(playerid, itemid);
+public OnPlayerPickUpItem(playerid, itemid)
+{
+    if(GetItemExtraData(itemid) != INVENTORY_DROP_MARKER)
+        return 0;
+
+    new keys, updown, leftright;
+    GetPlayerKeys(playerid, keys, updown, leftright);
+    if(!(keys & KEY_CROUCH))
+        return Error(playerid, "Untuk mengambil item, tahan jongkok lalu tekan tombol interaksi."), 1;
+
+    new registryIndex = InventoryDropRegistry[itemid];
+    new quantity = InventoryDropQuantity[itemid];
+    if(registryIndex < 0 || registryIndex >= sizeof(g_aInventoryItems) || quantity < 1)
+        return 1;
+
+    if(!Inventory_CanAddItem(playerid, g_aInventoryItems[registryIndex][e_InventoryItem], quantity))
+        return Error(playerid, "Inventory tidak cukup slot atau berat untuk mengambil item."), 1;
+
+    return 0;
+}
+
+forward OnPlayerPickedUpItem(playerid, itemid);
+public OnPlayerPickedUpItem(playerid, itemid)
+{
+    if(GetItemExtraData(itemid) != INVENTORY_DROP_MARKER)
+        return 0;
+
+    new registryIndex = InventoryDropRegistry[itemid];
+    new quantity = InventoryDropQuantity[itemid];
+    if(registryIndex < 0 || registryIndex >= sizeof(g_aInventoryItems) || quantity < 1)
+        return 1;
+
+    new itemName[32];
+    format(itemName, sizeof(itemName), "%s", g_aInventoryItems[registryIndex][e_InventoryItem]);
+    if(!Inventory_CanAddItem(playerid, itemName, quantity) ||
+        Inventory_Add(playerid, itemName, g_aInventoryItems[registryIndex][e_InventoryModel], quantity) == -1)
+    {
+        Error(playerid, "Item gagal dimasukkan. Item tetap berada di dunia.");
+        return 1;
+    }
+
+    InventoryDropRegistry[itemid] = 0;
+    InventoryDropQuantity[itemid] = 0;
+    DestroyItem(itemid);
+    Info(playerid, "Kamu mengambil %s x%d ke inventory.", itemName, quantity);
+    return 1;
+}
+
 stock Inventory_GetWeight(playerid)
 {
     new total = pData[playerid][pMoney] / 100;
