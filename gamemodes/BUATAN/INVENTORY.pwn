@@ -584,7 +584,7 @@ stock Inventory_Add(playerid, item[], model, quantity = 1)
     // A Backpack is an individual owned object, not a stackable commodity.
     if(!strcmp(item, "Backpack", true) || !strcmp(item, "Tas", true))
     {
-        if(quantity != 1 || itemid != -1 || Inventory_Count(playerid, "Backpack") > 0)
+        if(quantity != 1 || itemid != -1 || Inventory_Count(playerid, "Backpack") > 0 || Inventory_Count(playerid, "Tas") > 0)
         {
             Error(playerid, "Kamu hanya dapat membawa satu Backpack dalam inventory.");
             return -1;
