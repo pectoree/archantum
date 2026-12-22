@@ -1391,7 +1391,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 		return 1;
 	}
 	//----------[ PRIVATE FARM DIALOG ]-------------
-if(dialogid == DIALOG_MY_PFARM)
+	if(dialogid == DIALOG_MY_PFARM)
 	{
 		if(response) 
 		{
