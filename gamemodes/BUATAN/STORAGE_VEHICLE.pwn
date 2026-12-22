@@ -8,7 +8,7 @@
 
 #define VEHICLE_STORAGE_DEPOSIT (1)
 #define VEHICLE_STORAGE_WITHDRAW (2)
-forward ItemStorage_VehDeposit(playerid, index, slot, const itemName[], model, quantity);
+forward ItemStorage_VehDeposit(playerid, index, slot, itemName[], model, quantity);
 forward ItemStorage_VehWithdraw(playerid, index, slot);
 
 enum E_VEHICLE_STORAGE_DATA {
