@@ -6,6 +6,11 @@
 
 #include <YSI_Coding\y_hooks>
 
+#define VEHICLE_STORAGE_DEPOSIT (1)
+#define VEHICLE_STORAGE_WITHDRAW (2)
+forward ItemStorage_VehicleStartDeposit(playerid, index, slot, const itemName[], model, quantity);
+forward ItemStorage_VehicleStartWithdraw(playerid, index, slot);
+
 enum E_VEHICLE_STORAGE_DATA {
 	vehInvIndex,
     vehInvName[32],
@@ -44,32 +49,33 @@ function VehicleInventoryCreated(index, slot)
 
 Vehicle_ShowTrunk(playerid, vehicleid)
 {
-	new output[600],
-		amounts[MAX_INVENTORY],
-		string[256];
+    new output[1200], string[256], unitWeight, totalWeight;
+    format(output, sizeof(output), "Item\tJumlah\tTotal gram\tDurability\n");
+    for(new i = 0; i < MAX_VEHICLE_STORAGE; i++)
+    {
+        switch(_:pvData[vehicleid][vehTrunkType][i])
+        {
+            case e_TRUNK_INVENTORY:
+            {
+                strunpack(string, VehicleStorageData[vehicleid][i][vehInvName]);
+                unitWeight = Inventory_GetItemWeight(string);
+                totalWeight = unitWeight * VehicleStorageData[vehicleid][i][vehInvQuantity];
+                format(output, sizeof(output), "%s%s\t%d\t%d g\t-\n",
+                    output, string, VehicleStorageData[vehicleid][i][vehInvQuantity], totalWeight);
+            }
+            default:
+                format(output, sizeof(output), "%s{AFAFAF}Empty Slot\t-\t-\t-\n", output);
+        }
+    }
 
-	format(output, sizeof(output), "Item\tAmmo/Quantity\tDurability\n");
-	for(new i = 0; i != MAX_VEHICLE_STORAGE; i++)
-	{
-		switch(_:pvData[vehicleid][vehTrunkType][i])
-		{
-			case e_TRUNK_INVENTORY:
-			{
-				amounts[i] = VehicleStorageData[vehicleid][i][vehInvQuantity];
-				strunpack(string, VehicleStorageData[vehicleid][i][vehInvName]);
-				format(output, sizeof(output), "%s%s\t%d\t \n", output, string, amounts[i]);
-			}
-			default: format(output, sizeof(output), "%s{AFAFAF}Empty Slot\t \t \n", output);
-		}
-	}
-
-	format(output, sizeof(output), "%sFish Storage\tLihat ikan\t \n", output);
-	new title[80];
+    format(output, sizeof(output), "%sFish Storage\tLihat ikan\t-\t-\n", output);
+    new title[80];
     format(title, sizeof(title), "Vehicle Trunk (%.2f/%.2f kg)",
         float(Vehicle_GetStoredItemWeight(vehicleid)) / 1000.0,
         float(Vehicle_GetStorageCapacity(vehicleid)) / 1000.0);
-	ShowPlayerDialog(playerid, DIALOG_VSTORAGE, DIALOG_STYLE_TABLIST_HEADERS, title, output, "Select", "Close");
-	return 1;
+    ShowPlayerDialog(playerid, DIALOG_VSTORAGE, DIALOG_STYLE_TABLIST_HEADERS,
+        title, output, "Select", "Close");
+    return 1;
 }
 
 // Storage capacity is determined by the vehicle model. All values are grams.
@@ -116,10 +122,11 @@ stock Vehicle_ShowInventoryItems(playerid)
             continue;
 
         strunpack(itemName, InventoryData[playerid][i][invItem]);
-        format(line, sizeof(line), "%s (%d) - %dg/unit\n",
+        format(line, sizeof(line), "%s (%d) - %dg/unit - %dg total\n",
             itemName,
             InventoryData[playerid][i][invQuantity],
-            Inventory_GetItemWeight(itemName));
+            Inventory_GetItemWeight(itemName),
+            Inventory_GetItemWeight(itemName) * InventoryData[playerid][i][invQuantity]);
         strcat(output, line, sizeof(output));
         VehicleItemSelection[playerid][count++] = i;
     }
@@ -134,60 +141,44 @@ stock Vehicle_ShowInventoryItems(playerid)
 
 Vehicle_AddItem(playerid, index, slot, items[], model, requestedQuantity = -1)
 {
-    // A Backpack has a separate bag ID and contents table. Vehicle trunk
-    // rows cannot preserve that relationship, so keep it with the player.
     if(!strcmp(items, "Backpack", true) || !strcmp(items, "Tas", true))
         return Error(playerid, "Backpack tidak dapat disimpan di bagasi kendaraan.");
 
-	if(index < 0 || index >= MAX_PRIVATE_VEHICLE || slot < 0 || slot >= MAX_VEHICLE_STORAGE)
-		return Error(playerid, "Slot bagasi tidak valid.");
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        slot < 0 || slot >= MAX_VEHICLE_STORAGE)
+        return Error(playerid, "Slot bagasi tidak valid.");
 
-	if(pvData[index][cID] <= 0 || pvData[index][cVeh] == INVALID_VEHICLE_ID)
-		return Error(playerid, "Data kendaraan tidak valid.");
+    if(pvData[index][cID] <= 0 || pvData[index][cVeh] == INVALID_VEHICLE_ID)
+        return Error(playerid, "Data kendaraan tidak valid.");
 
-	if(pvData[index][vehTrunkType][slot] != e_TRUNK_NOTHING)
-		return Error(playerid, "Slot bagasi sudah terisi.");
+    if(pvData[index][vehTrunkType][slot] != e_TRUNK_NOTHING)
+        return Error(playerid, "Slot bagasi sudah terisi.");
 
-	if(!PlayerHasItem(playerid, items))
-	{
-		ShowPlayerDialog(playerid, DIALOG_VSOPTIONS, DIALOG_STYLE_LIST, "Your item(s)", "Store Drugs\nStore Seeds\nStore Foods\nStore Items", "Select", "<<");
-		return Error(playerid, "Kamu tidak memiliki item %s", items);
-	}
+    if(!Vehicle_IsOwner(playerid, index))
+        return Error(playerid, "Hanya pemilik kendaraan yang dapat mengoperasikan isi bagasi.");
 
-	new availableQuantity = Inventory_Count(playerid, items);
-	new quantity = (requestedQuantity < 1) ? availableQuantity : requestedQuantity;
-	new nearest_vehicle = GetPVarInt(playerid, "CarStorage");
-
-	if(quantity < 1 || quantity > availableQuantity)
-		return Error(playerid, "Jumlah item tidak valid atau stok inventory tidak cukup.");
-
-	if(Vehicle_Nearest(playerid) != nearest_vehicle)
-		return Error(playerid, "Terlalu jauh dari posisi kendaraan yang kamu operasikan, gagal meletakkan item!"), SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
-
-    new addedWeight = Inventory_GetItemWeight(items) * quantity;
-    new currentStorageWeight = Vehicle_GetStoredItemWeight(index);
-    new storageCapacity = Vehicle_GetStorageCapacity(index);
-    if(currentStorageWeight + addedWeight > storageCapacity)
+    if(!PlayerHasItem(playerid, items))
     {
-        SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
-        return Error(playerid, "Kapasitas bagasi penuh. Kurangi jumlah item yang disimpan.");
+        ShowPlayerDialog(playerid, DIALOG_VSOPTIONS, DIALOG_STYLE_LIST,
+            "Your item(s)", "Store Drugs\nStore Seeds\nStore Foods\nStore Items",
+            "Select", "<<");
+        return Error(playerid, "Kamu tidak memiliki item %s", items);
     }
 
-    pvData[index][vehTrunkType][slot] = e_TRUNK_INVENTORY;
+    new availableQuantity = Inventory_Count(playerid, items);
+    new quantity = (requestedQuantity < 1) ? availableQuantity : requestedQuantity;
+    new nearestVehicle = GetPVarInt(playerid, "CarStorage");
+    if(quantity < 1 || quantity > availableQuantity)
+        return Error(playerid, "Jumlah item tidak valid atau stok inventory tidak cukup.");
 
-    format(VehicleStorageData[index][slot][vehInvName], 32, items);
-    VehicleStorageData[index][slot][vehInvModel] = model; 
-    VehicleStorageData[index][slot][vehInvQuantity] = quantity;
+    if(Vehicle_Nearest(playerid) != nearestVehicle || nearestVehicle != index)
+        return Error(playerid, "Terlalu jauh dari kendaraan yang sedang dibuka.");
 
-    new query[400];
-    mysql_format(g_SQL, query, sizeof(query), "INSERT INTO `carstorage` (`itemVehicle`,`itemName`,`itemModel`,`itemQuantity`) VALUES('%d', '%s', '%d', '%d');", pvData[index][cID], items, model, quantity);
-    mysql_tquery(g_SQL, query, "VehicleInventoryCreated", "dd", index, slot);
+    new addedWeight = Inventory_GetItemWeight(items) * quantity;
+    if(Vehicle_GetStoredItemWeight(index) + addedWeight > Vehicle_GetStorageCapacity(index))
+        return Error(playerid, "Kapasitas bagasi penuh. Kurangi jumlah item yang disimpan.");
 
-	SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
-    Servers(playerid, "Sukses meletakkan %s kedalam bagasi!", items);
-
-	Inventory_Remove(playerid, items, quantity);
-	return 1;
+    return ItemStorage_VehicleStartDeposit(playerid, index, slot, items, model, quantity);
 }
 
 hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
@@ -225,18 +216,10 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					if(Vehicle_Nearest(playerid) != nearest_vehicle)
 						return Error(playerid, "Terlalu jauh dari posisi kendaraan yang kamu operasikan, gagal meletakkan item!"), SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
 
-					if(Inventory_Add(playerid, VehicleStorageData[vehid][listitem][vehInvName], VehicleStorageData[vehid][listitem][vehInvModel], VehicleStorageData[vehid][listitem][vehInvQuantity]) == -1)
-						return 1;
+					if(Vehicle_Nearest(playerid) != nearest_vehicle || nearest_vehicle != vehid)
+						return Error(playerid, "Terlalu jauh dari kendaraan yang sedang dibuka.");
 
-					mysql_tquery(g_SQL, sprintf("DELETE FROM `carstorage` WHERE `itemID`='%d';", VehicleStorageData[vehid][listitem][vehInvIndex]));
-
-					SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
-
-					Servers(playerid, "Sukses mengambil %s (%d) dari dalam bagasi!", VehicleStorageData[vehid][listitem][vehInvName], VehicleStorageData[vehid][listitem][vehInvQuantity]);
-
-					pvData[vehid][vehTrunkType][listitem] = e_TRUNK_NOTHING;
-					VehicleStorageData[vehid][listitem][vehInvName][0] = EOS;
-					VehicleStorageData[vehid][listitem][vehInvIndex] = VehicleStorageData[vehid][listitem][vehInvModel] = VehicleStorageData[vehid][listitem][vehInvQuantity] = 0;
+                    return ItemStorage_VehicleStartWithdraw(playerid, vehid, listitem);
 				}
 				default: ShowPlayerDialog(playerid, DIALOG_VSOPTIONS, DIALOG_STYLE_LIST, "Your item(s)", "Store Drugs\nStore Seeds\nStore Foods", "Select", "<<");
 			}
