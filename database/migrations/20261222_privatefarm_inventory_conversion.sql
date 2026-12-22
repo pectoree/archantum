@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS `inventory_farm_legacy_backup` (
     `item_model` INT NOT NULL DEFAULT 0,
     `quantity` INT UNSIGNED NOT NULL DEFAULT 0,
     `migrated` TINYINT(1) NOT NULL DEFAULT 0,
+    `source_cleared` TINYINT(1) NOT NULL DEFAULT 0,
     PRIMARY KEY (`player_id`, `item_name`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -68,7 +69,11 @@ COMMIT;
 UPDATE `players` p
 INNER JOIN `inventory_farm_legacy_backup` b ON b.`player_id` = p.`reg_id`
 SET p.`seed` = 0, p.`potato` = 0, p.`orange` = 0, p.`wheat` = 0
-WHERE b.`migrated` = 1;
+WHERE b.`migrated` = 1 AND b.`source_cleared` = 0;
+
+UPDATE `inventory_farm_legacy_backup`
+SET `source_cleared` = 1
+WHERE `migrated` = 1 AND `source_cleared` = 0;
 
 CREATE TABLE IF NOT EXISTS `privatefarm_storage_items` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -89,6 +94,7 @@ CREATE TABLE IF NOT EXISTS `privatefarm_storage_legacy_backup` (
     `orange` INT UNSIGNED NOT NULL DEFAULT 0,
     `wheat` INT UNSIGNED NOT NULL DEFAULT 0,
     `migrated` TINYINT(1) NOT NULL DEFAULT 0,
+    `source_cleared` TINYINT(1) NOT NULL DEFAULT 0,
     PRIMARY KEY (`farm_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -139,4 +145,8 @@ COMMIT;
 UPDATE `privatefarm` pf
 INNER JOIN `privatefarm_storage_legacy_backup` b ON b.`farm_id` = pf.`id`
 SET pf.`seeds` = 0, pf.`potato` = 0, pf.`orange` = 0, pf.`wheat` = 0
-WHERE b.`migrated` = 1;
+WHERE b.`migrated` = 1 AND b.`source_cleared` = 0;
+
+UPDATE `privatefarm_storage_legacy_backup`
+SET `source_cleared` = 1
+WHERE `migrated` = 1 AND `source_cleared` = 0;
