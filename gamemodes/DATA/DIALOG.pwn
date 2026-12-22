@@ -16578,22 +16578,9 @@ if(dialogid == DIALOG_MY_PFARM)
 	{
 		if(!response) return 1;
 		new vehid = ReturnPVehiclesInsuID(playerid, (listitem + 1));
-
-		pvData[vehid][cClaim] = 0;
-		pvData[vehid][cParkid] = -1;
-		
-		OnPlayerVehicleRespawn(vehid); //1527.21, -2165.95, 13.54, 265.04
-		pvData[vehid][cPosX] = 1527.21;
-		pvData[vehid][cPosY] = -2165.95;
-		pvData[vehid][cPosZ] = 13.54;
-		pvData[vehid][cPosA] = 265.04;
-		SetValidVehicleHealth(pvData[vehid][cVeh], 2500);
-		SetVehiclePos(pvData[vehid][cVeh], 1527.21, -2165.95, 13.54);
-		SetVehicleZAngle(pvData[vehid][cVeh], 265.04);
-		SetVehicleFuel(pvData[vehid][cVeh], 100);
-		
-		Info(playerid, "Anda telah mengclaim kendaraan %s anda.", GetVehicleModelName(pvData[vehid][cModel]));
-		return 1;
+		if(vehid < 0 || vehid >= MAX_PRIVATE_VEHICLE || !Iter_Contains(PVehicles, vehid))
+			return Error(playerid, "Kendaraan asuransi tidak valid.");
+		return BoxItem_StartInsuranceClaim(playerid, vehid);
 	}
 	if(dialogid == DIALOG_BOOMBOX)
 	{
