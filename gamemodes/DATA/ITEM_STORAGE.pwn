@@ -267,6 +267,11 @@ stock ItemStorage_StartTransaction(playerid, quantity)
 
     format(ItemStorageTxnItem, sizeof(ItemStorageTxnItem), "%s", ItemStoragePendingItem[playerid]);
     ItemStorageTxnModel = ItemStoragePendingModel[playerid];
+    // Backpack rows carry a stable invID linked to backpack_bags and their
+    // contents. Generic storage rows cannot preserve that identity.
+    if(!strcmp(ItemStorageTxnItem, "Backpack", true) ||
+        !strcmp(ItemStorageTxnItem, "Tas", true))
+        return Error(playerid, "Backpack tidak dapat disimpan sebagai item biasa. Gunakan Backpack langsung.");
     if(!Inventory_IsKnownItem(ItemStorageTxnItem))
         return Error(playerid, "Item tidak terdaftar dalam inventory.");
 
