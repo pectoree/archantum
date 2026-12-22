@@ -483,7 +483,9 @@ CMD:fdelete(playerid, params[])
 		}
 	}
 
-	mysql_format(g_SQL, query, sizeof(query), "DELETE FROM familys WHERE ID=%d", fid);
+	mysql_format(g_SQL, query, sizeof(query),
+        "DELETE family, storage FROM familys AS family LEFT JOIN family_storage_items AS storage ON storage.family_id=family.ID WHERE family.ID=%d",
+        fid);
 	mysql_tquery(g_SQL, query);
     SendStaffMessage(COLOR_RED, "Admin %s telah menghapus family ID: %d.", pData[playerid][pAdminname], fid);
 
