@@ -1560,40 +1560,48 @@ stock FishStorage_HandleQueryError(errorid, const error[], const callback[], con
         }
         case FISH_TXN_BOX_INSURE:
         {
-            if(!strcmp(callback, "BoxItem_OnInsuranceCommitted", true) ||
-                !strcmp(callback, "BoxItem_OnInsuranceRollback", true))
+            if(!strcmp(callback, "BoxItem_OnInsuranceCommitted", true))
             {
-                print("[BOX ITEM] Insurance transaction result is uncertain; owner lock retained for reconciliation.");
+                for(new index = 0; index < MAX_PRIVATE_VEHICLE; index++)
+                    if(BoxItemInsurancePending[index])
+                        return BoxItem_VerifyInsCommit(index);
+                print("[BOX ITEM] Insurance commit owner context missing; lock retained.");
+                return 1;
+            }
+            if(!strcmp(callback, "BoxItem_OnInsuranceRollback", true))
+            {
+                print("[BOX ITEM] Insurance ROLLBACK query failed; owner lock retained.");
                 return 1;
             }
             for(new index = 0; index < MAX_PRIVATE_VEHICLE; index++)
             {
                 if(BoxItemInsurancePending[index])
-                {
-                    BoxItem_InsuranceAbort(index,
+                    return BoxItem_InsuranceAbort(index,
                         "Database gagal memproses klaim asuransi kendaraan.");
-                    return 1;
-                }
             }
             print("[BOX ITEM] Insurance owner context missing; owner lock retained.");
             return 1;
         }
         case FISH_TXN_BOX_RENT:
         {
-            if(!strcmp(callback, "BoxItem_OnRentalCommitted", true) ||
-                !strcmp(callback, "BoxItem_OnRentalRollback", true))
+            if(!strcmp(callback, "BoxItem_OnRentalCommitted", true))
             {
-                print("[BOX ITEM] Rental transaction result is uncertain; owner lock retained for reconciliation.");
+                for(new index = 0; index < MAX_PRIVATE_VEHICLE; index++)
+                    if(BoxItemRentalPending[index])
+                        return BoxItem_VerifyRentCommit(index);
+                print("[BOX ITEM] Rental commit owner context missing; lock retained.");
+                return 1;
+            }
+            if(!strcmp(callback, "BoxItem_OnRentalRollback", true))
+            {
+                print("[BOX ITEM] Rental ROLLBACK query failed; owner lock retained.");
                 return 1;
             }
             for(new index = 0; index < MAX_PRIVATE_VEHICLE; index++)
             {
                 if(BoxItemRentalPending[index])
-                {
-                    BoxItem_RentalAbort(index,
+                    return BoxItem_RentalAbort(index,
                         "Database gagal memproses transfer rental kendaraan.");
-                    return 1;
-                }
             }
             print("[BOX ITEM] Rental owner context missing; owner lock retained.");
             return 1;
@@ -1659,6 +1667,22 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
             if(BoxItemClaimPlayer >= 0 && BoxItemClaimPlayer < MAX_PLAYERS)
                 BoxItemClaimVerifyBusy[BoxItemClaimPlayer] = false;
             printf("[BOX ITEM] Claim verification failed: #%d %s. Owner lock retained.", errorid, error);
+            return 1;
+        }
+        if(!strcmp(callback, "BoxItem_OnInsCommitVerified", true))
+        {
+            for(new index = 0; index < MAX_PRIVATE_VEHICLE; index++)
+                if(BoxItemInsurancePending[index])
+                    BoxItemInsuranceVerifyBusy[index] = false;
+            printf("[BOX ITEM] Insurance verification failed: #%d %s. Owner lock retained.", errorid, error);
+            return 1;
+        }
+        if(!strcmp(callback, "BoxItem_OnRentCommitVerified", true))
+        {
+            for(new index = 0; index < MAX_PRIVATE_VEHICLE; index++)
+                if(BoxItemRentalPending[index])
+                    BoxItemRentalVerifyBusy[index] = false;
+            printf("[BOX ITEM] Rental verification failed: #%d %s. Owner lock retained.", errorid, error);
             return 1;
         }
         if(!strcmp(callback, "VehTxn_OnCommitVerified", true))
