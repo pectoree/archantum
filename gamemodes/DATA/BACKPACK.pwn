@@ -2,7 +2,6 @@
 // The bag remains owned by the player whose inventory row created its ID.
 // Other players can only withdraw contents after the owner accepts access.
 
-#define ITEM_STORAGE_BACKPACK (4)
 #define MAX_BACKPACK_DROPS (100)
 #define BACKPACK_DROP_MODEL (3026)
 
