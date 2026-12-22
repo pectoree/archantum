@@ -26,6 +26,7 @@ enum familyss
 	fMaterial,
 	fStorageMax,
 	fMaxGun,
+	fStorageSlots,
 	fGun[15],
 	fAmmo[15],
 	//Not Save
@@ -63,7 +64,7 @@ Family_Save(id)
         format(dquery, sizeof(dquery), "%s, Weapon%d='%d', Ammo%d='%d'", dquery, i + 1, fData[id][fGun][i], i + 1, fData[id][fAmmo][i]);
     }
 	
-	format(dquery, sizeof(dquery), "%s, safex='%f', safey='%f', safez='%f', money='%d', marijuana='%d', component='%d', material='%d', storage_max='%d', max_gun='%d' WHERE ID='%d'",
+	format(dquery, sizeof(dquery), "%s, safex='%f', safey='%f', safez='%f', money='%d', marijuana='%d', component='%d', material='%d', storage_max='%d', max_gun='%d', storage_slots='%d' WHERE ID='%d'",
 	dquery,
 	fData[id][fSafeposX],
 	fData[id][fSafeposY],
@@ -74,6 +75,7 @@ Family_Save(id)
 	fData[id][fMaterial],
 	fData[id][fStorageMax],
 	fData[id][fMaxGun],
+	fData[id][fStorageSlots],
 	id);
 	return mysql_tquery(g_SQL, dquery);
 }
@@ -208,8 +210,11 @@ function LoadFamilys()
 			cache_get_value_name_int(i, "material", fData[fid][fMaterial]);
 			cache_get_value_name_int(i, "storage_max", fData[fid][fStorageMax]);
 			cache_get_value_name_int(i, "max_gun", fData[fid][fMaxGun]);
+			cache_get_value_name_int(i, "storage_slots", fData[fid][fStorageSlots]);
 			if(fData[fid][fStorageMax] < 1000) fData[fid][fStorageMax] = 100000;
 			if(fData[fid][fMaxGun] < 1 || fData[fid][fMaxGun] > 15) fData[fid][fMaxGun] = 15;
+	fData[fid][fStorageSlots] = 10;
+			if(fData[fid][fStorageSlots] < 1 || fData[fid][fStorageSlots] > 30) fData[fid][fStorageSlots] = 10;
 			
 			cache_get_value_name_int(i, "Weapon1", fData[fid][fGun][0]);
 			cache_get_value_name_int(i, "Weapon2", fData[fid][fGun][1]);
@@ -335,7 +340,7 @@ CMD:fedit(playerid, params[])
     if(sscanf(params, "ds[24]S()[128]", fid, type, string))
     {
         Usage(playerid, "/fedit [id] [name]");
-        Names(playerid, "location, interior, name, leader, safe, money, marijuana, component, material, storage, maxgun");
+        Names(playerid, "location, interior, name, leader, safe, money, marijuana, component, material, storage, maxgun, slots");
         return 1;
     }
     if((fid < 0 || fid >= MAX_FAMILY))
@@ -451,6 +456,15 @@ CMD:fedit(playerid, params[])
         fData[fid][fStorageMax] = capacity * 1000;
         Family_Save(fid);
         SendStaffMessage(COLOR_LRED, "Admin %s mengatur kapasitas storage Family ID %d menjadi %d kg.", pData[playerid][pAdminname], fid, capacity);
+    }
+    else if(!strcmp(type, "slots", true))
+    {
+        new slots;
+        if(sscanf(string, "d", slots)) return Usage(playerid, "/fedit [fid] [slots] [1-30]");
+        if(slots < 1 || slots > 30) return Error(playerid, "Item Storage Family dibatasi 1 sampai 30 slot.");
+        fData[fid][fStorageSlots] = slots;
+        Family_Save(fid);
+        SendStaffMessage(COLOR_LRED, "Admin %s mengatur Item Storage Family ID %d menjadi %d slot.", pData[playerid][pAdminname], fid, slots);
     }
     else if(!strcmp(type, "maxgun", true))
     {
