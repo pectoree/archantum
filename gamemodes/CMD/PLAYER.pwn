@@ -1130,7 +1130,7 @@ CMD:accept(playerid, params[])
         if(isnull(params)) 
 		{
             Usage(playerid, "/accept [name]");
-            Names(playerid, "faction, family, workshop, drag, frisk, inspect, job, reqloc, rob, handshake, dicebet, weapon");
+            Names(playerid, "faction, family, workshop, backpack, drag, frisk, inspect, job, reqloc, rob, handshake, dicebet, weapon");
             return 1;
         }
 		if(strcmp(params,"faction",true) == 0) 
@@ -1209,6 +1209,10 @@ CMD:accept(playerid, params[])
                 return 1;
             }
         }
+		else if(strcmp(params,"backpack",true) == 0)
+		{
+			return Backpack_AcceptAccess(playerid);
+		}
 		else if(strcmp(params,"drag",true) == 0)
 		{
 			new dragby = GetPVarInt(playerid, "DragBy");
@@ -1471,7 +1475,7 @@ CMD:deny(playerid, params[])
         if(isnull(params)) 
 		{
             Usage(playerid, "/deny [name]");
-            Names(playerid, "faction, drag, frisk, inspect, job1, job2, reqloc, rob");
+            Names(playerid, "faction, backpack, drag, frisk, inspect, job1, job2, reqloc, rob");
             return 1;
         }
 		if(strcmp(params,"faction",true) == 0) 
@@ -1497,6 +1501,10 @@ CMD:deny(playerid, params[])
                 return 1;
             }
         }
+		else if(strcmp(params,"backpack",true) == 0)
+		{
+			return Backpack_DenyAccess(playerid);
+		}
 		else if(strcmp(params,"drag",true) == 0)
 		{
 			new dragby = GetPVarInt(playerid, "DragBy");
