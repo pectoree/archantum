@@ -1481,6 +1481,134 @@ public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], 
     return 1;
 }
 
+stock FishStorage_HandleQueryError(errorid, const error[], const callback[], const query[])
+{
+    printf("[FISH STORAGE SQL ERROR] #%d: %s | owner=%d callback=%s | query=%s",
+        errorid, error, FishStorageTransactionOwner, callback, query);
+
+    switch(FishStorageTransactionOwner)
+    {
+        case FISH_STORAGE_OWNER_ITEM_STORAGE:
+        {
+            if(!strcmp(callback, "ItemStorage_OnCommitted", true))
+                return ItemStorage_VerifyCommit(ItemStorageTxnPlayer);
+            if(!strcmp(callback, "ItemStorage_OnRollback", true))
+            {
+                print("[ITEM STORAGE] ROLLBACK query failed; owner lock retained for safety.");
+                return 1;
+            }
+            if(ItemStorageTxnPlayer >= 0 && ItemStorageTxnPlayer < MAX_PLAYERS)
+                ItemStorage_AbortTransaction(ItemStorageTxnPlayer,
+                    "Database gagal memproses storage. Transaksi dibatalkan.");
+            else
+                print("[ITEM STORAGE] Invalid transaction player; owner lock retained.");
+            return 1;
+        }
+        case FISH_STORAGE_OWNER_BACKPACK_DROP:
+        {
+            if(!strcmp(callback, "Backpack_OnDropCommitted", true))
+                return Backpack_VerifyDropCommit(BackpackDropTxnPlayer);
+            if(!strcmp(callback, "Backpack_OnDropRollback", true))
+            {
+                print("[BACKPACK] Drop ROLLBACK query failed; owner lock retained.");
+                return 1;
+            }
+            Backpack_AbortDropTransaction(BackpackDropTxnPlayer,
+                "Database gagal memproses Backpack. Transaksi dibatalkan.");
+            return 1;
+        }
+        case FISH_STORAGE_OWNER_BACKPACK_CLEANUP:
+        {
+            if(!strcmp(callback, "Backpack_OnCleanupCommitted", true))
+                return Backpack_VerifyCleanupCommit();
+            if(!strcmp(callback, "Backpack_OnCleanupRollback", true))
+            {
+                print("[BACKPACK] Cleanup ROLLBACK query failed; owner lock retained.");
+                return 1;
+            }
+            Backpack_CleanupAbort("Database gagal saat cleanup Backpack.");
+            return 1;
+        }
+        case FISH_STORAGE_OWNER_BACKPACK_WEAPON:
+        {
+            if(!strcmp(callback, "Backpack_OnWeaponCommitted", true))
+                return Backpack_VerifyWeaponCommit(BackpackWeaponTxnPlayer);
+            if(!strcmp(callback, "Backpack_OnWeaponRollback", true))
+            {
+                print("[BACKPACK] Weapon ROLLBACK query failed; owner lock retained.");
+                return 1;
+            }
+            Backpack_WeaponAbort(BackpackWeaponTxnPlayer,
+                "Database gagal memproses Weapon Storage. Transaksi dibatalkan.");
+            return 1;
+        }
+        case FISH_STORAGE_OWNER_BOXITEM_CLAIM:
+        {
+            if(!strcmp(callback, "BoxItem_OnClaimCommitted", true))
+                return BoxItem_VerifyClaimCommit(BoxItemClaimPlayer);
+            if(!strcmp(callback, "BoxItem_OnClaimRollback", true))
+            {
+                print("[BOX ITEM] Claim ROLLBACK query failed; owner lock retained.");
+                return 1;
+            }
+            if(BoxItemClaimPlayer >= 0 && BoxItemClaimPlayer < MAX_PLAYERS)
+                BoxItem_AbortClaim(BoxItemClaimPlayer,
+                    "Database gagal memproses klaim Box Item. Transaksi dibatalkan.");
+            else
+                print("[BOX ITEM] Claim owner invalid; owner lock retained.");
+            return 1;
+        }
+        case FISH_STORAGE_OWNER_BOXITEM_INSURANCE:
+        {
+            if(!strcmp(callback, "BoxItem_OnInsuranceCommitted", true) ||
+                !strcmp(callback, "BoxItem_OnInsuranceRollback", true))
+            {
+                print("[BOX ITEM] Insurance transaction result is uncertain; owner lock retained for reconciliation.");
+                return 1;
+            }
+            for(new index = 0; index < MAX_PRIVATE_VEHICLE; index++)
+            {
+                if(BoxItemInsurancePending[index])
+                {
+                    BoxItem_InsuranceAbort(index,
+                        "Database gagal memproses klaim asuransi kendaraan.");
+                    return 1;
+                }
+            }
+            print("[BOX ITEM] Insurance owner context missing; owner lock retained.");
+            return 1;
+        }
+        case FISH_STORAGE_OWNER_BOXITEM_RENTAL:
+        {
+            if(!strcmp(callback, "BoxItem_OnRentalCommitted", true) ||
+                !strcmp(callback, "BoxItem_OnRentalRollback", true))
+            {
+                print("[BOX ITEM] Rental transaction result is uncertain; owner lock retained for reconciliation.");
+                return 1;
+            }
+            for(new index = 0; index < MAX_PRIVATE_VEHICLE; index++)
+            {
+                if(BoxItemRentalPending[index])
+                {
+                    BoxItem_RentalAbort(index,
+                        "Database gagal memproses transfer rental kendaraan.");
+                    return 1;
+                }
+            }
+            print("[BOX ITEM] Rental owner context missing; owner lock retained.");
+            return 1;
+        }
+        case FISH_STORAGE_OWNER_VEHICLE_TRUNK:
+        {
+            print("[TRUNK] Transaction owner reported before trunk handler is registered; owner lock retained.");
+            return 1;
+        }
+    }
+
+    print("[STORAGE TXN] Unknown transaction owner; refusing cross-system rollback.");
+    return 1;
+}
+
 public OnQueryError(errorid, const error[], const callback[], const query[], MySQL:handle)
 {
 	if(handle == g_SQL)
@@ -1586,13 +1714,7 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
 		return 1;
 	}
 	if(FishStorageTransactionBusy)
-	{
-		if(BoxItemClaimPlayer >= 0 && BoxItemClaimPlayer < MAX_PLAYERS)
-			format(BoxItemClaimError[BoxItemClaimPlayer], 128, "Transaksi Box Item gagal karena database error dan telah dibatalkan.");
-		if(!mysql_tquery(g_FishSQL, "ROLLBACK", "BoxItem_OnClaimRollback", "d", BoxItemClaimPlayer))
-			print("[BOX ITEM] Failed to enqueue ROLLBACK; transaction lock remains held for safety.");
-		return 1;
-	}
+        return FishStorage_HandleQueryError(errorid, error, callback, query);
 	if(FishCenterTransactionBusy)
 	{
 		FishCenterTransactionError = FC_TX_ERROR_DATABASE;
