@@ -105,7 +105,7 @@ stock Inventory_GetItemID(playerid, item[])
 
 stock Inventory_GetFreeID(playerid)
 {
-	if (Inventory_Items(playerid) >= 20)
+	if (Inventory_Items(playerid) >= MAX_INVENTORY)
 		return -1;
 
 	forex(i, MAX_INVENTORY)
@@ -266,11 +266,91 @@ stock Medicine_Use(playerid, bool:allowLegacy = true)
     return 1;
 }
 
+// Storage System Phase 1: centralized item weights in grams.
+stock Inventory_GetItemWeight(item[])
+{
+    if(!strcmp(item, "Tas", true) || !strcmp(item, "Backpack", true)) return 1200;
+    if(!strcmp(item, "GPS", true)) return 250;
+    if(!strcmp(item, "Phone", true)) return 180;
+    if(!strcmp(item, "Medkit", true)) return 1000;
+    if(!strcmp(item, "Portable Radio", true)) return 350;
+    if(!strcmp(item, "Mask", true)) return 150;
+    if(!strcmp(item, "Snack", true)) return 150;
+    if(!strcmp(item, "Water", true) || !strcmp(item, "Sprunk", true)) return 600;
+    if(!strcmp(item, "Rolling Paper", true)) return 5;
+    if(!strcmp(item, "Rolled Weed", true)) return 10;
+    if(!strcmp(item, "Weed", true)) return 1;
+    if(!strcmp(item, "Component", true)) return 100;
+    if(!strcmp(item, "Weed Seed", true)) return 2;
+    if(!strcmp(item, "9mm Luger", true)) return 12;
+    if(!strcmp(item, "12 Gauge", true)) return 45;
+    if(!strcmp(item, "9mm Silenced Schematic", true) || !strcmp(item, "Shotgun Schematic", true)) return 50;
+    if(!strcmp(item, "9mm Silenced Material", true) || !strcmp(item, "Shotgun Material", true)) return 250;
+    if(!strcmp(item, "Fuel Can", true)) return 1200;
+    if(!strcmp(item, "Fish Rod", true)) return 1800;
+    if(!strcmp(item, "Bait", true)) return 20;
+    if(!strcmp(item, "Fried Chicken", true)) return 350;
+    if(!strcmp(item, "Pizza Stack", true)) return 500;
+    if(!strcmp(item, "Patty Burger", true)) return 300;
+    if(!strcmp(item, "Boombox", true)) return 2500;
+    if(!strcmp(item, "Medicine", true) || !strcmp(item, "Antidepressant", true)) return 20;
+    if(!strcmp(item, "Marijuana", true) || !strcmp(item, "Cocaine", true) || !strcmp(item, "Muriatic", true) || !strcmp(item, "Ephedrine", true) || !strcmp(item, "Meth", true)) return 1;
+    if(!strcmp(item, "Daging", true) || !strcmp(item, "Daging Sapi Mentah", true)) return 500;
+    if(!strcmp(item, "Susu", true) || !strcmp(item, "Milk", true)) return 1000;
+    if(!strcmp(item, "Susu Olah", true)) return 500;
+    if(!strcmp(item, "Ikan", true)) return 1000;
+    if(!strcmp(item, "Potongan Daging Sapi", true)) return 250;
+    if(!strcmp(item, "Kemasan Daging Sapi", true)) return 600;
+    if(!strcmp(item, "Big Burger", true)) return 400;
+    if(!strcmp(item, "Steak", true)) return 450;
+    if(!strcmp(item, "Roti", true)) return 250;
+    if(!strcmp(item, "Bandage", true)) return 50;
+    if(!strcmp(item, "Clip Pistol", true)) return 180;
+    if(!strcmp(item, "Clip Rifle", true)) return 450;
+    if(!strcmp(item, "Bomb", true)) return 1500;
+    return 1;
+}
+stock Inventory_GetWeight(playerid)
+{
+    new total = pData[playerid][pMoney] / 100;
+    for(new i = 0; i < MAX_INVENTORY; i++)
+    {
+        if(!InventoryData[playerid][i][invExists]) continue;
+        new name[32];
+        strunpack(name, InventoryData[playerid][i][invItem]);
+        total += Inventory_GetItemWeight(name) * InventoryData[playerid][i][invQuantity];
+    }
+    return total;
+}
+stock Inventory_CanAddWeight(playerid, item[], quantity)
+{
+    if(quantity < 1) return 0;
+    return (Inventory_GetWeight(playerid) + (Inventory_GetItemWeight(item) * quantity) <= 50000);
+}
+stock Inventory_ShowMaxItems(playerid)
+{
+    new dialog[4096], line[96];
+    format(dialog, sizeof(dialog), "Item\tBerat/unit (gram)\n");
+    for(new i = 0; i < sizeof(g_aInventoryItems); i++)
+    {
+        format(line, sizeof(line), "%s\t%d g\n", g_aInventoryItems[i][e_InventoryItem], Inventory_GetItemWeight(g_aInventoryItems[i][e_InventoryItem]));
+        strcat(dialog, line);
+    }
+    ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS, "Daftar Berat Item", dialog, "Tutup", "");
+    return 1;
+}
+
 stock Inventory_Add(playerid, item[], model, quantity = 1)
 {
 	new
 		itemid = Inventory_GetItemID(playerid, item),
 		string[128];
+
+	if(!Inventory_CanAddWeight(playerid, item, quantity))
+	{
+		Error(playerid, "Berat inventory melebihi kapasitas 50 kg.");
+		return -1;
+	}
 
 	if (itemid == -1)
 	{
@@ -345,7 +425,7 @@ stock OpenInventory(playerid)
 		str[512],
 		string[256];
 
-	format(str, sizeof(str), "Name\tAmount\t%0.4d KG/50.00KG\n", pData[playerid][pMaxitem]);
+	format(str, sizeof(str), "Name\tAmount\t%d.%03d KG/50.000 KG\n", Inventory_GetWeight(playerid) / 1000, Inventory_GetWeight(playerid) % 1000);
     forex(i, MAX_INVENTORY)
 	{
 	    if (!InventoryData[playerid][i][invExists])
@@ -702,6 +782,11 @@ CMD:setitem(playerid, params[])
 	}
 	Error(playerid, "Invalid item name (use /itemlist for a list).");
 	return 1;
+}
+
+CMD:maxitems(playerid, params[])
+{
+    return Inventory_ShowMaxItems(playerid);
 }
 
 CMD:itemlist(playerid, params[])
