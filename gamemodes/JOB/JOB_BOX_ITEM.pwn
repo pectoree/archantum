@@ -308,7 +308,7 @@ stock BoxItem_ShowMyFish(playerid)
 {
     new query[320];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT i.id, i.species_key, i.item_quantity, i.total_weight, i.expires_at, l.id AS box_id, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.owner_id=%d AND i.item_type='fish' AND i.source_type='rental' AND i.expires_at>UNIX_TIMESTAMP() ORDER BY i.id ASC LIMIT 12",
+        "SELECT i.id, i.species_key, i.item_quantity, i.total_weight, i.expires_at, l.id AS box_id, l.retrieval_fee FROM box_item_items i INNER JOIN box_item_locations l ON l.id=i.box_id WHERE i.owner_id=%d AND i.item_type='fish' AND i.source_type IN ('rental','insurance') AND i.expires_at>UNIX_TIMESTAMP() ORDER BY i.id ASC LIMIT 12",
         pData[playerid][pID]);
     return mysql_tquery(g_SQL, query, "BoxItem_OnMyFishItems", "d", playerid);
 }
@@ -377,7 +377,7 @@ public BoxItem_OnPlayerItems(playerid, id)
             totalFishWeight += weight;
             format(line, sizeof(line), "%s\t%d ekor\t%d kg\t$%s\n", species, quantity, weight, FormatMoney(fee));
         }
-        else format(line, sizeof(line), "%s\t%d\t-\t$%s\n", name, quantity, FormatMoney(fee));
+        else format(line, sizeof(line), "%s\t%d\t%d g\t$%s\n", name, quantity, weight, FormatMoney(fee));
         strcat(text, line);
     }
     format(line, sizeof(line), "TOTAL IKAN\t-\t%d kg\t-\n", totalFishWeight);
@@ -792,7 +792,31 @@ public BoxItem_OnInsuranceVehicleLocked(index)
 
     new query[4096], temp[4096];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO box_item_items (box_id, owner_id, item_type, source_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', 'insurance', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        "INSERT INTO box_item_items (box_id, owner_id, item_type, source_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', 'insurance', s.itemName, s.itemModel, s.itemQuantity, '', (CASE s.itemName
+            WHEN 'Backpack' THEN 1200 WHEN 'Tas' THEN 1200
+            WHEN 'GPS' THEN 250 WHEN 'Phone' THEN 180 WHEN 'Medkit' THEN 1000
+            WHEN 'Portable Radio' THEN 350 WHEN 'Mask' THEN 150
+            WHEN 'Snack' THEN 150 WHEN 'Water' THEN 600 WHEN 'Sprunk' THEN 600
+            WHEN 'Rolling Paper' THEN 5 WHEN 'Rolled Weed' THEN 10 WHEN 'Weed' THEN 1
+            WHEN 'Component' THEN 100 WHEN 'Weed Seed' THEN 2
+            WHEN '9mm Luger' THEN 12 WHEN '12 Gauge' THEN 45
+            WHEN '9mm Silenced Schematic' THEN 50 WHEN 'Shotgun Schematic' THEN 50
+            WHEN '9mm Silenced Material' THEN 250 WHEN 'Shotgun Material' THEN 250
+            WHEN 'Fuel Can' THEN 1200 WHEN 'Fish Rod' THEN 1800 WHEN 'Bait' THEN 20
+            WHEN 'Fried Chicken' THEN 350 WHEN 'Pizza Stack' THEN 500
+            WHEN 'Patty Burger' THEN 300 WHEN 'Boombox' THEN 2500
+            WHEN 'Medicine' THEN 20 WHEN 'Antidepressant' THEN 20
+            WHEN 'Marijuana' THEN 1 WHEN 'Cocaine' THEN 1 WHEN 'Muriatic' THEN 1
+            WHEN 'Ephedrine' THEN 1 WHEN 'Meth' THEN 1
+            WHEN 'Daging' THEN 500 WHEN 'Daging Sapi Mentah' THEN 500
+            WHEN 'Susu' THEN 1000 WHEN 'Milk' THEN 1000 WHEN 'Susu Olah' THEN 500
+            WHEN 'Ikan' THEN 1000 WHEN 'Potongan Daging Sapi' THEN 250
+            WHEN 'Kemasan Daging Sapi' THEN 600 WHEN 'Big Burger' THEN 400
+            WHEN 'Steak' THEN 450 WHEN 'Roti' THEN 250 WHEN 'Bandage' THEN 50
+            WHEN 'Clip Pistol' THEN 180 WHEN 'Clip Rifle' THEN 450
+            WHEN 'Bomb' THEN 1500 WHEN 'Seed' THEN 2
+            WHEN 'Potato' THEN 1000 WHEN 'Orange' THEN 1000 WHEN 'Wheat' THEN 1000
+            ELSE 1 END) * s.itemQuantity, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
         pvData[index][cPosX], pvData[index][cPosY], pvData[index][cPosZ],
         BoxItemInsuranceDbId[index]);
     mysql_format(g_FishSQL, temp, sizeof(temp),
@@ -1041,7 +1065,31 @@ public BoxItem_OnRentalCount(index)
 
     new query[4096], temp[4096];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO box_item_items (box_id, owner_id, item_type, source_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', 'rental', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        "INSERT INTO box_item_items (box_id, owner_id, item_type, source_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', 'rental', s.itemName, s.itemModel, s.itemQuantity, '', (CASE s.itemName
+            WHEN 'Backpack' THEN 1200 WHEN 'Tas' THEN 1200
+            WHEN 'GPS' THEN 250 WHEN 'Phone' THEN 180 WHEN 'Medkit' THEN 1000
+            WHEN 'Portable Radio' THEN 350 WHEN 'Mask' THEN 150
+            WHEN 'Snack' THEN 150 WHEN 'Water' THEN 600 WHEN 'Sprunk' THEN 600
+            WHEN 'Rolling Paper' THEN 5 WHEN 'Rolled Weed' THEN 10 WHEN 'Weed' THEN 1
+            WHEN 'Component' THEN 100 WHEN 'Weed Seed' THEN 2
+            WHEN '9mm Luger' THEN 12 WHEN '12 Gauge' THEN 45
+            WHEN '9mm Silenced Schematic' THEN 50 WHEN 'Shotgun Schematic' THEN 50
+            WHEN '9mm Silenced Material' THEN 250 WHEN 'Shotgun Material' THEN 250
+            WHEN 'Fuel Can' THEN 1200 WHEN 'Fish Rod' THEN 1800 WHEN 'Bait' THEN 20
+            WHEN 'Fried Chicken' THEN 350 WHEN 'Pizza Stack' THEN 500
+            WHEN 'Patty Burger' THEN 300 WHEN 'Boombox' THEN 2500
+            WHEN 'Medicine' THEN 20 WHEN 'Antidepressant' THEN 20
+            WHEN 'Marijuana' THEN 1 WHEN 'Cocaine' THEN 1 WHEN 'Muriatic' THEN 1
+            WHEN 'Ephedrine' THEN 1 WHEN 'Meth' THEN 1
+            WHEN 'Daging' THEN 500 WHEN 'Daging Sapi Mentah' THEN 500
+            WHEN 'Susu' THEN 1000 WHEN 'Milk' THEN 1000 WHEN 'Susu Olah' THEN 500
+            WHEN 'Ikan' THEN 1000 WHEN 'Potongan Daging Sapi' THEN 250
+            WHEN 'Kemasan Daging Sapi' THEN 600 WHEN 'Big Burger' THEN 400
+            WHEN 'Steak' THEN 450 WHEN 'Roti' THEN 250 WHEN 'Bandage' THEN 50
+            WHEN 'Clip Pistol' THEN 180 WHEN 'Clip Rifle' THEN 450
+            WHEN 'Bomb' THEN 1500 WHEN 'Seed' THEN 2
+            WHEN 'Potato' THEN 1000 WHEN 'Orange' THEN 1000 WHEN 'Wheat' THEN 1000
+            ELSE 1 END) * s.itemQuantity, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
         BoxItemRentalX[index], BoxItemRentalY[index], BoxItemRentalZ[index], BoxItemRentalDbId[index]);
     mysql_format(g_FishSQL, temp, sizeof(temp),
         "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'fish', 'rental', 'Fish Cargo', 0, s.quantity, s.species_key, s.total_weight, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_cargo s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
