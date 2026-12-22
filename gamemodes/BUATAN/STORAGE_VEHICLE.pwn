@@ -69,9 +69,18 @@ Vehicle_ShowTrunk(playerid, vehicleid)
 
 Vehicle_AddItem(playerid, index, slot, items[], model)
 {
+	if(index < 0 || index >= MAX_PRIVATE_VEHICLE || slot < 0 || slot >= MAX_VEHICLE_STORAGE)
+		return Error(playerid, "Slot bagasi tidak valid.");
+
+	if(pvData[index][cID] <= 0 || pvData[index][cVeh] == INVALID_VEHICLE_ID)
+		return Error(playerid, "Data kendaraan tidak valid.");
+
+	if(pvData[index][vehTrunkType][slot] != e_TRUNK_NOTHING)
+		return Error(playerid, "Slot bagasi sudah terisi.");
+
 	if(!PlayerHasItem(playerid, items))
 	{
-		ShowPlayerDialog(playerid, DIALOG_VSOPTIONS, DIALOG_STYLE_LIST, "Your item(s)", "Store Drugs\nStore Seeds\nStore Foods", "Select", "<<");
+		ShowPlayerDialog(playerid, DIALOG_VSOPTIONS, DIALOG_STYLE_LIST, "Your item(s)", "Store Drugs\nStore Seeds\nStore Foods\nStore Items", "Select", "<<");
 		return Error(playerid, "Kamu tidak memiliki item %s", items);
 	}
 
