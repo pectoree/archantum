@@ -218,7 +218,7 @@ stock Backpack_DropCarriedBag(playerid)
     if(!IsPlayerConnected(playerid)) return 0;
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi database Backpack belum tersedia.");
-    if(FishStorageTransactionBusy || InventoryTransferBusy[playerid])
+    if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy || InventoryTransferBusy[playerid])
         return Error(playerid, "Inventory sedang memproses transaksi lain.");
 
     new slot = Inventory_GetItemID(playerid, "Backpack");
