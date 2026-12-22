@@ -29,6 +29,7 @@
 #include <YSI\y_timers>
 #include <sscanf2.inc>
 #include <yom_buttons.inc>
+#include <SIF>
 #include <geoiplite.inc>
 #include <garageblock.inc>
 #include <timerfix.inc>
