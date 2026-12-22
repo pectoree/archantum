@@ -1600,7 +1600,18 @@ stock FishStorage_HandleQueryError(errorid, const error[], const callback[], con
         }
         case FISH_STORAGE_OWNER_VEHICLE_TRUNK:
         {
-            print("[TRUNK] Transaction owner reported before trunk handler is registered; owner lock retained.");
+            if(!strcmp(callback, "VehicleStorage_OnCommitted", true))
+                return VehicleStorage_VerifyCommit(VehicleStorageTxnPlayer);
+            if(!strcmp(callback, "VehicleStorage_OnRollback", true))
+            {
+                print("[TRUNK] ROLLBACK query failed; transaction owner lock retained.");
+                return 1;
+            }
+            if(VehicleStorageTxnPlayer >= 0 && VehicleStorageTxnPlayer < MAX_PLAYERS)
+                VehicleStorage_Abort(VehicleStorageTxnPlayer,
+                    "Database gagal memproses transaksi bagasi. Item belum dipindahkan.");
+            else
+                print("[TRUNK] Invalid transaction player; owner lock retained.");
             return 1;
         }
     }
