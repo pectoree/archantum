@@ -300,7 +300,7 @@ stock ItemStorage_StartTransaction(playerid, quantity)
 
     ItemStorageTxnPlayerBusy[playerid] = true;
     InventoryTransferBusy[playerid] = true;
-    FishStorageTransactionOwner = FISH_STORAGE_OWNER_ITEM_STORAGE;
+    FishStorageTransactionOwner = FISH_TXN_ITEM;
     FishStorageTransactionBusy = true;
     ItemStorageTxnPlayer = playerid;
     ItemStorageTxnType = ItemStorageContextType[playerid];
@@ -317,27 +317,27 @@ stock ItemStorage_StartTransaction(playerid, quantity)
     ItemStorageTxnInventoryExists = false;
     ItemStorageTxnError[playerid][0] = EOS;
 
-    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "ItemStorage_OnTransactionStarted", "d", playerid))
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "ItemStorage_OnStarted", "d", playerid))
     {
         ItemStorageTxnPlayerBusy[playerid] = false;
         InventoryTransferBusy[playerid] = false;
-        FishStorageTransaction_End(FISH_STORAGE_OWNER_ITEM_STORAGE);
+        FishStorageTransaction_End(FISH_TXN_ITEM);
         ItemStorageTxnPlayer = INVALID_PLAYER_ID;
         return Error(playerid, "Transaksi storage tidak dapat dimulai.");
     }
     return 1;
 }
 
-stock ItemStorage_TransactionIsCurrent(playerid)
+stock ItemStorage_TxnCurrent(playerid)
 {
-    return FishStorageTransaction_IsOwner(FISH_STORAGE_OWNER_ITEM_STORAGE) && ItemStorageTxnPlayer == playerid &&
+    return FishStorageTransaction_IsOwner(FISH_TXN_ITEM) && ItemStorageTxnPlayer == playerid &&
         playerid >= 0 && playerid < MAX_PLAYERS && ItemStorageTxnPlayerBusy[playerid];
 }
 
 stock ItemStorage_ReleaseTransaction(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 0;
-    FishStorageTransaction_End(FISH_STORAGE_OWNER_ITEM_STORAGE);
+    if(!ItemStorage_TxnCurrent(playerid)) return 0;
+    FishStorageTransaction_End(FISH_TXN_ITEM);
     ItemStorageRollbackPending = false;
     ItemStorageCommitVerifyBusy = false;
     ItemStorageTxnPlayer = INVALID_PLAYER_ID;
@@ -348,7 +348,7 @@ stock ItemStorage_ReleaseTransaction(playerid)
 
 stock ItemStorage_AbortTransaction(playerid, const message[])
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 0;
+    if(!ItemStorage_TxnCurrent(playerid)) return 0;
     if(ItemStorageRollbackPending) return 1;
     format(ItemStorageTxnError[playerid], 128, "%s", message);
     ItemStorageRollbackPending = true;
@@ -360,10 +360,10 @@ stock ItemStorage_AbortTransaction(playerid, const message[])
     return 1;
 }
 
-forward ItemStorage_OnTransactionStarted(playerid);
-public ItemStorage_OnTransactionStarted(playerid)
+forward ItemStorage_OnStarted(playerid);
+public ItemStorage_OnStarted(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!ItemStorage_TxnCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || !IsPlayerConnected(playerid) ||
         pData[playerid][pID] != ItemStorageTxnDbId ||
         !ItemStorage_IsAuthorized(playerid, ItemStorageTxnType, ItemStorageTxnOwner))
@@ -383,7 +383,7 @@ public ItemStorage_OnTransactionStarted(playerid)
 forward ItemStorage_OnStorageLocked(playerid);
 public ItemStorage_OnStorageLocked(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!ItemStorage_TxnCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0)
         return ItemStorage_AbortTransaction(playerid, "Gagal membaca storage. Transaksi dibatalkan.");
 
@@ -446,7 +446,7 @@ public ItemStorage_OnStorageLocked(playerid)
 forward ItemStorage_OnInventoryLocked(playerid);
 public ItemStorage_OnInventoryLocked(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!ItemStorage_TxnCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0)
         return ItemStorage_AbortTransaction(playerid, "Gagal mengunci data inventory.");
 
@@ -503,7 +503,7 @@ stock ItemStorage_ApplyStorageDebit(playerid)
 forward ItemStorage_OnInventoryDebited(playerid);
 public ItemStorage_OnInventoryDebited(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!ItemStorage_TxnCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() < 1)
         return ItemStorage_AbortTransaction(playerid, "Pengurangan inventory gagal. Transaksi dibatalkan.");
     ItemStorage_ApplyStorageCredit(playerid);
@@ -531,7 +531,7 @@ stock ItemStorage_ApplyStorageCredit(playerid)
 forward ItemStorage_OnStorageCredited(playerid);
 public ItemStorage_OnStorageCredited(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!ItemStorage_TxnCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() < 1)
         return ItemStorage_AbortTransaction(playerid, "Penyimpanan item gagal diperbarui. Transaksi dibatalkan.");
     if(!mysql_tquery(g_FishSQL, "COMMIT", "ItemStorage_OnCommitted", "d", playerid))
@@ -542,14 +542,14 @@ public ItemStorage_OnStorageCredited(playerid)
 forward ItemStorage_OnStorageDebited(playerid);
 public ItemStorage_OnStorageDebited(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!ItemStorage_TxnCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() < 1)
         return ItemStorage_AbortTransaction(playerid, "Pengurangan storage gagal. Transaksi dibatalkan.");
-    ItemStorage_ApplyInventoryCredit(playerid);
+    ItemStorage_CreditInventory(playerid);
     return 1;
 }
 
-stock ItemStorage_ApplyInventoryCredit(playerid)
+stock ItemStorage_CreditInventory(playerid)
 {
     new query[384];
     if(ItemStorageTxnInventoryExists)
@@ -568,7 +568,7 @@ stock ItemStorage_ApplyInventoryCredit(playerid)
 forward ItemStorage_OnInventoryCredited(playerid);
 public ItemStorage_OnInventoryCredited(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!ItemStorage_TxnCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() < 1)
         return ItemStorage_AbortTransaction(playerid, "Penambahan inventory gagal. Transaksi dibatalkan.");
     if(!ItemStorageTxnInventoryExists)
@@ -580,7 +580,7 @@ public ItemStorage_OnInventoryCredited(playerid)
 
 stock ItemStorage_FinalizeCommitted(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 0;
+    if(!ItemStorage_TxnCurrent(playerid)) return 0;
 
     if(IsPlayerConnected(playerid) && pData[playerid][pID] == ItemStorageTxnDbId)
     {
@@ -643,7 +643,7 @@ stock ItemStorage_FinalizeCommitted(playerid)
 
 stock ItemStorage_VerifyCommit(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid) || ItemStorageCommitVerifyBusy)
+    if(!ItemStorage_TxnCurrent(playerid) || ItemStorageCommitVerifyBusy)
         return 0;
 
     ItemStorageCommitVerifyBusy = true;
@@ -666,7 +666,7 @@ stock ItemStorage_VerifyCommit(playerid)
 forward ItemStorage_OnCommitVerified(playerid);
 public ItemStorage_OnCommitVerified(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!ItemStorage_TxnCurrent(playerid)) return 1;
     ItemStorageCommitVerifyBusy = false;
     if(mysql_errno(g_SQL) != 0 || cache_num_rows() != 1)
     {
@@ -713,7 +713,7 @@ public ItemStorage_OnCommitVerified(playerid)
 forward ItemStorage_OnCommitted(playerid);
 public ItemStorage_OnCommitted(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!ItemStorage_TxnCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0)
     {
         print("[ITEM STORAGE] COMMIT status uncertain; verifying persisted quantities.");
@@ -725,7 +725,7 @@ public ItemStorage_OnCommitted(playerid)
 forward ItemStorage_OnRollback(playerid);
 public ItemStorage_OnRollback(playerid)
 {
-    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!ItemStorage_TxnCurrent(playerid)) return 1;
     new message[128];
     format(message, sizeof(message), "%s", ItemStorageTxnError[playerid]);
     ItemStorage_ReleaseTransaction(playerid);
@@ -837,22 +837,22 @@ new VehicleStorageTxnSlot = -1;
 new VehicleStorageTxnDirection;
 new VehicleStorageTxnInventorySlot = -1;
 new VehicleStorageTxnInventoryId;
-new VehicleStorageTxnInventoryQuantity;
+new VehTxnInvQty;
 new VehicleStorageTxnStorageId;
-new VehicleStorageTxnStorageQuantity;
+new VehTxnTrunkQty;
 new VehicleStorageTxnQuantity;
 new VehicleStorageTxnModel;
 new VehicleStorageTxnNewInventoryId;
 new VehicleStorageTxnNewStorageId;
 new VehicleStorageTxnItem[32];
-new bool:VehicleStorageTxnInventoryExists;
+new bool:VehTxnHasInv;
 new bool:VehicleStorageTxnVerifyBusy;
-new bool:VehicleStorageTxnRollbackPending;
+new bool:VehTxnRollbackPending;
 new VehicleStorageTxnError[128];
 
-stock VehicleStorage_TransactionIsCurrent(playerid)
+stock VehTxn_IsCurrent(playerid)
 {
-    return FishStorageTransaction_IsOwner(FISH_STORAGE_OWNER_VEHICLE_TRUNK) &&
+    return FishStorageTransaction_IsOwner(FISH_TXN_TRUNK) &&
         VehicleStorageTxnPlayer == playerid &&
         playerid >= 0 && playerid < MAX_PLAYERS;
 }
@@ -860,9 +860,9 @@ stock VehicleStorage_TransactionIsCurrent(playerid)
 stock VehicleStorage_Release(playerid)
 {
     if(VehicleStorageTxnPlayer != playerid) return 0;
-    FishStorageTransaction_End(FISH_STORAGE_OWNER_VEHICLE_TRUNK);
+    FishStorageTransaction_End(FISH_TXN_TRUNK);
     VehicleStorageTxnVerifyBusy = false;
-    VehicleStorageTxnRollbackPending = false;
+    VehTxnRollbackPending = false;
     if(playerid >= 0 && playerid < MAX_PLAYERS)
         InventoryTransferBusy[playerid] = false;
 
@@ -874,25 +874,25 @@ stock VehicleStorage_Release(playerid)
     VehicleStorageTxnDirection = 0;
     VehicleStorageTxnInventorySlot = -1;
     VehicleStorageTxnInventoryId = 0;
-    VehicleStorageTxnInventoryQuantity = 0;
+    VehTxnInvQty = 0;
     VehicleStorageTxnStorageId = 0;
-    VehicleStorageTxnStorageQuantity = 0;
+    VehTxnTrunkQty = 0;
     VehicleStorageTxnQuantity = 0;
     VehicleStorageTxnModel = 0;
     VehicleStorageTxnNewInventoryId = 0;
     VehicleStorageTxnNewStorageId = 0;
     VehicleStorageTxnItem[0] = EOS;
-    VehicleStorageTxnInventoryExists = false;
+    VehTxnHasInv = false;
     return 1;
 }
 
 stock VehicleStorage_Abort(playerid, const message[])
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 0;
-    if(VehicleStorageTxnRollbackPending) return 1;
+    if(!VehTxn_IsCurrent(playerid)) return 0;
+    if(VehTxnRollbackPending) return 1;
 
     format(VehicleStorageTxnError, sizeof(VehicleStorageTxnError), "%s", message);
-    VehicleStorageTxnRollbackPending = true;
+    VehTxnRollbackPending = true;
     if(!mysql_tquery(g_FishSQL, "ROLLBACK", "VehicleStorage_OnRollback", "d", playerid))
     {
         print("[TRUNK] ROLLBACK could not be queued; transaction lock retained.");
@@ -963,21 +963,21 @@ stock VehicleStorage_Begin(playerid, index, slot, direction)
     VehicleStorageTxnDirection = direction;
     VehicleStorageTxnInventorySlot = -1;
     VehicleStorageTxnInventoryId = 0;
-    VehicleStorageTxnInventoryQuantity = 0;
+    VehTxnInvQty = 0;
     VehicleStorageTxnStorageId = 0;
-    VehicleStorageTxnStorageQuantity = 0;
+    VehTxnTrunkQty = 0;
     VehicleStorageTxnQuantity = 0;
     VehicleStorageTxnModel = 0;
     VehicleStorageTxnNewInventoryId = 0;
     VehicleStorageTxnNewStorageId = 0;
     VehicleStorageTxnItem[0] = EOS;
-    VehicleStorageTxnInventoryExists = false;
+    VehTxnHasInv = false;
     VehicleStorageTxnError[0] = EOS;
     VehicleStorageTxnVerifyBusy = false;
-    VehicleStorageTxnRollbackPending = false;
+    VehTxnRollbackPending = false;
 
     InventoryTransferBusy[playerid] = true;
-    FishStorageTransactionOwner = FISH_STORAGE_OWNER_VEHICLE_TRUNK;
+    FishStorageTransactionOwner = FISH_TXN_TRUNK;
     FishStorageTransactionBusy = true;
 
     if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "VehicleStorage_OnStarted", "d", playerid))
@@ -988,7 +988,7 @@ stock VehicleStorage_Begin(playerid, index, slot, direction)
     return 1;
 }
 
-public ItemStorage_VehicleStartDeposit(playerid, index, slot, const itemName[], model, quantity)
+public ItemStorage_VehDeposit(playerid, index, slot, itemName[], model, quantity)
 {
     if(quantity < 1 || isnull(itemName) ||
         !Inventory_IsKnownItem(itemName) ||
@@ -1006,7 +1006,7 @@ public ItemStorage_VehicleStartDeposit(playerid, index, slot, const itemName[], 
     {
         VehicleStorageTxnInventorySlot = inventorySlot;
         VehicleStorageTxnInventoryId = InventoryData[playerid][inventorySlot][invID];
-        VehicleStorageTxnInventoryQuantity = InventoryData[playerid][inventorySlot][invQuantity];
+        VehTxnInvQty = InventoryData[playerid][inventorySlot][invQuantity];
         VehicleStorageTxnQuantity = quantity;
         VehicleStorageTxnModel = model;
         format(VehicleStorageTxnItem, sizeof(VehicleStorageTxnItem), "%s", itemName);
@@ -1018,7 +1018,7 @@ public ItemStorage_VehicleStartDeposit(playerid, index, slot, const itemName[], 
     return 0;
 }
 
-public ItemStorage_VehicleStartWithdraw(playerid, index, slot)
+public ItemStorage_VehWithdraw(playerid, index, slot)
 {
     if(!VehicleStorage_IsValidContext(playerid, index, slot))
         return Error(playerid, "Akses bagasi tidak valid.");
@@ -1041,16 +1041,16 @@ public ItemStorage_VehicleStartWithdraw(playerid, index, slot)
     if(VehicleStorage_Begin(playerid, index, slot, VEHICLE_STORAGE_WITHDRAW))
     {
         VehicleStorageTxnStorageId = VehicleStorageData[index][slot][vehInvIndex];
-        VehicleStorageTxnStorageQuantity = quantity;
+        VehTxnTrunkQty = quantity;
         VehicleStorageTxnQuantity = quantity;
         VehicleStorageTxnModel = model;
         VehicleStorageTxnInventorySlot = inventorySlot;
         format(VehicleStorageTxnItem, sizeof(VehicleStorageTxnItem), "%s", itemName);
         if(inventorySlot != -1)
         {
-            VehicleStorageTxnInventoryExists = true;
+            VehTxnHasInv = true;
             VehicleStorageTxnInventoryId = InventoryData[playerid][inventorySlot][invID];
-            VehicleStorageTxnInventoryQuantity = InventoryData[playerid][inventorySlot][invQuantity];
+            VehTxnInvQty = InventoryData[playerid][inventorySlot][invQuantity];
             if(InventoryData[playerid][inventorySlot][invModel] != model)
                 return VehicleStorage_Abort(playerid, "Model item inventory tidak cocok dengan data bagasi.");
         }
@@ -1062,7 +1062,7 @@ public ItemStorage_VehicleStartWithdraw(playerid, index, slot)
 forward VehicleStorage_OnStarted(playerid);
 public VehicleStorage_OnStarted(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!VehTxn_IsCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || !IsPlayerConnected(playerid) ||
         pData[playerid][pID] != VehicleStorageTxnPlayerDbId ||
         !VehicleStorage_IsValidContext(playerid,
@@ -1076,7 +1076,7 @@ public VehicleStorage_OnStarted(playerid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "SELECT itemID FROM carstorage WHERE itemVehicle=%d FOR UPDATE",
             VehicleStorageTxnVehicleDbId);
-        if(!mysql_tquery(g_FishSQL, query, "VehicleStorage_OnTrunkRowsLocked", "d", playerid))
+        if(!mysql_tquery(g_FishSQL, query, "VehTxn_OnTrunkRows", "d", playerid))
             return VehicleStorage_Abort(playerid, "Gagal mengunci data bagasi kendaraan.");
     }
     else
@@ -1090,10 +1090,10 @@ public VehicleStorage_OnStarted(playerid)
     return 1;
 }
 
-forward VehicleStorage_OnTrunkRowsLocked(playerid);
-public VehicleStorage_OnTrunkRowsLocked(playerid)
+forward VehTxn_OnTrunkRows(playerid);
+public VehTxn_OnTrunkRows(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!VehTxn_IsCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0)
         return VehicleStorage_Abort(playerid, "Gagal membaca kapasitas bagasi dari database.");
     if(cache_num_rows() >= MAX_VEHICLE_STORAGE)
@@ -1103,7 +1103,7 @@ public VehicleStorage_OnTrunkRowsLocked(playerid)
     mysql_format(g_FishSQL, query, sizeof(query),
         "SELECT invID, invQuantity, invModel FROM inventory WHERE ID=%d AND invID=%d AND invItem='%e' FOR UPDATE",
         VehicleStorageTxnPlayerDbId, VehicleStorageTxnInventoryId, VehicleStorageTxnItem);
-    if(!mysql_tquery(g_FishSQL, query, "VehicleStorage_OnInventoryLocked", "d", playerid))
+    if(!mysql_tquery(g_FishSQL, query, "VehTxn_OnInvLocked", "d", playerid))
         return VehicleStorage_Abort(playerid, "Gagal mengunci item inventory.");
     return 1;
 }
@@ -1111,7 +1111,7 @@ public VehicleStorage_OnTrunkRowsLocked(playerid)
 forward VehicleStorage_OnTrunkRowLocked(playerid);
 public VehicleStorage_OnTrunkRowLocked(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!VehTxn_IsCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || cache_num_rows() != 1)
         return VehicleStorage_Abort(playerid, "Item bagasi tidak ditemukan di database.");
 
@@ -1123,23 +1123,23 @@ public VehicleStorage_OnTrunkRowLocked(playerid)
     if(storedId != VehicleStorageTxnStorageId ||
         strcmp(storedName, VehicleStorageTxnItem, true) ||
         storedModel != VehicleStorageTxnModel ||
-        storedQuantity != VehicleStorageTxnStorageQuantity)
+        storedQuantity != VehTxnTrunkQty)
         return VehicleStorage_Abort(playerid, "Isi bagasi berubah. Tutup dan buka kembali bagasi.");
 
     new query[384];
     mysql_format(g_FishSQL, query, sizeof(query),
         "SELECT invID, invQuantity, invModel FROM inventory WHERE ID=%d AND invItem='%e' ORDER BY invID ASC LIMIT 1 FOR UPDATE",
         VehicleStorageTxnPlayerDbId, VehicleStorageTxnItem);
-    if(!mysql_tquery(g_FishSQL, query, "VehicleStorage_OnInventoryLocked", "d", playerid))
+    if(!mysql_tquery(g_FishSQL, query, "VehTxn_OnInvLocked", "d", playerid))
         return VehicleStorage_Abort(playerid, "Gagal mengunci slot inventory untuk pengambilan.");
     return 1;
 }
 
 
-forward VehicleStorage_OnInventoryLocked(playerid);
-public VehicleStorage_OnInventoryLocked(playerid)
+forward VehTxn_OnInvLocked(playerid);
+public VehTxn_OnInvLocked(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!VehTxn_IsCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0)
         return VehicleStorage_Abort(playerid, "Gagal mengunci data inventory.");
 
@@ -1153,7 +1153,7 @@ public VehicleStorage_OnInventoryLocked(playerid)
         cache_get_value_name_int(0, "invQuantity", dbQuantity);
         cache_get_value_name_int(0, "invModel", dbModel);
         if(dbId != VehicleStorageTxnInventoryId ||
-            dbQuantity != VehicleStorageTxnInventoryQuantity ||
+            dbQuantity != VehTxnInvQty ||
             dbModel != VehicleStorageTxnModel ||
             dbQuantity < VehicleStorageTxnQuantity)
             return VehicleStorage_Abort(playerid, "Data inventory berubah. Buka kembali inventory.");
@@ -1169,12 +1169,12 @@ public VehicleStorage_OnInventoryLocked(playerid)
                 VehicleStorageTxnQuantity, VehicleStorageTxnPlayerDbId,
                 VehicleStorageTxnInventoryId, VehicleStorageTxnQuantity);
 
-        if(!mysql_tquery(g_FishSQL, query, "VehicleStorage_OnInventoryDebited", "d", playerid))
+        if(!mysql_tquery(g_FishSQL, query, "VehTxn_OnInvDebited", "d", playerid))
             return VehicleStorage_Abort(playerid, "Gagal mengurangi item dari inventory.");
         return 1;
     }
 
-    if(VehicleStorageTxnInventoryExists)
+    if(VehTxnHasInv)
     {
         if(cache_num_rows() != 1)
             return VehicleStorage_Abort(playerid, "Inventory berubah. Buka kembali bagasi.");
@@ -1186,7 +1186,7 @@ public VehicleStorage_OnInventoryLocked(playerid)
         if(VehicleStorageTxnInventorySlot < 0 ||
             VehicleStorageTxnInventorySlot >= MAX_INVENTORY ||
             dbId != VehicleStorageTxnInventoryId ||
-            dbQuantity != VehicleStorageTxnInventoryQuantity ||
+            dbQuantity != VehTxnInvQty ||
             dbModel != VehicleStorageTxnModel ||
             !InventoryData[playerid][VehicleStorageTxnInventorySlot][invExists] ||
             InventoryData[playerid][VehicleStorageTxnInventorySlot][invID] != dbId ||
@@ -1198,7 +1198,7 @@ public VehicleStorage_OnInventoryLocked(playerid)
         if(cache_num_rows() != 0)
             return VehicleStorage_Abort(playerid, "Inventory berubah. Buka kembali inventory.");
         VehicleStorageTxnInventoryId = 0;
-        VehicleStorageTxnInventoryQuantity = 0;
+        VehTxnInvQty = 0;
         VehicleStorageTxnInventorySlot = Inventory_GetFreeID(playerid);
         if(VehicleStorageTxnInventorySlot == -1)
             return VehicleStorage_Abort(playerid, "Slot inventory sudah penuh.");
@@ -1207,16 +1207,16 @@ public VehicleStorage_OnInventoryLocked(playerid)
     new query[256];
     mysql_format(g_FishSQL, query, sizeof(query),
         "DELETE FROM carstorage WHERE itemVehicle=%d AND itemID=%d AND itemQuantity=%d",
-        VehicleStorageTxnVehicleDbId, VehicleStorageTxnStorageId, VehicleStorageTxnStorageQuantity);
+        VehicleStorageTxnVehicleDbId, VehicleStorageTxnStorageId, VehTxnTrunkQty);
     if(!mysql_tquery(g_FishSQL, query, "VehicleStorage_OnTrunkDebited", "d", playerid))
         return VehicleStorage_Abort(playerid, "Gagal mengeluarkan item dari bagasi.");
     return 1;
 }
 
-forward VehicleStorage_OnInventoryDebited(playerid);
-public VehicleStorage_OnInventoryDebited(playerid)
+forward VehTxn_OnInvDebited(playerid);
+public VehTxn_OnInvDebited(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!VehTxn_IsCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() != 1)
         return VehicleStorage_Abort(playerid, "Item gagal dikeluarkan dari inventory. Transaksi dibatalkan.");
 
@@ -1233,7 +1233,7 @@ public VehicleStorage_OnInventoryDebited(playerid)
 forward VehicleStorage_OnTrunkCredited(playerid);
 public VehicleStorage_OnTrunkCredited(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!VehTxn_IsCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() != 1)
         return VehicleStorage_Abort(playerid, "Penambahan item bagasi gagal. Transaksi dibatalkan.");
 
@@ -1248,12 +1248,12 @@ public VehicleStorage_OnTrunkCredited(playerid)
 forward VehicleStorage_OnTrunkDebited(playerid);
 public VehicleStorage_OnTrunkDebited(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!VehTxn_IsCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() != 1)
         return VehicleStorage_Abort(playerid, "Item bagasi gagal dikeluarkan. Transaksi dibatalkan.");
 
     new query[384];
-    if(VehicleStorageTxnInventoryExists)
+    if(VehTxnHasInv)
         mysql_format(g_FishSQL, query, sizeof(query),
             "UPDATE inventory SET invQuantity=invQuantity+%d WHERE ID=%d AND invID=%d",
             VehicleStorageTxnQuantity, VehicleStorageTxnPlayerDbId, VehicleStorageTxnInventoryId);
@@ -1263,19 +1263,19 @@ public VehicleStorage_OnTrunkDebited(playerid)
             VehicleStorageTxnPlayerDbId, VehicleStorageTxnItem,
             VehicleStorageTxnModel, VehicleStorageTxnQuantity);
 
-    if(!mysql_tquery(g_FishSQL, query, "VehicleStorage_OnInventoryCredited", "d", playerid))
+    if(!mysql_tquery(g_FishSQL, query, "VehTxn_OnInvCredited", "d", playerid))
         return VehicleStorage_Abort(playerid, "Gagal menambahkan item ke inventory.");
     return 1;
 }
 
-forward VehicleStorage_OnInventoryCredited(playerid);
-public VehicleStorage_OnInventoryCredited(playerid)
+forward VehTxn_OnInvCredited(playerid);
+public VehTxn_OnInvCredited(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!VehTxn_IsCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() < 1)
         return VehicleStorage_Abort(playerid, "Penambahan item ke inventory gagal. Transaksi dibatalkan.");
 
-    if(!VehicleStorageTxnInventoryExists)
+    if(!VehTxnHasInv)
     {
         VehicleStorageTxnNewInventoryId = cache_insert_id();
         if(VehicleStorageTxnNewInventoryId < 1)
@@ -1288,7 +1288,7 @@ public VehicleStorage_OnInventoryCredited(playerid)
 
 stock VehicleStorage_Finalize(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 0;
+    if(!VehTxn_IsCurrent(playerid)) return 0;
 
     new index = VehicleStorageTxnVehicleIndex;
     new slot = VehicleStorageTxnSlot;
@@ -1319,7 +1319,7 @@ stock VehicleStorage_Finalize(playerid)
                 }
             }
         }
-        else if(VehicleStorageTxnInventoryExists)
+        else if(VehTxnHasInv)
         {
             if(InventoryData[playerid][inventorySlot][invExists] &&
                 InventoryData[playerid][inventorySlot][invID] == VehicleStorageTxnInventoryId)
@@ -1373,7 +1373,7 @@ stock VehicleStorage_Finalize(playerid)
 
 stock VehicleStorage_VerifyCommit(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid) || VehicleStorageTxnVerifyBusy)
+    if(!VehTxn_IsCurrent(playerid) || VehicleStorageTxnVerifyBusy)
         return 0;
 
     VehicleStorageTxnVerifyBusy = true;
@@ -1387,7 +1387,7 @@ stock VehicleStorage_VerifyCommit(playerid)
     }
     else
     {
-        inventoryId = VehicleStorageTxnInventoryExists ?
+        inventoryId = VehTxnHasInv ?
             VehicleStorageTxnInventoryId : VehicleStorageTxnNewInventoryId;
         mysql_format(g_SQL, query, sizeof(query),
             "SELECT COALESCE((SELECT invQuantity FROM inventory WHERE ID=%d AND invID=%d LIMIT 1),0) AS inventory_quantity, COALESCE((SELECT itemQuantity FROM carstorage WHERE itemVehicle=%d AND itemID=%d LIMIT 1),0) AS trunk_quantity",
@@ -1395,7 +1395,7 @@ stock VehicleStorage_VerifyCommit(playerid)
             VehicleStorageTxnVehicleDbId, VehicleStorageTxnStorageId);
     }
 
-    if(!mysql_tquery(g_SQL, query, "VehicleStorage_OnCommitVerified", "d", playerid))
+    if(!mysql_tquery(g_SQL, query, "VehTxn_OnCommitVerified", "d", playerid))
     {
         VehicleStorageTxnVerifyBusy = false;
         print("[TRUNK] COMMIT reconciliation could not be queued; transaction lock retained.");
@@ -1404,10 +1404,10 @@ stock VehicleStorage_VerifyCommit(playerid)
     return 1;
 }
 
-forward VehicleStorage_OnCommitVerified(playerid);
-public VehicleStorage_OnCommitVerified(playerid)
+forward VehTxn_OnCommitVerified(playerid);
+public VehTxn_OnCommitVerified(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!VehTxn_IsCurrent(playerid)) return 1;
     VehicleStorageTxnVerifyBusy = false;
     if(mysql_errno(g_SQL) != 0 || cache_num_rows() != 1)
     {
@@ -1421,25 +1421,25 @@ public VehicleStorage_OnCommitVerified(playerid)
 
     if(VehicleStorageTxnDirection == VEHICLE_STORAGE_DEPOSIT)
     {
-        new expectedInventory = VehicleStorageTxnInventoryQuantity - VehicleStorageTxnQuantity;
+        new expectedInventory = VehTxnInvQty - VehicleStorageTxnQuantity;
         if(inventoryQuantity == expectedInventory && trunkQuantity == VehicleStorageTxnQuantity)
         {
             print("[TRUNK] Deposit COMMIT verified from primary database.");
             return VehicleStorage_Finalize(playerid);
         }
-        if(inventoryQuantity == VehicleStorageTxnInventoryQuantity && trunkQuantity == 0)
+        if(inventoryQuantity == VehTxnInvQty && trunkQuantity == 0)
             return VehicleStorage_Abort(playerid, "Transaksi bagasi tidak tersimpan. Item tetap di inventory.");
     }
     else
     {
-        new expectedInventory = VehicleStorageTxnInventoryQuantity + VehicleStorageTxnQuantity;
+        new expectedInventory = VehTxnInvQty + VehicleStorageTxnQuantity;
         if(inventoryQuantity == expectedInventory && trunkQuantity == 0)
         {
             print("[TRUNK] Withdraw COMMIT verified from primary database.");
             return VehicleStorage_Finalize(playerid);
         }
-        if(inventoryQuantity == VehicleStorageTxnInventoryQuantity &&
-            trunkQuantity == VehicleStorageTxnStorageQuantity)
+        if(inventoryQuantity == VehTxnInvQty &&
+            trunkQuantity == VehTxnTrunkQty)
             return VehicleStorage_Abort(playerid, "Transaksi bagasi tidak tersimpan. Item tetap di bagasi.");
     }
 
@@ -1451,7 +1451,7 @@ public VehicleStorage_OnCommitVerified(playerid)
 forward VehicleStorage_OnCommitted(playerid);
 public VehicleStorage_OnCommitted(playerid)
 {
-    if(!VehicleStorage_TransactionIsCurrent(playerid)) return 1;
+    if(!VehTxn_IsCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0)
     {
         print("[TRUNK] COMMIT status uncertain; verifying inventory and trunk rows.");
