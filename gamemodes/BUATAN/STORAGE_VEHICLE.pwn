@@ -8,8 +8,8 @@
 
 #define VEHICLE_STORAGE_DEPOSIT (1)
 #define VEHICLE_STORAGE_WITHDRAW (2)
-forward ItemStorage_VehicleStartDeposit(playerid, index, slot, const itemName[], model, quantity);
-forward ItemStorage_VehicleStartWithdraw(playerid, index, slot);
+forward ItemStorage_VehDeposit(playerid, index, slot, const itemName[], model, quantity);
+forward ItemStorage_VehWithdraw(playerid, index, slot);
 
 enum E_VEHICLE_STORAGE_DATA {
 	vehInvIndex,
@@ -178,7 +178,7 @@ Vehicle_AddItem(playerid, index, slot, items[], model, requestedQuantity = -1)
     if(Vehicle_GetStoredItemWeight(index) + addedWeight > Vehicle_GetStorageCapacity(index))
         return Error(playerid, "Kapasitas bagasi penuh. Kurangi jumlah item yang disimpan.");
 
-    return ItemStorage_VehicleStartDeposit(playerid, index, slot, items, model, quantity);
+    return ItemStorage_VehDeposit(playerid, index, slot, items, model, quantity);
 }
 
 hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
@@ -219,7 +219,7 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					if(Vehicle_Nearest(playerid) != nearest_vehicle || nearest_vehicle != vehid)
 						return Error(playerid, "Terlalu jauh dari kendaraan yang sedang dibuka.");
 
-                    return ItemStorage_VehicleStartWithdraw(playerid, vehid, listitem);
+                    return ItemStorage_VehWithdraw(playerid, vehid, listitem);
 				}
 				default: ShowPlayerDialog(playerid, DIALOG_VSOPTIONS, DIALOG_STYLE_LIST, "Your item(s)", "Store Drugs\nStore Seeds\nStore Foods", "Select", "<<");
 			}
