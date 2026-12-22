@@ -5,6 +5,7 @@ forward BoxItem_ShowNearestGPS(playerid);
 //----------[ Dialog Login Register]----------
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(Backpack_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(dialogid == 0x7F37)
     {
