@@ -220,6 +220,20 @@ function HarvestPlant(playerid)
 		
 		if(pData[playerid][pActivityTime] >= 100)
 		{
+			// Keep the plant intact if the harvested inventory item cannot fit.
+			if(PlantData[id][PlantType] == 4 && !Inventory_CanAddWeight(playerid, "Marijuana", kg))
+			{
+				KillTimer(pData[playerid][pHarvest]);
+				pData[playerid][pHarvestID] = -1;
+				pData[playerid][pActivityTime] = 0;
+				PlantData[id][PlantHarvest] = false;
+				HidePlayerProgressBar(playerid, pData[playerid][activitybar]);
+				PlayerTextDrawHide(playerid, ActiveTD[playerid]);
+				ClearAnimations(playerid);
+				StopLoopingAnim(playerid);
+				SetPlayerSpecialAction(playerid, 0);
+				return Error(playerid, "Inventory penuh atau berat melebihi kapasitas 50 kg. Tanaman belum dipanen.");
+			}
 			if(PlantData[id][PlantType] == 1)
 			{
 				pData[playerid][pPotato] += kg;
