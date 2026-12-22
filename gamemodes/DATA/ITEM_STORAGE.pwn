@@ -111,12 +111,7 @@ stock ItemStorage_IsAuthorized(playerid, type, ownerid)
         return 1;
     }
     if(type == ITEM_STORAGE_FARM)
-    {
-        if(ownerid < 0 || ownerid >= MAX_PFARM || !Iter_Contains(PFarm, ownerid)) return 0;
-        if(!Player_OwnsPfarm(playerid, ownerid)) return 0;
-        if(!IsPlayerInRangeOfPoint(playerid, 4.0, pfData[ownerid][pfX], pfData[ownerid][pfY], pfData[ownerid][pfZ])) return 0;
-        return 1;
-    }
+        return Pfarm_IsStorageAuthorized(playerid, ownerid);
     return 0;
 }
 
