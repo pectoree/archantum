@@ -376,6 +376,14 @@ stock Inventory_Add(playerid, item[], model, quantity = 1)
 		return -1;
 	}
 
+	// Reject names outside the canonical item registry. Unknown names must
+	// never enter persistent inventory with the fallback one-gram weight.
+	if(!Inventory_IsKnownItem(item))
+	{
+		Error(playerid, "Item tidak terdaftar dalam sistem inventory.");
+		return -1;
+	}
+
 	if(!Inventory_CanAddWeight(playerid, item, quantity))
 	{
 		Error(playerid, "Berat inventory melebihi kapasitas 50 kg.");
