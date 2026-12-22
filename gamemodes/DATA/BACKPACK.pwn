@@ -348,6 +348,8 @@ public Backpack_OnDropCommitted(playerid)
     }
 
     Backpack_ReleaseDropTransaction(playerid);
+    BackpackAutoDropPending[playerid] = false;
+    BackpackAutoDropAttempts[playerid] = 0;
     if(IsPlayerConnected(playerid))
         SendClientMessageEx(playerid, COLOR_GREEN, "Backpack berhasil dijatuhkan. Isinya tetap menjadi milikmu.");
     return 1;
@@ -364,7 +366,10 @@ public Backpack_OnDropRollback(playerid)
         Backpack_DestroyDrop(dropSlot);
     Backpack_ReleaseDropTransaction(playerid);
     if(IsPlayerConnected(playerid))
+    {
         Error(playerid, "%s", message);
+        Backpack_AutoDropRetrySchedule(playerid);
+    }
     return 1;
 }
 
@@ -377,6 +382,23 @@ stock Backpack_RequestAutoDrop(playerid)
 
     BackpackAutoDropPending[playerid] = true;
     BackpackAutoDropAttempts[playerid] = 0;
+    SetTimerEx("Backpack_AutoDropRetry", 500, false, "d", playerid);
+    return 1;
+}
+
+stock Backpack_AutoDropRetrySchedule(playerid)
+{
+    if(playerid < 0 || playerid >= MAX_PLAYERS ||
+        !BackpackAutoDropPending[playerid] || !IsPlayerConnected(playerid))
+        return 0;
+    BackpackAutoDropAttempts[playerid]++;
+    if(BackpackAutoDropAttempts[playerid] >= 30)
+    {
+        BackpackAutoDropPending[playerid] = false;
+        printf("[BACKPACK] Could not auto-drop backpack for player %d after retries.", playerid);
+        Error(playerid, "Backpack gagal dijatuhkan otomatis. Hubungi administrator.");
+        return 0;
+    }
     SetTimerEx("Backpack_AutoDropRetry", 500, false, "d", playerid);
     return 1;
 }
@@ -405,24 +427,10 @@ public Backpack_AutoDropRetry(playerid)
         !FishStorageTransactionBusy && !InventoryTransferBusy[playerid])
     {
         if(Backpack_DropCarriedBag(playerid))
-        {
-            BackpackAutoDropPending[playerid] = false;
-            BackpackAutoDropAttempts[playerid] = 0;
-            return 1;
-        }
+            return 1; // Completion or rollback callback clears/retries the pending request.
     }
 
-    BackpackAutoDropAttempts[playerid]++;
-    if(BackpackAutoDropAttempts[playerid] >= 30)
-    {
-        BackpackAutoDropPending[playerid] = false;
-        printf("[BACKPACK] Could not auto-drop backpack for player %d after retries.", playerid);
-        if(IsPlayerConnected(playerid))
-            Error(playerid, "Backpack gagal dijatuhkan otomatis. Hubungi administrator.");
-        return 0;
-    }
-    SetTimerEx("Backpack_AutoDropRetry", 500, false, "d", playerid);
-    return 1;
+    return Backpack_AutoDropRetrySchedule(playerid);
 }
 
 stock Backpack_OnInventoryCreated(playerid, itemid)
