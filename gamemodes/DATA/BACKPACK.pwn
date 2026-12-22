@@ -26,6 +26,25 @@ new BackpackPendingRequester[MAX_PLAYERS];
 new BackpackPendingBag[MAX_PLAYERS];
 new BackpackGrantedBag[MAX_PLAYERS];
 new BackpackGrantedOwner[MAX_PLAYERS];
+new BackpackUiBag[MAX_PLAYERS];
+new bool:BackpackUiReadOnly[MAX_PLAYERS];
+new BackpackWeaponBagId[MAX_PLAYERS];
+new bool:BackpackWeaponReadOnly[MAX_PLAYERS];
+new BackpackWeaponSelectedSlot[MAX_PLAYERS];
+new BackpackWeaponCache[MAX_PLAYERS][3][2];
+new bool:BackpackWeaponBusy[MAX_PLAYERS];
+new BackpackWeaponTxnPlayer = INVALID_PLAYER_ID;
+new BackpackWeaponTxnBagId;
+new BackpackWeaponTxnPlayerDbId;
+new BackpackWeaponTxnSlot;
+new BackpackWeaponTxnDirection;
+new BackpackWeaponTxnWeaponId;
+new BackpackWeaponTxnAmmo;
+new bool:BackpackWeaponTxnOccupied;
+new bool:BackpackWeaponTxnReadOnly;
+#define BACKPACK_WEAPON_STORE (1)
+#define BACKPACK_WEAPON_WITHDRAW (2)
+
 new BackpackDropTxnPlayer = INVALID_PLAYER_ID;
 new BackpackDropTxnOwnerId;
 new BackpackDropTxnBagId;
@@ -578,6 +597,359 @@ public Backpack_CleanupDropped()
         "DELETE FROM backpack_weapons WHERE backpack_id IN (SELECT id FROM backpack_bags WHERE state IN (1,2))");
     mysql_tquery(g_FishSQL, "DELETE FROM backpack_bags WHERE state IN (1,2)");
     return 1;
+}
+
+stock Backpack_IsReadOnlyForPlayer(playerid, bagid)
+{
+    if(!IsPlayerConnected(playerid) || bagid < 1)
+        return 1;
+    new slot = Inventory_GetItemID(playerid, "Backpack");
+    if(slot == -1) slot = Inventory_GetItemID(playerid, "Tas");
+    if(slot != -1 && InventoryData[playerid][slot][invID] == bagid)
+        return 0;
+
+    new dropSlot = Backpack_FindDropByBag(bagid);
+    if(dropSlot != -1 &&
+        BackpackDropData[dropSlot][backpackDropOwnerId] == pData[playerid][pID])
+        return 0;
+
+    return 1;
+}
+
+stock Backpack_OpenBagMenu(playerid, bagid)
+{
+    if(!Backpack_IsStorageAuthorized(playerid, bagid))
+        return Error(playerid, "Kamu tidak memiliki akses ke Backpack ini.");
+    BackpackUiBag[playerid] = bagid;
+    BackpackUiReadOnly[playerid] = Backpack_IsReadOnlyForPlayer(playerid, bagid);
+    ShowPlayerDialog(playerid, DIALOG_BACKPACK_MAIN, DIALOG_STYLE_LIST,
+        "Backpack", "Item Storage\nWeapon Storage", "Buka", "Tutup");
+    return 1;
+}
+
+stock Backpack_OpenWeaponStorage(playerid, bagid)
+{
+    if(!Backpack_IsStorageAuthorized(playerid, bagid))
+        return Error(playerid, "Kamu tidak memiliki akses ke Backpack ini.");
+    BackpackWeaponBagId[playerid] = bagid;
+    BackpackWeaponReadOnly[playerid] = Backpack_IsReadOnlyForPlayer(playerid, bagid);
+    if(g_FishSQL == MYSQL_INVALID_HANDLE)
+        return Error(playerid, "Koneksi database Backpack tidak tersedia.");
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT slot_id, weapon_id, ammo FROM backpack_weapons WHERE backpack_id=%d ORDER BY slot_id",
+        bagid);
+    if(!mysql_tquery(g_FishSQL, query, "Backpack_OnWeaponsLoaded", "dd", playerid, bagid))
+        return Error(playerid, "Gagal memuat Weapon Storage Backpack.");
+    return 1;
+}
+
+forward Backpack_OnWeaponsLoaded(playerid, bagid);
+public Backpack_OnWeaponsLoaded(playerid, bagid)
+{
+    if(!IsPlayerConnected(playerid) || BackpackWeaponBagId[playerid] != bagid)
+        return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+        return Error(playerid, "Gagal membaca Weapon Storage Backpack.");
+    if(!Backpack_IsStorageAuthorized(playerid, bagid))
+        return Error(playerid, "Akses Backpack sudah tidak berlaku.");
+
+    for(new i = 0; i < 3; i++)
+    {
+        BackpackWeaponCache[playerid][i][0] = 0;
+        BackpackWeaponCache[playerid][i][1] = 0;
+    }
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        new slot, weaponid, ammo;
+        cache_get_value_name_int(row, "slot_id", slot);
+        cache_get_value_name_int(row, "weapon_id", weaponid);
+        cache_get_value_name_int(row, "ammo", ammo);
+        if(slot < 0 || slot >= 3 || weaponid < 1 || weaponid > 46)
+            continue;
+        BackpackWeaponCache[playerid][slot][0] = weaponid;
+        BackpackWeaponCache[playerid][slot][1] = ammo;
+    }
+
+    new dialog[640], line[160], weaponid, ammo;
+    format(dialog, sizeof(dialog), "Slot\tSenjata\tAmmo\n");
+    for(new i = 0; i < 3; i++)
+    {
+        weaponid = BackpackWeaponCache[playerid][i][0];
+        ammo = BackpackWeaponCache[playerid][i][1];
+        if(weaponid > 0)
+            format(line, sizeof(line), "%s\t%s\t%d\n",
+                i == 0 ? "Melee" : (i == 1 ? "Firearm 1" : "Firearm 2"),
+                ReturnWeaponName(weaponid), ammo);
+        else
+            format(line, sizeof(line), "%s\t{AFAFAF}Kosong\t-\n",
+                i == 0 ? "Melee" : (i == 1 ? "Firearm 1" : "Firearm 2"));
+        strcat(dialog, line);
+    }
+    ShowPlayerDialog(playerid, DIALOG_BACKPACK_WEAPONS, DIALOG_STYLE_TABLIST_HEADERS,
+        BackpackWeaponReadOnly[playerid] ? "Weapon Storage (Read only)" : "Weapon Storage",
+        dialog, "Pilih", "Kembali");
+    return 1;
+}
+
+stock Backpack_IsMeleeWeapon(weaponid)
+{
+    return (weaponid >= 1 && weaponid <= 15);
+}
+
+stock Backpack_IsFirearmWeapon(weaponid)
+{
+    return (weaponid >= 22 && weaponid <= 38);
+}
+
+stock Backpack_WeaponRelease(playerid)
+{
+    if(BackpackWeaponTxnPlayer != playerid) return 0;
+    BackpackWeaponBusy[playerid] = false;
+    InventoryTransferBusy[playerid] = false;
+    FishStorageTransactionBusy = false;
+    BackpackWeaponTxnPlayer = INVALID_PLAYER_ID;
+    BackpackWeaponTxnBagId = 0;
+    BackpackWeaponTxnPlayerDbId = 0;
+    BackpackWeaponTxnSlot = -1;
+    BackpackWeaponTxnDirection = 0;
+    BackpackWeaponTxnWeaponId = 0;
+    BackpackWeaponTxnAmmo = 0;
+    BackpackWeaponTxnOccupied = false;
+    BackpackWeaponTxnReadOnly = false;
+    return 1;
+}
+
+stock Backpack_WeaponAbort(playerid, const message[])
+{
+    if(BackpackWeaponTxnPlayer != playerid) return 0;
+    format(BackpackDropTxnError, sizeof(BackpackDropTxnError), "%s", message);
+    if(!mysql_tquery(g_FishSQL, "ROLLBACK", "Backpack_OnWeaponRollback", "d", playerid))
+    {
+        print("[BACKPACK] Weapon transaction rollback failed to queue; lock retained.");
+        return 0;
+    }
+    return 1;
+}
+
+stock Backpack_StartWeaponTransaction(playerid, slot, direction)
+{
+    if(!IsPlayerConnected(playerid) || slot < 0 || slot >= 3)
+        return Error(playerid, "Slot senjata Backpack tidak valid.");
+    new bagid = BackpackWeaponBagId[playerid];
+    if(!Backpack_IsStorageAuthorized(playerid, bagid))
+        return Error(playerid, "Akses Backpack sudah tidak berlaku.");
+    if(BackpackWeaponBusy[playerid] || FishStorageTransactionBusy ||
+        FishCargoTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy ||
+        InventoryTransferBusy[playerid])
+        return Error(playerid, "Transaksi storage lain sedang diproses.");
+    if(BackpackWeaponReadOnly[playerid] && direction == BACKPACK_WEAPON_STORE)
+        return Error(playerid, "Pemain lain hanya dapat mengambil senjata dari Backpack.");
+
+    new weaponid, ammo;
+    if(direction == BACKPACK_WEAPON_STORE)
+    {
+        weaponid = GetPlayerWeaponEx(playerid);
+        ammo = GetPlayerAmmoEx(playerid);
+        if(weaponid < 1)
+            return Error(playerid, "Pilih senjata yang sedang dipegang untuk disimpan.");
+        if(slot == 0 && !Backpack_IsMeleeWeapon(weaponid))
+            return Error(playerid, "Slot Melee hanya menerima senjata melee.");
+        if(slot > 0 && !Backpack_IsFirearmWeapon(weaponid))
+            return Error(playerid, "Slot Firearm hanya menerima senjata api.");
+    }
+    else if(direction == BACKPACK_WEAPON_WITHDRAW)
+    {
+        weaponid = BackpackWeaponCache[playerid][slot][0];
+        ammo = BackpackWeaponCache[playerid][slot][1];
+        if(weaponid < 1)
+            return Error(playerid, "Slot senjata Backpack kosong.");
+        if(PlayerHasWeapon(playerid, weaponid))
+            return Error(playerid, "Kamu sudah memiliki senjata tersebut.");
+    }
+    else return 0;
+
+    BackpackWeaponBusy[playerid] = true;
+    InventoryTransferBusy[playerid] = true;
+    FishStorageTransactionBusy = true;
+    BackpackWeaponTxnPlayer = playerid;
+    BackpackWeaponTxnBagId = bagid;
+    BackpackWeaponTxnPlayerDbId = pData[playerid][pID];
+    BackpackWeaponTxnSlot = slot;
+    BackpackWeaponTxnDirection = direction;
+    BackpackWeaponTxnWeaponId = weaponid;
+    BackpackWeaponTxnAmmo = ammo;
+    BackpackWeaponTxnOccupied = false;
+    BackpackWeaponTxnReadOnly = BackpackWeaponReadOnly[playerid];
+
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "Backpack_OnWeaponStarted", "d", playerid))
+    {
+        Backpack_WeaponRelease(playerid);
+        return Error(playerid, "Transaksi Weapon Storage tidak dapat dimulai.");
+    }
+    return 1;
+}
+
+forward Backpack_OnWeaponStarted(playerid);
+public Backpack_OnWeaponStarted(playerid)
+{
+    if(BackpackWeaponTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || !IsPlayerConnected(playerid) ||
+        pData[playerid][pID] != BackpackWeaponTxnPlayerDbId ||
+        !Backpack_IsStorageAuthorized(playerid, BackpackWeaponTxnBagId))
+        return Backpack_WeaponAbort(playerid, "Sesi atau akses Backpack berubah. Transaksi dibatalkan.");
+
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT owner_id, state FROM backpack_bags WHERE id=%d FOR UPDATE",
+        BackpackWeaponTxnBagId);
+    if(!mysql_tquery(g_FishSQL, query, "Backpack_OnWeaponBagLocked", "d", playerid))
+        return Backpack_WeaponAbort(playerid, "Gagal mengunci kepemilikan Backpack.");
+    return 1;
+}
+
+forward Backpack_OnWeaponBagLocked(playerid);
+public Backpack_OnWeaponBagLocked(playerid)
+{
+    if(BackpackWeaponTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_num_rows() != 1)
+        return Backpack_WeaponAbort(playerid, "Backpack tidak ditemukan di database.");
+
+    new ownerid, bagState;
+    cache_get_value_name_int(0, "owner_id", ownerid);
+    cache_get_value_name_int(0, "state", bagState);
+    if(ownerid < 1 || (bagState != 0 && bagState != 1))
+        return Backpack_WeaponAbort(playerid, "Status atau pemilik Backpack tidak valid.");
+    if(BackpackWeaponTxnDirection == BACKPACK_WEAPON_STORE &&
+        (ownerid != BackpackWeaponTxnPlayerDbId || BackpackWeaponTxnReadOnly))
+        return Backpack_WeaponAbort(playerid, "Hanya pemilik Backpack yang dapat menyimpan senjata.");
+
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT weapon_id, ammo FROM backpack_weapons WHERE backpack_id=%d AND slot_id=%d FOR UPDATE",
+        BackpackWeaponTxnBagId, BackpackWeaponTxnSlot);
+    if(!mysql_tquery(g_FishSQL, query, "Backpack_OnWeaponSlotLocked", "d", playerid))
+        return Backpack_WeaponAbort(playerid, "Gagal mengunci slot senjata Backpack.");
+    return 1;
+}
+
+forward Backpack_OnWeaponSlotLocked(playerid);
+public Backpack_OnWeaponSlotLocked(playerid)
+{
+    if(BackpackWeaponTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+        return Backpack_WeaponAbort(playerid, "Gagal membaca slot senjata Backpack.");
+
+    BackpackWeaponTxnOccupied = (cache_num_rows() > 0);
+    if(BackpackWeaponTxnOccupied)
+    {
+        new storedWeapon, storedAmmo;
+        cache_get_value_name_int(0, "weapon_id", storedWeapon);
+        cache_get_value_name_int(0, "ammo", storedAmmo);
+        if(BackpackWeaponTxnDirection == BACKPACK_WEAPON_STORE)
+            return Backpack_WeaponAbort(playerid, "Slot senjata sudah terisi.");
+        if(storedWeapon != BackpackWeaponTxnWeaponId || storedAmmo != BackpackWeaponTxnAmmo)
+            return Backpack_WeaponAbort(playerid, "Isi slot senjata berubah. Buka kembali Backpack.");
+    }
+    else if(BackpackWeaponTxnDirection == BACKPACK_WEAPON_WITHDRAW)
+        return Backpack_WeaponAbort(playerid, "Slot senjata Backpack sudah kosong.");
+
+    new query[256];
+    if(BackpackWeaponTxnDirection == BACKPACK_WEAPON_STORE)
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "INSERT INTO backpack_weapons (backpack_id, slot_id, weapon_id, ammo) VALUES (%d,%d,%d,%d)",
+            BackpackWeaponTxnBagId, BackpackWeaponTxnSlot,
+            BackpackWeaponTxnWeaponId, BackpackWeaponTxnAmmo);
+    else
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "DELETE FROM backpack_weapons WHERE backpack_id=%d AND slot_id=%d AND weapon_id=%d",
+            BackpackWeaponTxnBagId, BackpackWeaponTxnSlot, BackpackWeaponTxnWeaponId);
+
+    if(!mysql_tquery(g_FishSQL, query, "Backpack_OnWeaponChanged", "d", playerid))
+        return Backpack_WeaponAbort(playerid, "Query perubahan senjata Backpack gagal dimulai.");
+    return 1;
+}
+
+forward Backpack_OnWeaponChanged(playerid);
+public Backpack_OnWeaponChanged(playerid)
+{
+    if(BackpackWeaponTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() != 1)
+        return Backpack_WeaponAbort(playerid, "Perubahan Weapon Storage gagal. Transaksi dibatalkan.");
+    if(!mysql_tquery(g_FishSQL, "COMMIT", "Backpack_OnWeaponCommitted", "d", playerid))
+        return Backpack_WeaponAbort(playerid, "Commit Weapon Storage gagal dimulai.");
+    return 1;
+}
+
+forward Backpack_OnWeaponCommitted(playerid);
+public Backpack_OnWeaponCommitted(playerid)
+{
+    if(BackpackWeaponTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        print("[BACKPACK] Weapon commit result uncertain; transaction lock retained.");
+        return 1;
+    }
+
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == BackpackWeaponTxnPlayerDbId)
+    {
+        if(BackpackWeaponTxnDirection == BACKPACK_WEAPON_STORE)
+            ResetWeapon(playerid, BackpackWeaponTxnWeaponId);
+        else
+            GivePlayerWeaponEx(playerid, BackpackWeaponTxnWeaponId, BackpackWeaponTxnAmmo);
+    }
+    new bagid = BackpackWeaponTxnBagId;
+    Backpack_WeaponRelease(playerid);
+    if(IsPlayerConnected(playerid))
+    {
+        Backpack_OpenWeaponStorage(playerid, bagid);
+        Info(playerid, BackpackWeaponTxnDirection == BACKPACK_WEAPON_STORE ?
+            "Senjata berhasil disimpan di Backpack." : "Senjata berhasil diambil dari Backpack.");
+    }
+    return 1;
+}
+
+forward Backpack_OnWeaponRollback(playerid);
+public Backpack_OnWeaponRollback(playerid)
+{
+    if(BackpackWeaponTxnPlayer != playerid) return 1;
+    new message[128];
+    format(message, sizeof(message), "%s", BackpackDropTxnError);
+    Backpack_WeaponRelease(playerid);
+    if(IsPlayerConnected(playerid))
+        Error(playerid, "%s", message);
+    return 1;
+}
+
+stock Backpack_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
+{
+    #pragma unused inputtext
+    if(dialogid == DIALOG_BACKPACK_MAIN)
+    {
+        if(!response) return 1;
+        new bagid = BackpackUiBag[playerid];
+        if(!Backpack_IsStorageAuthorized(playerid, bagid))
+            return Error(playerid, "Akses Backpack sudah tidak berlaku.");
+        if(listitem == 0)
+            return ItemStorage_Open(playerid, ITEM_STORAGE_BACKPACK, bagid, BackpackUiReadOnly[playerid]);
+        if(listitem == 1)
+            return Backpack_OpenWeaponStorage(playerid, bagid);
+        return 1;
+    }
+    if(dialogid == DIALOG_BACKPACK_WEAPONS)
+    {
+        if(!response)
+            return Backpack_OpenBagMenu(playerid, BackpackWeaponBagId[playerid]);
+        if(listitem < 0 || listitem >= 3)
+            return Error(playerid, "Slot senjata Backpack tidak valid.");
+        BackpackWeaponSelectedSlot[playerid] = listitem;
+        if(BackpackWeaponCache[playerid][listitem][0] > 0)
+            return Backpack_StartWeaponTransaction(playerid, listitem, BACKPACK_WEAPON_WITHDRAW);
+        if(BackpackWeaponReadOnly[playerid])
+            return Error(playerid, "Pemain lain hanya dapat mengambil senjata yang sudah tersimpan.");
+        return Backpack_StartWeaponTransaction(playerid, listitem, BACKPACK_WEAPON_STORE);
+    }
+    return 0;
 }
 
 hook OnGameModeInit()
