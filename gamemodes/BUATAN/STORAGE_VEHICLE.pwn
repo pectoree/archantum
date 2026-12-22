@@ -8,6 +8,8 @@
 
 #define VEHICLE_STORAGE_DEPOSIT (1)
 #define VEHICLE_STORAGE_WITHDRAW (2)
+#define VEHICLE_STORAGE_MERGE (3)
+#define VEHICLE_ITEM_SLOTS (5)
 forward ItemStorage_VehDeposit(playerid, index, slot, itemName[], model, quantity);
 forward ItemStorage_VehWithdraw(playerid, index, slot);
 
@@ -49,7 +51,7 @@ function VehicleInventoryCreated(index, slot)
 
 Vehicle_ShowTrunk(playerid, vehicleid)
 {
-    new output[1200], string[256], unitWeight, totalWeight;
+    new output[1200], string[256], unitWeight, totalWeight, prefix[64];
     format(output, sizeof(output), "Item\tJumlah\tTotal gram\tDurability\n");
     for(new i = 0; i < MAX_VEHICLE_STORAGE; i++)
     {
@@ -60,17 +62,23 @@ Vehicle_ShowTrunk(playerid, vehicleid)
                 strunpack(string, VehicleStorageData[vehicleid][i][vehInvName]);
                 unitWeight = Inventory_GetItemWeight(string);
                 totalWeight = unitWeight * VehicleStorageData[vehicleid][i][vehInvQuantity];
-                format(output, sizeof(output), "%s%s\t%d\t%d g\t-\n",
-                    output, string, VehicleStorageData[vehicleid][i][vehInvQuantity], totalWeight);
+                prefix[0] = EOS;
+                if(i >= VEHICLE_ITEM_SLOTS)
+                    format(prefix, sizeof(prefix), "{F0B85A}Legacy (ambil saja): ");
+                format(output, sizeof(output), "%s%s%s\t%d\t%d g\t-\n",
+                    output, prefix, string, VehicleStorageData[vehicleid][i][vehInvQuantity], totalWeight);
             }
             default:
-                format(output, sizeof(output), "%s{AFAFAF}Empty Slot\t-\t-\t-\n", output);
+            {
+                if(i < VEHICLE_ITEM_SLOTS)
+                    format(output, sizeof(output), "%s{AFAFAF}Empty Slot\t-\t-\t-\n", output);
+                else
+                    format(output, sizeof(output), "%s{777777}Locked Slot\t-\t-\t-\n", output);
+            }
         }
     }
-
-    format(output, sizeof(output), "%sFish Storage\tLihat ikan\t-\t-\n", output);
     new title[80];
-    format(title, sizeof(title), "Vehicle Trunk (%.2f/%.2f kg)",
+    format(title, sizeof(title), "Item Storage (%.2f/%.2f kg)",
         float(Vehicle_GetStoredItemWeight(vehicleid)) / 1000.0,
         float(Vehicle_GetStorageCapacity(vehicleid)) / 1000.0);
     ShowPlayerDialog(playerid, DIALOG_VSTORAGE, DIALOG_STYLE_TABLIST_HEADERS,
@@ -139,20 +147,34 @@ stock Vehicle_ShowInventoryItems(playerid)
     return 1;
 }
 
+stock Vehicle_FindItemSlot(index, const itemName[])
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE) return -1;
+    for(new i = 0; i < MAX_VEHICLE_STORAGE; i++)
+    {
+        if(pvData[index][vehTrunkType][i] != e_TRUNK_INVENTORY) continue;
+        new storedName[32];
+        strunpack(storedName, VehicleStorageData[index][i][vehInvName]);
+        if(!strcmp(storedName, itemName, true))
+            return i;
+    }
+    return -1;
+}
+
 Vehicle_AddItem(playerid, index, slot, items[], model, requestedQuantity = -1)
 {
     if(!strcmp(items, "Backpack", true) || !strcmp(items, "Tas", true))
         return Error(playerid, "Backpack tidak dapat disimpan di bagasi kendaraan.");
 
     if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
-        slot < 0 || slot >= MAX_VEHICLE_STORAGE)
-        return Error(playerid, "Slot bagasi tidak valid.");
+        slot < 0 || slot >= VEHICLE_ITEM_SLOTS)
+        return Error(playerid, "Bagasi baru hanya memiliki 5 slot item.");
 
     if(pvData[index][cID] <= 0 || pvData[index][cVeh] == INVALID_VEHICLE_ID)
         return Error(playerid, "Data kendaraan tidak valid.");
 
     if(pvData[index][vehTrunkType][slot] != e_TRUNK_NOTHING)
-        return Error(playerid, "Slot bagasi sudah terisi.");
+        return Error(playerid, "Pilih slot kosong untuk menambah jenis item baru.");
 
     if(!Vehicle_IsOwner(playerid, index))
         return Error(playerid, "Hanya pemilik kendaraan yang dapat mengoperasikan isi bagasi.");
@@ -178,6 +200,13 @@ Vehicle_AddItem(playerid, index, slot, items[], model, requestedQuantity = -1)
     if(Vehicle_GetStoredItemWeight(index) + addedWeight > Vehicle_GetStorageCapacity(index))
         return Error(playerid, "Kapasitas bagasi penuh. Kurangi jumlah item yang disimpan.");
 
+    new existingSlot = Vehicle_FindItemSlot(index, items);
+    if(existingSlot != -1)
+    {
+        if(existingSlot >= VEHICLE_ITEM_SLOTS)
+            return Error(playerid, "Item berada di slot lama. Ambil dulu, lalu simpan kembali.");
+        slot = existingSlot;
+    }
     return ItemStorage_VehDeposit(playerid, index, slot, items, model, quantity);
 }
 
@@ -195,14 +224,8 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				return Servers(playerid, "Hanya dapat melihat isi bagasi, tidak dapat mengoperasikan isi didalamnya!");
 			}
 
-            if(listitem == MAX_VEHICLE_STORAGE)
-            {
-                if(Vehicle_Nearest(playerid) != nearest_vehicle)
-                    return Error(playerid, "Kamu terlalu jauh dari kendaraan.");
-                return callcmd::unloadfish(playerid, "");
-            }
-            if(listitem >= MAX_VEHICLE_STORAGE)
-                return Error(playerid, "Invalid list-item");
+            if(listitem < 0 || listitem >= MAX_VEHICLE_STORAGE)
+                return Error(playerid, "Pilihan slot bagasi tidak valid.");
 
 			SetPVarInt(playerid, "VehicleTrunkList", listitem);
 
@@ -221,31 +244,24 @@ hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
                     return ItemStorage_VehWithdraw(playerid, vehid, listitem);
 				}
-				default: ShowPlayerDialog(playerid, DIALOG_VSOPTIONS, DIALOG_STYLE_LIST, "Your item(s)", "Store Drugs\nStore Seeds\nStore Foods", "Select", "<<");
+				default:
+                {
+                    if(listitem >= VEHICLE_ITEM_SLOTS)
+                        return Error(playerid, "Slot legacy hanya dapat digunakan untuk mengambil item lama.");
+                    return Vehicle_ShowInventoryItems(playerid);
+                }
 			}
 		}
 		else SetTrunkStatus(pvData[GetPVarInt(playerid, "CarStorage")][cVeh], false);
 		return 1;
 	}
 	if(dialogid == DIALOG_VSOPTIONS)
-	{
-		if(response)
-		{
-
-			switch(listitem)
-			{
-				case 0: ShowPlayerDialog(playerid, DIALOG_VSTDURGS, DIALOG_STYLE_LIST, "Select Drugs", "Marijuana\nCocaine\nMuriatic\nEphedrine\nMeth", "Store", "<<");
-				case 1: ShowPlayerDialog(playerid, DIALOG_VSTSEEDS, DIALOG_STYLE_LIST, "Select Seeds", "Seeds", "Store", "<<");
-				case 2: ShowPlayerDialog(playerid, DIALOG_VSTFOODS, DIALOG_STYLE_LIST, "Select Foods", "Snack\nBig Burger\nSteak\nMilk\nRoti\nWater", "Store", "<<");
-				case 3: Vehicle_ShowInventoryItems(playerid);
-
-			}
-		}
-		else callcmd::bagasi(playerid, "");
-
-		return 1;
-	}
-	if(dialogid == DIALOG_VSTDURGS)
+    {
+        if(response)
+            return Vehicle_ShowInventoryItems(playerid);
+        return Vehicle_ShowTrunk(playerid, GetPVarInt(playerid, "CarStorageIndex"));
+    }
+    if(dialogid == DIALOG_VSTDURGS)
 	{
 		if(response)
 		{

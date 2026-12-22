@@ -29,18 +29,73 @@ enum houseinfo
 	Float:hIntposY,
 	Float:hIntposZ,
 	Float:hIntposA,
+	Float:hStorageX,
+	Float:hStorageY,
+	Float:hStorageZ,
+	Float:hStorageA,
+	hStorageInt,
+	hStorageVW,
 	hVisit,
 	//Not Saved
 	hPickup,
 	hCP,
 	hIcon,
-	Text3D:hLabel
+	hStoragePickup,
+	Text3D:hLabel,
+	Text3D:hStorageLabel
 };
 
 new hData[MAX_HOUSES][houseinfo],
 	Iterator: Houses<MAX_HOUSES>;
+new HouseStorageContext[MAX_PLAYERS];
 
 // General item-storage capacity, in grams, determined by house type.
+stock House_GetItemSlotCount(houseid)
+{
+    if(houseid < 0 || houseid >= MAX_HOUSES) return 0;
+    switch(hData[houseid][hType])
+    {
+        case 1: return 4;
+        case 2: return 7;
+        case 3: return 10;
+    }
+    return 0;
+}
+
+stock House_GetMaxGun(houseid)
+{
+    if(houseid < 0 || houseid >= MAX_HOUSES) return 0;
+    switch(hData[houseid][hType])
+    {
+        case 1: return 3;
+        case 2: return 5;
+        case 3: return 7;
+    }
+    return 0;
+}
+
+stock House_GetItemSlotCountByType(type)
+{
+    switch(type)
+    {
+        case 1: return 4;
+        case 2: return 7;
+        case 3: return 10;
+    }
+    return 0;
+}
+
+stock House_GetMaxGunByType(type)
+{
+    switch(type)
+    {
+        case 1: return 3;
+        case 2: return 5;
+        case 3: return 7;
+    }
+    return 0;
+}
+
 stock House_GetStorageCapacity(houseid)
 {
     if(houseid < 0 || houseid >= MAX_HOUSES) return 0;
@@ -122,21 +177,23 @@ HouseReset(houseid)
 
 House_WeaponStorage(playerid, houseid)
 {
-    if(houseid == -1)
+    if(houseid < 0 || houseid >= MAX_HOUSES || !Iter_Contains(Houses, houseid))
         return 0;
-
-    static
-        string[320];
-
-    string[0] = 0;
-
-    for (new i = 0; i < 10; i ++)
+    HouseStorageContext[playerid] = houseid;
+    new maxGun = House_GetMaxGun(houseid);
+    new string[640], label[96];
+    string[0] = EOS;
+    for(new i = 0; i < 10; i++)
     {
-        if(!hData[houseid][hWeapon][i])
-            format(string, sizeof(string), "%sEmpty Slot\n", string);
-
+        if(hData[houseid][hWeapon][i])
+            format(label, sizeof(label), "%s%s (Ammo: %d)\n",
+                (i >= maxGun) ? "{F0B85A}Legacy - ambil saja: " : "",
+                ReturnWeaponName(hData[houseid][hWeapon][i]), hData[houseid][hAmmo][i]);
+        else if(i >= maxGun)
+            format(label, sizeof(label), "{777777}Locked Slot (Max Gun %d)\n", maxGun);
         else
-            format(string, sizeof(string), "%s%s (Ammo: %d)\n", string, ReturnWeaponName(hData[houseid][hWeapon][i]), hData[houseid][hAmmo][i]);
+            format(label, sizeof(label), "Empty Slot\n");
+        strcat(string, label, sizeof(string));
     }
     ShowPlayerDialog(playerid, HOUSE_WEAPONS, DIALOG_STYLE_LIST, "Weapon Storage", string, "Select", "Cancel");
     return 1;
@@ -144,39 +201,19 @@ House_WeaponStorage(playerid, houseid)
 
 House_OpenStorage(playerid, houseid)
 {
-    if(houseid == -1)
+    if(houseid < 0 || houseid >= MAX_HOUSES || !Iter_Contains(Houses, houseid))
         return 0;
-
-    new
-        items[1],
-        string[768];
-
-    for (new i = 0; i < 10; i ++) if(hData[houseid][hWeapon][i]) 
-	{
-        items[0]++;
-    }
+    HouseStorageContext[playerid] = houseid;
+    new weaponCount, string[384];
+    for(new i = 0; i < 10; i++)
+        if(hData[houseid][hWeapon][i]) weaponCount++;
     if(!Player_OwnsHouse2(playerid, houseid))
-    {
-    	format(string, sizeof(string), "Weapon Storage (%d/10)", items[0]);
-    }
-    else if(hData[houseid][hType] == 1)
-    {
-        format(string, sizeof(string), "Weapon Storage (%d/10)\nMoney Safe (%s/$1.000,000)\nComponent Safe (%d/5000)\nMaterial Safe (%d/5000)\n"RED_E"Marijuana Safe (%dg/1000g)\n"RED_E"Ephedrine Safe (%dg/1000g)\n"RED_E"Cocaine Safe (%dg/1000g)\n"RED_E"Meth Safe (%dg/1000g)"WHITE_E"", items[0], FormatMoney(hData[houseid][hMoney]), hData[houseid][hComponent], hData[houseid][hMaterial], hData[houseid][hMarijuana], hData[houseid][hEphedrine], hData[houseid][hCocaine], hData[houseid][hMeth]);
-    }
-    else if(hData[houseid][hType] == 2)
-    {
-    	format(string, sizeof(string), "Weapon Storage (%d/10)\nMoney Safe (%s/$3.000,000)\nComponent Safe (%d/10000)\nMaterial Safe (%d/10000)\n"RED_E"Marijuana Safe (%dg/3000g)\n"RED_E"Ephedrine Safe (%dg/3000g)\n"RED_E"Cocaine Safe (%dg/3000g)\n"RED_E"Meth Safe (%dg/3000g)"WHITE_E"", items[0], FormatMoney(hData[houseid][hMoney]), hData[houseid][hComponent], hData[houseid][hMaterial], hData[houseid][hMarijuana], hData[houseid][hEphedrine], hData[houseid][hCocaine], hData[houseid][hMeth]);
-    }
-    else if(hData[houseid][hType] == 3)
-    {
-    	format(string, sizeof(string), "Weapon Storage (%d/10)\nMoney Safe (%s/$5.000,000)\nComponent Safe (%d/15000)\nMaterial Safe (%d/15000)\n"RED_E"Marijuana Safe (%dg/5000g)\n"RED_E"Ephedrine Safe (%dg/5000g)\n"RED_E"Cocaine Safe (%dg/5000g)\n"RED_E"Meth Safe (%dg/5000g)"WHITE_E"", items[0], FormatMoney(hData[houseid][hMoney]), hData[houseid][hComponent], hData[houseid][hMaterial], hData[houseid][hMarijuana], hData[houseid][hEphedrine], hData[houseid][hCocaine], hData[houseid][hMeth]);
-    }
-    if(Player_OwnsHouse2(playerid, houseid))
-    {
-        new itemLine[96];
-        format(itemLine, sizeof(itemLine), "\nAdd Item Storage (Max %d kg)", House_GetStorageCapacity(houseid) / 1000);
-        strcat(string, itemLine);
-    }
+        format(string, sizeof(string), "Weapon Storage (%d/%d)", weaponCount, House_GetMaxGun(houseid));
+    else
+        format(string, sizeof(string),
+            "Weapon Storage (%d/%d)\nMoney Safe (%s)\nItem Storage (%d slots / %d kg)",
+            weaponCount, House_GetMaxGun(houseid), FormatMoney(hData[houseid][hMoney]),
+            House_GetItemSlotCount(houseid), House_GetStorageCapacity(houseid) / 1000);
     ShowPlayerDialog(playerid, HOUSE_STORAGE, DIALOG_STYLE_LIST, "House Storage", string, "Select", "Cancel");
     return 1;
 }
@@ -213,7 +250,7 @@ ReturnPlayerHousesID(playerid, hslot)
 
 House_Save(houseid)
 {
-	new cQuery[1536];
+	new cQuery[2048];
 	format(cQuery, sizeof(cQuery), "UPDATE houses SET owner='%s', owner2='%s', address='%s', price='%d', type='%d', locked='%d', money='%d', component='%d', material='%d', marijuana='%d', ephedrine='%d', cocaine='%d', meth='%d'",
 	hData[houseid][hOwner],
 	hData[houseid][hOwner2],
@@ -235,7 +272,7 @@ House_Save(houseid)
         format(cQuery, sizeof(cQuery), "%s, houseWeapon%d='%d', houseAmmo%d='%d'", cQuery, i + 1, hData[houseid][hWeapon][i], i + 1, hData[houseid][hAmmo][i]);
     }
 	
-	format(cQuery, sizeof(cQuery), "%s, houseint='%d', extposx='%f', extposy='%f', extposz='%f', extposa='%f', intposx='%f', intposy='%f', intposz='%f', intposa='%f', visit='%d' WHERE ID='%d'",
+	format(cQuery, sizeof(cQuery), "%s, houseint='%d', extposx='%f', extposy='%f', extposz='%f', extposa='%f', intposx='%f', intposy='%f', intposz='%f', intposa='%f', storage_x='%f', storage_y='%f', storage_z='%f', storage_a='%f', storage_int='%d', storage_vw='%d', visit='%d' WHERE ID='%d'",
         cQuery,
         hData[houseid][hInt],
         hData[houseid][hExtposX],
@@ -246,6 +283,12 @@ House_Save(houseid)
 		hData[houseid][hIntposY],
 		hData[houseid][hIntposZ],
 		hData[houseid][hIntposA],
+		hData[houseid][hStorageX],
+		hData[houseid][hStorageY],
+		hData[houseid][hStorageZ],
+		hData[houseid][hStorageA],
+		hData[houseid][hStorageInt],
+		hData[houseid][hStorageVW],
 		hData[houseid][hVisit],
         houseid
     );
@@ -369,6 +412,10 @@ House_Refresh(houseid)
 
         if(IsValidDynamicMapIcon(hData[houseid][hIcon]))
         	DestroyDynamicMapIcon(hData[houseid][hIcon]);
+        if(IsValidDynamicPickup(hData[houseid][hStoragePickup]))
+            DestroyDynamicPickup(hData[houseid][hStoragePickup]);
+        if(IsValidDynamic3DTextLabel(hData[houseid][hStorageLabel]))
+            DestroyDynamic3DTextLabel(hData[houseid][hStorageLabel]);
 
         static
         string[255];
@@ -376,7 +423,7 @@ House_Refresh(houseid)
 		new type[128];
 		if(hData[houseid][hType] == 1)
 		{
-			type= "Low";
+			type= "Small";
 		}
 		else if(hData[houseid][hType] == 2)
 		{
@@ -384,7 +431,7 @@ House_Refresh(houseid)
 		}
 		else if(hData[houseid][hType] == 3)
 		{
-			type= "High";
+			type= "Big";
 		}
 		else
 		{
@@ -429,6 +476,17 @@ House_Refresh(houseid)
         }
 		//hData[houseid][hCP] = CreateDynamicCP(hData[houseid][hIntposX], hData[houseid][hIntposY], hData[houseid][hIntposZ], 1.0, houseid, hData[houseid][hInt], -1, 3.0);
         hData[houseid][hLabel] = CreateDynamic3DTextLabel(string, COLOR_GREEN, hData[houseid][hExtposX], hData[houseid][hExtposY], hData[houseid][hExtposZ]+0.5, 2.5, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1, 0, 0);
+        if(hData[houseid][hStorageX] != 0.0 || hData[houseid][hStorageY] != 0.0 || hData[houseid][hStorageZ] != 0.0)
+        {
+            hData[houseid][hStoragePickup] = CreateDynamicPickup(1314, 23,
+                hData[houseid][hStorageX], hData[houseid][hStorageY], hData[houseid][hStorageZ],
+                hData[houseid][hStorageVW], hData[houseid][hStorageInt], -1, 25.0);
+            hData[houseid][hStorageLabel] = CreateDynamic3DTextLabel(
+                "{00FFAA}House Storage\n{FFFFFF}/hm", COLOR_GREEN,
+                hData[houseid][hStorageX], hData[houseid][hStorageY], hData[houseid][hStorageZ] + 0.35,
+                3.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1,
+                hData[houseid][hStorageVW], hData[houseid][hStorageInt]);
+        }
     }
     return 1;
 }
@@ -462,6 +520,12 @@ function LoadHouses()
 			cache_get_value_name_float(i, "intposz", hData[hid][hIntposZ]);
 			cache_get_value_name_float(i, "intposa", hData[hid][hIntposA]);
 			cache_get_value_name_int(i, "houseint", hData[hid][hInt]);
+			cache_get_value_name_float(i, "storage_x", hData[hid][hStorageX]);
+			cache_get_value_name_float(i, "storage_y", hData[hid][hStorageY]);
+			cache_get_value_name_float(i, "storage_z", hData[hid][hStorageZ]);
+			cache_get_value_name_float(i, "storage_a", hData[hid][hStorageA]);
+			cache_get_value_name_int(i, "storage_int", hData[hid][hStorageInt]);
+			cache_get_value_name_int(i, "storage_vw", hData[hid][hStorageVW]);
 			cache_get_value_name_int(i, "money", hData[hid][hMoney]);
 			cache_get_value_name_int(i, "component", hData[hid][hComponent]);
 			cache_get_value_name_int(i, "material", hData[hid][hMaterial]);
@@ -498,6 +562,7 @@ CMD:createhouse(playerid, params[])
 	if(hid == -1) return Error(playerid, "You cant create more door!");
 	new price, type, query[512];
 	if(sscanf(params, "dd", price, type)) return Usage(playerid, "/createhouse [price] [type, 1.small 2.medium 3.Big]");
+	if(type < 1 || type > 3) return Error(playerid, "Tipe rumah hanya 1 - 3.");
 	format(hData[hid][hOwner], 128, "-");
 	format(hData[hid][hOwner2], 128, "-");
 	GetPlayerPos(playerid, hData[hid][hExtposX], hData[hid][hExtposY], hData[hid][hExtposZ]);
@@ -521,6 +586,12 @@ CMD:createhouse(playerid, params[])
 	hData[hid][hIntposY] = 0;
 	hData[hid][hIntposZ] = 0;
 	hData[hid][hIntposA] = 0;
+	hData[hid][hStorageX] = 0.0;
+	hData[hid][hStorageY] = 0.0;
+	hData[hid][hStorageZ] = 0.0;
+	hData[hid][hStorageA] = 0.0;
+	hData[hid][hStorageInt] = 0;
+	hData[hid][hStorageVW] = 0;
 	hData[hid][hVisit] = 0;
 	House_Type(hid);
 	
@@ -640,7 +711,7 @@ CMD:edithouse(playerid, params[])
     if(sscanf(params, "ds[24]S()[128]", hid, type, string))
     {
         Usage(playerid, "/edithouse [id] [name]");
-        Names(playerid, "location, interior, locked, owner, owner2, price, type, reset, delete");
+        Names(playerid, "location, interior, point, locked, owner, owner2, price, type, reset, delete");
         return 1;
     }
     if((hid < 0 || hid >= MAX_HOUSES))
@@ -677,6 +748,16 @@ CMD:edithouse(playerid, params[])
             }
         }*/
         SendAdminMessage(COLOR_RED, "%s has adjusted the interior spawn of house ID: %d.", pData[playerid][pAdminname], hid);
+    }
+    else if(!strcmp(type, "point", true))
+    {
+        GetPlayerPos(playerid, hData[hid][hStorageX], hData[hid][hStorageY], hData[hid][hStorageZ]);
+        GetPlayerFacingAngle(playerid, hData[hid][hStorageA]);
+        hData[hid][hStorageInt] = GetPlayerInterior(playerid);
+        hData[hid][hStorageVW] = GetPlayerVirtualWorld(playerid);
+        House_Save(hid);
+        House_Refresh(hid);
+        SendAdminMessage(COLOR_LRED, "%s set the storage point of house ID: %d.", pData[playerid][pAdminname], hid);
     }
     else if(!strcmp(type, "locked", true))
     {
@@ -722,9 +803,26 @@ CMD:edithouse(playerid, params[])
         if(sscanf(string, "d", htype))
             return Usage(playerid, "/edithouse [id] [Type] [1.small 2.medium 3.Big]");
 
-        if(htype < 0 || htype > 3)
-        	return Error(playerid, "House type only 1 - 3");
-        
+        if(htype < 1 || htype > 3)
+            return Error(playerid, "House type only 1 - 3");
+        if(htype != hData[hid][hType])
+        {
+            new maxSlots = House_GetItemSlotCountByType(htype);
+            new maxGun = House_GetMaxGunByType(htype);
+            for(new i = maxGun; i < 10; i++)
+                if(hData[hid][hWeapon][i] > 0)
+                    return Error(playerid, "Keluarkan senjata dari slot lama sebelum menurunkan tipe rumah.");
+            new query[256], occupied = 0;
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT COUNT(*) AS total FROM house_storage_items WHERE house_id=%d AND slot_id >= %d AND quantity > 0",
+                hid, maxSlots);
+            new Cache:houseCache = mysql_query(g_SQL, query);
+            if(mysql_errno(g_SQL) == 0 && cache_num_rows() > 0)
+                cache_get_value_name_int(0, "total", occupied);
+            if(_:houseCache) cache_delete(houseCache);
+            if(occupied > 0)
+                return Error(playerid, "Keluarkan item dari slot lama sebelum menurunkan tipe rumah.");
+        }
         hData[hid][hType] = htype;
 		House_Type(hid);
         House_Save(hid);
@@ -778,6 +876,12 @@ CMD:edithouse(playerid, params[])
 		hData[hid][hExtposY] = 0;
 		hData[hid][hExtposZ] = 0;
 		hData[hid][hExtposA] = 0;
+		hData[hid][hStorageX] = 0.0;
+		hData[hid][hStorageY] = 0.0;
+		hData[hid][hStorageZ] = 0.0;
+		hData[hid][hStorageA] = 0.0;
+		hData[hid][hStorageInt] = 0;
+		hData[hid][hStorageVW] = 0;
 		hData[hid][hPrice] = 0;
 		hData[hid][hInt] = 0;
 		hData[hid][hIntposX] = 0;
@@ -992,15 +1096,33 @@ CMD:myhouse(playerid)
 
 CMD:hm(playerid, params[])
 {
-	if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse]))
-		if(pData[playerid][pFaction] != 1)
-			return Error(playerid, "Kamu bukan pemilik rumah.");
-
-	if(hData[pData[playerid][pInHouse]][hLocked] >= 2)
-		return Error(playerid, "Rumah ini sedang disegel oleh pemerintah");
-
-	House_OpenStorage(playerid, pData[playerid][pInHouse]);
-    return 1;
+    new hid = pData[playerid][pInHouse];
+    if(hid < 0 || hid >= MAX_HOUSES || !Iter_Contains(Houses, hid) ||
+        (!Player_OwnsHouse2(playerid, hid) && pData[playerid][pFaction] != 1))
+    {
+        hid = -1;
+        foreach(new i : Houses)
+        {
+            if(!Player_OwnsHouse2(playerid, i)) continue;
+            if(hData[i][hStorageX] == 0.0 && hData[i][hStorageY] == 0.0 &&
+                hData[i][hStorageZ] == 0.0) continue;
+            if(GetPlayerVirtualWorld(playerid) != hData[i][hStorageVW] ||
+                GetPlayerInterior(playerid) != hData[i][hStorageInt]) continue;
+            if(IsPlayerInRangeOfPoint(playerid, 4.0,
+                hData[i][hStorageX], hData[i][hStorageY], hData[i][hStorageZ]))
+            {
+                hid = i;
+                break;
+            }
+        }
+    }
+    if(hid < 0 || !Iter_Contains(Houses, hid))
+        return Error(playerid, "Kamu harus berada di dalam rumah atau di titik House Storage milikmu.");
+    if(!Player_OwnsHouse2(playerid, hid) && pData[playerid][pFaction] != 1)
+        return Error(playerid, "Kamu bukan pemilik rumah.");
+    if(hData[hid][hLocked] >= 2)
+        return Error(playerid, "Rumah ini sedang disegel oleh pemerintah.");
+    return House_OpenStorage(playerid, hid);
 }
 
 CMD:givehousekey(playerid, params[])

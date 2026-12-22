@@ -9,14 +9,15 @@
 #define ITEM_STORAGE_DEPOSIT (1)
 #define ITEM_STORAGE_WITHDRAW (2)
 #define ITEM_STORAGE_MAX_SLOTS (30)
-#define ITEM_STORAGE_HOUSE_SLOTS (10)
-#define ITEM_STORAGE_BACKPACK_SLOTS (25)
+#define ITEM_STORAGE_BACKPACK_SLOTS (5)
+#define ITEM_STORAGE_FARM_SLOTS (4)
 #define ITEM_STORAGE_FARM_CAPACITY (60000)
 
 new ItemStorageContextType[MAX_PLAYERS];
 new ItemStorageContextOwner[MAX_PLAYERS];
 new bool:ItemStorageContextReadOnly[MAX_PLAYERS];
 new ItemStorageSelectedSlot[MAX_PLAYERS];
+new ItemStorageDisplaySlotCount[MAX_PLAYERS];
 new ItemStorageDirection[MAX_PLAYERS];
 new ItemStoragePendingItem[MAX_PLAYERS][32];
 new ItemStoragePendingModel[MAX_PLAYERS];
@@ -45,6 +46,14 @@ new bool:ItemStorageRollbackPending;
 new ItemStorageTxnItem[32];
 new ItemStorageTxnError[MAX_PLAYERS][128];
 
+stock bool:ItemStorage_IsFarmAllowedItem(const itemName[])
+{
+    return !strcmp(itemName, "Seed", true) ||
+        !strcmp(itemName, "Potato", true) ||
+        !strcmp(itemName, "Orange", true) ||
+        !strcmp(itemName, "Wheat", true);
+}
+
 stock ItemStorage_GetSlotCount(type, ownerid)
 {
     if(type == ITEM_STORAGE_FAMILY)
@@ -55,9 +64,9 @@ stock ItemStorage_GetSlotCount(type, ownerid)
         return fData[ownerid][fStorageSlots];
     }
     if(type == ITEM_STORAGE_HOUSE)
-        return ITEM_STORAGE_HOUSE_SLOTS;
+        return House_GetItemSlotCount(ownerid);
     if(type == ITEM_STORAGE_FARM)
-        return ITEM_STORAGE_MAX_SLOTS;
+        return ITEM_STORAGE_FARM_SLOTS;
     if(type == ITEM_STORAGE_BACKPACK)
         return ITEM_STORAGE_BACKPACK_SLOTS;
     return 0;
@@ -118,10 +127,15 @@ stock ItemStorage_IsAuthorized(playerid, type, ownerid)
     }
     if(type == ITEM_STORAGE_HOUSE)
     {
-        if(ownerid < 0 || ownerid >= MAX_HOUSES) return 0;
-        if(pData[playerid][pInHouse] != ownerid || !Iter_Contains(Houses, ownerid)) return 0;
+        if(ownerid < 0 || ownerid >= MAX_HOUSES || !Iter_Contains(Houses, ownerid)) return 0;
         if(!Player_OwnsHouse2(playerid, ownerid)) return 0;
-        return 1;
+        if(pData[playerid][pInHouse] == ownerid) return 1;
+        if(hData[ownerid][hStorageX] == 0.0 && hData[ownerid][hStorageY] == 0.0 &&
+            hData[ownerid][hStorageZ] == 0.0) return 0;
+        if(GetPlayerVirtualWorld(playerid) != hData[ownerid][hStorageVW] ||
+            GetPlayerInterior(playerid) != hData[ownerid][hStorageInt]) return 0;
+        return IsPlayerInRangeOfPoint(playerid, 4.0,
+            hData[ownerid][hStorageX], hData[ownerid][hStorageY], hData[ownerid][hStorageZ]);
     }
     if(type == ITEM_STORAGE_FARM)
         return Pfarm_IsStorageAuthorized(playerid, ownerid);
@@ -181,7 +195,7 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
         cache_get_value_name(row, "item_name", name);
         cache_get_value_name_int(row, "item_model", model);
         cache_get_value_name_int(row, "quantity", quantity);
-        if(slot < 0 || slot >= ItemStorage_GetSlotCount(type, ownerid)) continue;
+        if(slot < 0 || slot >= ITEM_STORAGE_MAX_SLOTS) continue;
         if(!Inventory_IsKnownItem(name))
             return Error(playerid, "Storage berisi item yang belum terdaftar. Hubungi administrator.");
         format(ItemStorageSlotItem[playerid][slot], 32, "%s", name);
@@ -193,6 +207,16 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
     }
 
     new slots = ItemStorage_GetSlotCount(type, ownerid);
+    new displaySlots = slots;
+    for(new i = slots; i < ITEM_STORAGE_MAX_SLOTS; i++)
+        if(ItemStorageSlotQuantity[playerid][i] > 0 && i + 1 > displaySlots)
+            displaySlots = i + 1;
+    if(type == ITEM_STORAGE_FARM)
+        for(new i = 0; i < slots; i++)
+            if(ItemStorageSlotQuantity[playerid][i] > 0 &&
+                !ItemStorage_IsFarmAllowedItem(ItemStorageSlotItem[playerid][i]) && i + 1 > displaySlots)
+                displaySlots = i + 1;
+    ItemStorageDisplaySlotCount[playerid] = displaySlots;
     new capacity = ItemStorage_GetCapacity(type, ownerid);
     new dialog[4096], line[160], title[96];
     if(type == ITEM_STORAGE_FARM)
@@ -204,13 +228,18 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
             totalWeight / 1000, totalWeight % 1000, capacity / 1000, capacity % 1000);
     format(dialog, sizeof(dialog), "Slot\tItem\tJumlah\tBerat/unit\tTotal gram\n");
 
-    for(new i = 0; i < slots; i++)
+    for(new i = 0; i < displaySlots; i++)
     {
+        new bool:legacy = (i >= slots);
         if(ItemStorageSlotQuantity[playerid][i] > 0)
         {
+            if(type == ITEM_STORAGE_FARM &&
+                !ItemStorage_IsFarmAllowedItem(ItemStorageSlotItem[playerid][i]))
+                legacy = true;
             unitWeight = Inventory_GetItemWeight(ItemStorageSlotItem[playerid][i]);
             itemTotalWeight = unitWeight * ItemStorageSlotQuantity[playerid][i];
-            format(line, sizeof(line), "%d\t%s\t%d\t%d g\t%d g\n", i + 1,
+            format(line, sizeof(line), "%d\t%s%s\t%d\t%d g\t%d g\n", i + 1,
+                legacy ? "{F0B85A}Legacy (ambil saja): " : "",
                 ItemStorageSlotItem[playerid][i], ItemStorageSlotQuantity[playerid][i],
                 unitWeight, itemTotalWeight);
         }
@@ -233,6 +262,8 @@ stock ItemStorage_ShowInventoryItems(playerid)
         new name[32];
         strunpack(name, InventoryData[playerid][i][invItem]);
         if(!Inventory_IsKnownItem(name)) continue;
+        if(ItemStorageContextType[playerid] == ITEM_STORAGE_FARM &&
+            !ItemStorage_IsFarmAllowedItem(name)) continue;
         ItemStorageInventorySelection[playerid][count] = i;
         format(line, sizeof(line), "%s\t%d\n", name, InventoryData[playerid][i][invQuantity]);
         strcat(dialog, line);
@@ -286,6 +317,12 @@ stock ItemStorage_StartTransaction(playerid, quantity)
 
     if(ItemStorageDirection[playerid] == ITEM_STORAGE_DEPOSIT)
     {
+        if(ItemStorageSelectedSlot[playerid] < 0 ||
+            ItemStorageSelectedSlot[playerid] >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+            return Error(playerid, "Slot tambahan item tidak tersedia untuk tipe storage ini.");
+        if(ItemStorageContextType[playerid] == ITEM_STORAGE_FARM &&
+            !ItemStorage_IsFarmAllowedItem(ItemStorageTxnItem))
+            return Error(playerid, "Private Farm hanya menerima Seed, Potato, Orange, dan Wheat.");
         new itemid = Inventory_GetItemID(playerid, ItemStorageTxnItem);
         if(itemid == -1 || InventoryData[playerid][itemid][invQuantity] < quantity)
             return Error(playerid, "Jumlah item di inventory tidak mencukupi.");
@@ -294,8 +331,9 @@ stock ItemStorage_StartTransaction(playerid, quantity)
     else
     {
         if(ItemStorageSelectedSlot[playerid] < 0 ||
-            ItemStorageSelectedSlot[playerid] >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
-            return Error(playerid, "Slot storage tidak valid.");
+            ItemStorageSelectedSlot[playerid] >= ITEM_STORAGE_MAX_SLOTS ||
+            ItemStorageSlotQuantity[playerid][ItemStorageSelectedSlot[playerid]] < quantity)
+            return Error(playerid, "Slot storage tidak valid atau jumlah tidak mencukupi.");
         if(ItemStorageSlotQuantity[playerid][ItemStorageSelectedSlot[playerid]] < quantity)
             return Error(playerid, "Jumlah item di storage tidak mencukupi.");
         if(Inventory_GetWeight(playerid) + Inventory_GetItemWeight(ItemStorageTxnItem) * quantity > 50000)
@@ -409,7 +447,7 @@ public ItemStorage_OnStorageLocked(playerid)
         cache_get_value_name(row, "item_name", name);
         cache_get_value_name_int(row, "item_model", model);
         cache_get_value_name_int(row, "quantity", quantity);
-        if(slot < 0 || slot >= slots) continue;
+        if(slot < 0 || slot >= ITEM_STORAGE_MAX_SLOTS) continue;
         if(!Inventory_IsKnownItem(name))
             return ItemStorage_AbortTransaction(playerid, "Storage berisi item yang tidak terdaftar. Hubungi administrator.");
         format(ItemStorageSlotItem[playerid][slot], 32, "%s", name);
@@ -418,8 +456,16 @@ public ItemStorage_OnStorageLocked(playerid)
         totalWeight += Inventory_GetItemWeight(name) * quantity;
     }
 
-    if(ItemStorageTxnSlot < 0 || ItemStorageTxnSlot >= slots)
+    if(ItemStorageTxnSlot < 0 || ItemStorageTxnSlot >= ITEM_STORAGE_MAX_SLOTS)
         return ItemStorage_AbortTransaction(playerid, "Slot storage tidak valid.");
+    if(ItemStorageTxnDirection == ITEM_STORAGE_DEPOSIT)
+    {
+        if(ItemStorageTxnSlot >= slots)
+            return ItemStorage_AbortTransaction(playerid, "Slot item sudah melewati batas storage.");
+        if(ItemStorageTxnType == ITEM_STORAGE_FARM &&
+            !ItemStorage_IsFarmAllowedItem(ItemStorageTxnItem))
+            return ItemStorage_AbortTransaction(playerid, "Private Farm hanya menerima Seed dan hasil panen.");
+    }
 
     ItemStorageTxnStorageQuantity = ItemStorageSlotQuantity[playerid][ItemStorageTxnSlot];
     if(ItemStorageTxnDirection == ITEM_STORAGE_DEPOSIT)
@@ -751,13 +797,18 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
         if(!ItemStorage_IsAuthorized(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
             return Error(playerid, "Kamu tidak lagi memiliki akses ke storage ini.");
         new slots = ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
-        if(listitem < 0 || listitem >= slots) return 1;
+        new displaySlots = ItemStorageDisplaySlotCount[playerid];
+        if(listitem < 0 || listitem >= displaySlots) return 1;
         ItemStorageSelectedSlot[playerid] = listitem;
         if(ItemStorageSlotQuantity[playerid][listitem] > 0)
         {
             new title[96], body[96];
+            new bool:legacy = (listitem >= slots);
+            if(ItemStorageContextType[playerid] == ITEM_STORAGE_FARM &&
+                !ItemStorage_IsFarmAllowedItem(ItemStorageSlotItem[playerid][listitem]))
+                legacy = true;
             format(title, sizeof(title), "%s", ItemStorageSlotItem[playerid][listitem]);
-            if(ItemStorageContextReadOnly[playerid])
+            if(ItemStorageContextReadOnly[playerid] || legacy)
                 format(body, sizeof(body), "Ambil Item");
             else
                 format(body, sizeof(body), "Ambil Item\nTambah Item");
@@ -779,8 +830,13 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
             return Error(playerid, "Kamu tidak lagi memiliki akses ke storage ini.");
         if(listitem < 0 || listitem > (ItemStorageContextReadOnly[playerid] ? 0 : 1)) return 1;
         new slot = ItemStorageSelectedSlot[playerid];
-        if(slot < 0 || slot >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+        if(slot < 0 || slot >= ITEM_STORAGE_MAX_SLOTS ||
+            ItemStorageSlotQuantity[playerid][slot] < 1)
             return Error(playerid, "Slot storage tidak valid.");
+        if(listitem == 1 && (slot >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) ||
+            (ItemStorageContextType[playerid] == ITEM_STORAGE_FARM &&
+                !ItemStorage_IsFarmAllowedItem(ItemStorageSlotItem[playerid][slot]))))
+            return Error(playerid, "Slot legacy hanya dapat dikosongkan dengan mengambil item.");
         format(ItemStoragePendingItem[playerid], 32, "%s", ItemStorageSlotItem[playerid][slot]);
         ItemStoragePendingModel[playerid] = ItemStorageSlotModel[playerid][slot];
         if(listitem == 0)
@@ -819,6 +875,12 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
             return Error(playerid, "Pemain lain hanya dapat mengambil isi Backpack.");
         if(ItemStorageDirection[playerid] == ITEM_STORAGE_DEPOSIT)
         {
+            if(ItemStorageSelectedSlot[playerid] < 0 ||
+                ItemStorageSelectedSlot[playerid] >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+                return Error(playerid, "Slot item tidak tersedia untuk penyimpanan baru.");
+            if(ItemStorageContextType[playerid] == ITEM_STORAGE_FARM &&
+                !ItemStorage_IsFarmAllowedItem(ItemStoragePendingItem[playerid]))
+                return Error(playerid, "Private Farm hanya menerima Seed, Potato, Orange, dan Wheat.");
             new invslot = Inventory_GetItemID(playerid, ItemStoragePendingItem[playerid]);
             if(invslot == -1 || InventoryData[playerid][invslot][invQuantity] < quantity)
                 return Error(playerid, "Jumlah item di inventory tidak mencukupi.");
@@ -947,10 +1009,23 @@ stock VehicleStorage_Begin(playerid, index, slot, direction)
         return 0;
     }
 
+    if(direction != VEHICLE_STORAGE_WITHDRAW && slot >= 5)
+    {
+        Error(playerid, "Bagasi baru hanya menyediakan 5 slot item. Slot lama hanya untuk pengambilan.");
+        return 0;
+    }
+
     if(direction == VEHICLE_STORAGE_DEPOSIT &&
         pvData[index][vehTrunkType][slot] != e_TRUNK_NOTHING)
     {
         Error(playerid, "Slot bagasi sudah terisi.");
+        return 0;
+    }
+
+    if(direction == VEHICLE_STORAGE_MERGE &&
+        pvData[index][vehTrunkType][slot] != e_TRUNK_INVENTORY)
+    {
+        Error(playerid, "Slot item untuk penggabungan tidak valid.");
         return 0;
     }
 
@@ -1010,7 +1085,25 @@ public ItemStorage_VehDeposit(playerid, index, slot, itemName[], model, quantity
         InventoryData[playerid][inventorySlot][invQuantity] < quantity)
         return Error(playerid, "Jumlah item di inventory tidak mencukupi.");
 
-    if(VehicleStorage_Begin(playerid, index, slot, VEHICLE_STORAGE_DEPOSIT))
+    new direction = VEHICLE_STORAGE_DEPOSIT;
+    if(pvData[index][vehTrunkType][slot] == e_TRUNK_INVENTORY)
+    {
+        new existingName[32];
+        strunpack(existingName, VehicleStorageData[index][slot][vehInvName]);
+        if(strcmp(existingName, itemName, true))
+            return Error(playerid, "Satu slot hanya boleh menyimpan satu jenis item.");
+        if(slot >= 5)
+            return Error(playerid, "Item lama harus diambil dulu sebelum disimpan ulang.");
+        direction = VEHICLE_STORAGE_MERGE;
+    }
+    else if(pvData[index][vehTrunkType][slot] != e_TRUNK_NOTHING)
+        return Error(playerid, "Slot bagasi tidak valid.");
+
+    if(Vehicle_GetStoredItemWeight(index) +
+        Inventory_GetItemWeight(itemName) * quantity > Vehicle_GetStorageCapacity(index))
+        return Error(playerid, "Kapasitas bagasi tidak mencukupi.");
+
+    if(VehicleStorage_Begin(playerid, index, slot, direction))
     {
         VehicleStorageTxnInventorySlot = inventorySlot;
         VehicleStorageTxnInventoryId = InventoryData[playerid][inventorySlot][invID];
@@ -1018,9 +1111,12 @@ public ItemStorage_VehDeposit(playerid, index, slot, itemName[], model, quantity
         VehicleStorageTxnQuantity = quantity;
         VehicleStorageTxnModel = model;
         format(VehicleStorageTxnItem, sizeof(VehicleStorageTxnItem), "%s", itemName);
-        if(Vehicle_GetStoredItemWeight(index) +
-            Inventory_GetItemWeight(itemName) * quantity > Vehicle_GetStorageCapacity(index))
-            return VehicleStorage_Abort(playerid, "Kapasitas bagasi tidak mencukupi.");
+        if(direction == VEHICLE_STORAGE_MERGE)
+        {
+            VehicleStorageTxnStorageId = VehicleStorageData[index][slot][vehInvIndex];
+            VehTxnTrunkQty = VehicleStorageData[index][slot][vehInvQuantity];
+        }
+        VehTxnHasInv = true;
         return 1;
     }
     return 0;
@@ -1151,7 +1247,8 @@ public VehTxn_OnInvLocked(playerid)
     if(mysql_errno(g_FishSQL) != 0)
         return VehicleStorage_Abort(playerid, "Gagal mengunci data inventory.");
 
-    if(VehicleStorageTxnDirection == VEHICLE_STORAGE_DEPOSIT)
+    if(VehicleStorageTxnDirection == VEHICLE_STORAGE_DEPOSIT ||
+        VehicleStorageTxnDirection == VEHICLE_STORAGE_MERGE)
     {
         if(cache_num_rows() != 1)
             return VehicleStorage_Abort(playerid, "Item tidak ditemukan di inventory database.");
@@ -1177,7 +1274,12 @@ public VehTxn_OnInvLocked(playerid)
                 VehicleStorageTxnQuantity, VehicleStorageTxnPlayerDbId,
                 VehicleStorageTxnInventoryId, VehicleStorageTxnQuantity);
 
-        if(!mysql_tquery(g_FishSQL, query, "VehTxn_OnInvDebited", "d", playerid))
+        if(VehicleStorageTxnDirection == VEHICLE_STORAGE_MERGE)
+        {
+            if(!mysql_tquery(g_FishSQL, query, "VehTxn_OnMergeInvDebited", "d", playerid))
+                return VehicleStorage_Abort(playerid, "Gagal mengurangi item untuk penggabungan bagasi.");
+        }
+        else if(!mysql_tquery(g_FishSQL, query, "VehTxn_OnInvDebited", "d", playerid))
             return VehicleStorage_Abort(playerid, "Gagal mengurangi item dari inventory.");
         return 1;
     }
@@ -1218,6 +1320,34 @@ public VehTxn_OnInvLocked(playerid)
         VehicleStorageTxnVehicleDbId, VehicleStorageTxnStorageId, VehTxnTrunkQty);
     if(!mysql_tquery(g_FishSQL, query, "VehicleStorage_OnTrunkDebited", "d", playerid))
         return VehicleStorage_Abort(playerid, "Gagal mengeluarkan item dari bagasi.");
+    return 1;
+}
+
+forward VehTxn_OnMergeInvDebited(playerid);
+public VehTxn_OnMergeInvDebited(playerid)
+{
+    if(!VehTxn_IsCurrent(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() != 1)
+        return VehicleStorage_Abort(playerid, "Item inventory gagal dikurangi untuk penggabungan.");
+
+    new query[320];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE carstorage SET itemQuantity=itemQuantity+%d WHERE itemVehicle=%d AND itemID=%d AND itemQuantity=%d",
+        VehicleStorageTxnQuantity, VehicleStorageTxnVehicleDbId,
+        VehicleStorageTxnStorageId, VehTxnTrunkQty);
+    if(!mysql_tquery(g_FishSQL, query, "VehTxn_OnMergeTrunkCredited", "d", playerid))
+        return VehicleStorage_Abort(playerid, "Gagal menambahkan jumlah ke item bagasi.");
+    return 1;
+}
+
+forward VehTxn_OnMergeTrunkCredited(playerid);
+public VehTxn_OnMergeTrunkCredited(playerid)
+{
+    if(!VehTxn_IsCurrent(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() != 1)
+        return VehicleStorage_Abort(playerid, "Penggabungan jumlah item bagasi gagal.");
+    if(!mysql_tquery(g_FishSQL, "COMMIT", "VehicleStorage_OnCommitted", "d", playerid))
+        return VehicleStorage_Abort(playerid, "Commit penggabungan item gagal dimulai.");
     return 1;
 }
 
@@ -1300,7 +1430,8 @@ stock VehicleStorage_Finalize(playerid)
 
     new index = VehicleStorageTxnVehicleIndex;
     new slot = VehicleStorageTxnSlot;
-    new bool:isDeposit = (VehicleStorageTxnDirection == VEHICLE_STORAGE_DEPOSIT);
+    new bool:isDeposit = (VehicleStorageTxnDirection == VEHICLE_STORAGE_DEPOSIT ||
+        VehicleStorageTxnDirection == VEHICLE_STORAGE_MERGE);
     new inventorySlot = VehicleStorageTxnInventorySlot;
     new itemName[32], quantity = VehicleStorageTxnQuantity;
     new model = VehicleStorageTxnModel;
@@ -1349,11 +1480,16 @@ stock VehicleStorage_Finalize(playerid)
     {
         if(isDeposit)
         {
-            pvData[index][vehTrunkType][slot] = e_TRUNK_INVENTORY;
-            format(VehicleStorageData[index][slot][vehInvName], 32, "%s", itemName);
-            VehicleStorageData[index][slot][vehInvIndex] = VehicleStorageTxnNewStorageId;
-            VehicleStorageData[index][slot][vehInvModel] = model;
-            VehicleStorageData[index][slot][vehInvQuantity] = quantity;
+            if(VehicleStorageTxnDirection == VEHICLE_STORAGE_MERGE)
+                VehicleStorageData[index][slot][vehInvQuantity] += quantity;
+            else
+            {
+                pvData[index][vehTrunkType][slot] = e_TRUNK_INVENTORY;
+                format(VehicleStorageData[index][slot][vehInvName], 32, "%s", itemName);
+                VehicleStorageData[index][slot][vehInvIndex] = VehicleStorageTxnNewStorageId;
+                VehicleStorageData[index][slot][vehInvModel] = model;
+                VehicleStorageData[index][slot][vehInvQuantity] = quantity;
+            }
         }
         else
         {
@@ -1386,12 +1522,15 @@ stock VehicleStorage_VerifyCommit(playerid)
 
     VehicleStorageTxnVerifyBusy = true;
     new query[768], inventoryId;
-    if(VehicleStorageTxnDirection == VEHICLE_STORAGE_DEPOSIT)
+    if(VehicleStorageTxnDirection == VEHICLE_STORAGE_DEPOSIT ||
+        VehicleStorageTxnDirection == VEHICLE_STORAGE_MERGE)
     {
+        new trunkId = (VehicleStorageTxnDirection == VEHICLE_STORAGE_MERGE) ?
+            VehicleStorageTxnStorageId : VehicleStorageTxnNewStorageId;
         mysql_format(g_SQL, query, sizeof(query),
             "SELECT COALESCE((SELECT invQuantity FROM inventory WHERE ID=%d AND invID=%d LIMIT 1),0) AS inventory_quantity, COALESCE((SELECT itemQuantity FROM carstorage WHERE itemVehicle=%d AND itemID=%d LIMIT 1),0) AS trunk_quantity",
             VehicleStorageTxnPlayerDbId, VehicleStorageTxnInventoryId,
-            VehicleStorageTxnVehicleDbId, VehicleStorageTxnNewStorageId);
+            VehicleStorageTxnVehicleDbId, trunkId);
     }
     else
     {
@@ -1427,15 +1566,19 @@ public VehTxn_OnCommitVerified(playerid)
     cache_get_value_name_int(0, "inventory_quantity", inventoryQuantity);
     cache_get_value_name_int(0, "trunk_quantity", trunkQuantity);
 
-    if(VehicleStorageTxnDirection == VEHICLE_STORAGE_DEPOSIT)
+    if(VehicleStorageTxnDirection == VEHICLE_STORAGE_DEPOSIT ||
+        VehicleStorageTxnDirection == VEHICLE_STORAGE_MERGE)
     {
         new expectedInventory = VehTxnInvQty - VehicleStorageTxnQuantity;
-        if(inventoryQuantity == expectedInventory && trunkQuantity == VehicleStorageTxnQuantity)
+        new expectedTrunk = (VehicleStorageTxnDirection == VEHICLE_STORAGE_MERGE) ?
+            VehTxnTrunkQty + VehicleStorageTxnQuantity : VehicleStorageTxnQuantity;
+        if(inventoryQuantity == expectedInventory && trunkQuantity == expectedTrunk)
         {
-            print("[TRUNK] Deposit COMMIT verified from primary database.");
+            print("[TRUNK] Deposit/Merge COMMIT verified from primary database.");
             return VehicleStorage_Finalize(playerid);
         }
-        if(inventoryQuantity == VehTxnInvQty && trunkQuantity == 0)
+        if(inventoryQuantity == VehTxnInvQty &&
+            trunkQuantity == ((VehicleStorageTxnDirection == VEHICLE_STORAGE_MERGE) ? VehTxnTrunkQty : 0))
             return VehicleStorage_Abort(playerid, "Transaksi bagasi tidak tersimpan. Item tetap di inventory.");
     }
     else

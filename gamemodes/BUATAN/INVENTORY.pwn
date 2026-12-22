@@ -521,6 +521,17 @@ stock Inventory_TryPickupNearbyDrop(playerid)
     return 1;
 }
 
+CMD:takeitem(playerid, params[])
+{
+    if(!isnull(params))
+        return Usage(playerid, "/takeitem");
+    if(pData[playerid][pInjured])
+        return Error(playerid, "Kondisi injured tidak dapat mengambil item.");
+    if(Inventory_TryPickupNearbyDrop(playerid))
+        return 1;
+    return Error(playerid, "Tidak ada item jatuh di dekatmu.");
+}
+
 stock Inventory_GetWeight(playerid)
 {
     new total = pData[playerid][pMoney] / 100;

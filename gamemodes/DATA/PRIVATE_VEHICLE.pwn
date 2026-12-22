@@ -2237,32 +2237,25 @@ Vehicle_TrunknStorage(playerid, vehicleid)
 {
     if(vehicleid == -1)
         return 0;
-
-	new vehid = GetNearestVehicleToPlayer(playerid, 3.5, false);
-	foreach(new i : PVehicles)
-	{
-		if(vehid == pvData[i][cVeh])
-		{
-			if(pvData[i][cOwner] == pData[playerid][pID])
-			{
-			    new items[1], string[10 * 32];
-
-			    for (new z = 0; z < 5; z ++) if(pvData[i][cGun][z]) 
-				{
-			        items[0]++;
-			    }
-		    	format(string, sizeof(string), "Weapon Storage (%d/5)\n", items[0]);
-		    	format(string, sizeof(string), "%sMoney Storage ({00ff00}%s{ffffff}/{00ff00}$100.000)\n", string, FormatMoney(pvData[i][cMoney]));
-			    format(string, sizeof(string), "%sComponent Storage (%d/2500)\n", string, pvData[i][cComponent]);
-			    format(string, sizeof(string), "%sMaterial Storage (%d/2500)\n", string, pvData[i][cMaterial]);
-			    format(string, sizeof(string), "%sSeed Storage (%d/1000)\n", string, pvData[i][cSeed]);
-			    format(string, sizeof(string), "%s"RED_E"Marijuana Storage (%dkg/100kg)"WHITE_E"\n", string, pvData[i][cMarijuana]);
-			    ShowPlayerDialog(playerid, VEHICLE_STORAGE, DIALOG_STYLE_LIST, "Vehicle Storage", string, "Select", "Cancel");
-			}
-			else return Error(playerid, "kendaraan ini bukan milikmu.");
-		}
-	}
-	return 1;
+    new index = -1;
+    foreach(new i : PVehicles)
+    {
+        if(vehicleid == pvData[i][cVeh])
+        {
+            if(!Vehicle_IsOwner(playerid, i))
+                return Error(playerid, "Kendaraan ini bukan milikmu.");
+            index = i;
+            break;
+        }
+    }
+    if(index == -1)
+        return Error(playerid, "Data kendaraan tidak ditemukan.");
+    SetPVarInt(playerid, "CarStorage", index);
+    SetPVarInt(playerid, "CarStorageIndex", index);
+    ShowPlayerDialog(playerid, DIALOG_BAGASI, DIALOG_STYLE_LIST,
+        "Vehicle Storage", "Weapon Storage\nMoney Storage\nItem Storage\nFish Storage",
+        "Select", "Close");
+    return 1;
 }
 
 CMD:vstorage(playerid, params[])
@@ -2568,7 +2561,8 @@ CMD:v(playerid, params[])
 									if(!GetTrunkStatus(vehid))
 										return Error(playerid, "Kamu harus membuka trunk kendaraanmu untuk membuka storage");
 									{
-										ShowPlayerDialog(playerid, DIALOG_BAGASI, DIALOG_STYLE_LIST, "BAGASI", "Storage Weapons\nStorage [1]\nstorage [2]\nFish Storage", "Select", "<<<");
+										ShowPlayerDialog(playerid, DIALOG_BAGASI, DIALOG_STYLE_LIST, "Vehicle Storage",
+                            "Weapon Storage\nMoney Storage\nItem Storage\nFish Storage", "Select", "Close");
 									}
 								}
 							}

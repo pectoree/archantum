@@ -3264,113 +3264,78 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_STORAGE)
 	{
-		new hid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) 
-			if(pData[playerid][pFaction] != 1)
-				return Error(playerid, "You don't own this house.");
+		new hid = HouseStorageContext[playerid];
+		if(hid < 0 || hid >= MAX_HOUSES || !Iter_Contains(Houses, hid))
+			return Error(playerid, "House Storage tidak valid.");
+		if(!Player_OwnsHouse2(playerid, hid) && pData[playerid][pFaction] != 1)
+			return Error(playerid, "Kamu tidak memiliki akses House Storage.");
 		if(response)
 		{
-			if(listitem == 0) 
+			if(listitem == 0)
+				return House_WeaponStorage(playerid, hid);
+			if(listitem == 1)
 			{
-				House_WeaponStorage(playerid, hid);
+				if(!Player_OwnsHouse2(playerid, hid))
+					return Error(playerid, "Money Safe hanya dapat digunakan pemilik rumah.");
+				return ShowPlayerDialog(playerid, HOUSE_MONEY, DIALOG_STYLE_LIST,
+					"Money Safe", "Withdraw from safe\nDeposit into safe", "Select", "Back");
 			}
-			else if(listitem == 1) 
+			if(listitem == 2)
 			{
-				ShowPlayerDialog(playerid, HOUSE_MONEY, DIALOG_STYLE_LIST, "Money Safe", "Withdraw from safe\nDeposit into safe", "Select", "Back");
+				if(!Player_OwnsHouse2(playerid, hid))
+					return Error(playerid, "Item Storage hanya dapat digunakan pemilik rumah.");
+				return ItemStorage_Open(playerid, ITEM_STORAGE_HOUSE, hid);
 			}
-			else if(listitem == 2) 
-			{
-				ShowPlayerDialog(playerid, HOUSE_COMPONENT, DIALOG_STYLE_LIST, "Component Safe", "Withdraw from safe\nDeposit into safe", "Select", "Back");
-			}
-			else if(listitem == 3) 
-			{
-				ShowPlayerDialog(playerid, HOUSE_MATERIAL, DIALOG_STYLE_LIST, "Material Safe", "Withdraw from safe\nDeposit into safe", "Select", "Back");
-			}
-			else if(listitem == 4) 
-			{
-				ShowPlayerDialog(playerid, HOUSE_MARIJUANA, DIALOG_STYLE_LIST, "Marijuana Safe", "Withdraw from safe\nDeposit into safe", "Select", "Back");
-			}
-			else if(listitem == 5) 
-			{
-				ShowPlayerDialog(playerid, HOUSE_EPHEDRINE, DIALOG_STYLE_LIST, "Ephedrine Safe", "Withdraw from safe\nDeposit into safe", "Select", "Back");
-			}
-			else if(listitem == 6) 
-			{
-				ShowPlayerDialog(playerid, HOUSE_COCAINE, DIALOG_STYLE_LIST, "Cocaine Safe", "Withdraw from safe\nDeposit into safe", "Select", "Back");
-			}
-			else if(listitem == 7) 
-			{
-				ShowPlayerDialog(playerid, HOUSE_METH, DIALOG_STYLE_LIST, "Meth Safe", "Withdraw from safe\nDeposit into safe", "Select", "Back");
-			}
-            else if(listitem == 8)
-            {
-                if(!Player_OwnsHouse2(playerid, hid))
-                    return Error(playerid, "Hanya pemilik rumah yang dapat mengakses Add Item Storage.");
-                return ItemStorage_Open(playerid, ITEM_STORAGE_HOUSE, hid);
-            }
 		}
 		return 1;
 	}
 	if(dialogid == HOUSE_WEAPONS)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) 
-			if(pData[playerid][pFaction] != 1)
-				return Error(playerid, "You don't own this house.");
-				
-		if(response)
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Iter_Contains(Houses, houseid))
+			return Error(playerid, "House Weapon Storage tidak valid.");
+		if(!Player_OwnsHouse2(playerid, houseid) && pData[playerid][pFaction] != 1)
+			return Error(playerid, "Kamu tidak memiliki akses ke Weapon Storage.");
+		if(!response)
+			return House_OpenStorage(playerid, houseid);
+		if(listitem < 0 || listitem >= 10)
+			return Error(playerid, "Slot senjata tidak valid.");
+		new maxGun = House_GetMaxGun(houseid);
+		if(hData[houseid][hWeapon][listitem] != 0)
 		{
-			if(hData[houseid][hWeapon][listitem] != 0)
-			{
-				if(PlayerHasWeapon(playerid, hData[houseid][hWeapon][listitem]))
-					return Error(playerid, "Kamu sudah memiliki senjata tersebut");
-
-				GivePlayerWeaponEx(playerid, hData[houseid][hWeapon][listitem], hData[houseid][hAmmo][listitem]);
-
-				SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "** %s has taken a \"%s\" from their weapon storage.", ReturnName(playerid), ReturnWeaponName(hData[houseid][hWeapon][listitem]));
-
-				hData[houseid][hWeapon][listitem] = 0;
-				hData[houseid][hAmmo][listitem] = 0;
-
-				House_Save(houseid);
-				House_WeaponStorage(playerid, houseid);
-			}
-			else
-			{
-				new
-					weaponid = GetPlayerWeaponEx(playerid),
-					ammo = GetPlayerAmmoEx(playerid);
-
-				if(!weaponid)
-					return Error(playerid, "You are not holding any weapon!");
-
-				/*if(weaponid == 23 && pData[playerid][pTazer])
-					return Error(playerid, "You can't store a tazer into your safe.");
-
-				if(weaponid == 25 && pData[playerid][pBeanBag])
-					return Error(playerid, "You can't store a beanbag shotgun into your safe.");*/
-
-				ResetWeapon(playerid, weaponid);
-				SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "** %s has stored a \"%s\" into their weapon storage.", ReturnName(playerid), ReturnWeaponName(weaponid));
-
-				hData[houseid][hWeapon][listitem] = weaponid;
-				hData[houseid][hAmmo][listitem] = ammo;
-
-				House_Save(houseid);
-				House_WeaponStorage(playerid, houseid);
-			}
+			if(PlayerHasWeapon(playerid, hData[houseid][hWeapon][listitem]))
+				return Error(playerid, "Kamu sudah memiliki senjata tersebut");
+			GivePlayerWeaponEx(playerid, hData[houseid][hWeapon][listitem], hData[houseid][hAmmo][listitem]);
+			SendNearbyMessage(playerid, 30.0, COLOR_PURPLE,
+				"** %s has taken a \"%s\" from their weapon storage.",
+				ReturnName(playerid), ReturnWeaponName(hData[houseid][hWeapon][listitem]));
+			hData[houseid][hWeapon][listitem] = 0;
+			hData[houseid][hAmmo][listitem] = 0;
+			House_Save(houseid);
+			return House_WeaponStorage(playerid, houseid);
 		}
-		else
-		{
-			House_OpenStorage(playerid, houseid);
-		}
-		return 1;
+		if(listitem >= maxGun)
+			return Error(playerid, "Slot senjata ini terkunci sesuai tipe rumah.");
+		if(!Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "Hanya pemilik rumah dapat menyimpan senjata.");
+		new weaponid = GetPlayerWeaponEx(playerid), ammo = GetPlayerAmmoEx(playerid);
+		if(!weaponid)
+			return Error(playerid, "You are not holding any weapon!");
+		ResetWeapon(playerid, weaponid);
+		SendNearbyMessage(playerid, 30.0, COLOR_PURPLE,
+			"** %s has stored a \"%s\" into their weapon storage.",
+			ReturnName(playerid), ReturnWeaponName(weaponid));
+		hData[houseid][hWeapon][listitem] = weaponid;
+		hData[houseid][hAmmo][listitem] = ammo;
+		House_Save(houseid);
+		return House_WeaponStorage(playerid, houseid);
 	}
 	//HOUSE MONEY STORAGE
 	if(dialogid == HOUSE_MONEY)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			switch (listitem)
@@ -3394,8 +3359,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_WITHDRAWMONEY)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		
 		if(response)
 		{
@@ -3428,8 +3394,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_DEPOSITMONEY)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			new amount = strval(inputtext), maxmoney;
@@ -3481,8 +3448,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	//HOUSE COMPONENT STORAGE
 	if(dialogid == HOUSE_COMPONENT)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			switch (listitem)
@@ -3506,8 +3474,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_WITHDRAWCOMPONENT)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		
 		if(response)
 		{
@@ -3540,8 +3509,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_DEPOSITCOMPONENT)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			new amount = strval(inputtext), maxcomp;
@@ -3593,8 +3563,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	//HOUSE MATERIAL STORAGE
 	if(dialogid == HOUSE_MATERIAL)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			switch (listitem)
@@ -3618,8 +3589,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_WITHDRAWMATERIAL)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		
 		if(response)
 		{
@@ -3653,8 +3625,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_DEPOSITMATERIAL)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			new amount = strval(inputtext), maxmat;
@@ -3705,8 +3678,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_MARIJUANA)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			switch (listitem)
@@ -3730,8 +3704,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_WITHDRAWMARIJUANA)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		
 		if(response)
 		{
@@ -3765,8 +3740,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_DEPOSITMARIJUANA)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			new amount = strval(inputtext), maxmarijuana;
@@ -3817,8 +3793,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_EPHEDRINE)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			switch (listitem)
@@ -3842,8 +3819,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_WITHDRAWEPHEDRINE)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		
 		if(response)
 		{
@@ -3877,8 +3855,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_DEPOSITEPHEDRINE)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			new amount = strval(inputtext), maxephedrine;
@@ -3929,8 +3908,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_COCAINE)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			switch (listitem)
@@ -3954,8 +3934,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_WITHDRAWCOCAINE)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		
 		if(response)
 		{
@@ -3989,8 +3970,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_DEPOSITCOCAINE)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			new amount = strval(inputtext), maxcocaine;
@@ -4041,8 +4023,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_METH)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			switch (listitem)
@@ -4066,8 +4049,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_WITHDRAWMETH)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		
 		if(response)
 		{
@@ -4101,8 +4085,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == HOUSE_DEPOSITMETH)
 	{
-		new houseid = pData[playerid][pInHouse];
-		if(!Player_OwnsHouse2(playerid, pData[playerid][pInHouse])) return Error(playerid, "You don't own this house.");
+		new houseid = HouseStorageContext[playerid];
+		if(houseid < 0 || houseid >= MAX_HOUSES || !Player_OwnsHouse2(playerid, houseid))
+			return Error(playerid, "You don't own this house.");
 		if(response)
 		{
 			new amount = strval(inputtext), maxmeth;
@@ -5780,36 +5765,20 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	//------------[ Family Dialog ]------------
 	if(dialogid == FAMILY_SAFE)
-	{
-		if(!response) return 1;
-		new fid = pData[playerid][pFamily];
-		switch(listitem) 
-		{
-			case 0: Family_OpenStorage(playerid, fid);
-			case 1:
-			{
-				//Marijuana
-				ShowPlayerDialog(playerid, FAMILY_MARIJUANA, DIALOG_STYLE_LIST, "Marijuana", "Withdraw from safe\nDeposit into safe", "Select", "Back");
-			}
-			case 2:
-			{
-				//Component
-				ShowPlayerDialog(playerid, FAMILY_COMPONENT, DIALOG_STYLE_LIST, "Component", "Withdraw from safe\nDeposit into safe", "Select", "Back");
-			}
-			case 3:
-			{
-				//Material
-				ShowPlayerDialog(playerid, FAMILY_MATERIAL, DIALOG_STYLE_LIST, "Material", "Withdraw from safe\nDeposit into safe", "Select", "Back");
-			}
-			case 4:
-			{
-				//Money
-				ShowPlayerDialog(playerid, FAMILY_MONEY, DIALOG_STYLE_LIST, "Money", "Withdraw from safe\nDeposit into safe", "Select", "Back");
-			}
-		}
-		return 1;
-	}
-	if(dialogid == FAMILY_STORAGE)
+    {
+        if(!response) return 1;
+        new fid = pData[playerid][pFamily];
+        if(fid < 0 || fid >= MAX_FAMILY || !Iter_Contains(FAMILYS, fid))
+            return Error(playerid, "Family tidak valid.");
+        switch(listitem)
+        {
+            case 0: return Family_OpenStorage(playerid, fid);
+            case 1: return ShowPlayerDialog(playerid, FAMILY_MONEY, DIALOG_STYLE_LIST,
+                "Money", "Withdraw from safe\nDeposit into safe", "Select", "Back");
+        }
+        return 1;
+    }
+    if(dialogid == FAMILY_STORAGE)
 	{
 		new fid = pData[playerid][pFamily];
 		if(response)
@@ -20246,40 +20215,20 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if(dialogid == DIALOG_BAGASI)
     {
-    	if(response)
-    	{
-    		new vehid = GetNearestVehicleToPlayer(playerid, 3.5, false);
-    		switch(listitem)
-    		{
-    			case 0:
-    			{
-    				Vehicle_WeaponStorage(playerid, vehid);
-    			}
-    			case 1:
-    			{
-    				callcmd::bagasi(playerid, "");
-    			}
-    			case 2:
-    			{
-    				foreach(new i : PVehicles)
-					{
-						new string[10 * 32];
-
-						format(string, sizeof(string), "%sMoney Storage ({00ff00}%s{ffffff}/{00ff00}$100.000)\n", string, FormatMoney(pvData[i][cMoney]));
-						format(string, sizeof(string), "%sComponent Storage (%d/2500)\n", string, pvData[i][cComponent]);
-						format(string, sizeof(string), "%sMaterial Storage (%d/2500)\n", string, pvData[i][cMaterial]);
-						ShowPlayerDialog(playerid, VEHICLE_STORAGE, DIALOG_STYLE_LIST, "Vehicle Storage", string, "Select", "Cancel");
-					}
-    			}
-    			case 3:
-    			{
-    				return FishCargo_ShowUnloadList(playerid, vehid);
-    			}
-    		}
-    	}
-    	return 1;
+        if(response)
+        {
+            new vehid = GetNearestVehicleToPlayer(playerid, 3.5, false);
+            switch(listitem)
+            {
+                case 0: return Vehicle_WeaponStorage(playerid, vehid);
+                case 1: return ShowPlayerDialog(playerid, VEHICLE_MONEY, DIALOG_STYLE_LIST,
+                    "Money Storage", "Deposit Money\nWithdraw Money", "Select", "Back");
+                case 2: return callcmd::bagasi(playerid, "");
+                case 3: return FishCargo_ShowUnloadList(playerid, vehid);
+            }
+        }
+        return 1;
     }
-	//
     if(dialogid == DIALOG_MILK)
 	{
 		if(response)

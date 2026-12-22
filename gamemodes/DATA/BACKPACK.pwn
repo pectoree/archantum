@@ -46,6 +46,24 @@ new bool:BackpackWeaponTxnOccupied;
 new bool:BackpackWeaponTxnReadOnly;
 #define BACKPACK_WEAPON_STORE (1)
 #define BACKPACK_WEAPON_WITHDRAW (2)
+#define FISH_TXN_BP_MONEY (9)
+#define BACKPACK_MONEY_DEPOSIT (1)
+#define BACKPACK_MONEY_WITHDRAW (2)
+
+new BackpackMoneyBagId[MAX_PLAYERS];
+new BackpackMoneyBalance[MAX_PLAYERS];
+new bool:BackpackMoneyBusy[MAX_PLAYERS];
+new BackpackMoneyTxnPlayer = INVALID_PLAYER_ID;
+new BackpackMoneyTxnBagId;
+new BackpackMoneyTxnPlayerDbId;
+new BackpackMoneyTxnAmount;
+new BackpackMoneyTxnDirection;
+new BackpackMoneyTxnOldBag;
+new BackpackMoneyTxnNewBag;
+new BackpackMoneyTxnNewPlayer;
+new BackpackMoneyTxnError[128];
+new bool:BackpackMoneyRollbackPending;
+new bool:BackpackMoneyVerifyBusy;
 
 new BackpackDropTxnPlayer = INVALID_PLAYER_ID;
 new BackpackDropTxnOwnerId;
@@ -688,8 +706,8 @@ stock Backpack_CheckEmpty(bagid)
     if(Backpack_FindDropByBag(bagid) == -1) return 0;
     new query[256];
     mysql_format(g_SQL, query, sizeof(query),
-        "SELECT (SELECT COUNT(*) FROM backpack_storage_items WHERE backpack_id=%d) AS item_count, (SELECT COUNT(*) FROM backpack_weapons WHERE backpack_id=%d) AS weapon_count",
-        bagid, bagid);
+        "SELECT (SELECT COUNT(*) FROM backpack_storage_items WHERE backpack_id=%d) AS item_count, (SELECT COUNT(*) FROM backpack_weapons WHERE backpack_id=%d) AS weapon_count, (SELECT money FROM backpack_bags WHERE id=%d LIMIT 1) AS money_balance",
+        bagid, bagid, bagid);
     return mysql_tquery(g_SQL, query, "Backpack_OnEmptyChecked", "d", bagid);
 }
 
@@ -697,10 +715,11 @@ forward Backpack_OnEmptyChecked(bagid);
 public Backpack_OnEmptyChecked(bagid)
 {
     if(mysql_errno(g_SQL) != 0 || cache_num_rows() != 1) return 0;
-    new items, weapons;
+    new items, weapons, money;
     cache_get_value_name_int(0, "item_count", items);
     cache_get_value_name_int(0, "weapon_count", weapons);
-    if(items > 0 || weapons > 0) return 1;
+    cache_get_value_name_int(0, "money_balance", money);
+    if(items > 0 || weapons > 0 || money > 0) return 1;
 
     new query[160];
     mysql_format(g_SQL, query, sizeof(query),
@@ -770,7 +789,7 @@ public Backpack_OnCleanupStarted()
         return Backpack_CleanupAbort("Gagal memulai cleanup Backpack dropped.");
 
     if(!mysql_tquery(g_FishSQL,
-        "DELETE FROM backpack_storage_items WHERE backpack_id IN (SELECT id FROM backpack_bags WHERE state IN (1,2))",
+        "DELETE FROM backpack_storage_items WHERE backpack_id IN (SELECT id FROM backpack_bags WHERE state IN (1,2) AND money=0)",
         "Backpack_OnCleanupItemsDeleted"))
         return Backpack_CleanupAbort("Gagal menghapus item pada Backpack dropped.");
     return 1;
@@ -783,7 +802,7 @@ public Backpack_OnCleanupItemsDeleted()
         return Backpack_CleanupAbort("Penghapusan item Backpack dropped gagal.");
 
     if(!mysql_tquery(g_FishSQL,
-        "DELETE FROM backpack_weapons WHERE backpack_id IN (SELECT id FROM backpack_bags WHERE state IN (1,2))",
+        "DELETE FROM backpack_weapons WHERE backpack_id IN (SELECT id FROM backpack_bags WHERE state IN (1,2) AND money=0)",
         "BP_OnCleanupWpnDeleted"))
         return Backpack_CleanupAbort("Gagal menghapus senjata pada Backpack dropped.");
     return 1;
@@ -796,7 +815,7 @@ public BP_OnCleanupWpnDeleted()
         return Backpack_CleanupAbort("Penghapusan senjata Backpack dropped gagal.");
 
     if(!mysql_tquery(g_FishSQL,
-        "DELETE FROM backpack_bags WHERE state IN (1,2)",
+        "DELETE FROM backpack_bags WHERE state IN (1,2) AND money=0",
         "Backpack_OnCleanupBagsDeleted"))
         return Backpack_CleanupAbort("Gagal menghapus data Backpack dropped.");
     return 1;
@@ -906,7 +925,7 @@ stock Backpack_OpenBagMenu(playerid, bagid)
     BackpackUiBag[playerid] = bagid;
     BackpackUiReadOnly[playerid] = Backpack_IsReadOnlyForPlayer(playerid, bagid);
     ShowPlayerDialog(playerid, DIALOG_BACKPACK_MAIN, DIALOG_STYLE_LIST,
-        "Backpack", "Item Storage\nWeapon Storage", "Buka", "Tutup");
+        "Backpack", "Item Storage\nWeapon Storage\nMoney Storage", "Buka", "Tutup");
     return 1;
 }
 
@@ -1285,9 +1304,262 @@ public Backpack_OnWeaponRollback(playerid)
     return 1;
 }
 
+stock Backpack_OpenMoneyStorage(playerid, bagid)
+{
+    if(!Backpack_IsStorageAuthorized(playerid, bagid))
+        return Error(playerid, "Akses Backpack sudah tidak berlaku.");
+    if(Backpack_IsReadOnlyForPlayer(playerid, bagid))
+        return Error(playerid, "Money Storage hanya dapat digunakan pemilik Backpack.");
+    if(g_FishSQL == MYSQL_INVALID_HANDLE)
+        return Error(playerid, "Koneksi database Backpack tidak tersedia.");
+    BackpackMoneyBagId[playerid] = bagid;
+    new query[192];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT money FROM backpack_bags WHERE id=%d AND owner_id=%d AND state IN (0,1) LIMIT 1",
+        bagid, pData[playerid][pID]);
+    if(!mysql_tquery(g_FishSQL, query, "Backpack_OnMoneyLoaded", "dd", playerid, bagid))
+        return Error(playerid, "Gagal memuat Money Storage Backpack.");
+    return 1;
+}
+
+forward Backpack_OnMoneyLoaded(playerid, bagid);
+public Backpack_OnMoneyLoaded(playerid, bagid)
+{
+    if(!IsPlayerConnected(playerid) || BackpackMoneyBagId[playerid] != bagid)
+        return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_num_rows() != 1)
+        return Error(playerid, "Money Storage Backpack tidak ditemukan.");
+    cache_get_value_name_int(0, "money", BackpackMoneyBalance[playerid]);
+    new body[128];
+    format(body, sizeof(body), "Deposit Money\nWithdraw Money\nBalance: %s",
+        FormatMoney(BackpackMoneyBalance[playerid]));
+    ShowPlayerDialog(playerid, DIALOG_BACKPACK_MONEY, DIALOG_STYLE_LIST,
+        "Backpack Money Storage", body, "Pilih", "Kembali");
+    return 1;
+}
+
+stock Backpack_ShowMoneyInput(playerid, direction)
+{
+    new prompt[160];
+    if(direction == BACKPACK_MONEY_DEPOSIT)
+        format(prompt, sizeof(prompt), "Saldo Backpack: %s\nUang kamu: %s\nMasukkan jumlah yang ingin disimpan:",
+            FormatMoney(BackpackMoneyBalance[playerid]), FormatMoney(pData[playerid][pMoney]));
+    else
+        format(prompt, sizeof(prompt), "Saldo Backpack: %s\nMasukkan jumlah yang ingin diambil:",
+            FormatMoney(BackpackMoneyBalance[playerid]));
+    ShowPlayerDialog(playerid,
+        direction == BACKPACK_MONEY_DEPOSIT ? DIALOG_BACKPACK_MONEY_DEPOSIT : DIALOG_BACKPACK_MONEY_WITHDRAW,
+        DIALOG_STYLE_INPUT, "Backpack Money Storage", prompt, "Lanjut", "Kembali");
+    return 1;
+}
+
+stock Backpack_MoneyRelease(playerid)
+{
+    if(BackpackMoneyTxnPlayer != playerid) return 0;
+    BackpackMoneyBusy[playerid] = false;
+    BackpackMoneyRollbackPending = false;
+    BackpackMoneyVerifyBusy = false;
+    InventoryTransferBusy[playerid] = false;
+    FishStorageTransaction_End(FISH_TXN_BP_MONEY);
+    BackpackMoneyTxnPlayer = INVALID_PLAYER_ID;
+    return 1;
+}
+
+stock Backpack_MoneyAbort(playerid, const message[])
+{
+    if(BackpackMoneyTxnPlayer != playerid) return 0;
+    if(BackpackMoneyRollbackPending) return 1;
+    format(BackpackMoneyTxnError, sizeof(BackpackMoneyTxnError), "%s", message);
+    BackpackMoneyRollbackPending = true;
+    if(!mysql_tquery(g_FishSQL, "ROLLBACK", "Backpack_OnMoneyRollback", "d", playerid))
+    {
+        print("[BACKPACK] Money rollback could not be queued; transaction lock retained.");
+        return 0;
+    }
+    return 1;
+}
+
+stock Backpack_StartMoneyTransaction(playerid, amount, direction)
+{
+    new bagid = BackpackMoneyBagId[playerid];
+    if(amount < 1 || bagid < 1)
+        return Error(playerid, "Jumlah uang atau Backpack tidak valid.");
+    if(!Backpack_IsStorageAuthorized(playerid, bagid) ||
+        Backpack_IsReadOnlyForPlayer(playerid, bagid))
+        return Error(playerid, "Hanya pemilik Backpack dapat mengubah Money Storage.");
+    if(BackpackMoneyBusy[playerid] || FishStorageTransactionBusy ||
+        FishCargoTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy ||
+        InventoryTransferBusy[playerid])
+        return Error(playerid, "Transaksi storage lain sedang diproses.");
+    if(direction == BACKPACK_MONEY_DEPOSIT && amount > pData[playerid][pMoney])
+        return Error(playerid, "Uang kamu tidak mencukupi.");
+    if(direction == BACKPACK_MONEY_WITHDRAW &&
+        pData[playerid][pMoney] > 2147483647 - amount)
+        return Error(playerid, "Saldo uang melebihi batas aman.");
+    BackpackMoneyBusy[playerid] = true;
+    InventoryTransferBusy[playerid] = true;
+    FishStorageTransactionOwner = FISH_TXN_BP_MONEY;
+    FishStorageTransactionBusy = true;
+    BackpackMoneyTxnPlayer = playerid;
+    BackpackMoneyTxnBagId = bagid;
+    BackpackMoneyTxnPlayerDbId = pData[playerid][pID];
+    BackpackMoneyTxnAmount = amount;
+    BackpackMoneyTxnDirection = direction;
+    BackpackMoneyTxnError[0] = EOS;
+    BackpackMoneyRollbackPending = false;
+    BackpackMoneyVerifyBusy = false;
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "Backpack_OnMoneyStarted", "d", playerid))
+    {
+        Backpack_MoneyRelease(playerid);
+        return Error(playerid, "Transaksi Money Storage gagal dimulai.");
+    }
+    return 1;
+}
+
+forward Backpack_OnMoneyStarted(playerid);
+public Backpack_OnMoneyStarted(playerid)
+{
+    if(BackpackMoneyTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || !IsPlayerConnected(playerid) ||
+        pData[playerid][pID] != BackpackMoneyTxnPlayerDbId ||
+        !Backpack_IsStorageAuthorized(playerid, BackpackMoneyTxnBagId))
+        return Backpack_MoneyAbort(playerid, "Sesi atau akses Backpack berubah.");
+    new query[256];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT owner_id, state, money FROM backpack_bags WHERE id=%d FOR UPDATE",
+        BackpackMoneyTxnBagId);
+    if(!mysql_tquery(g_FishSQL, query, "Backpack_OnMoneyBagLocked", "d", playerid))
+        return Backpack_MoneyAbort(playerid, "Gagal mengunci Money Storage.");
+    return 1;
+}
+
+forward Backpack_OnMoneyBagLocked(playerid);
+public Backpack_OnMoneyBagLocked(playerid)
+{
+    if(BackpackMoneyTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_num_rows() != 1)
+        return Backpack_MoneyAbort(playerid, "Backpack tidak ditemukan di database.");
+    new ownerid, state, balance;
+    cache_get_value_name_int(0, "owner_id", ownerid);
+    cache_get_value_name_int(0, "state", state);
+    cache_get_value_name_int(0, "money", balance);
+    if(ownerid != BackpackMoneyTxnPlayerDbId || (state != 0 && state != 1))
+        return Backpack_MoneyAbort(playerid, "Pemilik atau status Backpack tidak valid.");
+    if(BackpackMoneyTxnDirection == BACKPACK_MONEY_DEPOSIT)
+    {
+        if(BackpackMoneyTxnAmount > pData[playerid][pMoney] ||
+            balance > 2147483647 - BackpackMoneyTxnAmount)
+            return Backpack_MoneyAbort(playerid, "Saldo berubah atau kapasitas uang tidak cukup.");
+        BackpackMoneyTxnNewBag = balance + BackpackMoneyTxnAmount;
+        BackpackMoneyTxnNewPlayer = pData[playerid][pMoney] - BackpackMoneyTxnAmount;
+    }
+    else
+    {
+        if(BackpackMoneyTxnAmount > balance ||
+            pData[playerid][pMoney] > 2147483647 - BackpackMoneyTxnAmount)
+            return Backpack_MoneyAbort(playerid, "Saldo Money Storage tidak mencukupi.");
+        BackpackMoneyTxnNewBag = balance - BackpackMoneyTxnAmount;
+        BackpackMoneyTxnNewPlayer = pData[playerid][pMoney] + BackpackMoneyTxnAmount;
+    }
+    BackpackMoneyTxnOldBag = balance;
+    new query[320];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE backpack_bags SET money=%d WHERE id=%d AND owner_id=%d AND money=%d",
+        BackpackMoneyTxnNewBag, BackpackMoneyTxnBagId,
+        BackpackMoneyTxnPlayerDbId, BackpackMoneyTxnOldBag);
+    if(!mysql_tquery(g_FishSQL, query, "Backpack_OnMoneyBagChanged", "d", playerid))
+        return Backpack_MoneyAbort(playerid, "Gagal memperbarui saldo Backpack.");
+    return 1;
+}
+
+forward Backpack_OnMoneyBagChanged(playerid);
+public Backpack_OnMoneyBagChanged(playerid)
+{
+    if(BackpackMoneyTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() != 1)
+        return Backpack_MoneyAbort(playerid, "Saldo Backpack berubah. Transaksi dibatalkan.");
+    new query[256];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "UPDATE players SET money=%d WHERE ID=%d",
+        BackpackMoneyTxnNewPlayer, BackpackMoneyTxnPlayerDbId);
+    if(!mysql_tquery(g_FishSQL, query, "Backpack_OnMoneyPlayerChanged", "d", playerid))
+        return Backpack_MoneyAbort(playerid, "Gagal menyimpan saldo pemain.");
+    return 1;
+}
+
+forward Backpack_OnMoneyPlayerChanged(playerid);
+public Backpack_OnMoneyPlayerChanged(playerid)
+{
+    if(BackpackMoneyTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() != 1)
+        return Backpack_MoneyAbort(playerid, "Saldo pemain gagal diperbarui.");
+    if(!mysql_tquery(g_FishSQL, "COMMIT", "Backpack_OnMoneyCommitted", "d", playerid))
+        return Backpack_MoneyAbort(playerid, "Commit Money Storage gagal dimulai.");
+    return 1;
+}
+
+forward Backpack_OnMoneyCommitted(playerid);
+public Backpack_OnMoneyCommitted(playerid)
+{
+    if(BackpackMoneyTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        new query[320];
+        mysql_format(g_SQL, query, sizeof(query),
+            "SELECT money FROM backpack_bags WHERE id=%d LIMIT 1", BackpackMoneyTxnBagId);
+        if(!mysql_tquery(g_SQL, query, "Backpack_OnMoneyVerified", "d", playerid))
+            return 1;
+        return 1;
+    }
+    return Backpack_CompleteMoneyTransaction(playerid);
+}
+
+stock Backpack_CompleteMoneyTransaction(playerid)
+{
+    if(BackpackMoneyTxnPlayer != playerid) return 0;
+    new bagid = BackpackMoneyTxnBagId;
+    new direction = BackpackMoneyTxnDirection;
+    new amount = BackpackMoneyTxnAmount;
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == BackpackMoneyTxnPlayerDbId)
+        GivePlayerMoneyEx(playerid, direction == BACKPACK_MONEY_DEPOSIT ? -amount : amount);
+    BackpackMoneyBalance[playerid] = BackpackMoneyTxnNewBag;
+    Backpack_MoneyRelease(playerid);
+    if(IsPlayerConnected(playerid))
+    {
+        Servers(playerid, direction == BACKPACK_MONEY_DEPOSIT ?
+            "Berhasil menyimpan uang ke Backpack." : "Berhasil mengambil uang dari Backpack.");
+        Backpack_OpenMoneyStorage(playerid, bagid);
+    }
+    return 1;
+}
+
+forward Backpack_OnMoneyVerified(playerid);
+public Backpack_OnMoneyVerified(playerid)
+{
+    if(BackpackMoneyTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_SQL) != 0 || cache_num_rows() != 1)
+        return 1;
+    new balance;
+    cache_get_value_name_int(0, "money", balance);
+    if(balance == BackpackMoneyTxnNewBag)
+        return Backpack_CompleteMoneyTransaction(playerid);
+    return Backpack_MoneyAbort(playerid, "Transaksi uang tidak tersimpan. Saldo tetap dipertahankan.");
+}
+
+forward Backpack_OnMoneyRollback(playerid);
+public Backpack_OnMoneyRollback(playerid)
+{
+    if(BackpackMoneyTxnPlayer != playerid) return 1;
+    new message[128];
+    format(message, sizeof(message), "%s", BackpackMoneyTxnError);
+    Backpack_MoneyRelease(playerid);
+    if(IsPlayerConnected(playerid))
+        Error(playerid, "%s", message);
+    return 1;
+}
+
 stock Backpack_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
 {
-    #pragma unused inputtext
     if(dialogid == DIALOG_BACKPACK_MAIN)
     {
         if(!response) return 1;
@@ -1298,7 +1570,27 @@ stock Backpack_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
             return ItemStorage_Open(playerid, ITEM_STORAGE_BACKPACK, bagid, BackpackUiReadOnly[playerid]);
         if(listitem == 1)
             return Backpack_OpenWeaponStorage(playerid, bagid);
+        if(listitem == 2)
+            return Backpack_OpenMoneyStorage(playerid, bagid);
         return 1;
+    }
+    if(dialogid == DIALOG_BACKPACK_MONEY)
+    {
+        if(!response) return Backpack_OpenBagMenu(playerid, BackpackMoneyBagId[playerid]);
+        if(listitem == 0) return Backpack_ShowMoneyInput(playerid, BACKPACK_MONEY_DEPOSIT);
+        if(listitem == 1) return Backpack_ShowMoneyInput(playerid, BACKPACK_MONEY_WITHDRAW);
+        return 1;
+    }
+    if(dialogid == DIALOG_BACKPACK_MONEY_DEPOSIT ||
+        dialogid == DIALOG_BACKPACK_MONEY_WITHDRAW)
+    {
+        new direction = (dialogid == DIALOG_BACKPACK_MONEY_DEPOSIT) ?
+            BACKPACK_MONEY_DEPOSIT : BACKPACK_MONEY_WITHDRAW;
+        if(!response) return Backpack_OpenMoneyStorage(playerid, BackpackMoneyBagId[playerid]);
+        new amount;
+        if(sscanf(inputtext, "d", amount) || amount < 1)
+            return Error(playerid, "Masukkan jumlah uang yang valid.");
+        return Backpack_StartMoneyTransaction(playerid, amount, direction);
     }
     if(dialogid == DIALOG_BACKPACK_WEAPONS)
     {
@@ -1340,6 +1632,8 @@ hook OnPlayerDisconnect(playerid, reason)
     BackpackGrantedOwner[playerid] = 0;
     BackpackAutoDropPending[playerid] = false;
     BackpackAutoDropAttempts[playerid] = 0;
+    BackpackMoneyBagId[playerid] = 0;
+    BackpackMoneyBalance[playerid] = 0;
     for(new i = 0; i < MAX_PLAYERS; i++)
     {
         if(BackpackPendingRequester[i] == playerid)
