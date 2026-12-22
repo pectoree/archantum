@@ -94,6 +94,41 @@ function LoadPfarm()
 	}
 }
 
+forward Pfarm_OnStorageReset(playerid, pfid);
+public Pfarm_OnStorageReset(playerid, pfid)
+{
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        if(IsPlayerConnected(playerid))
+            Error(playerid, "Reset storage gagal. Data Farm tidak diubah.");
+        return 0;
+    }
+    if(!Iter_Contains(PFarm, pfid)) return 0;
+    Pfarm_Reset(pfid);
+    Pfarm_Save(pfid);
+    if(IsPlayerConnected(playerid))
+        SendAdminMessage(COLOR_RED, "%s has reset private farm ID: %d.", pData[playerid][pAdminname], pfid);
+    return 1;
+}
+
+forward Pfarm_OnStorageDeleted(playerid, pfid);
+public Pfarm_OnStorageDeleted(playerid, pfid)
+{
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        printf("[PRIVATE FARM] Failed to clear item storage for deleted farm ID %d.", pfid);
+        if(IsPlayerConnected(playerid))
+            Error(playerid, "Storage Farm gagal dihapus. Data Farm lama tidak dihapus dari database.");
+        return 0;
+    }
+    new query[128];
+    mysql_format(g_SQL, query, sizeof(query), "DELETE FROM privatefarm WHERE id=%d", pfid);
+    mysql_tquery(g_SQL, query);
+    if(IsPlayerConnected(playerid))
+        SendAdminMessage(COLOR_RED, "%s has delete privatefarm ID: %d.", pData[playerid][pAdminname], pfid);
+    return 1;
+}
+
 Player_OwnsPfarm(playerid, id)
 {
 	if(!IsPlayerConnected(playerid)) return 0;
@@ -224,9 +259,15 @@ CMD:editpfarm(playerid, params[])
     }
     else if(!strcmp(type, "reset", true))
     {
-        Pfarm_Reset(pfid);
-        Pfarm_Save(pfid);
-        SendAdminMessage(COLOR_RED, "%s has reset private farm ID: %d.", pData[playerid][pAdminname], pfid);
+        if(g_FishSQL == MYSQL_INVALID_HANDLE)
+            return Error(playerid, "Koneksi database Private Farm Storage tidak tersedia.");
+        if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
+            return Error(playerid, "Tidak bisa reset Farm saat transaksi storage lain sedang berjalan.");
+        new clearQuery[128];
+        mysql_format(g_FishSQL, clearQuery, sizeof(clearQuery),
+            "DELETE FROM privatefarm_storage_items WHERE farm_id=%d", pfid);
+        if(!mysql_tquery(g_FishSQL, clearQuery, "Pfarm_OnStorageReset", "dd", playerid, pfid))
+            return Error(playerid, "Gagal memulai reset Private Farm Storage.");
     }
    	else if(!strcmp(type, "delete", true))
     {
@@ -246,10 +287,15 @@ CMD:editpfarm(playerid, params[])
 		
 		Iter_Remove(PFarm, pfid);
 
-		new query[128];
-		mysql_format(g_SQL, query, sizeof(query), "DELETE FROM privatefarm WHERE id=%d", pfid);
-		mysql_tquery(g_SQL, query);
-        SendAdminMessage(COLOR_RED, "%s has delete privatefarm ID: %d.", pData[playerid][pAdminname], pfid);
+		if(g_FishSQL == MYSQL_INVALID_HANDLE)
+			return Error(playerid, "Koneksi database Private Farm Storage tidak tersedia.");
+		if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
+			return Error(playerid, "Tidak bisa menghapus Farm saat transaksi storage lain sedang berjalan.");
+		new query[160];
+		mysql_format(g_FishSQL, query, sizeof(query),
+			"DELETE FROM privatefarm_storage_items WHERE farm_id=%d", pfid);
+		if(!mysql_tquery(g_FishSQL, query, "Pfarm_OnStorageDeleted", "dd", playerid, pfid))
+			return Error(playerid, "Gagal memulai penghapusan Private Farm Storage.");
     }
     return 1;
 }
