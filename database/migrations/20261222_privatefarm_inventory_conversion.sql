@@ -33,8 +33,22 @@ FROM `players` WHERE `wheat` > 0;
 
 START TRANSACTION;
 
--- These item names were not part of the previous inventory registry, so
--- no matching legacy item stacks are expected to exist yet.
+-- If a matching item row already exists, merge the old numeric balance into
+-- the lowest invID row for that character/item before creating missing rows.
+UPDATE `inventory` i
+INNER JOIN `inventory_farm_legacy_backup` b
+    ON b.`player_id` = i.`ID` AND b.`item_name` = i.`invItem`
+INNER JOIN (
+    SELECT `ID`, `invItem`, MIN(`invID`) AS `target_invID`
+    FROM `inventory`
+    GROUP BY `ID`, `invItem`
+) target
+    ON target.`ID` = i.`ID`
+    AND target.`invItem` = i.`invItem`
+    AND target.`target_invID` = i.`invID`
+SET i.`invQuantity` = i.`invQuantity` + b.`quantity`
+WHERE b.`migrated` = 0 AND b.`quantity` > 0;
+
 INSERT INTO `inventory` (`ID`, `invItem`, `invModel`, `invQuantity`)
 SELECT b.`player_id`, b.`item_name`, b.`item_model`, b.`quantity`
 FROM `inventory_farm_legacy_backup` b
