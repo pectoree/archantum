@@ -16,6 +16,15 @@ new BoxItemLoadedCount;
 new BoxItemRentalQuery[256];
 new BoxItemListIds[MAX_PLAYERS][12];
 new bool:BoxItemRentalPending[MAX_PRIVATE_VEHICLE];
+new BoxItemRentalDbId[MAX_PRIVATE_VEHICLE];
+new BoxItemRentalInventoryCount[MAX_PRIVATE_VEHICLE];
+new BoxItemRentalFishCount[MAX_PRIVATE_VEHICLE];
+new BoxItemRentalJunkCount[MAX_PRIVATE_VEHICLE];
+new Float:BoxItemRentalX[MAX_PRIVATE_VEHICLE];
+new Float:BoxItemRentalY[MAX_PRIVATE_VEHICLE];
+new Float:BoxItemRentalZ[MAX_PRIVATE_VEHICLE];
+new BoxItemRentalError[MAX_PRIVATE_VEHICLE][128];
+
 new BoxItemRentalOwner[MAX_PRIVATE_VEHICLE], BoxItemRentalModel[MAX_PRIVATE_VEHICLE], BoxItemRentalItems[MAX_PRIVATE_VEHICLE];
 new bool:BoxItemRentalNoticeLoading[MAX_PLAYERS];
 new bool:BoxItemInsurancePending[MAX_PRIVATE_VEHICLE];
@@ -922,92 +931,266 @@ public BoxItem_OnInsuranceRollback(index)
     return 1;
 }
 
+stock BoxItem_RentalRelease(index, bool:clearPending = true)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE) return 0;
+    if(clearPending) BoxItemRentalPending[index] = false;
+    FishStorageTransactionBusy = false;
+    return 1;
+}
+
+stock BoxItem_RentalAbort(index, const message[])
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index]) return 0;
+    format(BoxItemRentalError[index], 128, "%s", message);
+    if(!mysql_tquery(g_FishSQL, "ROLLBACK", "BoxItem_OnRentalRollback", "d", index))
+    {
+        print("[BOX ITEM] Rental rollback could not be queued; storage lock retained.");
+        return 0;
+    }
+    return 1;
+}
+
 stock BoxItem_TransferRental(index)
 {
-    if(index < 0 || index >= MAX_PRIVATE_VEHICLE || BoxItemRentalPending[index]) return 0;
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE || BoxItemRentalPending[index])
+        return 0;
+    if(FishStorageTransactionBusy || FishCargoTransactionBusy ||
+        FishCenterTransactionBusy || FishSellTransactionBusy)
+        return 0;
+
     new dbid = pvData[index][cID];
-    if(dbid < 1) return 0;
-    new Float:x = pvData[index][cPosX], Float:y = pvData[index][cPosY], Float:z = pvData[index][cPosZ];
-    if(IsValidVehicle(pvData[index][cVeh])) GetVehiclePos(pvData[index][cVeh], x, y, z);
+    if(dbid < 1 || g_FishSQL == MYSQL_INVALID_HANDLE) return 0;
+
+    BoxItemRentalX[index] = pvData[index][cPosX];
+    BoxItemRentalY[index] = pvData[index][cPosY];
+    BoxItemRentalZ[index] = pvData[index][cPosZ];
+    if(IsValidVehicle(pvData[index][cVeh]))
+        GetVehiclePos(pvData[index][cVeh],
+            BoxItemRentalX[index], BoxItemRentalY[index], BoxItemRentalZ[index]);
+
     BoxItemRentalPending[index] = true;
-    new query[384];
-    mysql_format(g_SQL, query, sizeof(query),
-        "SELECT v.owner AS owner_id, v.model AS vehicle_model, (SELECT COUNT(*) FROM carstorage WHERE itemVehicle=v.id)+(SELECT COUNT(*) FROM fish_vehicle_cargo WHERE vehicle_db_id=v.id)+(SELECT COUNT(*) FROM fish_vehicle_junk WHERE vehicle_db_id=v.id) AS item_count FROM vehicle v WHERE v.id=%d",
-        dbid);
-    mysql_tquery(g_SQL, query, "BoxItem_OnRentalCount", "ddfff", index, dbid, x, y, z);
+    BoxItemRentalDbId[index] = dbid;
+    BoxItemRentalInventoryCount[index] = 0;
+    BoxItemRentalFishCount[index] = 0;
+    BoxItemRentalJunkCount[index] = 0;
+    BoxItemRentalItems[index] = 0;
+    BoxItemRentalOwner[index] = 0;
+    BoxItemRentalModel[index] = 0;
+    FishStorageTransactionBusy = true;
+
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION",
+        "BoxItem_OnRentalTxnStarted", "d", index))
+    {
+        BoxItem_RentalRelease(index);
+        return 0;
+    }
     return 1;
 }
 
-forward BoxItem_OnRentalCount(index, dbid, Float:x, Float:y, Float:z);
-public BoxItem_OnRentalCount(index, dbid, Float:x, Float:y, Float:z)
+forward BoxItem_OnRentalTxnStarted(index);
+public BoxItem_OnRentalTxnStarted(index)
 {
-    if(index < 0 || index >= MAX_PRIVATE_VEHICLE || pvData[index][cID] != dbid) return 1;
-    if(!cache_num_rows())
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+        return BoxItem_RentalAbort(index, "Transaksi rental expiry gagal dimulai.");
+
+    new query[768];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT v.owner AS owner_id, v.model AS vehicle_model, (SELECT COUNT(*) FROM carstorage WHERE itemVehicle=v.id) AS inventory_count, (SELECT COUNT(*) FROM fish_vehicle_cargo WHERE vehicle_db_id=v.id) AS fish_count, (SELECT COUNT(*) FROM fish_vehicle_junk WHERE vehicle_db_id=v.id) AS junk_count FROM vehicle v WHERE v.id=%d",
+        BoxItemRentalDbId[index]);
+    if(!mysql_tquery(g_FishSQL, query, "BoxItem_OnRentalCount", "d", index))
+        return BoxItem_RentalAbort(index, "Gagal membaca data rental vehicle.");
+    return 1;
+}
+
+forward BoxItem_OnRentalCount(index);
+public BoxItem_OnRentalCount(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_num_rows() != 1)
+        return BoxItem_RentalAbort(index, "Data rental vehicle tidak ditemukan. Barang tetap dipertahankan.");
+
+    new ownerid, model, inventoryCount, fishCount, junkCount;
+    cache_get_value_name_int(0, "owner_id", ownerid);
+    cache_get_value_name_int(0, "vehicle_model", model);
+    cache_get_value_name_int(0, "inventory_count", inventoryCount);
+    cache_get_value_name_int(0, "fish_count", fishCount);
+    cache_get_value_name_int(0, "junk_count", junkCount);
+
+    if(pvData[index][cID] != BoxItemRentalDbId[index] ||
+        ownerid != pvData[index][cOwner] || ownerid < 1)
+        return BoxItem_RentalAbort(index, "Pemilik atau ID rental vehicle berubah saat proses transfer.");
+
+    BoxItemRentalOwner[index] = ownerid;
+    BoxItemRentalModel[index] = model;
+    BoxItemRentalInventoryCount[index] = inventoryCount;
+    BoxItemRentalFishCount[index] = fishCount;
+    BoxItemRentalJunkCount[index] = junkCount;
+    BoxItemRentalItems[index] = inventoryCount + fishCount + junkCount;
+
+    if(BoxItemRentalItems[index] == 0)
     {
-        BoxItemRentalPending[index] = false;
-        printf("[BOX ITEM] Rental vehicle dbid=%d disappeared before transfer.", dbid);
+        if(!mysql_tquery(g_FishSQL, "COMMIT", "BoxItem_OnRentalCommitted", "d", index))
+            return BoxItem_RentalAbort(index, "Commit rental kosong gagal dimulai.");
         return 1;
     }
-    new count;
-    cache_get_value_name_int(0, "owner_id", BoxItemRentalOwner[index]);
-    cache_get_value_name_int(0, "vehicle_model", BoxItemRentalModel[index]);
-    cache_get_value_name_int(0, "item_count", count);
-    BoxItemRentalItems[index] = count;
-    if(count < 1)
-        return BoxItem_DeleteExpiredRental(index, dbid);
 
     new query[4096], temp[4096];
-    mysql_format(g_SQL, query, sizeof(query),
-        "INSERT INTO box_item_items (box_id, owner_id, item_type, source_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', 'normal', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
-        x, y, z, dbid);
-    mysql_format(g_SQL, temp, sizeof(temp),
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "INSERT INTO box_item_items (box_id, owner_id, item_type, source_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', 'rental', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        BoxItemRentalX[index], BoxItemRentalY[index], BoxItemRentalZ[index], BoxItemRentalDbId[index]);
+    mysql_format(g_FishSQL, temp, sizeof(temp),
         "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'fish', 'rental', 'Fish Cargo', 0, s.quantity, s.species_key, s.total_weight, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_cargo s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
-        query, x, y, z, dbid);
+        query, BoxItemRentalX[index], BoxItemRentalY[index], BoxItemRentalZ[index], BoxItemRentalDbId[index]);
     format(query, sizeof(query), "%s", temp);
-    mysql_format(g_SQL, temp, sizeof(temp),
+    mysql_format(g_FishSQL, temp, sizeof(temp),
         "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'junk', 'rental', 'Fishing Junk', 0, s.quantity, '', 0, s.junk_key, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_junk s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
-        query, x, y, z, dbid);
+        query, BoxItemRentalX[index], BoxItemRentalY[index], BoxItemRentalZ[index], BoxItemRentalDbId[index]);
     format(query, sizeof(query), "%s", temp);
-    mysql_tquery(g_SQL, query, "BoxItem_OnRentalItemsMoved", "ddd", index, dbid, count);
+
+    if(!mysql_tquery(g_FishSQL, query, "BoxItem_OnRentalItemsMoved", "d", index))
+        return BoxItem_RentalAbort(index, "Gagal memindahkan barang rental ke Box Item.");
     return 1;
 }
 
-forward BoxItem_OnRentalItemsMoved(index, dbid, expected);
-public BoxItem_OnRentalItemsMoved(index, dbid, expected)
+forward BoxItem_OnRentalItemsMoved(index);
+public BoxItem_OnRentalItemsMoved(index)
 {
-    if(index < 0 || index >= MAX_PRIVATE_VEHICLE || pvData[index][cID] != dbid) return 1;
-    if(cache_affected_rows() != expected)
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0 ||
+        cache_affected_rows() != BoxItemRentalItems[index])
+        return BoxItem_RentalAbort(index, "Transfer rental ke Box Item tidak lengkap. Sumber tidak dihapus.");
+
+    if(BoxItemRentalInventoryCount[index] > 0)
     {
-        BoxItemRentalPending[index] = false;
-        printf("[BOX ITEM] Rental vehicle dbid=%d retained: transfer expected %d rows, inserted %d. Check Box Item locations.", dbid, expected, cache_affected_rows());
+        new query[192];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "DELETE FROM carstorage WHERE itemVehicle=%d", BoxItemRentalDbId[index]);
+        if(!mysql_tquery(g_FishSQL, query, "BoxItem_OnRentalInventoryDeleted", "d", index))
+            return BoxItem_RentalAbort(index, "Gagal menghapus salinan item bagasi rental.");
         return 1;
     }
-    mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery), "DELETE FROM carstorage WHERE itemVehicle=%d", dbid);
-    mysql_tquery(g_SQL, BoxItemRentalQuery);
-    mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery), "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d", dbid);
-    mysql_tquery(g_SQL, BoxItemRentalQuery);
-    mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery), "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d", dbid);
-    mysql_tquery(g_SQL, BoxItemRentalQuery);
-    mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery), "DELETE FROM vehicle WHERE id=%d", dbid);
-    mysql_tquery(g_SQL, BoxItemRentalQuery, "BoxItem_OnRentalDeleted", "dd", index, dbid);
+    return BoxItem_RentalDeleteFish(index);
+}
+
+stock BoxItem_RentalDeleteFish(index)
+{
+    if(BoxItemRentalFishCount[index] > 0)
+    {
+        new query[192];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d",
+            BoxItemRentalDbId[index]);
+        if(!mysql_tquery(g_FishSQL, query, "BoxItem_OnRentalFishDeleted", "d", index))
+            return BoxItem_RentalAbort(index, "Gagal menghapus salinan muatan ikan rental.");
+        return 1;
+    }
+    return BoxItem_RentalDeleteJunk(index);
+}
+
+forward BoxItem_OnRentalInventoryDeleted(index);
+public BoxItem_OnRentalInventoryDeleted(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0 ||
+        cache_affected_rows() != BoxItemRentalInventoryCount[index])
+        return BoxItem_RentalAbort(index, "Penghapusan item bagasi rental gagal. Transaksi dibatalkan.");
+    return BoxItem_RentalDeleteFish(index);
+}
+
+forward BoxItem_OnRentalFishDeleted(index);
+public BoxItem_OnRentalFishDeleted(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0 ||
+        cache_affected_rows() != BoxItemRentalFishCount[index])
+        return BoxItem_RentalAbort(index, "Penghapusan muatan ikan rental gagal. Transaksi dibatalkan.");
+    return BoxItem_RentalDeleteJunk(index);
+}
+
+stock BoxItem_RentalDeleteJunk(index)
+{
+    if(BoxItemRentalJunkCount[index] > 0)
+    {
+        new query[192];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d",
+            BoxItemRentalDbId[index]);
+        if(!mysql_tquery(g_FishSQL, query, "BoxItem_OnRentalJunkDeleted", "d", index))
+            return BoxItem_RentalAbort(index, "Gagal menghapus salinan fishing junk rental.");
+        return 1;
+    }
+    if(!mysql_tquery(g_FishSQL, "COMMIT", "BoxItem_OnRentalCommitted", "d", index))
+        return BoxItem_RentalAbort(index, "Commit rental ke Box Item gagal dimulai.");
     return 1;
 }
 
-stock BoxItem_DeleteExpiredRental(index, dbid)
+forward BoxItem_OnRentalJunkDeleted(index);
+public BoxItem_OnRentalJunkDeleted(index)
 {
-    mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery), "DELETE FROM vehicle WHERE id=%d", dbid);
-    mysql_tquery(g_SQL, BoxItemRentalQuery, "BoxItem_OnRentalDeleted", "dd", index, dbid);
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0 ||
+        cache_affected_rows() != BoxItemRentalJunkCount[index])
+        return BoxItem_RentalAbort(index, "Penghapusan fishing junk rental gagal. Transaksi dibatalkan.");
+    if(!mysql_tquery(g_FishSQL, "COMMIT", "BoxItem_OnRentalCommitted", "d", index))
+        return BoxItem_RentalAbort(index, "Commit rental ke Box Item gagal dimulai.");
+    return 1;
+}
+
+forward BoxItem_OnRentalCommitted(index);
+public BoxItem_OnRentalCommitted(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        print("[BOX ITEM] Rental commit result uncertain; storage lock retained.");
+        return 1;
+    }
+
+    FishStorageTransactionBusy = false;
+    new dbid = BoxItemRentalDbId[index];
+    mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery),
+        "DELETE FROM vehicle WHERE id=%d", dbid);
+    if(!mysql_tquery(g_SQL, BoxItemRentalQuery, "BoxItem_OnRentalDeleted", "dd", index, dbid))
+    {
+        BoxItemRentalPending[index] = false;
+        printf("[BOX ITEM] Rental vehicle dbid=%d: source transfer committed but vehicle-delete query could not be queued.", dbid);
+        return 0;
+    }
+    return 1;
+}
+
+forward BoxItem_OnRentalRollback(index);
+public BoxItem_OnRentalRollback(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index]) return 1;
+    new dbid = BoxItemRentalDbId[index];
+    new errorText[128];
+    format(errorText, sizeof(errorText), "%s", BoxItemRentalError[index]);
+    BoxItem_RentalRelease(index);
+    printf("[BOX ITEM] Rental transfer rolled back for dbid=%d: %s", dbid, errorText);
     return 1;
 }
 
 forward BoxItem_OnRentalDeleted(index, dbid);
 public BoxItem_OnRentalDeleted(index, dbid)
 {
-    if(index < 0 || index >= MAX_PRIVATE_VEHICLE || pvData[index][cID] != dbid) return 1;
-    if(mysql_errno(g_SQL) != 0 || cache_affected_rows() < 1)
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        pvData[index][cID] != dbid) return 1;
+    if(mysql_errno(g_SQL) != 0)
     {
         BoxItemRentalPending[index] = false;
-        printf("[BOX ITEM] Rental vehicle dbid=%d could not be deleted after transfer.", dbid);
+        printf("[BOX ITEM] Rental vehicle dbid=%d could not be deleted after source transaction committed.", dbid);
         return 1;
     }
     if(IsValidVehicle(pvData[index][cVeh])) DestroyVehicle(pvData[index][cVeh]);
@@ -1024,7 +1207,6 @@ public BoxItem_OnRentalDeleted(index, dbid)
     Iter_SafeRemove(PVehicles, index, index);
     return 1;
 }
-
 
 hook OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
