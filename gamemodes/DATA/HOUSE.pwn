@@ -149,7 +149,7 @@ House_OpenStorage(playerid, houseid)
 
     new
         items[1],
-        string[10 * 32];
+        string[768];
 
     for (new i = 0; i < 10; i ++) if(hData[houseid][hWeapon][i]) 
 	{
