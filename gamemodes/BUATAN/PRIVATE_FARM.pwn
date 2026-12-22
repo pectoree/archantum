@@ -269,33 +269,31 @@ CMD:editpfarm(playerid, params[])
         if(!mysql_tquery(g_FishSQL, clearQuery, "Pfarm_OnStorageReset", "dd", playerid, pfid))
             return Error(playerid, "Gagal memulai reset Private Farm Storage.");
     }
-   	else if(!strcmp(type, "delete", true))
+    else if(!strcmp(type, "delete", true))
     {
-		DestroyDynamic3DTextLabel(pfData[pfid][pfLabel]);
+        if(g_FishSQL == MYSQL_INVALID_HANDLE)
+            return Error(playerid, "Koneksi database Private Farm Storage tidak tersedia.");
+        if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
+            return Error(playerid, "Tidak bisa menghapus Farm saat transaksi storage lain sedang berjalan.");
+
+        new query[160];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "DELETE FROM privatefarm_storage_items WHERE farm_id=%d", pfid);
+        if(!mysql_tquery(g_FishSQL, query, "Pfarm_OnStorageDeleted", "dd", playerid, pfid))
+            return Error(playerid, "Gagal memulai penghapusan Private Farm Storage.");
+
+        DestroyDynamic3DTextLabel(pfData[pfid][pfLabel]);
         DestroyDynamicPickup(pfData[pfid][pfPickup]);
-		
-		pfData[pfid][pfPrice] = 0;
-		pfData[pfid][pfX] = 0;
-		pfData[pfid][pfY] = 0;
-		pfData[pfid][pfZ] = 0;
-		pfData[pfid][pfA] = 0;
-		pfData[pfid][pfInt] = 0;
-		pfData[pfid][pfVW] = 0;
-
-		pfData[pfid][pfLabel] = Text3D: INVALID_3DTEXT_ID;
-		pfData[pfid][pfPickup] = -1;
-		
-		Iter_Remove(PFarm, pfid);
-
-		if(g_FishSQL == MYSQL_INVALID_HANDLE)
-			return Error(playerid, "Koneksi database Private Farm Storage tidak tersedia.");
-		if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
-			return Error(playerid, "Tidak bisa menghapus Farm saat transaksi storage lain sedang berjalan.");
-		new query[160];
-		mysql_format(g_FishSQL, query, sizeof(query),
-			"DELETE FROM privatefarm_storage_items WHERE farm_id=%d", pfid);
-		if(!mysql_tquery(g_FishSQL, query, "Pfarm_OnStorageDeleted", "dd", playerid, pfid))
-			return Error(playerid, "Gagal memulai penghapusan Private Farm Storage.");
+        pfData[pfid][pfPrice] = 0;
+        pfData[pfid][pfX] = 0.0;
+        pfData[pfid][pfY] = 0.0;
+        pfData[pfid][pfZ] = 0.0;
+        pfData[pfid][pfA] = 0.0;
+        pfData[pfid][pfInt] = 0;
+        pfData[pfid][pfVW] = 0;
+        pfData[pfid][pfLabel] = Text3D: INVALID_3DTEXT_ID;
+        pfData[pfid][pfPickup] = -1;
+        Iter_Remove(PFarm, pfid);
     }
     return 1;
 }
