@@ -614,6 +614,8 @@ public ItemStorage_OnCommitted(playerid)
     }
 
     new bool:wasReadOnly = ItemStorageContextReadOnly[playerid];
+    if(ItemStorageTxnType == ITEM_STORAGE_BACKPACK)
+        Backpack_CheckEmpty(ItemStorageTxnOwner);
     ItemStorage_ReleaseTransaction(playerid);
     if(IsPlayerConnected(playerid))
     {
