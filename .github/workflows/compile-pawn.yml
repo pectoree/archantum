@@ -1,6 +1,7 @@
 name: Compile SA-MP Pawn Gamemode
 # Integration compile verification for Help ranks and Real-Time World System.
 # Compile gate for Fishing, Fish Center, fish cargo, Box Item recovery, and consolidated UI callbacks.
+# Storage-system compile gate: inventory quantity selection and trunk capacity validation.
 
 on:
   workflow_dispatch:
