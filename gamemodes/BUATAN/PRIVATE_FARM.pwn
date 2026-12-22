@@ -19,6 +19,7 @@ enum E_PFARM
 
 new pfData[MAX_PFARM][E_PFARM],
 Iterator: PFarm<MAX_PFARM>;
+new bool:pfStorageMaintenance[MAX_PFARM];
 
 Pfarm_Save(id)
 {
@@ -99,13 +100,19 @@ public Pfarm_OnStorageReset(playerid, pfid)
 {
     if(mysql_errno(g_FishSQL) != 0)
     {
+        pfStorageMaintenance[pfid] = false;
         if(IsPlayerConnected(playerid))
             Error(playerid, "Reset storage gagal. Data Farm tidak diubah.");
         return 0;
     }
-    if(!Iter_Contains(PFarm, pfid)) return 0;
+    if(!Iter_Contains(PFarm, pfid))
+    {
+        pfStorageMaintenance[pfid] = false;
+        return 0;
+    }
     Pfarm_Reset(pfid);
     Pfarm_Save(pfid);
+    pfStorageMaintenance[pfid] = false;
     if(IsPlayerConnected(playerid))
         SendAdminMessage(COLOR_RED, "%s has reset private farm ID: %d.", pData[playerid][pAdminname], pfid);
     return 1;
@@ -114,16 +121,52 @@ public Pfarm_OnStorageReset(playerid, pfid)
 forward Pfarm_OnStorageDeleted(playerid, pfid);
 public Pfarm_OnStorageDeleted(playerid, pfid)
 {
-    if(mysql_errno(g_FishSQL) != 0)
+    if(mysql_errno(g_FishSQL) != 0 || !Iter_Contains(PFarm, pfid))
     {
+        pfStorageMaintenance[pfid] = false;
         printf("[PRIVATE FARM] Failed to clear item storage for deleted farm ID %d.", pfid);
         if(IsPlayerConnected(playerid))
             Error(playerid, "Storage Farm gagal dihapus. Data Farm lama tidak dihapus dari database.");
+        Pfarm_Refresh(pfid);
         return 0;
     }
     new query[128];
-    mysql_format(g_SQL, query, sizeof(query), "DELETE FROM privatefarm WHERE id=%d", pfid);
-    mysql_tquery(g_SQL, query);
+    mysql_format(g_FishSQL, query, sizeof(query), "DELETE FROM privatefarm WHERE id=%d", pfid);
+    if(!mysql_tquery(g_FishSQL, query, "Pfarm_OnParentDeleted", "dd", playerid, pfid))
+    {
+        pfStorageMaintenance[pfid] = false;
+        Pfarm_Refresh(pfid);
+        if(IsPlayerConnected(playerid))
+            Error(playerid, "Gagal menghapus data Private Farm.");
+        return 0;
+    }
+    return 1;
+}
+
+forward Pfarm_OnParentDeleted(playerid, pfid);
+public Pfarm_OnParentDeleted(playerid, pfid)
+{
+    if(mysql_errno(g_FishSQL) != 0 || !Iter_Contains(PFarm, pfid))
+    {
+        pfStorageMaintenance[pfid] = false;
+        Pfarm_Refresh(pfid);
+        if(IsPlayerConnected(playerid))
+            Error(playerid, "Penghapusan data Farm gagal. Periksa database sebelum mencoba lagi.");
+        return 0;
+    }
+    pfData[pfid][pfPrice] = 0;
+    pfData[pfid][pfX] = 0.0;
+    pfData[pfid][pfY] = 0.0;
+    pfData[pfid][pfZ] = 0.0;
+    pfData[pfid][pfA] = 0.0;
+    pfData[pfid][pfInt] = 0;
+    pfData[pfid][pfVW] = 0;
+    pfData[pfid][pfVisit] = 0;
+    format(pfData[pfid][pfOwner], MAX_PLAYER_NAME, "-");
+    pfData[pfid][pfLabel] = Text3D: INVALID_3DTEXT_ID;
+    pfData[pfid][pfPickup] = -1;
+    Iter_Remove(PFarm, pfid);
+    pfStorageMaintenance[pfid] = false;
     if(IsPlayerConnected(playerid))
         SendAdminMessage(COLOR_RED, "%s has delete privatefarm ID: %d.", pData[playerid][pAdminname], pfid);
     return 1;
@@ -214,8 +257,10 @@ CMD:editpfarm(playerid, params[])
         return 1;
     }
 
-    if(!Iter_Contains(PFarm, pfid)) 
-		return Error(playerid, "Invalid ID.");
+    if(!Iter_Contains(PFarm, pfid))
+        return Error(playerid, "Invalid ID.");
+    if(pfStorageMaintenance[pfid])
+        return Error(playerid, "Private Farm sedang diproses. Coba lagi setelah transaksi selesai.");
 
 	if(!strcmp(type, "location", true))
     {
@@ -263,11 +308,15 @@ CMD:editpfarm(playerid, params[])
             return Error(playerid, "Koneksi database Private Farm Storage tidak tersedia.");
         if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
             return Error(playerid, "Tidak bisa reset Farm saat transaksi storage lain sedang berjalan.");
+        pfStorageMaintenance[pfid] = true;
         new clearQuery[128];
         mysql_format(g_FishSQL, clearQuery, sizeof(clearQuery),
             "DELETE FROM privatefarm_storage_items WHERE farm_id=%d", pfid);
         if(!mysql_tquery(g_FishSQL, clearQuery, "Pfarm_OnStorageReset", "dd", playerid, pfid))
+        {
+            pfStorageMaintenance[pfid] = false;
             return Error(playerid, "Gagal memulai reset Private Farm Storage.");
+        }
     }
     else if(!strcmp(type, "delete", true))
     {
@@ -275,25 +324,21 @@ CMD:editpfarm(playerid, params[])
             return Error(playerid, "Koneksi database Private Farm Storage tidak tersedia.");
         if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
             return Error(playerid, "Tidak bisa menghapus Farm saat transaksi storage lain sedang berjalan.");
-
+        pfStorageMaintenance[pfid] = true;
         new query[160];
         mysql_format(g_FishSQL, query, sizeof(query),
             "DELETE FROM privatefarm_storage_items WHERE farm_id=%d", pfid);
         if(!mysql_tquery(g_FishSQL, query, "Pfarm_OnStorageDeleted", "dd", playerid, pfid))
+        {
+            pfStorageMaintenance[pfid] = false;
             return Error(playerid, "Gagal memulai penghapusan Private Farm Storage.");
-
-        DestroyDynamic3DTextLabel(pfData[pfid][pfLabel]);
-        DestroyDynamicPickup(pfData[pfid][pfPickup]);
-        pfData[pfid][pfPrice] = 0;
-        pfData[pfid][pfX] = 0.0;
-        pfData[pfid][pfY] = 0.0;
-        pfData[pfid][pfZ] = 0.0;
-        pfData[pfid][pfA] = 0.0;
-        pfData[pfid][pfInt] = 0;
-        pfData[pfid][pfVW] = 0;
+        }
+        if(IsValidDynamic3DTextLabel(pfData[pfid][pfLabel]))
+            DestroyDynamic3DTextLabel(pfData[pfid][pfLabel]);
+        if(IsValidDynamicPickup(pfData[pfid][pfPickup]))
+            DestroyDynamicPickup(pfData[pfid][pfPickup]);
         pfData[pfid][pfLabel] = Text3D: INVALID_3DTEXT_ID;
         pfData[pfid][pfPickup] = -1;
-        Iter_Remove(PFarm, pfid);
     }
     return 1;
 }
@@ -322,7 +367,8 @@ CMD:gotopfarm(playerid, params[])
 
 stock Pfarm_IsStorageAuthorized(playerid, pfid)
 {
-	if(!IsPlayerConnected(playerid) || pfid < 0 || pfid >= MAX_PFARM || !Iter_Contains(PFarm, pfid)) return 0;
+    if(pfStorageMaintenance[pfid]) return 0;
+    if(!IsPlayerConnected(playerid) || pfid < 0 || pfid >= MAX_PFARM || !Iter_Contains(PFarm, pfid)) return 0;
 	if(!Player_OwnsPfarm(playerid, pfid)) return 0;
 	if(!IsPlayerInRangeOfPoint(playerid, 4.0, pfData[pfid][pfX], pfData[pfid][pfY], pfData[pfid][pfZ])) return 0;
 	return 1;
