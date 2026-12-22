@@ -71,7 +71,11 @@ new const g_aInventoryItems[][e_InventoryItems] =
 	{"Bandage", 11747},
 	{"Clip Pistol", 19995},
 	{"Clip Rifle", 19995},
-	{"Bomb", 363}
+	{"Bomb", 363},
+	{"Seed", 1279},
+	{"Potato", 760},
+	{"Orange", 949},
+	{"Wheat", 804}
 };
 
 stock Inventory_Clear(playerid)
@@ -335,6 +339,9 @@ stock Inventory_GetItemWeight(item[])
     if(!strcmp(item, "Clip Pistol", true)) return 180;
     if(!strcmp(item, "Clip Rifle", true)) return 450;
     if(!strcmp(item, "Bomb", true)) return 1500;
+    if(!strcmp(item, "Seed", true)) return 2;
+    // Harvest quantities are stored in kilograms: one unit weighs one kilogram.
+    if(!strcmp(item, "Potato", true) || !strcmp(item, "Orange", true) || !strcmp(item, "Wheat", true)) return 1000;
     return 1;
 }
 stock Inventory_GetWeight(playerid)
@@ -353,6 +360,14 @@ stock Inventory_CanAddWeight(playerid, item[], quantity)
 {
     if(quantity < 1) return 0;
     return (Inventory_GetWeight(playerid) + (Inventory_GetItemWeight(item) * quantity) <= 50000);
+}
+
+stock Inventory_CanAddItem(playerid, item[], quantity)
+{
+    if(quantity < 1 || !Inventory_IsKnownItem(item)) return 0;
+    if(!Inventory_CanAddWeight(playerid, item, quantity)) return 0;
+    if(Inventory_GetItemID(playerid, item) == -1 && Inventory_GetFreeID(playerid) == -1) return 0;
+    return 1;
 }
 stock Inventory_ShowMaxItems(playerid)
 {
