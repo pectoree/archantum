@@ -25,6 +25,9 @@ new Float:BoxItemRentalY[MAX_PRIVATE_VEHICLE];
 new Float:BoxItemRentalZ[MAX_PRIVATE_VEHICLE];
 new BoxItemRentalError[MAX_PRIVATE_VEHICLE][128];
 new BoxItemRentalRetryAfter[MAX_PRIVATE_VEHICLE];
+new bool:BoxItemRentalVerifyBusy[MAX_PRIVATE_VEHICLE];
+new bool:BoxItemRentalRollbackPending[MAX_PRIVATE_VEHICLE];
+new BoxItemRentalStartAt[MAX_PRIVATE_VEHICLE];
 
 new BoxItemRentalOwner[MAX_PRIVATE_VEHICLE], BoxItemRentalModel[MAX_PRIVATE_VEHICLE], BoxItemRentalItems[MAX_PRIVATE_VEHICLE];
 new bool:BoxItemRentalNoticeLoading[MAX_PLAYERS];
@@ -38,6 +41,9 @@ new BoxItemInsuranceFishCount[MAX_PRIVATE_VEHICLE];
 new BoxItemInsuranceJunkCount[MAX_PRIVATE_VEHICLE];
 new BoxItemInsuranceDeleteStage[MAX_PRIVATE_VEHICLE];
 new BoxItemInsuranceError[MAX_PRIVATE_VEHICLE][128];
+new bool:BoxItemInsuranceVerifyBusy[MAX_PRIVATE_VEHICLE];
+new bool:BoxItemInsuranceRollbackPending[MAX_PRIVATE_VEHICLE];
+new BoxItemInsuranceStartAt[MAX_PRIVATE_VEHICLE];
 
 
 new bool:BoxItemClaimBusy[MAX_PLAYERS];
@@ -773,6 +779,8 @@ stock BoxItem_InsuranceRelease(index)
     BoxItemInsurancePlayer[index] = INVALID_PLAYER_ID;
     BoxItemInsuranceDbId[index] = 0;
     BoxItemInsuranceDeleteStage[index] = 0;
+    BoxItemInsuranceVerifyBusy[index] = false;
+    BoxItemInsuranceRollbackPending[index] = false;
     FishStorageTransaction_End(FISH_TXN_BOX_INSURE);
     return 1;
 }
@@ -781,8 +789,12 @@ stock BoxItem_InsuranceAbort(index, const message[])
 {
     if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
         !BoxItemInsurancePending[index]) return 0;
+    if(BoxItemInsuranceRollbackPending[index]) return 1;
     format(BoxItemInsuranceError[index], 128, "%s", message);
+    BoxItemInsuranceRollbackPending[index] = true;
     if(!mysql_tquery(g_FishSQL, "ROLLBACK", "BoxItem_OnInsuranceRollback", "d", index))
+    {
+        BoxItemInsuranceRollbackPending[index] = false;
     {
         print("[BOX ITEM] Insurance transfer rollback could not be queued; storage lock retained.");
         return 0;
@@ -838,6 +850,9 @@ stock BoxItem_StartInsuranceClaim(playerid, index)
     BoxItemInsuranceFishCount[index] = 0;
     BoxItemInsuranceJunkCount[index] = 0;
     BoxItemInsuranceDeleteStage[index] = 0;
+    BoxItemInsuranceVerifyBusy[index] = false;
+    BoxItemInsuranceRollbackPending[index] = false;
+    BoxItemInsuranceStartAt[index] = gettime() - 1;
     FishStorageTransactionOwner = FISH_TXN_BOX_INSURE;
     FishStorageTransactionBusy = true;
 
@@ -1006,6 +1021,79 @@ public BoxItem_OnInsuranceJunkDeleted(index)
     return 1;
 }
 
+stock BoxItem_CompleteInsuranceTx(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index]) return 0;
+    new playerid = BoxItemInsurancePlayer[index];
+    new dbid = BoxItemInsuranceDbId[index];
+    BoxItem_InsuranceRelease(index);
+    BoxItem_CompleteInsuranceClaim(playerid, index, dbid);
+    return 1;
+}
+
+stock BoxItem_VerifyInsCommit(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index] || BoxItemInsuranceVerifyBusy[index] ||
+        !FishStorageTransaction_IsOwner(FISH_TXN_BOX_INSURE))
+        return 0;
+
+    BoxItemInsuranceVerifyBusy[index] = true;
+    new query[768];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT (SELECT COUNT(*) FROM carstorage WHERE itemVehicle=%d) AS inv_left, (SELECT COUNT(*) FROM fish_vehicle_cargo WHERE vehicle_db_id=%d) AS fish_left, (SELECT COUNT(*) FROM fish_vehicle_junk WHERE vehicle_db_id=%d) AS junk_left, (SELECT COUNT(*) FROM box_item_items WHERE owner_id=%d AND source_type='insurance' AND created_at >= %d) AS copied_count",
+        BoxItemInsuranceDbId[index], BoxItemInsuranceDbId[index],
+        BoxItemInsuranceDbId[index], BoxItemInsuranceOwner[index],
+        BoxItemInsuranceStartAt[index]);
+    if(!mysql_tquery(g_SQL, query, "BoxItem_OnInsCommitVerified", "d", index))
+    {
+        BoxItemInsuranceVerifyBusy[index] = false;
+        print("[BOX ITEM] Insurance COMMIT verification could not be queued; lock retained.");
+        return 0;
+    }
+    return 1;
+}
+
+forward BoxItem_OnInsCommitVerified(index);
+public BoxItem_OnInsCommitVerified(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index]) return 1;
+    BoxItemInsuranceVerifyBusy[index] = false;
+    if(mysql_errno(g_SQL) != 0 || cache_num_rows() != 1)
+    {
+        print("[BOX ITEM] Insurance verification query failed; lock retained.");
+        return 1;
+    }
+
+    new invLeft, fishLeft, junkLeft, copied;
+    cache_get_value_name_int(0, "inv_left", invLeft);
+    cache_get_value_name_int(0, "fish_left", fishLeft);
+    cache_get_value_name_int(0, "junk_left", junkLeft);
+    cache_get_value_name_int(0, "copied_count", copied);
+
+    if(invLeft == 0 && fishLeft == 0 && junkLeft == 0 &&
+        copied >= BoxItemInsuranceExpected[index])
+    {
+        print("[BOX ITEM] Insurance COMMIT verified from primary database.");
+        return BoxItem_CompleteInsuranceTx(index);
+    }
+
+    if(invLeft == BoxItemInsuranceInventoryCount[index] &&
+        fishLeft == BoxItemInsuranceFishCount[index] &&
+        junkLeft == BoxItemInsuranceJunkCount[index] && copied == 0)
+    {
+        print("[BOX ITEM] Insurance COMMIT was not applied; rolling back transaction.");
+        return BoxItem_InsuranceAbort(index,
+            "Klaim asuransi tidak tersimpan. Kendaraan dan isi bagasi tetap dipertahankan.");
+    }
+
+    printf("[BOX ITEM] Insurance COMMIT has mixed DB state (source=%d/%d/%d copied=%d); lock retained.",
+        invLeft, fishLeft, junkLeft, copied);
+    return 1;
+}
+
 forward BoxItem_OnInsuranceCommitted(index);
 public BoxItem_OnInsuranceCommitted(index)
 {
@@ -1013,15 +1101,10 @@ public BoxItem_OnInsuranceCommitted(index)
         !BoxItemInsurancePending[index]) return 1;
     if(mysql_errno(g_FishSQL) != 0)
     {
-        print("[BOX ITEM] Insurance claim commit result uncertain; storage lock retained.");
-        return 1;
+        print("[BOX ITEM] Insurance COMMIT result uncertain; verifying source and Box Item rows.");
+        return BoxItem_VerifyInsCommit(index);
     }
-
-    new playerid = BoxItemInsurancePlayer[index];
-    new dbid = BoxItemInsuranceDbId[index];
-    BoxItem_InsuranceRelease(index);
-    BoxItem_CompleteInsuranceClaim(playerid, index, dbid);
-    return 1;
+    return BoxItem_CompleteInsuranceTx(index);
 }
 
 forward BoxItem_OnInsuranceRollback(index);
@@ -1042,6 +1125,8 @@ stock BoxItem_RentalRelease(index, bool:clearPending = true)
 {
     if(index < 0 || index >= MAX_PRIVATE_VEHICLE) return 0;
     if(clearPending) BoxItemRentalPending[index] = false;
+    BoxItemRentalVerifyBusy[index] = false;
+    BoxItemRentalRollbackPending[index] = false;
     FishStorageTransaction_End(FISH_TXN_BOX_RENT);
     return 1;
 }
@@ -1050,8 +1135,12 @@ stock BoxItem_RentalAbort(index, const message[])
 {
     if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
         !BoxItemRentalPending[index]) return 0;
+    if(BoxItemRentalRollbackPending[index]) return 1;
     format(BoxItemRentalError[index], 128, "%s", message);
+    BoxItemRentalRollbackPending[index] = true;
     if(!mysql_tquery(g_FishSQL, "ROLLBACK", "BoxItem_OnRentalRollback", "d", index))
+    {
+        BoxItemRentalRollbackPending[index] = false;
     {
         print("[BOX ITEM] Rental rollback could not be queued; storage lock retained.");
         return 0;
@@ -1088,6 +1177,9 @@ stock BoxItem_TransferRental(index)
     BoxItemRentalItems[index] = 0;
     BoxItemRentalOwner[index] = 0;
     BoxItemRentalModel[index] = 0;
+    BoxItemRentalVerifyBusy[index] = false;
+    BoxItemRentalRollbackPending[index] = false;
+    BoxItemRentalStartAt[index] = gettime() - 1;
     FishStorageTransactionOwner = FISH_TXN_BOX_RENT;
     FishStorageTransactionBusy = true;
 
@@ -1256,17 +1348,10 @@ public BoxItem_OnRentalJunkDeleted(index)
     return 1;
 }
 
-forward BoxItem_OnRentalCommitted(index);
-public BoxItem_OnRentalCommitted(index)
+stock BoxItem_CompleteRentalTx(index)
 {
     if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
-        !BoxItemRentalPending[index]) return 1;
-    if(mysql_errno(g_FishSQL) != 0)
-    {
-        print("[BOX ITEM] Rental commit result uncertain; storage lock retained.");
-        return 1;
-    }
-
+        !BoxItemRentalPending[index]) return 0;
     FishStorageTransaction_End(FISH_TXN_BOX_RENT);
     new dbid = BoxItemRentalDbId[index];
     mysql_format(g_SQL, BoxItemRentalQuery, sizeof(BoxItemRentalQuery),
@@ -1279,6 +1364,81 @@ public BoxItem_OnRentalCommitted(index)
         return 0;
     }
     return 1;
+}
+
+stock BoxItem_VerifyRentCommit(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index] || BoxItemRentalVerifyBusy[index] ||
+        !FishStorageTransaction_IsOwner(FISH_TXN_BOX_RENT))
+        return 0;
+
+    BoxItemRentalVerifyBusy[index] = true;
+    new query[768];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT (SELECT COUNT(*) FROM carstorage WHERE itemVehicle=%d) AS inv_left, (SELECT COUNT(*) FROM fish_vehicle_cargo WHERE vehicle_db_id=%d) AS fish_left, (SELECT COUNT(*) FROM fish_vehicle_junk WHERE vehicle_db_id=%d) AS junk_left, (SELECT COUNT(*) FROM box_item_items WHERE owner_id=%d AND source_type='rental' AND created_at >= %d) AS copied_count",
+        BoxItemRentalDbId[index], BoxItemRentalDbId[index],
+        BoxItemRentalDbId[index], BoxItemRentalOwner[index],
+        BoxItemRentalStartAt[index]);
+    if(!mysql_tquery(g_SQL, query, "BoxItem_OnRentCommitVerified", "d", index))
+    {
+        BoxItemRentalVerifyBusy[index] = false;
+        print("[BOX ITEM] Rental COMMIT verification could not be queued; lock retained.");
+        return 0;
+    }
+    return 1;
+}
+
+forward BoxItem_OnRentCommitVerified(index);
+public BoxItem_OnRentCommitVerified(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index]) return 1;
+    BoxItemRentalVerifyBusy[index] = false;
+    if(mysql_errno(g_SQL) != 0 || cache_num_rows() != 1)
+    {
+        print("[BOX ITEM] Rental verification query failed; lock retained.");
+        return 1;
+    }
+
+    new invLeft, fishLeft, junkLeft, copied;
+    cache_get_value_name_int(0, "inv_left", invLeft);
+    cache_get_value_name_int(0, "fish_left", fishLeft);
+    cache_get_value_name_int(0, "junk_left", junkLeft);
+    cache_get_value_name_int(0, "copied_count", copied);
+
+    if(invLeft == 0 && fishLeft == 0 && junkLeft == 0 &&
+        copied >= BoxItemRentalItems[index])
+    {
+        print("[BOX ITEM] Rental COMMIT verified from primary database.");
+        return BoxItem_CompleteRentalTx(index);
+    }
+
+    if(invLeft == BoxItemRentalInventoryCount[index] &&
+        fishLeft == BoxItemRentalFishCount[index] &&
+        junkLeft == BoxItemRentalJunkCount[index] && copied == 0)
+    {
+        print("[BOX ITEM] Rental COMMIT was not applied; rolling back transaction.");
+        return BoxItem_RentalAbort(index,
+            "Transfer rental tidak tersimpan. Seluruh isi kendaraan tetap dipertahankan.");
+    }
+
+    printf("[BOX ITEM] Rental COMMIT has mixed DB state (source=%d/%d/%d copied=%d); lock retained.",
+        invLeft, fishLeft, junkLeft, copied);
+    return 1;
+}
+
+forward BoxItem_OnRentalCommitted(index);
+public BoxItem_OnRentalCommitted(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemRentalPending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        print("[BOX ITEM] Rental COMMIT result uncertain; verifying source and Box Item rows.");
+        return BoxItem_VerifyRentCommit(index);
+    }
+    return BoxItem_CompleteRentalTx(index);
 }
 
 forward BoxItem_OnRentalRollback(index);
