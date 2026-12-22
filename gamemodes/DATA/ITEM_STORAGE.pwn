@@ -1,0 +1,602 @@
+// General Add Item storage for Family and House.
+// All item transfers are executed on the dedicated MySQL connection inside a
+// transaction. Runtime inventory memory is changed only after COMMIT succeeds.
+
+#define ITEM_STORAGE_FAMILY (1)
+#define ITEM_STORAGE_HOUSE (2)
+#define ITEM_STORAGE_DEPOSIT (1)
+#define ITEM_STORAGE_WITHDRAW (2)
+#define ITEM_STORAGE_MAX_SLOTS (30)
+#define ITEM_STORAGE_HOUSE_SLOTS (10)
+
+new ItemStorageContextType[MAX_PLAYERS];
+new ItemStorageContextOwner[MAX_PLAYERS];
+new ItemStorageSelectedSlot[MAX_PLAYERS];
+new ItemStorageDirection[MAX_PLAYERS];
+new ItemStorageInventorySelection[MAX_PLAYERS][MAX_INVENTORY];
+new ItemStorageSlotItem[MAX_PLAYERS][ITEM_STORAGE_MAX_SLOTS][32];
+new ItemStorageSlotModel[MAX_PLAYERS][ITEM_STORAGE_MAX_SLOTS];
+new ItemStorageSlotQuantity[MAX_PLAYERS][ITEM_STORAGE_MAX_SLOTS];
+
+new bool:ItemStorageTxnPlayerBusy[MAX_PLAYERS];
+new ItemStorageTxnPlayer = INVALID_PLAYER_ID;
+new ItemStorageTxnType;
+new ItemStorageTxnOwner;
+new ItemStorageTxnSlot;
+new ItemStorageTxnDirection;
+new ItemStorageTxnDbId;
+new ItemStorageTxnQuantity;
+new ItemStorageTxnModel;
+new ItemStorageTxnInventoryId;
+new ItemStorageTxnInventoryQuantity;
+new ItemStorageTxnStorageQuantity;
+new ItemStorageTxnCapacity;
+new ItemStorageTxnNewInventoryId;
+new bool:ItemStorageTxnInventoryExists;
+new ItemStorageTxnItem[32];
+new ItemStorageTxnError[MAX_PLAYERS][128];
+
+stock ItemStorage_GetSlotCount(type, ownerid)
+{
+    if(type == ITEM_STORAGE_FAMILY)
+    {
+        if(ownerid < 0 || ownerid >= MAX_FAMILY) return 0;
+        if(fData[ownerid][fStorageSlots] < 1) return 10;
+        if(fData[ownerid][fStorageSlots] > ITEM_STORAGE_MAX_SLOTS) return ITEM_STORAGE_MAX_SLOTS;
+        return fData[ownerid][fStorageSlots];
+    }
+    if(type == ITEM_STORAGE_HOUSE)
+        return ITEM_STORAGE_HOUSE_SLOTS;
+    return 0;
+}
+
+stock ItemStorage_GetCapacity(type, ownerid)
+{
+    if(type == ITEM_STORAGE_FAMILY)
+    {
+        if(ownerid < 0 || ownerid >= MAX_FAMILY) return 0;
+        return fData[ownerid][fStorageMax];
+    }
+    if(type == ITEM_STORAGE_HOUSE)
+        return House_GetStorageCapacity(ownerid);
+    return 0;
+}
+
+stock ItemStorage_GetTable(type, table[], size)
+{
+    if(type == ITEM_STORAGE_FAMILY)
+        format(table, size, "family_storage_items");
+    else
+        format(table, size, "house_storage_items");
+    return 1;
+}
+
+stock ItemStorage_IsAuthorized(playerid, type, ownerid)
+{
+    if(!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn]) return 0;
+    if(type == ITEM_STORAGE_FAMILY)
+    {
+        if(ownerid < 0 || ownerid >= MAX_FAMILY) return 0;
+        if(pData[playerid][pFamily] != ownerid || !Iter_Contains(FAMILYS, ownerid)) return 0;
+        return 1;
+    }
+    if(type == ITEM_STORAGE_HOUSE)
+    {
+        if(ownerid < 0 || ownerid >= MAX_HOUSES) return 0;
+        if(pData[playerid][pInHouse] != ownerid || !Iter_Contains(Houses, ownerid)) return 0;
+        if(!Player_OwnsHouse2(playerid, ownerid)) return 0;
+        return 1;
+    }
+    return 0;
+}
+
+stock ItemStorage_Open(playerid, type, ownerid)
+{
+    if(!ItemStorage_IsAuthorized(playerid, type, ownerid))
+        return Error(playerid, "Kamu tidak memiliki akses ke penyimpanan ini.");
+    if(g_FishSQL == MYSQL_INVALID_HANDLE)
+        return Error(playerid, "Koneksi database storage belum tersedia.");
+    if(ItemStorageTxnPlayerBusy[playerid])
+        return Error(playerid, "Transaksi inventory sedang diproses.");
+
+    ItemStorageContextType[playerid] = type;
+    ItemStorageContextOwner[playerid] = ownerid;
+
+    new query[256], table[32];
+    ItemStorage_GetTable(type, table, sizeof(table));
+    if(type == ITEM_STORAGE_FAMILY)
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "SELECT slot_id, item_name, item_model, quantity FROM %s WHERE family_id=%d ORDER BY slot_id", table, ownerid);
+    else
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "SELECT slot_id, item_name, item_model, quantity FROM %s WHERE house_id=%d ORDER BY slot_id", table, ownerid);
+
+    if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnSlotsLoaded", "ddd", playerid, type, ownerid))
+        return Error(playerid, "Gagal membuka penyimpanan item.");
+    return 1;
+}
+
+forward ItemStorage_OnSlotsLoaded(playerid, type, ownerid);
+public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(ItemStorageContextType[playerid] != type || ItemStorageContextOwner[playerid] != ownerid) return 1;
+    if(!ItemStorage_IsAuthorized(playerid, type, ownerid))
+        return Error(playerid, "Akses penyimpanan sudah tidak berlaku.");
+
+    for(new i = 0; i < ITEM_STORAGE_MAX_SLOTS; i++)
+    {
+        ItemStorageSlotItem[playerid][i][0] = EOS;
+        ItemStorageSlotModel[playerid][i] = 0;
+        ItemStorageSlotQuantity[playerid][i] = 0;
+    }
+
+    new totalWeight, rows = cache_num_rows();
+    for(new row = 0; row < rows; row++)
+    {
+        new slot, name[32], model, quantity;
+        cache_get_value_name_int(row, "slot_id", slot);
+        cache_get_value_name(row, "item_name", name);
+        cache_get_value_name_int(row, "item_model", model);
+        cache_get_value_name_int(row, "quantity", quantity);
+        if(slot < 0 || slot >= ItemStorage_GetSlotCount(type, ownerid)) continue;
+        format(ItemStorageSlotItem[playerid][slot], 32, "%s", name);
+        ItemStorageSlotModel[playerid][slot] = model;
+        ItemStorageSlotQuantity[playerid][slot] = quantity;
+        totalWeight += Inventory_GetItemWeight(name) * quantity;
+    }
+
+    new slots = ItemStorage_GetSlotCount(type, ownerid);
+    new capacity = ItemStorage_GetCapacity(type, ownerid);
+    new dialog[4096], line[112], title[96];
+    format(title, sizeof(title), "Item Storage - %d.%03d / %d.%03d kg",
+        totalWeight / 1000, totalWeight % 1000, capacity / 1000, capacity % 1000);
+    format(dialog, sizeof(dialog), "Slot\tItem\tJumlah\n");
+
+    for(new i = 0; i < slots; i++)
+    {
+        if(ItemStorageSlotQuantity[playerid][i] > 0)
+            format(line, sizeof(line), "%d\t%s\t%d\n", i + 1,
+                ItemStorageSlotItem[playerid][i], ItemStorageSlotQuantity[playerid][i]);
+        else
+            format(line, sizeof(line), "%d\t{AFAFAF}Add Item\t-\n", i + 1);
+        strcat(dialog, line);
+    }
+    ShowPlayerDialog(playerid, DIALOG_STORAGE_SLOTS, DIALOG_STYLE_TABLIST_HEADERS,
+        title, dialog, "Pilih", "Kembali");
+    return 1;
+}
+
+stock ItemStorage_ShowInventoryItems(playerid)
+{
+    new dialog[3072], line[96], count;
+    format(dialog, sizeof(dialog), "Item\tJumlah\n");
+    for(new i = 0; i < MAX_INVENTORY; i++)
+    {
+        if(!InventoryData[playerid][i][invExists]) continue;
+        new name[32];
+        strunpack(name, InventoryData[playerid][i][invItem]);
+        if(!Inventory_IsKnownItem(name)) continue;
+        ItemStorageInventorySelection[playerid][count] = i;
+        format(line, sizeof(line), "%s\t%d\n", name, InventoryData[playerid][i][invQuantity]);
+        strcat(dialog, line);
+        count++;
+        if(count >= MAX_INVENTORY) break;
+    }
+    if(!count)
+        return Error(playerid, "Tidak ada item inventory yang dapat disimpan.");
+    ShowPlayerDialog(playerid, DIALOG_STORAGE_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
+        "Pilih Item untuk Disimpan", dialog, "Pilih", "Kembali");
+    return 1;
+}
+
+stock ItemStorage_ShowAmount(playerid)
+{
+    new prompt[160];
+    if(ItemStorageDirection[playerid] == ITEM_STORAGE_DEPOSIT)
+        format(prompt, sizeof(prompt), "Masukkan jumlah %s yang ingin disimpan:", ItemStorageTxnItem);
+    else
+        format(prompt, sizeof(prompt), "Masukkan jumlah %s yang ingin diambil:", ItemStorageTxnItem);
+    ShowPlayerDialog(playerid, DIALOG_STORAGE_AMOUNT, DIALOG_STYLE_INPUT,
+        "Jumlah Item", prompt, "Lanjut", "Batal");
+    return 1;
+}
+
+stock ItemStorage_StartTransaction(playerid, quantity)
+{
+    if(quantity < 1) return Error(playerid, "Jumlah item harus lebih dari 0.");
+    if(!ItemStorage_IsAuthorized(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+        return Error(playerid, "Akses penyimpanan sudah tidak berlaku.");
+    if(ItemStorageTxnPlayerBusy[playerid] || FishStorageTransactionBusy ||
+        FishCargoTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy)
+        return Error(playerid, "Transaksi storage lain sedang diproses.");
+    if(g_FishSQL == MYSQL_INVALID_HANDLE)
+        return Error(playerid, "Koneksi database storage belum tersedia.");
+
+    if(!Inventory_IsKnownItem(ItemStorageTxnItem))
+        return Error(playerid, "Item tidak terdaftar dalam inventory.");
+
+    if(ItemStorageDirection[playerid] == ITEM_STORAGE_DEPOSIT)
+    {
+        new itemid = Inventory_GetItemID(playerid, ItemStorageTxnItem);
+        if(itemid == -1 || InventoryData[playerid][itemid][invQuantity] < quantity)
+            return Error(playerid, "Jumlah item di inventory tidak mencukupi.");
+        ItemStorageTxnModel = InventoryData[playerid][itemid][invModel];
+    }
+    else
+    {
+        if(ItemStorageSlotQuantity[playerid][ItemStorageSelectedSlot[playerid]] < quantity)
+            return Error(playerid, "Jumlah item di storage tidak mencukupi.");
+        if(Inventory_GetWeight(playerid) + Inventory_GetItemWeight(ItemStorageTxnItem) * quantity > 50000)
+            return Error(playerid, "Inventory akan melebihi kapasitas 50 kg.");
+        if(Inventory_GetItemID(playerid, ItemStorageTxnItem) == -1 && Inventory_GetFreeID(playerid) == -1)
+            return Error(playerid, "Slot inventory penuh.");
+        ItemStorageTxnModel = ItemStorageSlotModel[playerid][ItemStorageSelectedSlot[playerid]];
+    }
+
+    ItemStorageTxnPlayerBusy[playerid] = true;
+    InventoryTransferBusy[playerid] = true;
+    FishStorageTransactionBusy = true;
+    ItemStorageTxnPlayer = playerid;
+    ItemStorageTxnType = ItemStorageContextType[playerid];
+    ItemStorageTxnOwner = ItemStorageContextOwner[playerid];
+    ItemStorageTxnSlot = ItemStorageSelectedSlot[playerid];
+    ItemStorageTxnDirection = ItemStorageDirection[playerid];
+    ItemStorageTxnDbId = pData[playerid][pID];
+    ItemStorageTxnQuantity = quantity;
+    ItemStorageTxnInventoryId = 0;
+    ItemStorageTxnInventoryQuantity = 0;
+    ItemStorageTxnStorageQuantity = 0;
+    ItemStorageTxnCapacity = ItemStorage_GetCapacity(ItemStorageTxnType, ItemStorageTxnOwner);
+    ItemStorageTxnNewInventoryId = 0;
+    ItemStorageTxnInventoryExists = false;
+    ItemStorageTxnError[playerid][0] = EOS;
+
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "ItemStorage_OnTransactionStarted", "d", playerid))
+    {
+        ItemStorageTxnPlayerBusy[playerid] = false;
+        InventoryTransferBusy[playerid] = false;
+        FishStorageTransactionBusy = false;
+        ItemStorageTxnPlayer = INVALID_PLAYER_ID;
+        return Error(playerid, "Transaksi storage tidak dapat dimulai.");
+    }
+    return 1;
+}
+
+stock ItemStorage_TransactionIsCurrent(playerid)
+{
+    return FishStorageTransactionBusy && ItemStorageTxnPlayer == playerid &&
+        playerid >= 0 && playerid < MAX_PLAYERS && ItemStorageTxnPlayerBusy[playerid];
+}
+
+stock ItemStorage_ReleaseTransaction(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 0;
+    FishStorageTransactionBusy = false;
+    ItemStorageTxnPlayer = INVALID_PLAYER_ID;
+    ItemStorageTxnPlayerBusy[playerid] = false;
+    InventoryTransferBusy[playerid] = false;
+    return 1;
+}
+
+stock ItemStorage_AbortTransaction(playerid, const message[])
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 0;
+    format(ItemStorageTxnError[playerid], 128, "%s", message);
+    if(!mysql_tquery(g_FishSQL, "ROLLBACK", "ItemStorage_OnRollback", "d", playerid))
+    {
+        print("[ITEM STORAGE] ROLLBACK could not be queued; transaction lock remains held.");
+        return 0;
+    }
+    return 1;
+}
+
+forward ItemStorage_OnTransactionStarted(playerid);
+public ItemStorage_OnTransactionStarted(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || !IsPlayerConnected(playerid) ||
+        pData[playerid][pID] != ItemStorageTxnDbId ||
+        !ItemStorage_IsAuthorized(playerid, ItemStorageTxnType, ItemStorageTxnOwner))
+        return ItemStorage_AbortTransaction(playerid, "Transaksi dibatalkan karena sesi atau akses berubah.");
+
+    new query[256], table[32];
+    ItemStorage_GetTable(ItemStorageTxnType, table, sizeof(table));
+    if(ItemStorageTxnType == ITEM_STORAGE_FAMILY)
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "SELECT slot_id, item_name, item_model, quantity FROM %s WHERE family_id=%d ORDER BY slot_id FOR UPDATE",
+            table, ItemStorageTxnOwner);
+    else
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "SELECT slot_id, item_name, item_model, quantity FROM %s WHERE house_id=%d ORDER BY slot_id FOR UPDATE",
+            table, ItemStorageTxnOwner);
+    mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageLocked", "d", playerid);
+    return 1;
+}
+
+forward ItemStorage_OnStorageLocked(playerid);
+public ItemStorage_OnStorageLocked(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+        return ItemStorage_AbortTransaction(playerid, "Gagal membaca storage. Transaksi dibatalkan.");
+
+    new totalWeight, slots = ItemStorage_GetSlotCount(ItemStorageTxnType, ItemStorageTxnOwner);
+    for(new i = 0; i < ITEM_STORAGE_MAX_SLOTS; i++)
+    {
+        ItemStorageSlotItem[playerid][i][0] = EOS;
+        ItemStorageSlotModel[playerid][i] = 0;
+        ItemStorageSlotQuantity[playerid][i] = 0;
+    }
+
+    for(new row = 0; row < cache_num_rows(); row++)
+    {
+        new slot, name[32], model, quantity;
+        cache_get_value_name_int(row, "slot_id", slot);
+        cache_get_value_name(row, "item_name", name);
+        cache_get_value_name_int(row, "item_model", model);
+        cache_get_value_name_int(row, "quantity", quantity);
+        if(slot < 0 || slot >= slots) continue;
+        if(!Inventory_IsKnownItem(name))
+            return ItemStorage_AbortTransaction(playerid, "Storage berisi item yang tidak terdaftar. Hubungi administrator.");
+        format(ItemStorageSlotItem[playerid][slot], 32, "%s", name);
+        ItemStorageSlotModel[playerid][slot] = model;
+        ItemStorageSlotQuantity[playerid][slot] = quantity;
+        totalWeight += Inventory_GetItemWeight(name) * quantity;
+    }
+
+    if(ItemStorageTxnSlot < 0 || ItemStorageTxnSlot >= slots)
+        return ItemStorage_AbortTransaction(playerid, "Slot storage tidak valid.");
+
+    ItemStorageTxnStorageQuantity = ItemStorageSlotQuantity[playerid][ItemStorageTxnSlot];
+    if(ItemStorageTxnDirection == ITEM_STORAGE_DEPOSIT)
+    {
+        if(ItemStorageTxnStorageQuantity > 0 &&
+            strcmp(ItemStorageSlotItem[playerid][ItemStorageTxnSlot], ItemStorageTxnItem, true))
+            return ItemStorage_AbortTransaction(playerid, "Slot sudah berisi jenis item lain.");
+        if(totalWeight + Inventory_GetItemWeight(ItemStorageTxnItem) * ItemStorageTxnQuantity > ItemStorageTxnCapacity)
+            return ItemStorage_AbortTransaction(playerid, "Kapasitas berat storage tidak mencukupi.");
+    }
+    else
+    {
+        if(ItemStorageTxnStorageQuantity < ItemStorageTxnQuantity ||
+            strcmp(ItemStorageSlotItem[playerid][ItemStorageTxnSlot], ItemStorageTxnItem, true))
+            return ItemStorage_AbortTransaction(playerid, "Isi slot berubah. Buka kembali storage.");
+        if(Inventory_GetWeight(playerid) + Inventory_GetItemWeight(ItemStorageTxnItem) * ItemStorageTxnQuantity > 50000)
+            return ItemStorage_AbortTransaction(playerid, "Inventory akan melebihi kapasitas 50 kg.");
+        if(Inventory_GetItemID(playerid, ItemStorageTxnItem) == -1 && Inventory_GetFreeID(playerid) == -1)
+            return ItemStorage_AbortTransaction(playerid, "Slot inventory penuh.");
+    }
+
+    new query[256];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT invID, invQuantity, invModel FROM inventory WHERE ID=%d AND invItem='%e' ORDER BY invID ASC LIMIT 1 FOR UPDATE",
+        ItemStorageTxnDbId, ItemStorageTxnItem);
+    mysql_tquery(g_FishSQL, query, "ItemStorage_OnInventoryLocked", "d", playerid);
+    return 1;
+}
+
+forward ItemStorage_OnInventoryLocked(playerid);
+public ItemStorage_OnInventoryLocked(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+        return ItemStorage_AbortTransaction(playerid, "Gagal mengunci data inventory.");
+
+    ItemStorageTxnInventoryExists = (cache_num_rows() > 0);
+    if(ItemStorageTxnInventoryExists)
+    {
+        cache_get_value_name_int(0, "invID", ItemStorageTxnInventoryId);
+        cache_get_value_name_int(0, "invQuantity", ItemStorageTxnInventoryQuantity);
+        cache_get_value_name_int(0, "invModel", ItemStorageTxnModel);
+    }
+
+    if(ItemStorageTxnDirection == ITEM_STORAGE_DEPOSIT)
+    {
+        if(!ItemStorageTxnInventoryExists || ItemStorageTxnInventoryQuantity < ItemStorageTxnQuantity)
+            return ItemStorage_AbortTransaction(playerid, "Jumlah item di database inventory tidak mencukupi.");
+        new query[256];
+        if(ItemStorageTxnInventoryQuantity == ItemStorageTxnQuantity)
+            mysql_format(g_FishSQL, query, sizeof(query),
+                "DELETE FROM inventory WHERE ID=%d AND invID=%d AND invQuantity>=%d",
+                ItemStorageTxnDbId, ItemStorageTxnInventoryId, ItemStorageTxnQuantity);
+        else
+            mysql_format(g_FishSQL, query, sizeof(query),
+                "UPDATE inventory SET invQuantity=invQuantity-%d WHERE ID=%d AND invID=%d AND invQuantity>=%d",
+                ItemStorageTxnQuantity, ItemStorageTxnDbId, ItemStorageTxnInventoryId, ItemStorageTxnQuantity);
+        mysql_tquery(g_FishSQL, query, "ItemStorage_OnInventoryDebited", "d", playerid);
+    }
+    else
+    {
+        ItemStorage_ApplyStorageDebit(playerid);
+    }
+    return 1;
+}
+
+stock ItemStorage_ApplyStorageDebit(playerid)
+{
+    new query[320], table[32];
+    ItemStorage_GetTable(ItemStorageTxnType, table, sizeof(table));
+    if(ItemStorageTxnType == ITEM_STORAGE_FAMILY)
+    {
+        if(ItemStorageTxnStorageQuantity == ItemStorageTxnQuantity)
+            mysql_format(g_FishSQL, query, sizeof(query),
+                "DELETE FROM %s WHERE family_id=%d AND slot_id=%d AND quantity>=%d",
+                table, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
+        else
+            mysql_format(g_FishSQL, query, sizeof(query),
+                "UPDATE %s SET quantity=quantity-%d WHERE family_id=%d AND slot_id=%d AND quantity>=%d",
+                table, ItemStorageTxnQuantity, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
+    }
+    else
+    {
+        if(ItemStorageTxnStorageQuantity == ItemStorageTxnQuantity)
+            mysql_format(g_FishSQL, query, sizeof(query),
+                "DELETE FROM %s WHERE house_id=%d AND slot_id=%d AND quantity>=%d",
+                table, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
+        else
+            mysql_format(g_FishSQL, query, sizeof(query),
+                "UPDATE %s SET quantity=quantity-%d WHERE house_id=%d AND slot_id=%d AND quantity>=%d",
+                table, ItemStorageTxnQuantity, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
+    }
+    mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageDebited", "d", playerid);
+    return 1;
+}
+
+forward ItemStorage_OnInventoryDebited(playerid);
+public ItemStorage_OnInventoryDebited(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() < 1)
+        return ItemStorage_AbortTransaction(playerid, "Pengurangan inventory gagal. Transaksi dibatalkan.");
+    ItemStorage_ApplyStorageCredit(playerid);
+    return 1;
+}
+
+stock ItemStorage_ApplyStorageCredit(playerid)
+{
+    new query[384], table[32];
+    ItemStorage_GetTable(ItemStorageTxnType, table, sizeof(table));
+    if(ItemStorageTxnType == ITEM_STORAGE_FAMILY)
+    {
+        if(ItemStorageTxnStorageQuantity > 0)
+            mysql_format(g_FishSQL, query, sizeof(query),
+                "UPDATE %s SET quantity=quantity+%d WHERE family_id=%d AND slot_id=%d AND item_name='%e'",
+                table, ItemStorageTxnQuantity, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem);
+        else
+            mysql_format(g_FishSQL, query, sizeof(query),
+                "INSERT INTO %s (family_id, slot_id, item_name, item_model, quantity) VALUES (%d,%d,'%e',%d,%d)",
+                table, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem, ItemStorageTxnModel, ItemStorageTxnQuantity);
+    }
+    else
+    {
+        if(ItemStorageTxnStorageQuantity > 0)
+            mysql_format(g_FishSQL, query, sizeof(query),
+                "UPDATE %s SET quantity=quantity+%d WHERE house_id=%d AND slot_id=%d AND item_name='%e'",
+                table, ItemStorageTxnQuantity, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem);
+        else
+            mysql_format(g_FishSQL, query, sizeof(query),
+                "INSERT INTO %s (house_id, slot_id, item_name, item_model, quantity) VALUES (%d,%d,'%e',%d,%d)",
+                table, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem, ItemStorageTxnModel, ItemStorageTxnQuantity);
+    }
+    mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageCredited", "d", playerid);
+    return 1;
+}
+
+forward ItemStorage_OnStorageCredited(playerid);
+public ItemStorage_OnStorageCredited(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() < 1)
+        return ItemStorage_AbortTransaction(playerid, "Penyimpanan item gagal diperbarui. Transaksi dibatalkan.");
+    mysql_tquery(g_FishSQL, "COMMIT", "ItemStorage_OnCommitted", "d", playerid);
+    return 1;
+}
+
+forward ItemStorage_OnStorageDebited(playerid);
+public ItemStorage_OnStorageDebited(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() < 1)
+        return ItemStorage_AbortTransaction(playerid, "Pengurangan storage gagal. Transaksi dibatalkan.");
+    ItemStorage_ApplyInventoryCredit(playerid);
+    return 1;
+}
+
+stock ItemStorage_ApplyInventoryCredit(playerid)
+{
+    new query[384];
+    if(ItemStorageTxnInventoryExists)
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "UPDATE inventory SET invQuantity=invQuantity+%d WHERE ID=%d AND invID=%d",
+            ItemStorageTxnQuantity, ItemStorageTxnDbId, ItemStorageTxnInventoryId);
+    else
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "INSERT INTO inventory (ID, invItem, invModel, invQuantity) VALUES (%d,'%e',%d,%d)",
+            ItemStorageTxnDbId, ItemStorageTxnItem, ItemStorageTxnModel, ItemStorageTxnQuantity);
+    mysql_tquery(g_FishSQL, query, "ItemStorage_OnInventoryCredited", "d", playerid);
+    return 1;
+}
+
+forward ItemStorage_OnInventoryCredited(playerid);
+public ItemStorage_OnInventoryCredited(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() < 1)
+        return ItemStorage_AbortTransaction(playerid, "Penambahan inventory gagal. Transaksi dibatalkan.");
+    if(!ItemStorageTxnInventoryExists)
+        ItemStorageTxnNewInventoryId = cache_insert_id();
+    mysql_tquery(g_FishSQL, "COMMIT", "ItemStorage_OnCommitted", "d", playerid);
+    return 1;
+}
+
+forward ItemStorage_OnCommitted(playerid);
+public ItemStorage_OnCommitted(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        print("[ITEM STORAGE] COMMIT result is uncertain; transaction lock remains held for safety.");
+        return 1;
+    }
+
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == ItemStorageTxnDbId)
+    {
+        new itemid = Inventory_GetItemID(playerid, ItemStorageTxnItem);
+        if(ItemStorageTxnDirection == ITEM_STORAGE_DEPOSIT)
+        {
+            if(itemid != -1)
+            {
+                InventoryData[playerid][itemid][invQuantity] -= ItemStorageTxnQuantity;
+                if(InventoryData[playerid][itemid][invQuantity] < 1)
+                {
+                    InventoryData[playerid][itemid][invExists] = false;
+                    InventoryData[playerid][itemid][invModel] = 0;
+                    InventoryData[playerid][itemid][invQuantity] = 0;
+                    InventoryData[playerid][itemid][invID] = 0;
+                    strpack(InventoryData[playerid][itemid][invItem], "", 32 char);
+                }
+            }
+        }
+        else
+        {
+            if(itemid == -1)
+            {
+                itemid = Inventory_GetFreeID(playerid);
+                if(itemid != -1)
+                {
+                    InventoryData[playerid][itemid][invExists] = true;
+                    InventoryData[playerid][itemid][invID] = ItemStorageTxnNewInventoryId;
+                    InventoryData[playerid][itemid][invModel] = ItemStorageTxnModel;
+                    InventoryData[playerid][itemid][invQuantity] = ItemStorageTxnQuantity;
+                    strpack(InventoryData[playerid][itemid][invItem], ItemStorageTxnItem, 32 char);
+                }
+            }
+            else
+                InventoryData[playerid][itemid][invQuantity] += ItemStorageTxnQuantity;
+        }
+    }
+
+    ItemStorage_ReleaseTransaction(playerid);
+    if(IsPlayerConnected(playerid))
+    {
+        if(ItemStorageTxnDirection == ITEM_STORAGE_DEPOSIT)
+            Info(playerid, "Berhasil menyimpan %d %s ke storage.", ItemStorageTxnQuantity, ItemStorageTxnItem);
+        else
+            Info(playerid, "Berhasil mengambil %d %s dari storage.", ItemStorageTxnQuantity, ItemStorageTxnItem);
+        ItemStorage_Open(playerid, ItemStorageTxnType, ItemStorageTxnOwner);
+    }
+    return 1;
+}
+
+forward ItemStorage_OnRollback(playerid);
+public ItemStorage_OnRollback(playerid)
+{
+    if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
+    new message[128];
+    format(message, sizeof(message), "%s", ItemStorageTxnError[playerid]);
+    ItemStorage_ReleaseTransaction(playerid);
+    if(IsPlayerConnected(playerid))
+        Error(playerid, "%s", message);
+    return 1;
+}
