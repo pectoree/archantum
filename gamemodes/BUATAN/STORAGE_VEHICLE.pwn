@@ -67,6 +67,39 @@ Vehicle_ShowTrunk(playerid, vehicleid)
 	return 1;
 }
 
+// Storage capacity is determined by the vehicle model. All values are grams.
+stock Vehicle_GetStorageCapacity(index)
+{
+    new model = pvData[index][cModel];
+    switch(model)
+    {
+        // Motorcycles and bicycles.
+        case 481, 509, 510, 448, 461, 462, 463, 468, 471, 521, 522, 523, 581, 586: return 20000;
+        // SUVs / off-road vehicles.
+        case 400, 404, 424, 470, 489, 490, 495, 500, 505,  SUVs: return 150000;
+        // Vans.
+        case 413, 418, 422, 440, 482, 498, 499, 500,  ವಾಹನ: return 250000;
+        // Pickups.
+        case 422, 478, 543, 554, 573, 578, ್ಟ: return 300000;
+        // Heavy trucks.
+        case 403, 407, 408, 414, 435, 443, 444, 455, 456, 486, 524, 528, 556, 557, 514, 515,  truck: return 1000000;
+    }
+    return 100000; // Standard car.
+}
+
+stock Vehicle_GetStoredItemWeight(index)
+{
+    new total;
+    for(new slot = 0; slot < MAX_VEHICLE_STORAGE; slot++)
+    {
+        if(pvData[index][vehTrunkType][slot] != e_TRUNK_INVENTORY) continue;
+        new itemName[32];
+        strunpack(itemName, VehicleStorageData[index][slot][vehInvName]);
+        total += Inventory_GetItemWeight(itemName) * VehicleStorageData[index][slot][vehInvQuantity];
+    }
+    return total;
+}
+
 Vehicle_AddItem(playerid, index, slot, items[], model)
 {
 	if(index < 0 || index >= MAX_PRIVATE_VEHICLE || slot < 0 || slot >= MAX_VEHICLE_STORAGE)
@@ -89,6 +122,16 @@ Vehicle_AddItem(playerid, index, slot, items[], model)
 
 	if(Vehicle_Nearest(playerid) != nearest_vehicle)
 		return Error(playerid, "Terlalu jauh dari posisi kendaraan yang kamu operasikan, gagal meletakkan item!"), SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
+
+    new addedWeight = Inventory_GetItemWeight(items) * quantity;
+    new currentStorageWeight = Vehicle_GetStoredItemWeight(index);
+    new storageCapacity = Vehicle_GetStorageCapacity(index);
+    if(currentStorageWeight + addedWeight > storageCapacity)
+    {
+        SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
+        return Error(playerid, "Kapasitas bagasi penuh. Terpakai %.2f/%.2f kg.",
+            float(currentStorageWeight) / 1000.0, float(storageCapacity) / 1000.0);
+    }
 
     pvData[index][vehTrunkType][slot] = e_TRUNK_INVENTORY;
 
