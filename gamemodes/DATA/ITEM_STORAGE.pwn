@@ -13,38 +13,6 @@
 #define ITEM_STORAGE_BACKPACK_SLOTS (25)
 #define ITEM_STORAGE_FARM_CAPACITY (60000)
 
-// Serialized database transaction owners share g_FishSQL. OnQueryError routes
-// failures to the subsystem that actually opened the transaction.
-#define FISH_STORAGE_OWNER_NONE (0)
-#define FISH_STORAGE_OWNER_ITEM_STORAGE (1)
-#define FISH_STORAGE_OWNER_BACKPACK_DROP (2)
-#define FISH_STORAGE_OWNER_BACKPACK_CLEANUP (3)
-#define FISH_STORAGE_OWNER_BACKPACK_WEAPON (4)
-#define FISH_STORAGE_OWNER_BOXITEM_CLAIM (5)
-#define FISH_STORAGE_OWNER_BOXITEM_INSURANCE (6)
-#define FISH_STORAGE_OWNER_BOXITEM_RENTAL (7)
-#define FISH_STORAGE_OWNER_VEHICLE_TRUNK (8)
-
-new FishStorageTransactionOwner = FISH_STORAGE_OWNER_NONE;
-
-stock FishStorageTransaction_End(owner)
-{
-    if(FishStorageTransactionOwner != owner)
-    {
-        printf("[STORAGE TXN] Refused to release mismatched owner=%d active=%d.",
-            owner, FishStorageTransactionOwner);
-        return 0;
-    }
-    FishStorageTransactionOwner = FISH_STORAGE_OWNER_NONE;
-    FishStorageTransactionBusy = false;
-    return 1;
-}
-
-stock FishStorageTransaction_IsOwner(owner)
-{
-    return FishStorageTransactionBusy && FishStorageTransactionOwner == owner;
-}
-
 new ItemStorageContextType[MAX_PLAYERS];
 new ItemStorageContextOwner[MAX_PLAYERS];
 new bool:ItemStorageContextReadOnly[MAX_PLAYERS];
