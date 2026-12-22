@@ -73,18 +73,18 @@ stock Vehicle_GetStorageCapacity(index)
     new model = pvData[index][cModel];
     switch(model)
     {
-        // Motorcycles and bicycles.
-        case 481, 509, 510, 448, 461, 462, 463, 468, 471, 521, 522, 523, 581, 586: return 20000;
-        // SUVs / off-road vehicles.
-        case 400, 404, 424, 470, 489, 490, 495, 500, 505,  SUVs: return 150000;
-        // Vans.
-        case 413, 418, 422, 440, 482, 498, 499, 500,  ವಾಹನ: return 250000;
-        // Pickups.
-        case 422, 478, 543, 554, 573, 578, ್ಟ: return 300000;
-        // Heavy trucks.
-        case 403, 407, 408, 414, 435, 443, 444, 455, 456, 486, 524, 528, 556, 557, 514, 515,  truck: return 1000000;
+        // Motorcycles and bicycles: 20 kg.
+        case 448, 461, 462, 463, 468, 471, 481, 509, 510, 521, 522, 523, 581, 586: return 20000;
+        // SUVs and off-road vehicles: 150 kg.
+        case 400, 404, 470, 489, 490, 495, 500, 505, 579: return 150000;
+        // Vans: 250 kg.
+        case 413, 418, 440, 482, 498, 508: return 250000;
+        // Pickups: 300 kg.
+        case 422, 478, 543, 554: return 300000;
+        // Heavy trucks: 1,000 kg.
+        case 403, 407, 408, 414, 435, 443, 455, 456, 486, 514, 515, 528, 556, 557: return 1000000;
     }
-    return 100000; // Standard car.
+    return 100000; // Standard cars: 100 kg.
 }
 
 stock Vehicle_GetStoredItemWeight(index)
