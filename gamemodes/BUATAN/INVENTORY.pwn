@@ -11,6 +11,7 @@ enum inventoryData
 };
 
 new InventoryData[MAX_PLAYERS][MAX_INVENTORY][inventoryData];
+new bool:InventoryTransferBusy[MAX_PLAYERS];
 
 	
 enum e_InventoryItems
@@ -75,6 +76,7 @@ new const g_aInventoryItems[][e_InventoryItems] =
 
 stock Inventory_Clear(playerid)
 {
+	if(InventoryTransferBusy[playerid]) return 0;
 	static
 	    string[64];
 
@@ -159,6 +161,7 @@ stock Inventory_Set(playerid, item[], model, amount)
 
 stock Inventory_SetQuantity(playerid, item[], quantity)
 {
+	if(InventoryTransferBusy[playerid]) return 0;
 	new
 	    itemid = Inventory_GetItemID(playerid, item),
 	    string[128];
@@ -179,6 +182,7 @@ stock Inventory_SetQuantity(playerid, item[], quantity)
 
 stock Inventory_Remove(playerid, item[], quantity = 1)
 {
+	if(InventoryTransferBusy[playerid]) return 0;
 	new
 		itemid = Inventory_GetItemID(playerid, item),
 		string[128];
@@ -366,6 +370,7 @@ stock Inventory_ShowMaxItems(playerid)
 
 stock Inventory_Add(playerid, item[], model, quantity = 1)
 {
+	if(InventoryTransferBusy[playerid]) return -1;
 	new
 		itemid = Inventory_GetItemID(playerid, item),
 		string[128];
