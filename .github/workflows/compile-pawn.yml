@@ -12,6 +12,7 @@ on:
       - codex/real-time-world-system
       - fix/sickness-revive-and-hbe
       - feature/fishing-fishcenter-system
+      - update/storage-system
       - fix/fishing-radar-coordinate-water
     paths:
       - "gamemodes/**/*.pwn"
@@ -25,6 +26,7 @@ on:
     branches:
       - main
       - feature/fishing-fishcenter-system
+      - update/storage-system
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
