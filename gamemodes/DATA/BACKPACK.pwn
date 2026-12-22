@@ -882,21 +882,21 @@ public Backpack_OnCleanupRollback()
     return 1;
 }
 
-stock Backpack_IsReadOnlyForPlayer(playerid, bagid)
+stock bool:Backpack_IsReadOnlyForPlayer(playerid, bagid)
 {
     if(!IsPlayerConnected(playerid) || bagid < 1)
-        return 1;
+        return true;
     new slot = Inventory_GetItemID(playerid, "Backpack");
     if(slot == -1) slot = Inventory_GetItemID(playerid, "Tas");
     if(slot != -1 && InventoryData[playerid][slot][invID] == bagid)
-        return 0;
+        return false;
 
     new dropSlot = Backpack_FindDropByBag(bagid);
     if(dropSlot != -1 &&
         BackpackDropData[dropSlot][backpackDropOwnerId] == pData[playerid][pID])
-        return 0;
+        return false;
 
-    return 1;
+    return true;
 }
 
 stock Backpack_OpenBagMenu(playerid, bagid)
