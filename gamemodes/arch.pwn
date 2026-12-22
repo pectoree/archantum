@@ -1488,7 +1488,7 @@ stock FishStorage_HandleQueryError(errorid, const error[], const callback[], con
 
     switch(FishStorageTransactionOwner)
     {
-        case FISH_STORAGE_OWNER_ITEM_STORAGE:
+        case FISH_TXN_ITEM:
         {
             if(!strcmp(callback, "ItemStorage_OnCommitted", true))
                 return ItemStorage_VerifyCommit(ItemStorageTxnPlayer);
@@ -1504,7 +1504,7 @@ stock FishStorage_HandleQueryError(errorid, const error[], const callback[], con
                 print("[ITEM STORAGE] Invalid transaction player; owner lock retained.");
             return 1;
         }
-        case FISH_STORAGE_OWNER_BACKPACK_DROP:
+        case FISH_TXN_BP_DROP:
         {
             if(!strcmp(callback, "Backpack_OnDropCommitted", true))
                 return Backpack_VerifyDropCommit(BackpackDropTxnPlayer);
@@ -1517,7 +1517,7 @@ stock FishStorage_HandleQueryError(errorid, const error[], const callback[], con
                 "Database gagal memproses Backpack. Transaksi dibatalkan.");
             return 1;
         }
-        case FISH_STORAGE_OWNER_BACKPACK_CLEANUP:
+        case FISH_TXN_BP_CLEAN:
         {
             if(!strcmp(callback, "Backpack_OnCleanupCommitted", true))
                 return Backpack_VerifyCleanupCommit();
@@ -1529,7 +1529,7 @@ stock FishStorage_HandleQueryError(errorid, const error[], const callback[], con
             Backpack_CleanupAbort("Database gagal saat cleanup Backpack.");
             return 1;
         }
-        case FISH_STORAGE_OWNER_BACKPACK_WEAPON:
+        case FISH_TXN_BP_WEAPON:
         {
             if(!strcmp(callback, "Backpack_OnWeaponCommitted", true))
                 return Backpack_VerifyWeaponCommit(BackpackWeaponTxnPlayer);
@@ -1542,7 +1542,7 @@ stock FishStorage_HandleQueryError(errorid, const error[], const callback[], con
                 "Database gagal memproses Weapon Storage. Transaksi dibatalkan.");
             return 1;
         }
-        case FISH_STORAGE_OWNER_BOXITEM_CLAIM:
+        case FISH_TXN_BOX_CLAIM:
         {
             if(!strcmp(callback, "BoxItem_OnClaimCommitted", true))
                 return BoxItem_VerifyClaimCommit(BoxItemClaimPlayer);
@@ -1558,7 +1558,7 @@ stock FishStorage_HandleQueryError(errorid, const error[], const callback[], con
                 print("[BOX ITEM] Claim owner invalid; owner lock retained.");
             return 1;
         }
-        case FISH_STORAGE_OWNER_BOXITEM_INSURANCE:
+        case FISH_TXN_BOX_INSURE:
         {
             if(!strcmp(callback, "BoxItem_OnInsuranceCommitted", true) ||
                 !strcmp(callback, "BoxItem_OnInsuranceRollback", true))
@@ -1578,7 +1578,7 @@ stock FishStorage_HandleQueryError(errorid, const error[], const callback[], con
             print("[BOX ITEM] Insurance owner context missing; owner lock retained.");
             return 1;
         }
-        case FISH_STORAGE_OWNER_BOXITEM_RENTAL:
+        case FISH_TXN_BOX_RENT:
         {
             if(!strcmp(callback, "BoxItem_OnRentalCommitted", true) ||
                 !strcmp(callback, "BoxItem_OnRentalRollback", true))
@@ -1598,7 +1598,7 @@ stock FishStorage_HandleQueryError(errorid, const error[], const callback[], con
             print("[BOX ITEM] Rental owner context missing; owner lock retained.");
             return 1;
         }
-        case FISH_STORAGE_OWNER_VEHICLE_TRUNK:
+        case FISH_TXN_TRUNK:
         {
             if(!strcmp(callback, "VehicleStorage_OnCommitted", true))
                 return VehicleStorage_VerifyCommit(VehicleStorageTxnPlayer);
@@ -1661,7 +1661,7 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
             printf("[BOX ITEM] Claim verification failed: #%d %s. Owner lock retained.", errorid, error);
             return 1;
         }
-        if(!strcmp(callback, "VehicleStorage_OnCommitVerified", true))
+        if(!strcmp(callback, "VehTxn_OnCommitVerified", true))
         {
             VehicleStorageTxnVerifyBusy = false;
             printf("[TRUNK] Primary DB verification failed: #%d %s. Owner lock retained.", errorid, error);
