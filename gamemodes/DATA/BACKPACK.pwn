@@ -784,13 +784,13 @@ public Backpack_OnCleanupItemsDeleted()
 
     if(!mysql_tquery(g_FishSQL,
         "DELETE FROM backpack_weapons WHERE backpack_id IN (SELECT id FROM backpack_bags WHERE state IN (1,2))",
-        "Backpack_OnCleanupWeaponsDeleted"))
+        "BP_OnCleanupWpnDeleted"))
         return Backpack_CleanupAbort("Gagal menghapus senjata pada Backpack dropped.");
     return 1;
 }
 
-forward Backpack_OnCleanupWeaponsDeleted();
-public Backpack_OnCleanupWeaponsDeleted()
+forward BP_OnCleanupWpnDeleted();
+public BP_OnCleanupWpnDeleted()
 {
     if(mysql_errno(g_FishSQL) != 0)
         return Backpack_CleanupAbort("Penghapusan senjata Backpack dropped gagal.");
@@ -812,7 +812,7 @@ public Backpack_OnCleanupBagsDeleted()
     return 1;
 }
 
-stock Backpack_CompleteCleanupTransaction()
+stock Backpack_CompleteCleanupTx()
 {
     if(!BackpackCleanupBusy) return 0;
     Backpack_CleanupRelease();
@@ -828,7 +828,7 @@ stock Backpack_VerifyCleanupCommit()
     BackpackCleanupVerifyBusy = true;
     if(!mysql_tquery(g_SQL,
         "SELECT COUNT(*) AS remaining_bags FROM backpack_bags WHERE state IN (1,2)",
-        "Backpack_OnCleanupCommitVerified"))
+        "BP_OnCleanupVerified"))
     {
         BackpackCleanupVerifyBusy = false;
         print("[BACKPACK] Cleanup commit verification could not be queued; transaction remains locked.");
@@ -837,8 +837,8 @@ stock Backpack_VerifyCleanupCommit()
     return 1;
 }
 
-forward Backpack_OnCleanupCommitVerified();
-public Backpack_OnCleanupCommitVerified()
+forward BP_OnCleanupVerified();
+public BP_OnCleanupVerified()
 {
     if(!BackpackCleanupBusy) return 1;
     BackpackCleanupVerifyBusy = false;
@@ -853,7 +853,7 @@ public Backpack_OnCleanupCommitVerified()
     if(remaining == 0)
     {
         print("[BACKPACK] Cleanup COMMIT verified from primary database.");
-        return Backpack_CompleteCleanupTransaction();
+        return Backpack_CompleteCleanupTx();
     }
 
     print("[BACKPACK] Cleanup COMMIT was not applied; rolling back before retry.");
@@ -868,7 +868,7 @@ public Backpack_OnCleanupCommitted()
         print("[BACKPACK] Cleanup COMMIT status uncertain; verifying dropped-bag records.");
         return Backpack_VerifyCleanupCommit();
     }
-    return Backpack_CompleteCleanupTransaction();
+    return Backpack_CompleteCleanupTx();
 }
 
 forward Backpack_OnCleanupRollback();
@@ -1169,7 +1169,7 @@ public Backpack_OnWeaponChanged(playerid)
     return 1;
 }
 
-stock Backpack_CompleteWeaponTransaction(playerid)
+stock Backpack_CompleteWeaponTx(playerid)
 {
     if(BackpackWeaponTxnPlayer != playerid) return 0;
     if(IsPlayerConnected(playerid) && pData[playerid][pID] == BackpackWeaponTxnPlayerDbId)
@@ -1239,7 +1239,7 @@ public Backpack_OnWeaponCommitVerified(playerid)
             storedAmmo == BackpackWeaponTxnAmmo)
         {
             print("[BACKPACK] Weapon store COMMIT verified from primary database.");
-            return Backpack_CompleteWeaponTransaction(playerid);
+            return Backpack_CompleteWeaponTx(playerid);
         }
         if(!hasRow)
             return Backpack_WeaponAbort(playerid, "Penyimpanan senjata tidak tersimpan. Senjata tetap di tanganmu.");
@@ -1249,7 +1249,7 @@ public Backpack_OnWeaponCommitVerified(playerid)
         if(!hasRow)
         {
             print("[BACKPACK] Weapon withdraw COMMIT verified from primary database.");
-            return Backpack_CompleteWeaponTransaction(playerid);
+            return Backpack_CompleteWeaponTx(playerid);
         }
         if(storedWeapon == BackpackWeaponTxnWeaponId &&
             storedAmmo == BackpackWeaponTxnAmmo)
@@ -1270,7 +1270,7 @@ public Backpack_OnWeaponCommitted(playerid)
         print("[BACKPACK] Weapon COMMIT status uncertain; verifying the weapon slot.");
         return Backpack_VerifyWeaponCommit(playerid);
     }
-    return Backpack_CompleteWeaponTransaction(playerid);
+    return Backpack_CompleteWeaponTx(playerid);
 }
 
 forward Backpack_OnWeaponRollback(playerid);
