@@ -11,6 +11,7 @@
 #define ITEM_STORAGE_MAX_SLOTS (30)
 #define ITEM_STORAGE_HOUSE_SLOTS (10)
 #define ITEM_STORAGE_BACKPACK_SLOTS (25)
+#define ITEM_STORAGE_FARM_CAPACITY (60000)
 
 new ItemStorageContextType[MAX_PLAYERS];
 new ItemStorageContextOwner[MAX_PLAYERS];
@@ -69,9 +70,9 @@ stock ItemStorage_GetCapacity(type, ownerid)
     }
     if(type == ITEM_STORAGE_HOUSE)
         return House_GetStorageCapacity(ownerid);
-    // Private Farm storage has a fixed slot count and no weight ceiling.
+    // Every Private Farm has its own independent 60 kg item-storage limit.
     if(type == ITEM_STORAGE_FARM)
-        return 0;
+        return ITEM_STORAGE_FARM_CAPACITY;
     if(type == ITEM_STORAGE_BACKPACK)
         return 50000;
     return 0;
@@ -191,7 +192,7 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
     new capacity = ItemStorage_GetCapacity(type, ownerid);
     new dialog[4096], line[112], title[96];
     if(type == ITEM_STORAGE_FARM)
-        format(title, sizeof(title), "Private Farm Storage - %d.%03d kg / No weight limit", totalWeight / 1000, totalWeight % 1000);
+        format(title, sizeof(title), "Private Farm Storage - %d.%03d / 60.000 kg", totalWeight / 1000, totalWeight % 1000);
     else if(type == ITEM_STORAGE_BACKPACK)
         format(title, sizeof(title), "Backpack - %d.%03d / 50.000 kg%s", totalWeight / 1000, totalWeight % 1000, ItemStorageContextReadOnly[playerid] ? " (Read only)" : "");
     else
@@ -259,8 +260,7 @@ stock ItemStorage_StartTransaction(playerid, quantity)
         FishCargoTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi storage lain sedang diproses.");
     if(ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1 ||
-        (ItemStorageContextType[playerid] != ITEM_STORAGE_FARM &&
-        ItemStorage_GetCapacity(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1))
+        ItemStorage_GetCapacity(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1)
         return Error(playerid, "Konfigurasi kapasitas storage tidak valid.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi database storage belum tersedia.");
