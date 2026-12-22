@@ -24,6 +24,8 @@ enum familyss
 	fMarijuana,
 	fComponent,
 	fMaterial,
+	fStorageMax,
+	fMaxGun,
 	fGun[15],
 	fAmmo[15],
 	//Not Save
@@ -61,7 +63,7 @@ Family_Save(id)
         format(dquery, sizeof(dquery), "%s, Weapon%d='%d', Ammo%d='%d'", dquery, i + 1, fData[id][fGun][i], i + 1, fData[id][fAmmo][i]);
     }
 	
-	format(dquery, sizeof(dquery), "%s, safex='%f', safey='%f', safez='%f', money='%d', marijuana='%d', component='%d', material='%d' WHERE ID='%d'",
+	format(dquery, sizeof(dquery), "%s, safex='%f', safey='%f', safez='%f', money='%d', marijuana='%d', component='%d', material='%d', storage_max='%d', max_gun='%d' WHERE ID='%d'",
 	dquery,
 	fData[id][fSafeposX],
 	fData[id][fSafeposY],
@@ -70,6 +72,8 @@ Family_Save(id)
 	fData[id][fMarijuana],
 	fData[id][fComponent],
 	fData[id][fMaterial],
+	fData[id][fStorageMax],
+	fData[id][fMaxGun],
 	id);
 	return mysql_tquery(g_SQL, dquery);
 }
@@ -133,7 +137,7 @@ Family_WeaponStorage(playerid, fid)
 
     string[0] = 0;
 
-    for (new i = 0; i < 15; i ++)
+    for (new i = 0; i < fData[fid][fMaxGun]; i ++)
     {
         if(!fData[fid][fGun][i])
             format(string, sizeof(string), "%sSlot Kosong\n", string);
@@ -154,11 +158,11 @@ Family_OpenStorage(playerid, fid)
         items[1],
         string[10 * 32];
 
-    for (new i = 0; i < 15; i ++) if(fData[fid][fGun][i]) 
+    for (new i = 0; i < fData[fid][fMaxGun]; i ++) if(fData[fid][fGun][i]) 
 	{
         items[0]++;
     }
-    format(string, sizeof(string), "Weapon Storage (%d/15)", items[0]);
+    format(string, sizeof(string), "Weapon Storage (%d/%d) | Item Storage (%d kg)", items[0], fData[fid][fMaxGun], fData[fid][fStorageMax] / 1000);
     ShowPlayerDialog(playerid, FAMILY_STORAGE, DIALOG_STYLE_LIST, "Family Storage", string, "Select", "Cancel");
     return 1;
 }
@@ -202,6 +206,10 @@ function LoadFamilys()
 			cache_get_value_name_int(i, "marijuana", fData[fid][fMarijuana]);
 			cache_get_value_name_int(i, "component", fData[fid][fComponent]);
 			cache_get_value_name_int(i, "material", fData[fid][fMaterial]);
+			cache_get_value_name_int(i, "storage_max", fData[fid][fStorageMax]);
+			cache_get_value_name_int(i, "max_gun", fData[fid][fMaxGun]);
+			if(fData[fid][fStorageMax] < 1000) fData[fid][fStorageMax] = 100000;
+			if(fData[fid][fMaxGun] < 1 || fData[fid][fMaxGun] > 15) fData[fid][fMaxGun] = 15;
 			
 			cache_get_value_name_int(i, "Weapon1", fData[fid][fGun][0]);
 			cache_get_value_name_int(i, "Weapon2", fData[fid][fGun][1]);
@@ -281,6 +289,8 @@ CMD:fcreate(playerid, params[])
 	format(fData[fid][fName], 50, name);
 	format(fData[fid][fLeader], 50, pData[otherid][pName]);
 	format(fData[fid][fMotd], 50, "None");
+	fData[fid][fStorageMax] = 100000;
+	fData[fid][fMaxGun] = 15;
 	fData[fid][fColor] = 0;
 	fData[fid][fExtposX] = 0;
 	fData[fid][fExtposY] = 0;
@@ -325,7 +335,7 @@ CMD:fedit(playerid, params[])
     if(sscanf(params, "ds[24]S()[128]", fid, type, string))
     {
         Usage(playerid, "/fedit [id] [name]");
-        Names(playerid, "location, interior, name, leader, safe, money, marijuana");
+        Names(playerid, "location, interior, name, leader, safe, money, marijuana, component, material, storage, maxgun");
         return 1;
     }
     if((fid < 0 || fid >= MAX_FAMILY))
@@ -432,6 +442,25 @@ CMD:fedit(playerid, params[])
 		Family_Refresh(fid);
 		
 		SendStaffMessage(COLOR_LRED, "Admin %s has changed the family component ID: %d to %s.", pData[playerid][pAdminname], fid, comp);
+    }
+	else if(!strcmp(type, "storage", true))
+    {
+        new capacity;
+        if(sscanf(string, "d", capacity)) return Usage(playerid, "/fedit [fid] [storage] [kapasitas_kg]");
+        if(capacity < 1 || capacity > 5000) return Error(playerid, "Kapasitas Family harus 1 sampai 5000 kg.");
+        fData[fid][fStorageMax] = capacity * 1000;
+        Family_Save(fid);
+        SendStaffMessage(COLOR_LRED, "Admin %s mengatur kapasitas storage Family ID %d menjadi %d kg.", pData[playerid][pAdminname], fid, capacity);
+    }
+    else if(!strcmp(type, "maxgun", true))
+    {
+        new maxgun;
+        if(sscanf(string, "d", maxgun)) return Usage(playerid, "/fedit [fid] [maxgun] [1-15]");
+        if(maxgun < 1 || maxgun > 15) return Error(playerid, "Batas weapon storage Family adalah 1 sampai 15 slot.");
+        for(new i = maxgun; i < 15; i++) if(fData[fid][fGun][i]) return Error(playerid, "Kosongkan slot senjata di atas batas baru terlebih dahulu.");
+        fData[fid][fMaxGun] = maxgun;
+        Family_Save(fid);
+        SendStaffMessage(COLOR_LRED, "Admin %s mengatur weapon storage Family ID %d menjadi %d slot.", pData[playerid][pAdminname], fid, maxgun);
     }
 	else if(!strcmp(type, "material", true))
     {
