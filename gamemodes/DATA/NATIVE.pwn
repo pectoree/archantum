@@ -1389,21 +1389,21 @@ DisplayItems(playerid, p2)
 	{
 		format(lstr, sizeof(lstr), "%s\nBoombox\t%d", lstr, pData[p2][pBoombox]);
 	}
-	if(pData[p2][pSeed] > 0)
+	if(Inventory_Count(p2, "Seed") > 0)
 	{
-		format(lstr, sizeof(lstr), "%s\n[Farmer]Seed\t%d", lstr, pData[p2][pSeed]);
+		format(lstr, sizeof(lstr), "%s\n[Farmer]Seed\t%d", lstr, Inventory_Count(p2, "Seed"));
 	}
-	if(pData[p2][pPotato] > 0)
+	if(Inventory_Count(p2, "Potato") > 0)
 	{
-		format(lstr, sizeof(lstr), "%s\n[Farmer]Potato\t%d kg", lstr, pData[p2][pPotato]);
+		format(lstr, sizeof(lstr), "%s\n[Farmer]Potato\t%d kg", lstr, Inventory_Count(p2, "Potato"));
 	}
-	if(pData[p2][pWheat] > 0)
+	if(Inventory_Count(p2, "Wheat") > 0)
 	{
-		format(lstr, sizeof(lstr), "%s\n[Farmer]Wheat\t%d kg", lstr, pData[p2][pWheat]);
+		format(lstr, sizeof(lstr), "%s\n[Farmer]Wheat\t%d kg", lstr, Inventory_Count(p2, "Wheat"));
 	}
-	if(pData[p2][pOrange] > 0)
+	if(Inventory_Count(p2, "Orange") > 0)
 	{
-		format(lstr, sizeof(lstr), "%s\n[Farmer]Orange\t%d kg", lstr, pData[p2][pOrange]);
+		format(lstr, sizeof(lstr), "%s\n[Farmer]Orange\t%d kg", lstr, Inventory_Count(p2, "Orange"));
 	}
 	if(pData[p2][pFish] > 0)
 	{
