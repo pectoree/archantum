@@ -153,18 +153,19 @@ Family_WeaponStorage(playerid, fid)
 
 Family_OpenStorage(playerid, fid)
 {
-    if(fid == -1)
+    if(fid < 0 || fid >= MAX_FAMILY || !Iter_Contains(FAMILYS, fid))
         return 0;
 
     new
         items[1],
-        string[10 * 32];
+        string[192];
 
-    for (new i = 0; i < fData[fid][fMaxGun]; i ++) if(fData[fid][fGun][i]) 
-	{
+    for (new i = 0; i < fData[fid][fMaxGun]; i ++) if(fData[fid][fGun][i])
+    {
         items[0]++;
     }
-    format(string, sizeof(string), "Weapon Storage (%d/%d) | Item Storage (%d kg)", items[0], fData[fid][fMaxGun], fData[fid][fStorageMax] / 1000);
+    format(string, sizeof(string), "Weapon Storage (%d/%d)\nItem Storage (Max %d kg | %d slots)",
+        items[0], fData[fid][fMaxGun], fData[fid][fStorageMax] / 1000, fData[fid][fStorageSlots]);
     ShowPlayerDialog(playerid, FAMILY_STORAGE, DIALOG_STYLE_LIST, "Family Storage", string, "Select", "Cancel");
     return 1;
 }
