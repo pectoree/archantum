@@ -10,11 +10,7 @@ enum E_PFARM
 	Float:pfA,
 	pfInt,
 	pfVW,
-	//Storage
-	pfSeeds,
-	pfPotato,
-	pfOrange,
-	pfWheat,
+	// General items are stored in privatefarm_storage_items.
 	pfVisit,
 	//Temp,
 	pfPickup,
@@ -27,7 +23,7 @@ Iterator: PFarm<MAX_PFARM>;
 Pfarm_Save(id)
 {
 	new cQuery[2024];
-	format(cQuery, sizeof(cQuery), "UPDATE privatefarm SET owner='%s', price='%d', posx='%f', posy='%f', posz='%f', posa='%f', interior='%d', world='%d', seeds='%d', potato='%d', orange='%d', wheat='%d', visit='%d' WHERE id='%d'",
+	format(cQuery, sizeof(cQuery), "UPDATE privatefarm SET owner='%s', price='%d', posx='%f', posy='%f', posz='%f', posa='%f', interior='%d', world='%d', visit='%d' WHERE id='%d'",
 	pfData[id][pfOwner],
 	pfData[id][pfPrice],
 	pfData[id][pfX],
@@ -36,10 +32,6 @@ Pfarm_Save(id)
 	pfData[id][pfA],
 	pfData[id][pfInt],
 	pfData[id][pfVW],
-	pfData[id][pfSeeds],
-	pfData[id][pfPotato],
-	pfData[id][pfOrange],
-	pfData[id][pfWheat],
 	pfData[id][pfVisit],
 	id);
 
@@ -93,10 +85,6 @@ function LoadPfarm()
 			cache_get_value_name_float(i, "posa", pfData[pfid][pfA]);
 			cache_get_value_name_int(i, "interior", pfData[pfid][pfInt]);
 			cache_get_value_name_int(i, "world", pfData[pfid][pfVW]);
-			cache_get_value_name_int(i, "seeds", pfData[pfid][pfSeeds]);
-			cache_get_value_name_int(i, "potato", pfData[pfid][pfPotato]);
-			cache_get_value_name_int(i, "orange", pfData[pfid][pfOrange]);
-			cache_get_value_name_int(i, "wheat", pfData[pfid][pfWheat]);
 			cache_get_value_name_int(i, "visit", pfData[pfid][pfVisit]);
 
 			Pfarm_Refresh(pfid);
@@ -132,10 +120,6 @@ Player_PfarmCount(playerid)
 Pfarm_Reset(id)
 {
 	format(pfData[id][pfOwner], MAX_PLAYER_NAME, "-");
-	pfData[id][pfSeeds] = 0;
-	pfData[id][pfPotato] = 0;
-	pfData[id][pfOrange] = 0;
-	pfData[id][pfWheat] = 0;
 	pfData[id][pfVisit] = 0;
 	Pfarm_Refresh(id);
 }
@@ -163,10 +147,6 @@ CMD:createpfarm(playerid, params[])
 	GetPlayerFacingAngle(playerid, pfData[pfid][pfA]);
 	pfData[pfid][pfInt] = GetPlayerInterior(playerid);
 	pfData[pfid][pfVW] = GetPlayerVirtualWorld(playerid);
-	pfData[pfid][pfSeeds] = 0;
-	pfData[pfid][pfPotato] = 0;
-	pfData[pfid][pfOrange] = 0;
-	pfData[pfid][pfWheat] = 0;
 
 	Pfarm_Refresh(pfid);
 	Iter_Add(PFarm, pfid);
@@ -195,7 +175,7 @@ CMD:editpfarm(playerid, params[])
     if(sscanf(params, "ds[24]S()[128]", pfid, type, string))
     {
         Usage(playerid, "/editpfarm [id] [name]");
-        Names(playerid, "location, owner, price, seeds, potato, orange, wheat, reset, delete");
+        Names(playerid, "location, owner, price, reset, delete");
         return 1;
     }
 
@@ -241,58 +221,6 @@ CMD:editpfarm(playerid, params[])
         Pfarm_Refresh(pfid);
         Pfarm_Save(pfid);
         SendAdminMessage(COLOR_RED, "%s has adjusted price of private farm ID: %d to %s.", pData[playerid][pAdminname], pfid, FormatMoney(price));
-    }
-    else if(!strcmp(type, "seeds", true))
-    {
-    	new price;
-
-        if(sscanf(string, "d", price))
-            return Usage(playerid, "/editpfarm [id] [seeds]");
-
-        pfData[pfid][pfSeeds] = price;
-
-        Pfarm_Refresh(pfid);
-        Pfarm_Save(pfid);
-        SendAdminMessage(COLOR_RED, "%s has adjusted seeds of private farm ID: %d to %d.", pData[playerid][pAdminname], pfid, price);
-    }
-    else if(!strcmp(type, "potato", true))
-    {
-    	new price;
-
-        if(sscanf(string, "d", price))
-            return Usage(playerid, "/editpfarm [id] [potato]");
-
-        pfData[pfid][pfPotato] = price;
-
-        Pfarm_Refresh(pfid);
-        Pfarm_Save(pfid);
-        SendAdminMessage(COLOR_RED, "%s has adjusted potato of private farm ID: %d to %d.", pData[playerid][pAdminname], pfid, price);
-    }
-    else if(!strcmp(type, "orange", true))
-    {
-    	new price;
-
-        if(sscanf(string, "d", price))
-            return Usage(playerid, "/editpfarm [id] [orange]");
-
-        pfData[pfid][pfOrange] = price;
-
-        Pfarm_Refresh(pfid);
-        Pfarm_Save(pfid);
-        SendAdminMessage(COLOR_RED, "%s has adjusted orange of private farm ID: %d to %d.", pData[playerid][pAdminname], pfid, price);
-    }
-    else if(!strcmp(type, "wheat", true))
-    {
-    	new price;
-
-        if(sscanf(string, "d", price))
-            return Usage(playerid, "/editpfarm [id] [wheat]");
-
-        pfData[pfid][pfWheat] = price;
-
-        Pfarm_Refresh(pfid);
-        Pfarm_Save(pfid);
-        SendAdminMessage(COLOR_RED, "%s has adjusted wheat of private farm ID: %d to %d.", pData[playerid][pAdminname], pfid, price);
     }
     else if(!strcmp(type, "reset", true))
     {
@@ -348,23 +276,26 @@ CMD:gotopfarm(playerid, params[])
 	return 1;
 }
 
+stock Pfarm_IsStorageAuthorized(playerid, pfid)
+{
+	if(!IsPlayerConnected(playerid) || pfid < 0 || pfid >= MAX_PFARM || !Iter_Contains(PFarm, pfid)) return 0;
+	if(!Player_OwnsPfarm(playerid, pfid)) return 0;
+	if(!IsPlayerInRangeOfPoint(playerid, 4.0, pfData[pfid][pfX], pfData[pfid][pfY], pfData[pfid][pfZ])) return 0;
+	return 1;
+}
+
 CMD:pfmenu(playerid, params[])
 {
 	foreach(new pfid : PFarm)
 	{
-		if(IsPlayerInRangeOfPoint(playerid, 3.5, pfData[pfid][pfX], pfData[pfid][pfY], pfData[pfid][pfZ]))
+		if(IsPlayerInRangeOfPoint(playerid, 4.0, pfData[pfid][pfX], pfData[pfid][pfY], pfData[pfid][pfZ]))
 		{
+			if(!Player_OwnsPfarm(playerid, pfid)) return Error(playerid, "Kamu bukan pemilik private farmer ini.");
 			pData[playerid][pGetPFARM] = pfid;
-			if(!Player_OwnsPfarm(playerid, pData[playerid][pGetPFARM]))
-				return Error(playerid, "Kamu bukan pemilik private farmer ini.");
-
-			new str[128], string[1024];
-			format(str, sizeof(str), "Farm Menu (ID : %d)", pfid);
-			format(string, sizeof(string), "Seeds Storage ("GREEN_LIGHT"%d/1000kg"WHITE_E")\nPotato Storage ("GREEN_LIGHT"%d/500kg"WHITE_E")\nOrange Storage ("GREEN_LIGHT"%d/500kg"WHITE_E")\nWheat Storage ("GREEN_LIGHT"%d/500kg"WHITE_E")", pfData[pfid][pfSeeds], pfData[pfid][pfPotato], pfData[pfid][pfOrange], pfData[pfid][pfWheat]);
-		    ShowPlayerDialog(playerid, PFARM_MENU, DIALOG_STYLE_LIST, str, string,"Next","Close");
+			return ItemStorage_Open(playerid, ITEM_STORAGE_FARM, pfid);
 		}
 	}
-    return 1;
+	return Error(playerid, "Kamu tidak berada di dekat Private Farm.");
 }
 
 GetOwnedPfarm(playerid)
@@ -616,7 +547,7 @@ CMD:givepfarm(playerid, params[])
 					if(!Player_OwnsPfarm(playerid, pfid))
 						return Error(playerid, "Kamu bukan pemilik private farmer ini.");
 						
-					format(tstr, sizeof(tstr), ""WHITE_E"My Seed: "GREEN_E"%d"WHITE_E" Farm ID: %d", pData[playerid][pSeed], pfid);
+					format(tstr, sizeof(tstr), ""WHITE_E"My Seed: "GREEN_E"%d"WHITE_E" Farm ID: %d", Inventory_Count(playerid, "Seed"), pfid);
 					format(mstr, sizeof(mstr), "Plant\tSeed\n\
 					"WHITE_E"Potato\t"GREEN_E"5 Seed\n\
 					"WHITE_E"Wheat\t"GREEN_E"18 Seed\n\
@@ -725,7 +656,7 @@ CMD:givepfarm(playerid, params[])
 				case 0:
 				{
 					new mstr[512];
-					format(mstr,sizeof(mstr),"Seeds kamu: %d.\n\nMasukkan berapa banyak Seeds yang akan kamu simpan di farmer ini", pData[playerid][pSeed]);
+					format(mstr,sizeof(mstr),"Seeds kamu: %d.\n\nMasukkan berapa banyak Seeds yang akan kamu simpan di farmer ini", Inventory_Count(playerid, "Seed"));
 					ShowPlayerDialog(playerid, PFARM_DEPOSIT_SEEDS, DIALOG_STYLE_INPUT, "Deposit", mstr, "Deposit", "Back");
 				}
 				case 1:
@@ -843,7 +774,7 @@ CMD:givepfarm(playerid, params[])
 			pfData[pfid][pfSeeds] -= amount;
 			Pfarm_Save(pfid);
 
-			pData[playerid][pSeed] += amount;
+			Inventory_Count(playerid, "Seed") += amount;
 
 			SendClientMessageEx(playerid, COLOR_GREEN,"FARM: "WHITE_E"You have withdrawn "GREEN_E"%d"WHITE_E" seeds from the farm vault.", amount);
 		}
@@ -857,9 +788,9 @@ CMD:givepfarm(playerid, params[])
 		{
 			new pfid = pData[playerid][pGetPFARM];
 			new amount = floatround(strval(inputtext));
-			new maxdp = pData[playerid][pSeed] + amount;
+			new maxdp = Inventory_Count(playerid, "Seed") + amount;
 
-			if(amount < 1 || amount > pData[playerid][pSeed])
+			if(amount < 1 || amount > Inventory_Count(playerid, "Seed"))
 				return Error(playerid, "Invalid amount specified!");
 
 			if(maxdp > 500)
@@ -868,7 +799,7 @@ CMD:givepfarm(playerid, params[])
 			pfData[pfid][pfSeeds] += amount;
 			Pfarm_Save(pfid);
 
-			pData[playerid][pSeed] -= amount;
+			Inventory_Count(playerid, "Seed") -= amount;
 			
 			SendClientMessageEx(playerid, COLOR_GREEN,"FARM: "WHITE_E"You have deposit "GREEN_E"%d"WHITE_E" seeds into the farm vault.", amount);
 		}
@@ -1077,7 +1008,7 @@ CMD:givepfarm(playerid, params[])
 				{
 					case 0:
 					{
-						if(pData[playerid][pSeed] < 5)
+						if(Inventory_Count(playerid, "Seed") < 5)
 							return Error(playerid, "Not enough seed!");
 
 						if(!Player_OwnsPfarm(playerid, pfid))
@@ -1100,7 +1031,7 @@ CMD:givepfarm(playerid, params[])
 						if(IsPlayerInRangeOfPoint(playerid, 50.0, pfData[pfid][pfX], pfData[pfid][pfY], pfData[pfid][pfZ]))
 						{
 
-							pData[playerid][pSeed] -= 5;
+							Inventory_Remove(playerid, "Seed", 5);
 							new Float:x, Float:y, Float:z, query[512];
 							GetPlayerPos(playerid, x, y, z);
 
@@ -1121,7 +1052,7 @@ CMD:givepfarm(playerid, params[])
 					}
 					case 1:
 					{
-						if(pData[playerid][pSeed] < 18)
+						if(Inventory_Count(playerid, "Seed") < 18)
 							return Error(playerid, "Not enough seed!");
 
 						if(!Iter_Contains(PFarm, pfid))
@@ -1144,7 +1075,7 @@ CMD:givepfarm(playerid, params[])
 						if(IsPlayerInRangeOfPoint(playerid, 50.0, pfData[pfid][pfX], pfData[pfid][pfY], pfData[pfid][pfZ]))
 						{
 
-							pData[playerid][pSeed] -= 18;
+							Inventory_Remove(playerid, "Seed", 18);
 							new Float:x, Float:y, Float:z, query[512];
 							GetPlayerPos(playerid, x, y, z);
 
@@ -1165,7 +1096,7 @@ CMD:givepfarm(playerid, params[])
 					}
 					case 2:
 					{
-						if(pData[playerid][pSeed] < 11)
+						if(Inventory_Count(playerid, "Seed") < 11)
 							return Error(playerid, "Not enough seed!");
 
 						if(!Iter_Contains(PFarm, pfid))
@@ -1188,7 +1119,7 @@ CMD:givepfarm(playerid, params[])
 						if(IsPlayerInRangeOfPoint(playerid, 50.0, pfData[pfid][pfX], pfData[pfid][pfY], pfData[pfid][pfZ]))
 						{
 
-							pData[playerid][pSeed] -= 11;
+							Inventory_Remove(playerid, "Seed", 11);
 							new Float:x, Float:y, Float:z, query[512];
 							GetPlayerPos(playerid, x, y, z);
 
@@ -1209,7 +1140,7 @@ CMD:givepfarm(playerid, params[])
 					}
 					case 3:
 					{
-						if(pData[playerid][pSeed] < 50)
+						if(Inventory_Count(playerid, "Seed") < 50)
 							return Error(playerid, "Not enough seed!");
 
 						if(!Iter_Contains(PFarm, pfid))
@@ -1232,7 +1163,7 @@ CMD:givepfarm(playerid, params[])
 						if(IsPlayerInRangeOfPoint(playerid, 50.0, pfData[pfid][pfX], pfData[pfid][pfY], pfData[pfid][pfZ]))
 						{
 
-							pData[playerid][pSeed] -= 50;
+							Inventory_Remove(playerid, "Seed", 50);
 							new Float:x, Float:y, Float:z, query[512];
 							GetPlayerPos(playerid, x, y, z);
 
