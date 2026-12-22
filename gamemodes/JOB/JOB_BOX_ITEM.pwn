@@ -47,6 +47,7 @@ new BoxItemClaimPlayer = INVALID_PLAYER_ID;
 new bool:BoxItemClaimInventoryAdded[MAX_PLAYERS];
 new BoxItemClaimError[MAX_PLAYERS][128];
 new BoxItemClaimId[MAX_PLAYERS];
+new BoxItemClaimOwnerId[MAX_PLAYERS];
 new BoxItemClaimFee[MAX_PLAYERS];
 new BoxItemClaimQuantity[MAX_PLAYERS];
 new BoxItemClaimModel[MAX_PLAYERS];
@@ -401,6 +402,9 @@ stock BoxItem_StartClaim(playerid, id)
     FishStorageTransactionOwner = FISH_STORAGE_OWNER_BOXITEM_CLAIM;
     FishStorageTransactionBusy = true;
     BoxItemClaimId[playerid] = id;
+    BoxItemClaimOwnerId[playerid] = pData[playerid][pID];
+    BoxItemClaimTakeWeight[playerid] = 0;
+    BoxItemClaimTakeQuantity[playerid] = 0;
     BoxItemClaimInventoryAdded[playerid] = false;
     BoxItemClaimError[playerid][0] = EOS;
     if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "BoxItem_OnClaimTxnStart", "d", playerid))
@@ -595,14 +599,15 @@ public BoxItem_OnClaimDeleted(playerid)
     return 1;
 }
 
-forward BoxItem_OnClaimCommitted(playerid);
-public BoxItem_OnClaimCommitted(playerid)
+stock BoxItem_CompleteClaim(playerid)
 {
     FishStorageTransaction_End(FISH_STORAGE_OWNER_BOXITEM_CLAIM);
     if(playerid >= 0 && playerid < MAX_PLAYERS)
     {
         BoxItemClaimBusy[playerid] = false;
         BoxItemClaimInventoryAdded[playerid] = false;
+        BoxItemClaimVerifyBusy[playerid] = false;
+        BoxItemClaimRollbackPending[playerid] = false;
     }
     if(BoxItemClaimPlayer == playerid) BoxItemClaimPlayer = INVALID_PLAYER_ID;
     if(!IsPlayerConnected(playerid)) return 1;
@@ -610,6 +615,96 @@ public BoxItem_OnClaimCommitted(playerid)
     Fish_LoadPlayerStock(playerid);
     SendClientMessageEx(playerid, COLOR_GREEN, "Barang berhasil diambil. Biaya $%s telah dibayarkan ke server.", FormatMoney(BoxItemClaimFee[playerid]));
     return 1;
+}
+
+stock BoxItem_VerifyClaimCommit(playerid)
+{
+    if(playerid < 0 || playerid >= MAX_PLAYERS ||
+        !BoxItemClaimBusy[playerid] || BoxItemClaimVerifyBusy[playerid] ||
+        !FishStorageTransaction_IsOwner(FISH_STORAGE_OWNER_BOXITEM_CLAIM))
+        return 0;
+
+    BoxItemClaimVerifyBusy[playerid] = true;
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT item_quantity, total_weight FROM box_item_items WHERE id=%d AND owner_id=%d LIMIT 1",
+        BoxItemClaimId[playerid], BoxItemClaimOwnerId[playerid]);
+    if(!mysql_tquery(g_SQL, query, "BoxItem_OnClaimCommitVerified", "d", playerid))
+    {
+        BoxItemClaimVerifyBusy[playerid] = false;
+        print("[BOX ITEM] Claim commit verification could not be queued; transaction remains locked.");
+        return 0;
+    }
+    return 1;
+}
+
+forward BoxItem_OnClaimCommitVerified(playerid);
+public BoxItem_OnClaimCommitVerified(playerid)
+{
+    if(playerid < 0 || playerid >= MAX_PLAYERS || !BoxItemClaimBusy[playerid])
+        return 1;
+    BoxItemClaimVerifyBusy[playerid] = false;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        print("[BOX ITEM] Claim commit verification failed; transaction remains quarantined.");
+        return 1;
+    }
+
+    new bool:partial = (BoxItemClaimTakeWeight[playerid] > 0 &&
+        BoxItemClaimTakeWeight[playerid] < BoxItemClaimWeight[playerid]);
+    new expectedQuantity = BoxItemClaimQuantity[playerid] - BoxItemClaimTakeQuantity[playerid];
+    new expectedWeight = BoxItemClaimWeight[playerid] - BoxItemClaimTakeWeight[playerid];
+
+    if(!partial && cache_num_rows() == 0)
+    {
+        print("[BOX ITEM] Claim COMMIT verified: source row was removed.");
+        return BoxItem_CompleteClaim(playerid);
+    }
+
+    if(partial && cache_num_rows() == 1)
+    {
+        new currentQuantity, currentWeight;
+        cache_get_value_name_int(0, "item_quantity", currentQuantity);
+        cache_get_value_name_int(0, "total_weight", currentWeight);
+        if(currentQuantity == expectedQuantity && currentWeight == expectedWeight)
+        {
+            print("[BOX ITEM] Partial claim COMMIT verified from primary database.");
+            return BoxItem_CompleteClaim(playerid);
+        }
+        if(currentQuantity == BoxItemClaimQuantity[playerid] &&
+            currentWeight == BoxItemClaimWeight[playerid])
+        {
+            return BoxItem_AbortClaim(playerid,
+                "Transaksi Box Item tidak tersimpan. Barang tetap berada di Box Item.");
+        }
+    }
+    else if(!partial && cache_num_rows() == 1)
+    {
+        new currentQuantity, currentWeight;
+        cache_get_value_name_int(0, "item_quantity", currentQuantity);
+        cache_get_value_name_int(0, "total_weight", currentWeight);
+        if(currentQuantity == BoxItemClaimQuantity[playerid] &&
+            currentWeight == BoxItemClaimWeight[playerid])
+        {
+            return BoxItem_AbortClaim(playerid,
+                "Transaksi Box Item tidak tersimpan. Barang tetap berada di Box Item.");
+        }
+    }
+
+    printf("[BOX ITEM] Claim commit has unexpected source state; owner lock retained for reconciliation (expected remaining=%d/%d).",
+        expectedQuantity, expectedWeight);
+    return 1;
+}
+
+forward BoxItem_OnClaimCommitted(playerid);
+public BoxItem_OnClaimCommitted(playerid)
+{
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        print("[BOX ITEM] Claim COMMIT status uncertain; verifying the source item.");
+        return BoxItem_VerifyClaimCommit(playerid);
+    }
+    return BoxItem_CompleteClaim(playerid);
 }
 
 // Rental expiry transfer: preserve legacy trunk items, fish cargo, and fishing junk.
