@@ -466,7 +466,6 @@ stock ItemStorage_ApplyStorageDebit(playerid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "UPDATE %s SET quantity=quantity-%d WHERE %s=%d AND slot_id=%d AND quantity>=%d",
             table, ItemStorageTxnQuantity, ownerColumn, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
-    }
     if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageDebited", "d", playerid))
         return ItemStorage_AbortTransaction(playerid, "Query pengurangan storage gagal dimulai.");
     return 1;
@@ -495,7 +494,6 @@ stock ItemStorage_ApplyStorageCredit(playerid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "INSERT INTO %s (%s, slot_id, item_name, item_model, quantity) VALUES (%d,%d,'%e',%d,%d)",
             table, ownerColumn, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem, ItemStorageTxnModel, ItemStorageTxnQuantity);
-    }
     if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageCredited", "d", playerid))
         return ItemStorage_AbortTransaction(playerid, "Query penambahan storage gagal dimulai.");
     return 1;
