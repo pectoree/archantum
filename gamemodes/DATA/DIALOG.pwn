@@ -3040,7 +3040,10 @@ if(dialogid == DIALOG_MY_PFARM)
 							ShowPlayerDialog(playerid, VEHICLE_WITHDRAWSEED, DIALOG_STYLE_INPUT, "Withdraw Seed", str, "Withdraw", "Back");
 							return 1;
 						}
-						Inventory_Add(playerid, "Seed", 1279, amount);
+						if(!Inventory_CanAddItem(playerid, "Seed", amount))
+							return Error(playerid, "Inventory penuh atau berat melebihi kapasitas 50 kg.");
+						if(Inventory_Add(playerid, "Seed", 1279, amount) == -1)
+							return Error(playerid, "Seed gagal dimasukkan ke inventory.");
 						pvData[i][cSeed] -= amount;
 						SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "** %s has withdrawn %d seed from their vehicle storage.", ReturnName(playerid), amount);
 					}
@@ -12421,7 +12424,7 @@ if(dialogid == DIALOG_MY_PFARM)
 			new amount = floatround(strval(inputtext));
 			new total = pData[playerid][pMaterial] + amount;
 			new value = amount * MaterialPrice;
-			if(amount < 0 || amount > 500) return Error(playerid, "amount maximal 0 - 500.");
+			if(amount < 1 || amount > 500) return Error(playerid, "amount maximal 1 - 500.");
 			if(total > 500) return Error(playerid, "Material terlalu penuh di Inventory! Maximal 500.");
 			if(pData[playerid][pMoney] < value) return Error(playerid, "Uang anda kurang.");
 			if(Material < amount) return Error(playerid, "Material stock tidak mencukupi.");
@@ -12475,7 +12478,7 @@ if(dialogid == DIALOG_MY_PFARM)
 			new amount = floatround(strval(inputtext));
 			new total = pData[playerid][pMarijuana] + amount;
 			new value = amount * MarijuanaPrice;
-			if(amount < 0 || amount > 100) return Error(playerid, "amount maximal 0 - 100.");
+			if(amount < 1 || amount > 100) return Error(playerid, "amount maximal 1 - 100.");
 			if(total > 100) return Error(playerid, "Marijuana full in your inventory! max: 100 kg.");
 			if(pData[playerid][pMoney] < value) return Error(playerid, "Uang anda kurang.");
 			if(Marijuana < amount) return Error(playerid, "Marijuana stock tidak mencukupi.");
@@ -12548,8 +12551,9 @@ if(dialogid == DIALOG_MY_PFARM)
 			if(total > 100) return Error(playerid, "Seed terlalu penuh di Inventory! Maximal 100.");
 			if(pData[playerid][pMoney] < value) return Error(playerid, "Uang anda kurang.");
 			if(Food < amount) return Error(playerid, "Food stock tidak mencukupi.");
+			if(!Inventory_CanAddItem(playerid, "Seed", amount)) return Error(playerid, "Inventory penuh atau berat melebihi kapasitas 50 kg.");
+			if(Inventory_Add(playerid, "Seed", 1279, amount) == -1) return Error(playerid, "Seed gagal dimasukkan ke inventory.");
 			GivePlayerMoneyEx(playerid, -value);
-			Inventory_Add(playerid, "Seed", 1279, amount);
 			Food -= amount;
 			Server_AddMoney(value);
 			Info(playerid, "Anda berhasil membeli "GREEN_E"%d "WHITE_E"Seed seharga "RED_E"%s.", amount, FormatMoney(value));
@@ -12566,8 +12570,9 @@ if(dialogid == DIALOG_MY_PFARM)
 			if(total > 500) return Error(playerid, "Wheat terlalu penuh di Inventory! Maximal 500.");
 			if(pData[playerid][pMoney] < value) return Error(playerid, "Uang anda kurang.");
 			if(Gandum < amount) return Error(playerid, "Gandum di stock tidak mencukupi.");
+			if(!Inventory_CanAddItem(playerid, "Wheat", amount)) return Error(playerid, "Inventory penuh atau berat melebihi kapasitas 50 kg.");
+			if(Inventory_Add(playerid, "Wheat", 804, amount) == -1) return Error(playerid, "Wheat gagal dimasukkan ke inventory.");
 			GivePlayerMoneyEx(playerid, -value);
-			Inventory_Add(playerid, "Wheat", 804, amount);
 			Gandum -= amount;
 			Server_AddMoney(value);
 			Info(playerid, "Anda berhasil membeli "GREEN_E"%d "WHITE_E"Wheat seharga "RED_E"%s.", amount, FormatMoney(value));
@@ -20415,7 +20420,8 @@ if(dialogid == DIALOG_MY_PFARM)
 				if((pdgDATA[playerid][pdgGandum] + amount) >= 500)
 					return Error(playerid, "You've reached maximum of Gandum");
 
-				Inventory_Add(playerid, "Wheat", 804, amount);
+				if(!Inventory_CanAddItem(playerid, "Wheat", amount)) return Error(playerid, "Inventory penuh atau berat melebihi kapasitas 50 kg.");
+				if(Inventory_Add(playerid, "Wheat", 804, amount) == -1) return Error(playerid, "Wheat gagal dimasukkan ke inventory.");
 				pdgDATA[pid][pdgGandum] -= amount;
 				Pedagang_Save(pid);
 				Info(playerid, "You've successfully withdraw %d gandum from Gudang", amount);
