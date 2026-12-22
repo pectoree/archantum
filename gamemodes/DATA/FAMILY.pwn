@@ -41,6 +41,10 @@ enum familyss
 new fData[MAX_FAMILY][familyss],
 	Iterator:FAMILYS<MAX_FAMILY>;
 
+new bool:FamilyStorageSlotsEditBusy[MAX_PLAYERS];
+new FamilyStorageSlotsEditId[MAX_PLAYERS];
+new FamilyStorageSlotsEditTarget[MAX_PLAYERS];
+
 Family_Save(id)
 {
 	new dquery[2048];
@@ -463,6 +467,24 @@ CMD:fedit(playerid, params[])
         new slots;
         if(sscanf(string, "d", slots)) return Usage(playerid, "/fedit [fid] [slots] [1-30]");
         if(slots < 1 || slots > 30) return Error(playerid, "Item Storage Family dibatasi 1 sampai 30 slot.");
+        if(slots < fData[fid][fStorageSlots])
+        {
+            if(FamilyStorageSlotsEditBusy[playerid])
+                return Error(playerid, "Pemeriksaan perubahan slot Family sedang diproses.");
+            new query[192];
+            FamilyStorageSlotsEditBusy[playerid] = true;
+            FamilyStorageSlotsEditId[playerid] = fid;
+            FamilyStorageSlotsEditTarget[playerid] = slots;
+            mysql_format(g_SQL, query, sizeof(query),
+                "SELECT COUNT(*) AS occupied FROM family_storage_items WHERE family_id=%d AND slot_id >= %d AND quantity > 0",
+                fid, slots);
+            if(!mysql_tquery(g_SQL, query, "Family_OnStorageSlotsChecked", "ddd", playerid, fid, slots))
+            {
+                FamilyStorageSlotsEditBusy[playerid] = false;
+                return Error(playerid, "Pemeriksaan slot storage gagal dimulai.");
+            }
+            return 1;
+        }
         fData[fid][fStorageSlots] = slots;
         Family_Save(fid);
         SendStaffMessage(COLOR_LRED, "Admin %s mengatur Item Storage Family ID %d menjadi %d slot.", pData[playerid][pAdminname], fid, slots);
@@ -491,6 +513,32 @@ CMD:fedit(playerid, params[])
 		
 		SendStaffMessage(COLOR_LRED, "Admin %s has changed the family material ID: %d to %s.", pData[playerid][pAdminname], fid, mat);
     }
+    return 1;
+}
+
+
+forward Family_OnStorageSlotsChecked(playerid, fid, slots);
+public Family_OnStorageSlotsChecked(playerid, fid, slots)
+{
+    if(playerid < 0 || playerid >= MAX_PLAYERS) return 1;
+    FamilyStorageSlotsEditBusy[playerid] = false;
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(mysql_errno(g_SQL) != 0)
+        return Error(playerid, "Gagal memeriksa slot Item Storage Family.");
+    if(pData[playerid][pAdmin] < 5 || FamilyStorageSlotsEditId[playerid] != fid ||
+        FamilyStorageSlotsEditTarget[playerid] != slots || fid < 0 || fid >= MAX_FAMILY ||
+        !Iter_Contains(FAMILYS, fid))
+        return Error(playerid, "Perubahan slot Family dibatalkan karena data atau akses berubah.");
+
+    new occupied;
+    cache_get_value_name_int(0, "occupied", occupied);
+    if(occupied > 0)
+        return Error(playerid, "Slot di atas batas baru masih berisi item. Kosongkan slot tersebut dahulu.");
+
+    fData[fid][fStorageSlots] = slots;
+    Family_Save(fid);
+    SendStaffMessage(COLOR_LRED, "Admin %s mengatur Item Storage Family ID %d menjadi %d slot.",
+        pData[playerid][pAdminname], fid, slots);
     return 1;
 }
 
