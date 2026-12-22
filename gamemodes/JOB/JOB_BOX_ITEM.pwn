@@ -1140,7 +1140,6 @@ stock BoxItem_RentalAbort(index, const message[])
     if(!mysql_tquery(g_FishSQL, "ROLLBACK", "BoxItem_OnRentalRollback", "d", index))
     {
         BoxItemRentalRollbackPending[index] = false;
-    {
         print("[BOX ITEM] Rental rollback could not be queued; storage lock retained.");
         return 0;
     }
