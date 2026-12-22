@@ -488,28 +488,6 @@ function SafeLogin(playerid)
     }
 }
 
-//---------[ Textdraw ]----------
-
-// Info textdraw timer for hiding the textdraw
-function InfoTD_MSG(playerid, ms_time, text[])
-{
-	if(GetPVarInt(playerid, "InfoTDshown") != -1)
-	{
-	    PlayerTextDrawHide(playerid, InfoTD[playerid]);
-	    KillTimer(GetPVarInt(playerid, "InfoTDshown"));
-	}
-
-    PlayerTextDrawSetString(playerid, InfoTD[playerid], text);
-    PlayerTextDrawShow(playerid, InfoTD[playerid]);
-	SetPVarInt(playerid, "InfoTDshown", SetTimerEx("InfoTD_Hide", ms_time, false, "i", playerid));
-}
-
-function InfoTD_Hide(playerid)
-{
-	SetPVarInt(playerid, "InfoTDshown", -1);
-	PlayerTextDrawHide(playerid, InfoTD[playerid]);
-}
-
 //---------[Admin Function ]----------
 
 function a_ChangeAdminName(otherplayer, playerid, nname[])
