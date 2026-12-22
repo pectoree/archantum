@@ -133,10 +133,7 @@ Vehicle_AddItem(playerid, index, slot, items[], model)
     if(currentStorageWeight + addedWeight > storageCapacity)
     {
         SetTrunkStatus(pvData[nearest_vehicle][cVeh], false);
-        new capacityMessage[96];
-        format(capacityMessage, sizeof(capacityMessage), "Kapasitas bagasi penuh. Terpakai %d/%d kg.",
-            currentStorageWeight / 1000, storageCapacity / 1000);
-        return Error(playerid, capacityMessage);
+        return Error(playerid, "Kapasitas bagasi penuh. Kurangi jumlah item yang disimpan.");
     }
 
     pvData[index][vehTrunkType][slot] = e_TRUNK_INVENTORY;
