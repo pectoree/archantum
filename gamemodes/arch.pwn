@@ -1253,6 +1253,7 @@ function InfoTD_Hide(playerid)
 #include "BUATAN\WORKSHOP.pwn"
 
 // Load shared functions before modules that call them.
+forward SaveLunarSystem(playerid);
 public SaveLunarSystem(playerid)
 {
 	format(File, sizeof(File), "[AkunPlayer]/Stats/%s.ini", pData[playerid][pName]);
