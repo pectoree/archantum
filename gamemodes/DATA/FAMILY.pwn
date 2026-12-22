@@ -440,7 +440,7 @@ CMD:fedit(playerid, params[])
         if(sscanf(string, "d", mat))
             return Usage(playerid, "/fedit [id] [material] [ammount]");
 
-        fData[fid][fMarijuana] = mat;
+        fData[fid][fMaterial] = mat;
 		
         Family_Save(fid);
 		Family_Refresh(fid);
