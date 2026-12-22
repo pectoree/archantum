@@ -1141,17 +1141,17 @@ new bool:FishSellTransactionBusy;
 
 // Shared serialized-storage transaction owners. Declared here because
 // JOB_BOX_ITEM is included before DATA/ITEM_STORAGE in arch.pwn.
-#define FISH_STORAGE_OWNER_NONE (0)
-#define FISH_STORAGE_OWNER_ITEM_STORAGE (1)
-#define FISH_STORAGE_OWNER_BACKPACK_DROP (2)
-#define FISH_STORAGE_OWNER_BACKPACK_CLEANUP (3)
-#define FISH_STORAGE_OWNER_BACKPACK_WEAPON (4)
-#define FISH_STORAGE_OWNER_BOXITEM_CLAIM (5)
-#define FISH_STORAGE_OWNER_BOXITEM_INSURANCE (6)
-#define FISH_STORAGE_OWNER_BOXITEM_RENTAL (7)
-#define FISH_STORAGE_OWNER_VEHICLE_TRUNK (8)
+#define FISH_TXN_NONE (0)
+#define FISH_TXN_ITEM (1)
+#define FISH_TXN_BP_DROP (2)
+#define FISH_TXN_BP_CLEAN (3)
+#define FISH_TXN_BP_WEAPON (4)
+#define FISH_TXN_BOX_CLAIM (5)
+#define FISH_TXN_BOX_INSURE (6)
+#define FISH_TXN_BOX_RENT (7)
+#define FISH_TXN_TRUNK (8)
 
-new FishStorageTransactionOwner = FISH_STORAGE_OWNER_NONE;
+new FishStorageTransactionOwner = FISH_TXN_NONE;
 
 stock FishStorageTransaction_End(owner)
 {
@@ -1161,7 +1161,7 @@ stock FishStorageTransaction_End(owner)
             owner, FishStorageTransactionOwner);
         return 0;
     }
-    FishStorageTransactionOwner = FISH_STORAGE_OWNER_NONE;
+    FishStorageTransactionOwner = FISH_TXN_NONE;
     FishStorageTransactionBusy = false;
     return 1;
 }
