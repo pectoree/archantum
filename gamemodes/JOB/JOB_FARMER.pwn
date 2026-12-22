@@ -402,15 +402,19 @@ CMD:plant(playerid, params[])
 		new pay = potato + wheat + orange;
 		
 		if(total < 1) return ShowNotifError(playerid, "You dont have plant!", 10000);
+		if(InventoryTransferBusy[playerid])
+			return ShowNotifError(playerid, "Inventory sedang digunakan transaksi lain.", 10000);
+		if(potatoStock > 0 && !Inventory_Remove(playerid, "Potato", -1))
+			return ShowNotifError(playerid, "Potato gagal dikeluarkan dari inventory.", 10000);
+		if(wheatStock > 0 && !Inventory_Remove(playerid, "Wheat", -1))
+			return ShowNotifError(playerid, "Wheat gagal dikeluarkan dari inventory.", 10000);
+		if(orangeStock > 0 && !Inventory_Remove(playerid, "Orange", -1))
+			return ShowNotifError(playerid, "Orange gagal dikeluarkan dari inventory.", 10000);
 		GivePlayerMoneyEx(playerid, pay);
 		Server_AddFood(total);
 		Gandum += wheatStock;
 		Server_MinMoney(pay);
 		Server_Save();
-		
-		Inventory_Remove(playerid, "Potato", -1);
-		Inventory_Remove(playerid, "Wheat", -1);
-		Inventory_Remove(playerid, "Orange", -1);
 		Info(playerid, "You selling "RED_E"%d kg "WHITE_E"all plant to "GREEN_E"%s", total, FormatMoney(pay));
 	}
 	return 1;
