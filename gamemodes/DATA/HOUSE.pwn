@@ -788,8 +788,10 @@ CMD:edithouse(playerid, params[])
 		hData[hid][hPickup] = -1;
 		
 		Iter_Remove(Houses, hid);
-		new query[128];
-		mysql_format(g_SQL, query, sizeof(query), "DELETE FROM houses WHERE ID=%d", hid);
+		new query[256];
+		mysql_format(g_SQL, query, sizeof(query),
+            "DELETE house, storage FROM houses AS house LEFT JOIN house_storage_items AS storage ON storage.house_id=house.ID WHERE house.ID=%d",
+            hid);
 		mysql_tquery(g_SQL, query);
         SendAdminMessage(COLOR_RED, "%s has delete house ID: %d.", pData[playerid][pAdminname], hid);
 	}
