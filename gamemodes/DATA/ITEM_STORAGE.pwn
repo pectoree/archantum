@@ -13,6 +13,8 @@ new ItemStorageContextType[MAX_PLAYERS];
 new ItemStorageContextOwner[MAX_PLAYERS];
 new ItemStorageSelectedSlot[MAX_PLAYERS];
 new ItemStorageDirection[MAX_PLAYERS];
+new ItemStoragePendingItem[MAX_PLAYERS][32];
+new ItemStoragePendingModel[MAX_PLAYERS];
 new ItemStorageInventorySelection[MAX_PLAYERS][MAX_INVENTORY];
 new ItemStorageSlotItem[MAX_PLAYERS][ITEM_STORAGE_MAX_SLOTS][32];
 new ItemStorageSlotModel[MAX_PLAYERS][ITEM_STORAGE_MAX_SLOTS];
@@ -194,9 +196,9 @@ stock ItemStorage_ShowAmount(playerid)
 {
     new prompt[160];
     if(ItemStorageDirection[playerid] == ITEM_STORAGE_DEPOSIT)
-        format(prompt, sizeof(prompt), "Masukkan jumlah %s yang ingin disimpan:", ItemStorageTxnItem);
+        format(prompt, sizeof(prompt), "Masukkan jumlah %s yang ingin disimpan:", ItemStoragePendingItem[playerid]);
     else
-        format(prompt, sizeof(prompt), "Masukkan jumlah %s yang ingin diambil:", ItemStorageTxnItem);
+        format(prompt, sizeof(prompt), "Masukkan jumlah %s yang ingin diambil:", ItemStoragePendingItem[playerid]);
     ShowPlayerDialog(playerid, DIALOG_STORAGE_AMOUNT, DIALOG_STYLE_INPUT,
         "Jumlah Item", prompt, "Lanjut", "Batal");
     return 1;
@@ -213,6 +215,8 @@ stock ItemStorage_StartTransaction(playerid, quantity)
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi database storage belum tersedia.");
 
+    format(ItemStorageTxnItem, sizeof(ItemStorageTxnItem), "%s", ItemStoragePendingItem[playerid]);
+    ItemStorageTxnModel = ItemStoragePendingModel[playerid];
     if(!Inventory_IsKnownItem(ItemStorageTxnItem))
         return Error(playerid, "Item tidak terdaftar dalam inventory.");
 
@@ -599,4 +603,72 @@ public ItemStorage_OnRollback(playerid)
     if(IsPlayerConnected(playerid))
         Error(playerid, "%s", message);
     return 1;
+}
+
+
+stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
+{
+    if(dialogid == DIALOG_STORAGE_SLOTS)
+    {
+        if(!response) return 1;
+        new slots = ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
+        if(listitem < 0 || listitem >= slots) return 1;
+        ItemStorageSelectedSlot[playerid] = listitem;
+        if(ItemStorageSlotQuantity[playerid][listitem] > 0)
+        {
+            new title[96], body[96];
+            format(title, sizeof(title), "%s", ItemStorageSlotItem[playerid][listitem]);
+            format(body, sizeof(body), "Ambil Item\nTambah Item");
+            ShowPlayerDialog(playerid, DIALOG_STORAGE_ACTION, DIALOG_STYLE_LIST,
+                title, body, "Pilih", "Kembali");
+        }
+        else
+            ItemStorage_ShowInventoryItems(playerid);
+        return 1;
+    }
+    if(dialogid == DIALOG_STORAGE_ACTION)
+    {
+        if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
+        new slot = ItemStorageSelectedSlot[playerid];
+        if(slot < 0 || slot >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+            return Error(playerid, "Slot storage tidak valid.");
+        format(ItemStoragePendingItem[playerid], 32, "%s", ItemStorageSlotItem[playerid][slot]);
+        ItemStoragePendingModel[playerid] = ItemStorageSlotModel[playerid][slot];
+        if(listitem == 0)
+            ItemStorageDirection[playerid] = ITEM_STORAGE_WITHDRAW;
+        else
+            ItemStorageDirection[playerid] = ITEM_STORAGE_DEPOSIT;
+        ItemStorage_ShowAmount(playerid);
+        return 1;
+    }
+    if(dialogid == DIALOG_STORAGE_INVENTORY)
+    {
+        if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
+        if(listitem < 0 || listitem >= MAX_INVENTORY) return 1;
+        new invslot = ItemStorageInventorySelection[playerid][listitem];
+        if(invslot < 0 || invslot >= MAX_INVENTORY || !InventoryData[playerid][invslot][invExists])
+            return Error(playerid, "Item inventory sudah berubah. Buka kembali storage.");
+        strunpack(ItemStoragePendingItem[playerid], InventoryData[playerid][invslot][invItem]);
+        ItemStoragePendingModel[playerid] = InventoryData[playerid][invslot][invModel];
+        ItemStorageDirection[playerid] = ITEM_STORAGE_DEPOSIT;
+        ItemStorage_ShowAmount(playerid);
+        return 1;
+    }
+    if(dialogid == DIALOG_STORAGE_AMOUNT)
+    {
+        if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
+        new quantity;
+        if(sscanf(inputtext, "d", quantity) || quantity < 1)
+            return Error(playerid, "Masukkan jumlah berupa angka lebih dari 0.");
+        if(ItemStorageDirection[playerid] == ITEM_STORAGE_DEPOSIT)
+        {
+            new invslot = Inventory_GetItemID(playerid, ItemStoragePendingItem[playerid]);
+            if(invslot == -1 || InventoryData[playerid][invslot][invQuantity] < quantity)
+                return Error(playerid, "Jumlah item di inventory tidak mencukupi.");
+        }
+        else if(ItemStorageSlotQuantity[playerid][ItemStorageSelectedSlot[playerid]] < quantity)
+            return Error(playerid, "Jumlah item di storage tidak mencukupi.");
+        return ItemStorage_StartTransaction(playerid, quantity);
+    }
+    return 0;
 }
