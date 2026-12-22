@@ -63,7 +63,11 @@ Vehicle_ShowTrunk(playerid, vehicleid)
 	}
 
 	format(output, sizeof(output), "%sFish Storage\tLihat ikan\t \n", output);
-	ShowPlayerDialog(playerid, DIALOG_VSTORAGE, DIALOG_STYLE_TABLIST_HEADERS, "Vehicle Trunk", output, "Select", "Close");
+	new title[80];
+    format(title, sizeof(title), "Vehicle Trunk (%.2f/%.2f kg)",
+        float(Vehicle_GetStoredItemWeight(vehicleid)) / 1000.0,
+        float(Vehicle_GetStorageCapacity(vehicleid)) / 1000.0);
+	ShowPlayerDialog(playerid, DIALOG_VSTORAGE, DIALOG_STYLE_TABLIST_HEADERS, title, output, "Select", "Close");
 	return 1;
 }
 
