@@ -202,7 +202,7 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
     else
         format(title, sizeof(title), "Item Storage - %d.%03d / %d.%03d kg",
             totalWeight / 1000, totalWeight % 1000, capacity / 1000, capacity % 1000);
-    format(dialog, sizeof(dialog), "Slot\\tItem\\tJumlah\\tBerat/unit\\tTotal gram\\n");
+    format(dialog, sizeof(dialog), "Slot\tItem\tJumlah\tBerat/unit\tTotal gram\n");
 
     for(new i = 0; i < slots; i++)
     {
@@ -210,12 +210,12 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
         {
             unitWeight = Inventory_GetItemWeight(ItemStorageSlotItem[playerid][i]);
             itemTotalWeight = unitWeight * ItemStorageSlotQuantity[playerid][i];
-            format(line, sizeof(line), "%d\\t%s\\t%d\\t%d g\\t%d g\\n", i + 1,
+            format(line, sizeof(line), "%d\t%s\t%d\t%d g\t%d g\n", i + 1,
                 ItemStorageSlotItem[playerid][i], ItemStorageSlotQuantity[playerid][i],
                 unitWeight, itemTotalWeight);
         }
         else
-            format(line, sizeof(line), "%d\\t{AFAFAF}Add Item\\t-\\t-\\t-\\n", i + 1);
+            format(line, sizeof(line), "%d\t{AFAFAF}Add Item\t-\t-\t-\n", i + 1);
         strcat(dialog, line);
     }
     ShowPlayerDialog(playerid, DIALOG_STORAGE_SLOTS, DIALOG_STYLE_TABLIST_HEADERS,
