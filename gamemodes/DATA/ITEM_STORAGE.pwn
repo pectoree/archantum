@@ -80,6 +80,8 @@ stock ItemStorage_IsAuthorized(playerid, type, ownerid)
     {
         if(ownerid < 0 || ownerid >= MAX_FAMILY) return 0;
         if(pData[playerid][pFamily] != ownerid || !Iter_Contains(FAMILYS, ownerid)) return 0;
+        if(!IsPlayerInRangeOfPoint(playerid, 4.0, fData[ownerid][fSafeposX],
+            fData[ownerid][fSafeposY], fData[ownerid][fSafeposZ])) return 0;
         return 1;
     }
     if(type == ITEM_STORAGE_HOUSE)
@@ -98,8 +100,9 @@ stock ItemStorage_Open(playerid, type, ownerid)
         return Error(playerid, "Kamu tidak memiliki akses ke penyimpanan ini.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi database storage belum tersedia.");
-    if(ItemStorageTxnPlayerBusy[playerid])
-        return Error(playerid, "Transaksi inventory sedang diproses.");
+    if(ItemStorageTxnPlayerBusy[playerid] || FishStorageTransactionBusy ||
+        FishCargoTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy)
+        return Error(playerid, "Storage sedang diproses oleh transaksi lain.");
 
     ItemStorageContextType[playerid] = type;
     ItemStorageContextOwner[playerid] = ownerid;
@@ -122,6 +125,8 @@ forward ItemStorage_OnSlotsLoaded(playerid, type, ownerid);
 public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+        return Error(playerid, "Gagal memuat daftar penyimpanan item.");
     if(ItemStorageContextType[playerid] != type || ItemStorageContextOwner[playerid] != ownerid) return 1;
     if(!ItemStorage_IsAuthorized(playerid, type, ownerid))
         return Error(playerid, "Akses penyimpanan sudah tidak berlaku.");
@@ -212,6 +217,9 @@ stock ItemStorage_StartTransaction(playerid, quantity)
     if(ItemStorageTxnPlayerBusy[playerid] || FishStorageTransactionBusy ||
         FishCargoTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi storage lain sedang diproses.");
+    if(ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1 ||
+        ItemStorage_GetCapacity(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1)
+        return Error(playerid, "Konfigurasi kapasitas storage tidak valid.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi database storage belum tersedia.");
 
@@ -314,7 +322,8 @@ public ItemStorage_OnTransactionStarted(playerid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "SELECT slot_id, item_name, item_model, quantity FROM %s WHERE house_id=%d ORDER BY slot_id FOR UPDATE",
             table, ItemStorageTxnOwner);
-    mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageLocked", "d", playerid);
+    if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageLocked", "d", playerid))
+        return ItemStorage_AbortTransaction(playerid, "Query pembacaan storage gagal dimulai.");
     return 1;
 }
 
@@ -408,7 +417,8 @@ public ItemStorage_OnInventoryLocked(playerid)
             mysql_format(g_FishSQL, query, sizeof(query),
                 "UPDATE inventory SET invQuantity=invQuantity-%d WHERE ID=%d AND invID=%d AND invQuantity>=%d",
                 ItemStorageTxnQuantity, ItemStorageTxnDbId, ItemStorageTxnInventoryId, ItemStorageTxnQuantity);
-        mysql_tquery(g_FishSQL, query, "ItemStorage_OnInventoryDebited", "d", playerid);
+        if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnInventoryDebited", "d", playerid))
+            return ItemStorage_AbortTransaction(playerid, "Query pengurangan inventory gagal dimulai.");
     }
     else
     {
@@ -443,7 +453,8 @@ stock ItemStorage_ApplyStorageDebit(playerid)
                 "UPDATE %s SET quantity=quantity-%d WHERE house_id=%d AND slot_id=%d AND quantity>=%d",
                 table, ItemStorageTxnQuantity, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
     }
-    mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageDebited", "d", playerid);
+    if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageDebited", "d", playerid))
+        return ItemStorage_AbortTransaction(playerid, "Query pengurangan storage gagal dimulai.");
     return 1;
 }
 
@@ -483,7 +494,8 @@ stock ItemStorage_ApplyStorageCredit(playerid)
                 "INSERT INTO %s (house_id, slot_id, item_name, item_model, quantity) VALUES (%d,%d,'%e',%d,%d)",
                 table, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem, ItemStorageTxnModel, ItemStorageTxnQuantity);
     }
-    mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageCredited", "d", playerid);
+    if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageCredited", "d", playerid))
+        return ItemStorage_AbortTransaction(playerid, "Query penambahan storage gagal dimulai.");
     return 1;
 }
 
@@ -493,7 +505,8 @@ public ItemStorage_OnStorageCredited(playerid)
     if(!ItemStorage_TransactionIsCurrent(playerid)) return 1;
     if(mysql_errno(g_FishSQL) != 0 || cache_affected_rows() < 1)
         return ItemStorage_AbortTransaction(playerid, "Penyimpanan item gagal diperbarui. Transaksi dibatalkan.");
-    mysql_tquery(g_FishSQL, "COMMIT", "ItemStorage_OnCommitted", "d", playerid);
+    if(!mysql_tquery(g_FishSQL, "COMMIT", "ItemStorage_OnCommitted", "d", playerid))
+        return ItemStorage_AbortTransaction(playerid, "Commit transaksi storage gagal dimulai.");
     return 1;
 }
 
@@ -518,7 +531,8 @@ stock ItemStorage_ApplyInventoryCredit(playerid)
         mysql_format(g_FishSQL, query, sizeof(query),
             "INSERT INTO inventory (ID, invItem, invModel, invQuantity) VALUES (%d,'%e',%d,%d)",
             ItemStorageTxnDbId, ItemStorageTxnItem, ItemStorageTxnModel, ItemStorageTxnQuantity);
-    mysql_tquery(g_FishSQL, query, "ItemStorage_OnInventoryCredited", "d", playerid);
+    if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnInventoryCredited", "d", playerid))
+        return ItemStorage_AbortTransaction(playerid, "Query penambahan inventory gagal dimulai.");
     return 1;
 }
 
@@ -530,7 +544,8 @@ public ItemStorage_OnInventoryCredited(playerid)
         return ItemStorage_AbortTransaction(playerid, "Penambahan inventory gagal. Transaksi dibatalkan.");
     if(!ItemStorageTxnInventoryExists)
         ItemStorageTxnNewInventoryId = cache_insert_id();
-    mysql_tquery(g_FishSQL, "COMMIT", "ItemStorage_OnCommitted", "d", playerid);
+    if(!mysql_tquery(g_FishSQL, "COMMIT", "ItemStorage_OnCommitted", "d", playerid))
+        return ItemStorage_AbortTransaction(playerid, "Commit transaksi storage gagal dimulai.");
     return 1;
 }
 
@@ -629,6 +644,9 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
     if(dialogid == DIALOG_STORAGE_ACTION)
     {
         if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
+        if(!ItemStorage_IsAuthorized(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+            return Error(playerid, "Kamu tidak lagi memiliki akses ke storage ini.");
+        if(listitem < 0 || listitem > 1) return 1;
         new slot = ItemStorageSelectedSlot[playerid];
         if(slot < 0 || slot >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
             return Error(playerid, "Slot storage tidak valid.");
@@ -644,6 +662,8 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
     if(dialogid == DIALOG_STORAGE_INVENTORY)
     {
         if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
+        if(!ItemStorage_IsAuthorized(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+            return Error(playerid, "Kamu tidak lagi memiliki akses ke storage ini.");
         if(listitem < 0 || listitem >= MAX_INVENTORY) return 1;
         new invslot = ItemStorageInventorySelection[playerid][listitem];
         if(invslot < 0 || invslot >= MAX_INVENTORY || !InventoryData[playerid][invslot][invExists])
@@ -657,6 +677,8 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
     if(dialogid == DIALOG_STORAGE_AMOUNT)
     {
         if(!response) return ItemStorage_Open(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
+        if(!ItemStorage_IsAuthorized(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+            return Error(playerid, "Kamu tidak lagi memiliki akses ke storage ini.");
         new quantity;
         if(sscanf(inputtext, "d", quantity) || quantity < 1)
             return Error(playerid, "Masukkan jumlah berupa angka lebih dari 0.");
