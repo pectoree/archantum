@@ -19001,58 +19001,62 @@ if(dialogid == DIALOG_MY_PFARM)
 		}
 	}
 	if(dialogid == DIALOG_INVACTION)
-	{
-	    if(response)
-	    {
-		    new
-				itemid = pData[playerid][pListitem],
-				string[64];
+    {
+        if(response)
+        {
+            new itemid = InventoryDialogSelectedSlot[playerid];
+            if(itemid < 0 || itemid >= MAX_INVENTORY ||
+                !InventoryData[playerid][itemid][invExists] ||
+                InventoryData[playerid][itemid][invQuantity] < 1)
+                return Error(playerid, "Item sudah berubah atau slot inventory tidak valid. Buka kembali /inv.");
 
-		    strunpack(string, InventoryData[playerid][itemid][invItem]);
+            new string[64];
+            strunpack(string, InventoryData[playerid][itemid][invItem]);
 
-		    switch (listitem)
-		    {
-		        case 0:
-		        {
-		            CallLocalFunction("OnPlayerUseItem", "dds", playerid, itemid, string);
-		        }
-		        case 1:
-		        {
-					pData[playerid][pListitem] = itemid;
-					ShowPlayerDialog(playerid, DIALOG_GIVEITEM, DIALOG_STYLE_INPUT, "Give Item", "Please enter the name or the ID of the player:", "Submit", "Cancel");
-		        }
-		        case 2:
-		        {
-		            Inventory_DropItem(playerid, itemid, 1);
-		        }
-		        case 3:
-		        {
-		            if(itemid >= 0 && itemid < MAX_INVENTORY && InventoryData[playerid][itemid][invExists])
-		                Inventory_DropItem(playerid, itemid, InventoryData[playerid][itemid][invQuantity]);
-		            else
-		                Error(playerid, "Slot inventory tidak valid.");
-		        }
-			}
-		}
-	}
+            switch(listitem)
+            {
+                case 0:
+                    CallLocalFunction("OnPlayerUseItem", "dds", playerid, itemid, string);
+                case 1:
+                {
+                    pData[playerid][pListitem] = itemid;
+                    ShowPlayerDialog(playerid, DIALOG_GIVEITEM, DIALOG_STYLE_INPUT,
+                        "Give Item", "Please enter the name or the ID of the player:",
+                        "Submit", "Cancel");
+                }
+                case 2:
+                    Inventory_DropItem(playerid, itemid, 1);
+                case 3:
+                {
+                    new quantity = InventoryData[playerid][itemid][invQuantity];
+                    if(quantity < 1)
+                        return Error(playerid, "Jumlah item sudah berubah. Buka kembali /inv.");
+                    Inventory_DropItem(playerid, itemid, quantity);
+                }
+            }
+        }
+    }
     if(dialogid == DIALOG_INVENTORY)
     {
         if(response)
         {
-		    new
-		        name[48];
+            if(listitem < 0 || listitem >= MAX_INVENTORY ||
+                !InventoryData[playerid][listitem][invExists] ||
+                InventoryData[playerid][listitem][invQuantity] < 1)
+                return Error(playerid, "Slot inventory tidak valid. Buka kembali /inv.");
 
+            new name[64];
             strunpack(name, InventoryData[playerid][listitem][invItem]);
+            InventoryDialogSelectedSlot[playerid] = listitem;
             pData[playerid][pListitem] = listitem;
 
-            if(InventoryData[playerid][listitem][invQuantity] < 1)
-            	return Error(playerid, "There is no item on selected slot!");
-
-		    format(name, sizeof(name), "%s (%d)", name, InventoryData[playerid][listitem][invQuantity]);
-		    ShowPlayerDialog(playerid, DIALOG_INVACTION, DIALOG_STYLE_LIST, name, "Use Item\nGive Item\nDrop Item\nDrop All", "Select", "Cancel");
-		}
-	}
-	if(dialogid == DIALOG_JOBCENTER)
+            format(name, sizeof(name), "%s (%d)", name,
+                InventoryData[playerid][listitem][invQuantity]);
+            ShowPlayerDialog(playerid, DIALOG_INVACTION, DIALOG_STYLE_LIST, name,
+                "Use Item\nGive Item\nDrop Item\nDrop All", "Select", "Cancel");
+        }
+    }
+    if(dialogid == DIALOG_JOBCENTER)
 	{
 		if(response)
 		{

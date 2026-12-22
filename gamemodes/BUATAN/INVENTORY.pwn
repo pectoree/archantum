@@ -12,6 +12,7 @@ enum inventoryData
 
 new InventoryData[MAX_PLAYERS][MAX_INVENTORY][inventoryData];
 new bool:InventoryTransferBusy[MAX_PLAYERS];
+new InventoryDialogSelectedSlot[MAX_PLAYERS];
 
 	
 enum e_InventoryItems
@@ -186,51 +187,39 @@ stock Inventory_SetQuantity(playerid, item[], quantity)
 
 stock Inventory_Remove(playerid, item[], quantity = 1)
 {
-	if(InventoryTransferBusy[playerid]) return 0;
-	new
-		itemid = Inventory_GetItemID(playerid, item),
-		string[128];
+    if(InventoryTransferBusy[playerid]) return 0;
 
-	// Only -1 means remove the complete stack. Zero and other negative
-	// values must never reach the quantity arithmetic or SQL update.
-	if(quantity == 0 || quantity < -1)
-		return 0;
+    new itemid = Inventory_GetItemID(playerid, item);
+    if(quantity == 0 || quantity < -1 || itemid == -1)
+        return 0;
 
-	if (itemid != -1)
-	{
-	    if (InventoryData[playerid][itemid][invQuantity] > 0)
-	    {
-	        InventoryData[playerid][itemid][invQuantity] -= quantity;
-		}
-		if (quantity == -1 || InventoryData[playerid][itemid][invQuantity] < 1)
-		{
-		    InventoryData[playerid][itemid][invExists] = false;
-		    InventoryData[playerid][itemid][invModel] = 0;
-		    InventoryData[playerid][itemid][invQuantity] = 0;
-		    strpack(InventoryData[playerid][itemid][invItem], "", 32 char);
+    new currentQuantity = InventoryData[playerid][itemid][invQuantity];
+    if(currentQuantity < 1)
+        return 0;
 
-		    mysql_format(g_SQL, string, sizeof(string), "DELETE FROM `inventory` WHERE `ID` = '%d' AND `invID` = '%d'", pData[playerid][pID], InventoryData[playerid][itemid][invID]);
-	        mysql_tquery(g_SQL, string);
+    new query[192], inventoryId = InventoryData[playerid][itemid][invID];
+    if(quantity == -1 || quantity >= currentQuantity)
+    {
+        InventoryData[playerid][itemid][invExists] = false;
+        InventoryData[playerid][itemid][invModel] = 0;
+        InventoryData[playerid][itemid][invQuantity] = 0;
+        InventoryData[playerid][itemid][invID] = 0;
+        strpack(InventoryData[playerid][itemid][invItem], "", 32 char);
 
-			/*forex(i, MAX_INVENTORY)
-			{
-			    InventoryData[playerid][i][invExists] = false;
-			    InventoryData[playerid][i][invModel] = 0;
-			    InventoryData[playerid][i][invQuantity] = 0;
-			}
-			new invQuery[256];
-
-		    mysql_format(g_SQL,invQuery, sizeof(invQuery), "SELECT * FROM `inventory` WHERE `ID` = '%d'", pData[playerid][pID]);
-			mysql_tquery(g_SQL, invQuery, "LoadPlayerItems", "d", playerid);*/
-		}
-		else if (quantity != -1 && InventoryData[playerid][itemid][invQuantity] > 0)
-		{
-			mysql_format(g_SQL, string, sizeof(string), "UPDATE `inventory` SET `invQuantity` = `invQuantity` - %d WHERE `ID` = '%d' AND `invID` = '%d'", quantity, pData[playerid][pID], InventoryData[playerid][itemid][invID]);
-            mysql_tquery(g_SQL, string);
-		}
-		return 1;
-	}
-	return 0;
+        mysql_format(g_SQL, query, sizeof(query),
+            "DELETE FROM `inventory` WHERE `ID`=%d AND `invID`=%d",
+            pData[playerid][pID], inventoryId);
+        mysql_tquery(g_SQL, query);
+    }
+    else
+    {
+        InventoryData[playerid][itemid][invQuantity] = currentQuantity - quantity;
+        mysql_format(g_SQL, query, sizeof(query),
+            "UPDATE `inventory` SET `invQuantity`=`invQuantity`-%d WHERE `ID`=%d AND `invID`=%d AND `invQuantity`>=%d",
+            quantity, pData[playerid][pID], inventoryId, quantity);
+        mysql_tquery(g_SQL, query);
+    }
+    return 1;
 }
 
 stock Medicine_Use(playerid, bool:allowLegacy = true)
@@ -674,29 +663,34 @@ function ShowInventory(playerid, targetid)
 
 stock OpenInventory(playerid)
 {
-    if (!IsPlayerConnected(playerid))
-	    return 0;
+    if(!IsPlayerConnected(playerid))
+        return 0;
 
-	new
-		amounts[MAX_INVENTORY],
-		str[2048],
-		string[256];
+    new unitWeight, totalWeight, currentWeight;
+    new str[4096], itemName[64], title[96];
 
-	format(str, sizeof(str), "Name\tAmount\t%d.%03d KG/50.000 KG\n", Inventory_GetWeight(playerid) / 1000, Inventory_GetWeight(playerid) % 1000);
-    forex(i, MAX_INVENTORY)
-	{
-	    if (!InventoryData[playerid][i][invExists])
-	        format(str, sizeof(str), "%s{AFAFAF}Empty Slot\n", str);
+    format(str, sizeof(str), "Nama\tJumlah\tBerat/unit\tTotal gram\n");
+    for(new i = 0; i < MAX_INVENTORY; i++)
+    {
+        if(!InventoryData[playerid][i][invExists])
+        {
+            strcat(str, "{AFAFAF}Slot Kosong\t-\t-\t-\n");
+            continue;
+        }
 
-		else
-		{
-			amounts[i] = InventoryData[playerid][i][invQuantity];
-			strunpack(string, InventoryData[playerid][i][invItem]);
-			format(str, sizeof(str), "%s{FFFFFF}%s\t%d\n", str, string, amounts[i]);
-		}
-	}
-	ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS, "Inventory", str, "Select", "Close");
-	return 1;
+        strunpack(itemName, InventoryData[playerid][i][invItem]);
+        unitWeight = Inventory_GetItemWeight(itemName);
+        totalWeight = unitWeight * InventoryData[playerid][i][invQuantity];
+        format(str, sizeof(str), "%s{FFFFFF}%s\t%d\t%d g\t%d g\n",
+            str, itemName, InventoryData[playerid][i][invQuantity], unitWeight, totalWeight);
+    }
+
+    currentWeight = Inventory_GetWeight(playerid);
+    format(title, sizeof(title), "Inventory (%.3f / 50.000 kg)",
+        float(currentWeight) / 1000.0);
+    ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
+        title, str, "Select", "Close");
+    return 1;
 }
 
 function LoadPlayerItems(playerid)
