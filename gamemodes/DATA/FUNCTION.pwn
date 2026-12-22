@@ -866,6 +866,7 @@ function DragUpdate(playerid, targetid)
         fY -= 3.0 * floatcos(-fAngle, degrees);
 
         SetPlayerPos(targetid, fX, fY, fZ);
+        Backpack_UpdateDraggedDrop(targetid);
         SetPlayerInterior(targetid, GetPlayerInterior(playerid));
         SetPlayerVirtualWorld(targetid, GetPlayerVirtualWorld(playerid));
 		//ApplyAnimation(targetid, "PED", "BIKE_fall_off", 4.1, 0, 1, 1, 1, 0, 1);
