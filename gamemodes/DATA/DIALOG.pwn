@@ -2988,7 +2988,7 @@ if(dialogid == DIALOG_MY_PFARM)
 							ShowPlayerDialog(playerid, VEHICLE_DEPOSITSEED, DIALOG_STYLE_INPUT, "Deposit Seed", str, "Deposit", "Back");
 							return 1;
 						}
-						if(amount < 1 || amount > pData[playerid][pSeed])
+						if(amount < 1 || amount > Inventory_Count(playerid, "Seed"))
 						{
 							new str[128];
 							format(str, sizeof(str), "Error: Seed yang anda miliki tidak mencukupi.\n\nSeed Balance: %d/1000\n\nMasukan berapa banyak seed yang ingin kamu deposit:", pvData[i][cSeed]);
@@ -3004,7 +3004,7 @@ if(dialogid == DIALOG_MY_PFARM)
 							return 1;
 						}
 						pvData[i][cSeed] += amount;
-						pData[playerid][pSeed] -= amount;
+						Inventory_Remove(playerid, "Seed", amount);
 						SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "** %s has deposited %d seed into their vehicle storage.", ReturnName(playerid), amount);
 					}
 					else return Error(playerid, "kendaraan ini bukan milikmu.");
@@ -3040,7 +3040,7 @@ if(dialogid == DIALOG_MY_PFARM)
 							ShowPlayerDialog(playerid, VEHICLE_WITHDRAWSEED, DIALOG_STYLE_INPUT, "Withdraw Seed", str, "Withdraw", "Back");
 							return 1;
 						}
-						pData[playerid][pSeed] += amount;
+						Inventory_Add(playerid, "Seed", 1279, amount);
 						pvData[i][cSeed] -= amount;
 						SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "** %s has withdrawn %d seed from their vehicle storage.", ReturnName(playerid), amount);
 					}
@@ -11695,7 +11695,7 @@ if(dialogid == DIALOG_MY_PFARM)
 			{
 				case 0:
 				{
-					if(pData[playerid][pSeed] < 5) return Error(playerid, "Not enough seed!");
+					if(Inventory_Count(playerid, "Seed") < 5) return Error(playerid, "Not enough seed!");
 					new pid = GetNearPlant(playerid);
 					if(pid != -1) return Error(playerid, "You too closes with other plant!");
 
@@ -11708,7 +11708,7 @@ if(dialogid == DIALOG_MY_PFARM)
 					|| IsPlayerInRangeOfPoint(playerid, 100.0, -243.84, -1366.69, 9.95) || IsPlayerInRangeOfPoint(playerid, 100.0, -563.65, -1344.91, 22.39))
 					{
 
-						pData[playerid][pSeed] -= 5;
+						Inventory_Remove(playerid, "Seed", 5);
 						new Float:x, Float:y, Float:z, query[512];
 						GetPlayerPos(playerid, x, y, z);
 
@@ -11729,7 +11729,7 @@ if(dialogid == DIALOG_MY_PFARM)
 				}
 				case 1:
 				{
-					if(pData[playerid][pSeed] < 18) return Error(playerid, "Not enough seed!");
+					if(Inventory_Count(playerid, "Seed") < 18) return Error(playerid, "Not enough seed!");
 					new pid = GetNearPlant(playerid);
 					if(pid != -1) return Error(playerid, "You too closes with other plant!");
 
@@ -11742,7 +11742,7 @@ if(dialogid == DIALOG_MY_PFARM)
 					|| IsPlayerInRangeOfPoint(playerid, 100.0, -243.84, -1366.69, 9.95) || IsPlayerInRangeOfPoint(playerid, 100.0, -563.65, -1344.91, 22.39))
 					{
 
-						pData[playerid][pSeed] -= 18;
+						Inventory_Remove(playerid, "Seed", 18);
 						new Float:x, Float:y, Float:z, query[512];
 						GetPlayerPos(playerid, x, y, z);
 
@@ -11763,7 +11763,7 @@ if(dialogid == DIALOG_MY_PFARM)
 				}
 				case 2:
 				{
-					if(pData[playerid][pSeed] < 11) return Error(playerid, "Not enough seed!");
+					if(Inventory_Count(playerid, "Seed") < 11) return Error(playerid, "Not enough seed!");
 					new pid = GetNearPlant(playerid);
 					if(pid != -1) return Error(playerid, "You too closes with other plant!");
 
@@ -11776,7 +11776,7 @@ if(dialogid == DIALOG_MY_PFARM)
 					|| IsPlayerInRangeOfPoint(playerid, 100.0, -243.84, -1366.69, 9.95) || IsPlayerInRangeOfPoint(playerid, 100.0, -563.65, -1344.91, 22.39))
 					{
 
-						pData[playerid][pSeed] -= 11;
+						Inventory_Remove(playerid, "Seed", 11);
 						new Float:x, Float:y, Float:z, query[512];
 						GetPlayerPos(playerid, x, y, z);
 
@@ -11797,7 +11797,7 @@ if(dialogid == DIALOG_MY_PFARM)
 				}
 				case 3:
 				{
-					if(pData[playerid][pSeed] < 25) return Error(playerid, "Not enough seed!");
+					if(Inventory_Count(playerid, "Seed") < 25) return Error(playerid, "Not enough seed!");
 					new pid = GetNearPlant(playerid);
 					if(pid != -1) return Error(playerid, "You too closes with other plant!");
 
@@ -11810,7 +11810,7 @@ if(dialogid == DIALOG_MY_PFARM)
 					|| IsPlayerInRangeOfPoint(playerid, 100.0, -243.84, -1366.69, 9.95) || IsPlayerInRangeOfPoint(playerid, 100.0, -563.65, -1344.91, 22.39))
 					{
 
-						pData[playerid][pSeed] -= 25;
+						Inventory_Remove(playerid, "Seed", 25);
 						new Float:x, Float:y, Float:z, query[512];
 						GetPlayerPos(playerid, x, y, z);
 
@@ -11842,7 +11842,7 @@ if(dialogid == DIALOG_MY_PFARM)
 				{
 					case 0:
 					{
-						if(pData[playerid][pSeed] < 5)
+						if(Inventory_Count(playerid, "Seed") < 5)
 							return Error(playerid, "Not enough seed!");
 						
 						if(!Iter_Contains(PFarm, pfid))
@@ -11856,7 +11856,7 @@ if(dialogid == DIALOG_MY_PFARM)
 						if(id == -1)
 							return Error(playerid, "Cant plant any more plant!");
 
-						pData[playerid][pSeed] -= 5;
+						Inventory_Remove(playerid, "Seed", 5);
 						new Float:x, Float:y, Float:z, query[512];
 						GetPlayerPos(playerid, x, y, z);
 
@@ -11875,7 +11875,7 @@ if(dialogid == DIALOG_MY_PFARM)
 					}
 					case 1:
 					{
-						if(pData[playerid][pSeed] < 18)
+						if(Inventory_Count(playerid, "Seed") < 18)
 							return Error(playerid, "Not enough seed!");
 
 						if(!Iter_Contains(PFarm, pfid))
@@ -11889,7 +11889,7 @@ if(dialogid == DIALOG_MY_PFARM)
 						if(id == -1)
 							return Error(playerid, "Cant plant any more plant!");
 
-						pData[playerid][pSeed] -= 18;
+						Inventory_Remove(playerid, "Seed", 18);
 						new Float:x, Float:y, Float:z, query[512];
 						GetPlayerPos(playerid, x, y, z);
 
@@ -11908,7 +11908,7 @@ if(dialogid == DIALOG_MY_PFARM)
 					}
 					case 2:
 					{
-						if(pData[playerid][pSeed] < 11)
+						if(Inventory_Count(playerid, "Seed") < 11)
 							return Error(playerid, "Not enough seed!");
 
 						if(!Iter_Contains(PFarm, pfid))
@@ -11922,7 +11922,7 @@ if(dialogid == DIALOG_MY_PFARM)
 						if(id == -1)
 							return Error(playerid, "Cant plant any more plant!");
 
-						pData[playerid][pSeed] -= 11;
+						Inventory_Remove(playerid, "Seed", 11);
 						new Float:x, Float:y, Float:z, query[512];
 						GetPlayerPos(playerid, x, y, z);
 
@@ -11941,7 +11941,7 @@ if(dialogid == DIALOG_MY_PFARM)
 					}
 					case 3:
 					{
-						if(pData[playerid][pSeed] < 50)
+						if(Inventory_Count(playerid, "Seed") < 50)
 							return Error(playerid, "Not enough seed!");
 
 						if(!Iter_Contains(PFarm, pfid))
@@ -11955,7 +11955,7 @@ if(dialogid == DIALOG_MY_PFARM)
 						if(id == -1)
 							return Error(playerid, "Cant plant any more plant!");
 
-						pData[playerid][pSeed] -= 50;
+						Inventory_Remove(playerid, "Seed", 50);
 						new Float:x, Float:y, Float:z, query[512];
 						GetPlayerPos(playerid, x, y, z);
 
@@ -12503,7 +12503,7 @@ if(dialogid == DIALOG_MY_PFARM)
 				case 1:
 				{
 					//buy seed
-					if(pData[playerid][pSeed] > 100) return Error(playerid, "Anda sudah membawa 100 Seed!");
+					if(Inventory_Count(playerid, "Seed") > 100) return Error(playerid, "Anda sudah membawa 100 Seed!");
 					new mstr[128];
 					format(mstr, sizeof(mstr), ""WHITE_E"Masukan jumlah Seed:\nFood Stock: "GREEN_E"%d\n"WHITE_E"Seed Price"GREEN_E"%s /item", Food, FormatMoney(SeedPrice));
 					ShowPlayerDialog(playerid, DIALOG_SEED_BUY, DIALOG_STYLE_INPUT, "Buy Seed", mstr, "Buy", "Cancel");
@@ -12511,7 +12511,7 @@ if(dialogid == DIALOG_MY_PFARM)
 				case 2:
 				{
 					//wheat
-					if(pData[playerid][pWheat] > 500) return Error(playerid, "Anda sudah membawa 500 Wheat!");
+					if(Inventory_Count(playerid, "Wheat") > 500) return Error(playerid, "Anda sudah membawa 500 Wheat!");
 					new mstr[128];
 					format(mstr, sizeof(mstr), ""WHITE_E"Masukan jumlah Wheat:\nWheat Stock: "GREEN_E"%d\n"WHITE_E"Wheat Price"GREEN_E"%s /item", Gandum, FormatMoney(GandumPrice));
 					ShowPlayerDialog(playerid, DIALOG_GANDUM_BUY, DIALOG_STYLE_INPUT, "Buy Wheat", mstr, "Buy", "Cancel");
@@ -12542,14 +12542,14 @@ if(dialogid == DIALOG_MY_PFARM)
 		if(response)
 		{
 			new amount = floatround(strval(inputtext));
-			new total = pData[playerid][pSeed] + amount;
+			new total = Inventory_Count(playerid, "Seed") + amount;
 			new value = amount * SeedPrice;
 			if(amount < 0 || amount > 100) return Error(playerid, "amount maximal 0 - 100.");
 			if(total > 100) return Error(playerid, "Seed terlalu penuh di Inventory! Maximal 100.");
 			if(pData[playerid][pMoney] < value) return Error(playerid, "Uang anda kurang.");
 			if(Food < amount) return Error(playerid, "Food stock tidak mencukupi.");
 			GivePlayerMoneyEx(playerid, -value);
-			pData[playerid][pSeed] += amount;
+			Inventory_Add(playerid, "Seed", 1279, amount);
 			Food -= amount;
 			Server_AddMoney(value);
 			Info(playerid, "Anda berhasil membeli "GREEN_E"%d "WHITE_E"Seed seharga "RED_E"%s.", amount, FormatMoney(value));
@@ -12560,14 +12560,14 @@ if(dialogid == DIALOG_MY_PFARM)
 		if(response)
 		{
 			new amount = floatround(strval(inputtext));
-			new total = pData[playerid][pWheat] + amount;
+			new total = Inventory_Count(playerid, "Wheat") + amount;
 			new value = amount * GandumPrice;
 			if(amount < 0 || amount > 500) return Error(playerid, "amount maximal 0 - 500.");
 			if(total > 500) return Error(playerid, "Wheat terlalu penuh di Inventory! Maximal 500.");
 			if(pData[playerid][pMoney] < value) return Error(playerid, "Uang anda kurang.");
 			if(Gandum < amount) return Error(playerid, "Gandum di stock tidak mencukupi.");
 			GivePlayerMoneyEx(playerid, -value);
-			pData[playerid][pWheat] += amount;
+			Inventory_Add(playerid, "Wheat", 804, amount);
 			Gandum -= amount;
 			Server_AddMoney(value);
 			Info(playerid, "Anda berhasil membeli "GREEN_E"%d "WHITE_E"Wheat seharga "RED_E"%s.", amount, FormatMoney(value));
@@ -20415,7 +20415,7 @@ if(dialogid == DIALOG_MY_PFARM)
 				if((pdgDATA[playerid][pdgGandum] + amount) >= 500)
 					return Error(playerid, "You've reached maximum of Gandum");
 
-				pData[playerid][pWheat] += amount;
+				Inventory_Add(playerid, "Wheat", 804, amount);
 				pdgDATA[pid][pdgGandum] -= amount;
 				Pedagang_Save(pid);
 				Info(playerid, "You've successfully withdraw %d gandum from Gudang", amount);
@@ -20425,9 +20425,9 @@ if(dialogid == DIALOG_MY_PFARM)
 				if(amount < 1)
 					return Error(playerid, "Jumlah minimal 1");
 
-				if(pData[playerid][pWheat] < amount) return Error(playerid, "Not Enough Gandum");
+				if(Inventory_Count(playerid, "Wheat") < amount) return Error(playerid, "Not Enough Gandum");
 
-				pData[playerid][pWheat] -= amount;
+				Inventory_Remove(playerid, "Wheat", amount);
 				pdgDATA[pid][pdgGandum] += amount;
 				Pedagang_Save(pid);
 				Info(playerid, "You've successfully deposit %d Gandum", amount);
