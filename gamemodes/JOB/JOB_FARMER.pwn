@@ -220,8 +220,18 @@ function HarvestPlant(playerid)
 		
 		if(pData[playerid][pActivityTime] >= 100)
 		{
-			// Keep the plant intact if the harvested inventory item cannot fit.
-			if(PlantData[id][PlantType] == 4 && !Inventory_CanAddWeight(playerid, "Marijuana", kg))
+			new harvestItem[32], harvestModel;
+			switch(PlantData[id][PlantType])
+			{
+				case 1: harvestItem = "Potato", harvestModel = 760;
+				case 2: harvestItem = "Wheat", harvestModel = 804;
+				case 3: harvestItem = "Orange", harvestModel = 949;
+				case 4: harvestItem = "Marijuana", harvestModel = 1580;
+				default: return 0;
+			}
+			// Validate both weight and available inventory row before deleting
+			// the plant, so a full inventory never destroys an unclaimed harvest.
+			if(!Inventory_CanAddItem(playerid, harvestItem, kg))
 			{
 				KillTimer(pData[playerid][pHarvest]);
 				pData[playerid][pHarvestID] = -1;
@@ -234,27 +244,20 @@ function HarvestPlant(playerid)
 				SetPlayerSpecialAction(playerid, 0);
 				return Error(playerid, "Inventory penuh atau berat melebihi kapasitas 50 kg. Tanaman belum dipanen.");
 			}
-			if(PlantData[id][PlantType] == 1)
+			if(Inventory_Add(playerid, harvestItem, harvestModel, kg) == -1)
 			{
-				pData[playerid][pPotato] += kg;
-				Info(playerid, "Anda mendapatkan hasil panen potato/kentang seberat "GREEN_E"%d kg.", kg);
+				KillTimer(pData[playerid][pHarvest]);
+				pData[playerid][pHarvestID] = -1;
+				pData[playerid][pActivityTime] = 0;
+				PlantData[id][PlantHarvest] = false;
+				HidePlayerProgressBar(playerid, pData[playerid][activitybar]);
+				PlayerTextDrawHide(playerid, ActiveTD[playerid]);
+				ClearAnimations(playerid);
+				StopLoopingAnim(playerid);
+				SetPlayerSpecialAction(playerid, 0);
+				return Error(playerid, "Hasil panen gagal dimasukkan ke inventory. Tanaman belum dipanen.");
 			}
-			else if(PlantData[id][PlantType] == 2)
-			{
-				pData[playerid][pWheat] += kg;
-				Info(playerid, "Anda mendapatkan hasil panen wheat/gandum seberat "GREEN_E"%d kg.", kg);
-			}
-			else if(PlantData[id][PlantType] == 3)
-			{
-				pData[playerid][pOrange] += kg;
-				Info(playerid, "Anda mendapatkan hasil panen orange/jeruk seberat "GREEN_E"%d kg.", kg);
-			}
-			else if(PlantData[id][PlantType] == 4)
-			{
-				Inventory_Add(playerid, "Marijuana", 1580, kg);
-				Info(playerid, "Anda mendapatkan hasil panen marijuana/ganja seberat "GREEN_E"%d kg.", kg);
-			}
-			
+			Info(playerid, "Anda mendapatkan hasil panen %s seberat %d kg.", harvestItem, kg);
 			InfoTD_MSG(playerid, 8000, "Harvesting done!");
 			KillTimer(pData[playerid][pHarvest]);
 			pData[playerid][pActivityTime] = 0;
@@ -316,7 +319,7 @@ CMD:plant(playerid, params[])
 			if(GetPlayerVirtualWorld(playerid) > 0) return ShowNotifError(playerid, "You cant plant at here!", 10000);
 			
 			new mstr[512], tstr[64];
-			format(tstr, sizeof(tstr), ""WHITE_E"My Seed: "GREEN_E"%d", pData[playerid][pSeed]);
+			format(tstr, sizeof(tstr), ""WHITE_E"My Seed: "GREEN_E"%d", Inventory_Count(playerid, "Seed"));
 			format(mstr, sizeof(mstr), "Plant\tSeed\n\
 			"WHITE_E"Potato\t"GREEN_E"5 Seed\n\
 			"WHITE_E"Wheat\t"GREEN_E"18 Seed\n\
@@ -389,23 +392,25 @@ CMD:plant(playerid, params[])
 		if(!IsPlayerInRangeOfPoint(playerid, 3.5, -382.97, -1426.43, 26.31))
 			return ShowNotifError(playerid, "You must near in food/farmer warehouse!", 10000);
 			
-		new potato = pData[playerid][pPotato] * PotatoPrice,
-		wheat = pData[playerid][pWheat] * WheatPrice,
-		orange = pData[playerid][pOrange] * OrangePrice;
-		
-		new total = pData[playerid][pPotato] + pData[playerid][pWheat] + pData[playerid][pOrange];
+		new potatoStock = Inventory_Count(playerid, "Potato");
+		new wheatStock = Inventory_Count(playerid, "Wheat");
+		new orangeStock = Inventory_Count(playerid, "Orange");
+		new potato = potatoStock * PotatoPrice;
+		new wheat = wheatStock * WheatPrice;
+		new orange = orangeStock * OrangePrice;
+		new total = potatoStock + wheatStock + orangeStock;
 		new pay = potato + wheat + orange;
 		
 		if(total < 1) return ShowNotifError(playerid, "You dont have plant!", 10000);
 		GivePlayerMoneyEx(playerid, pay);
 		Server_AddFood(total);
-		Gandum += pData[playerid][pWheat];
+		Gandum += wheatStock;
 		Server_MinMoney(pay);
 		Server_Save();
 		
-		pData[playerid][pPotato] = 0;
-		pData[playerid][pWheat] = 0;
-		pData[playerid][pOrange] = 0;
+		Inventory_Remove(playerid, "Potato", -1);
+		Inventory_Remove(playerid, "Wheat", -1);
+		Inventory_Remove(playerid, "Orange", -1);
 		Info(playerid, "You selling "RED_E"%d kg "WHITE_E"all plant to "GREEN_E"%s", total, FormatMoney(pay));
 	}
 	return 1;
