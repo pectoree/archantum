@@ -775,7 +775,7 @@ function EngineStatus(playerid, vehicleid)
 
 				SwitchVehicleEngine(pvData[ii][cVeh], true);
 				SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s menyalakan mesin kendaraan %s.", ReturnName(playerid), pvData[ii][cName]);
-				CallLocalFunction("InfoTD_MSG", "dis", playerid, 4000, "Engine ~g~START");
+				InfoTD_MSG(playerid, 4000, "Engine ~g~START");
 				ShowNotifSukses(playerid, "Kamu berhasil menyalakan mesin kendaraan", 5000);
 			}
 			else
@@ -784,7 +784,7 @@ function EngineStatus(playerid, vehicleid)
 				SwitchVehicleEngine(pvData[ii][cVeh], false);
 				//Info(playerid, "Engine turn off..");
 				SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mematikan mematikan kendaraan %s.", ReturnName(playerid), pvData[ii][cName]);
-				CallLocalFunction("InfoTD_MSG", "dis", playerid, 4000, "Engine ~r~OFF");
+				InfoTD_MSG(playerid, 4000, "Engine ~r~OFF");
 				ShowNotifSukses(playerid, "Kamu berhasil mematikan mesin kendaraan", 5000);
 				return 1;
 			}
@@ -806,7 +806,7 @@ function EngineStatus(playerid, vehicleid)
 			//Info(playerid, "Mesin kendaraan tidak dapat menyala, silahkan coba lagi!");
 			SwitchVehicleEngine(vehicleid, true);
 			SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s menyalakan mesin kendaraan %s.", ReturnName(playerid), GetVehicleName(vehicleid));
-			CallLocalFunction("InfoTD_MSG", "dis", playerid, 4000, "Engine ~g~START");
+			InfoTD_MSG(playerid, 4000, "Engine ~g~START");
 			//GameTextForPlayer(playerid, "~w~ENGINE ~r~CAN'T START", 1000, 3);
 		}
 		else
@@ -815,7 +815,7 @@ function EngineStatus(playerid, vehicleid)
 			SwitchVehicleEngine(vehicleid, false);
 			//Info(playerid, "Engine turn off..");
 			SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s mematikan mematikan kendaraan %s.", ReturnName(playerid), GetVehicleName(vehicleid));
-			CallLocalFunction("InfoTD_MSG", "dis", playerid, 4000, "Engine ~r~OFF");
+			InfoTD_MSG(playerid, 4000, "Engine ~r~OFF");
 		}
 	}
 	return 1;
