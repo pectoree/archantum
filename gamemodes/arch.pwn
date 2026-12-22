@@ -5729,10 +5729,7 @@ public OnPlayerStateChange(playerid, newstate, oldstate)
             // Preserve the bag's owner and contents when the character goes down.
             if(Inventory_GetItemID(playerid, "Backpack") != -1 ||
                 Inventory_GetItemID(playerid, "Tas") != -1)
-            {
-                if(!Backpack_DropCarriedBag(playerid))
-                    printf("[BACKPACK] Failed to drop carried Backpack for player %d on injury.", playerid);
-            }
+                Backpack_RequestAutoDrop(playerid);
             pData[playerid][pInjured] = 1;
             SetPlayerHealthEx(playerid, 100);
 
