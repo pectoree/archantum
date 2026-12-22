@@ -147,6 +147,8 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
         cache_get_value_name_int(row, "item_model", model);
         cache_get_value_name_int(row, "quantity", quantity);
         if(slot < 0 || slot >= ItemStorage_GetSlotCount(type, ownerid)) continue;
+        if(!Inventory_IsKnownItem(name))
+            return Error(playerid, "Storage berisi item yang belum terdaftar. Hubungi administrator.");
         format(ItemStorageSlotItem[playerid][slot], 32, "%s", name);
         ItemStorageSlotModel[playerid][slot] = model;
         ItemStorageSlotQuantity[playerid][slot] = quantity;
@@ -405,6 +407,7 @@ public ItemStorage_OnInventoryLocked(playerid)
         cache_get_value_name_int(0, "invID", ItemStorageTxnInventoryId);
         cache_get_value_name_int(0, "invQuantity", ItemStorageTxnInventoryQuantity);
         cache_get_value_name_int(0, "invModel", ItemStorageTxnModel);
+        ItemStorageTxnNewInventoryId = ItemStorageTxnInventoryId;
     }
 
     if(ItemStorageTxnDirection == ITEM_STORAGE_DEPOSIT)
