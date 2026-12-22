@@ -1630,6 +1630,43 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
 			printf("[FISH] Failed to save catch to database: #%d %s | %s", errorid, error, query);
 			return 1;
 		}
+        if(!strcmp(callback, "ItemStorage_OnCommitVerified", true))
+        {
+            ItemStorageCommitVerifyBusy = false;
+            printf("[ITEM STORAGE] Primary DB verification failed: #%d %s. Owner lock retained.", errorid, error);
+            return 1;
+        }
+        if(!strcmp(callback, "Backpack_OnDropCommitVerified", true))
+        {
+            BackpackDropVerifyBusy = false;
+            printf("[BACKPACK] Drop verification failed: #%d %s. Owner lock retained.", errorid, error);
+            return 1;
+        }
+        if(!strcmp(callback, "Backpack_OnCleanupCommitVerified", true))
+        {
+            BackpackCleanupVerifyBusy = false;
+            printf("[BACKPACK] Cleanup verification failed: #%d %s. Owner lock retained.", errorid, error);
+            return 1;
+        }
+        if(!strcmp(callback, "Backpack_OnWeaponCommitVerified", true))
+        {
+            BackpackWeaponVerifyBusy = false;
+            printf("[BACKPACK] Weapon verification failed: #%d %s. Owner lock retained.", errorid, error);
+            return 1;
+        }
+        if(!strcmp(callback, "BoxItem_OnClaimCommitVerified", true))
+        {
+            if(BoxItemClaimPlayer >= 0 && BoxItemClaimPlayer < MAX_PLAYERS)
+                BoxItemClaimVerifyBusy[BoxItemClaimPlayer] = false;
+            printf("[BOX ITEM] Claim verification failed: #%d %s. Owner lock retained.", errorid, error);
+            return 1;
+        }
+        if(!strcmp(callback, "VehicleStorage_OnCommitVerified", true))
+        {
+            VehicleStorageTxnVerifyBusy = false;
+            printf("[TRUNK] Primary DB verification failed: #%d %s. Owner lock retained.", errorid, error);
+            return 1;
+        }
         if(!strcmp(callback, "FishSell_OnPayoutUpdated", true) ||
            !strcmp(callback, "FishSell_OnPayoutMarkerChecked", true))
         {
