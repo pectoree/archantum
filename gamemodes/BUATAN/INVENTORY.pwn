@@ -372,6 +372,9 @@ stock Inventory_DropItem(playerid, inventorySlot, quantityToDrop)
         return Error(playerid, "Slot inventory tidak valid.");
     if(InventoryTransferBusy[playerid])
         return Error(playerid, "Inventory sedang diproses transaksi lain.");
+    // Accept -1 as an explicit Drop All request; normalize it before validation.
+    if(quantityToDrop == -1)
+        quantityToDrop = InventoryData[playerid][inventorySlot][invQuantity];
     if(quantityToDrop < 1 || quantityToDrop > InventoryData[playerid][inventorySlot][invQuantity])
         return Error(playerid, "Jumlah item yang dijatuhkan tidak valid.");
 
@@ -427,7 +430,7 @@ stock Inventory_DropItem(playerid, inventorySlot, quantityToDrop)
     InventoryDropData[dropSlot][dropExists] = true;
     format(InventoryDropData[dropSlot][dropName], 32, "%s", itemName);
     InventoryDropData[dropSlot][dropModel] = g_aInventoryItems[registryIndex][e_InventoryModel];
-    InventoryDropData[dropSlot][quantityToDrop] = quantityToDrop;
+    InventoryDropData[dropSlot][dropQuantity] = quantityToDrop;
     InventoryDropData[dropSlot][dropX] = x;
     InventoryDropData[dropSlot][dropY] = y;
     InventoryDropData[dropSlot][dropZ] = z;
