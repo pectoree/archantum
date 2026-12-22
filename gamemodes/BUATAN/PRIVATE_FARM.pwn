@@ -282,7 +282,7 @@ CMD:editpfarm(playerid, params[])
     {
         if(g_FishSQL == MYSQL_INVALID_HANDLE)
             return Error(playerid, "Koneksi database Private Farm Storage tidak tersedia.");
-        if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
+        if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy)
             return Error(playerid, "Tidak bisa reset Farm saat transaksi storage lain sedang berjalan.");
         pfStorageMaintenance[pfid] = true;
         new clearQuery[128];
