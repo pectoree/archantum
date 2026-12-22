@@ -436,7 +436,7 @@ CMD:fdelete(playerid, params[])
  	if(pData[playerid][pAdmin] < 5)
 		return PermissionError(playerid);
 
-    new fid, query[128];
+    new fid, query[256];
 	if(sscanf(params, "i", fid)) return Usage(playerid, "/fdelete [fid]");
 	if(!Iter_Contains(FAMILYS, fid)) return Error(playerid, "The you specified ID of doesn't exist.");
 	
