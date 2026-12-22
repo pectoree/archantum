@@ -1,5 +1,5 @@
 
-#define MAX_INVENTORY 25
+#define MAX_INVENTORY 30
 
 enum inventoryData
 {
@@ -651,7 +651,7 @@ function ShowInventory(playerid, targetid)
 	new
 	    items[MAX_INVENTORY],
 		amounts[MAX_INVENTORY],
-		str[512],
+		str[2048],
 		string[352],
 		count = 0;
 
@@ -679,7 +679,7 @@ stock OpenInventory(playerid)
 
 	new
 		amounts[MAX_INVENTORY],
-		str[512],
+		str[2048],
 		string[256];
 
 	format(str, sizeof(str), "Name\tAmount\t%d.%03d KG/50.000 KG\n", Inventory_GetWeight(playerid) / 1000, Inventory_GetWeight(playerid) % 1000);
@@ -703,6 +703,12 @@ function LoadPlayerItems(playerid)
 {
 	new name[128];
 	new count = cache_num_rows();
+	if(count > MAX_INVENTORY)
+	{
+		printf("[INVENTORY] Character %d has %d item rows; runtime capacity is %d. Remaining DB rows were not loaded.",
+			pData[playerid][pID], count, MAX_INVENTORY);
+		count = MAX_INVENTORY;
+	}
 	if(count > 0)
 	{
 	    forex(i, count)
