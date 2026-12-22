@@ -1167,7 +1167,8 @@ public BoxItem_OnRentalCommitted(index)
     if(!mysql_tquery(g_SQL, BoxItemRentalQuery, "BoxItem_OnRentalDeleted", "dd", index, dbid))
     {
         BoxItemRentalPending[index] = false;
-        printf("[BOX ITEM] Rental vehicle dbid=%d: source transfer committed but vehicle-delete query could not be queued.", dbid);
+        BoxItemRentalRetryAfter[index] = gettime() + 30;
+        printf("[BOX ITEM] Rental vehicle dbid=%d: source transfer committed but vehicle-delete query could not be queued. Retry after 30 seconds.", dbid);
         return 0;
     }
     return 1;
@@ -1195,7 +1196,8 @@ public BoxItem_OnRentalDeleted(index, dbid)
     if(mysql_errno(g_SQL) != 0)
     {
         BoxItemRentalPending[index] = false;
-        printf("[BOX ITEM] Rental vehicle dbid=%d could not be deleted after source transaction committed.", dbid);
+        BoxItemRentalRetryAfter[index] = gettime() + 30;
+        printf("[BOX ITEM] Rental vehicle dbid=%d could not be deleted after source transaction committed. Retry after 30 seconds.", dbid);
         return 1;
     }
     if(IsValidVehicle(pvData[index][cVeh])) DestroyVehicle(pvData[index][cVeh]);
@@ -1203,6 +1205,7 @@ public BoxItem_OnRentalDeleted(index, dbid)
     pvData[index][cVeh] = 0;
     pvData[index][cRent] = 0;
     BoxItemRentalPending[index] = false;
+    BoxItemRentalRetryAfter[index] = 0;
     if(BoxItemRentalOwner[index] > 0 && BoxItemRentalModel[index] > 0)
     {
         new query[192];
