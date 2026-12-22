@@ -18,6 +18,17 @@ new BoxItemListIds[MAX_PLAYERS][12];
 new bool:BoxItemRentalPending[MAX_PRIVATE_VEHICLE];
 new BoxItemRentalOwner[MAX_PRIVATE_VEHICLE], BoxItemRentalModel[MAX_PRIVATE_VEHICLE], BoxItemRentalItems[MAX_PRIVATE_VEHICLE];
 new bool:BoxItemRentalNoticeLoading[MAX_PLAYERS];
+new bool:BoxItemInsurancePending[MAX_PRIVATE_VEHICLE];
+new BoxItemInsurancePlayer[MAX_PRIVATE_VEHICLE];
+new BoxItemInsuranceDbId[MAX_PRIVATE_VEHICLE];
+new BoxItemInsuranceOwner[MAX_PRIVATE_VEHICLE];
+new BoxItemInsuranceExpected[MAX_PRIVATE_VEHICLE];
+new BoxItemInsuranceInventoryCount[MAX_PRIVATE_VEHICLE];
+new BoxItemInsuranceFishCount[MAX_PRIVATE_VEHICLE];
+new BoxItemInsuranceJunkCount[MAX_PRIVATE_VEHICLE];
+new BoxItemInsuranceDeleteStage[MAX_PRIVATE_VEHICLE];
+new BoxItemInsuranceError[MAX_PRIVATE_VEHICLE][128];
+
 
 new bool:BoxItemClaimBusy[MAX_PLAYERS];
 new BoxItemClaimPlayer = INVALID_PLAYER_ID;
@@ -639,6 +650,286 @@ public BoxItem_OnRentalNoticeCreated(ownerid, model, items)
 
 
 // If no Box Item location exists, the rental vehicle is kept until an admin creates one.
+
+stock BoxItem_InsuranceRelease(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE) return 0;
+    BoxItemInsurancePending[index] = false;
+    BoxItemInsurancePlayer[index] = INVALID_PLAYER_ID;
+    BoxItemInsuranceDbId[index] = 0;
+    BoxItemInsuranceDeleteStage[index] = 0;
+    FishStorageTransactionBusy = false;
+    return 1;
+}
+
+stock BoxItem_InsuranceAbort(index, const message[])
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index]) return 0;
+    format(BoxItemInsuranceError[index], 128, "%s", message);
+    if(!mysql_tquery(g_FishSQL, "ROLLBACK", "BoxItem_OnInsuranceRollback", "d", index))
+    {
+        print("[BOX ITEM] Insurance transfer rollback could not be queued; storage lock retained.");
+        return 0;
+    }
+    return 1;
+}
+
+stock BoxItem_CompleteInsuranceClaim(playerid, index, dbid)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        pvData[index][cID] != dbid || pvData[index][cClaim] != 1)
+        return 0;
+
+    pvData[index][cClaim] = 0;
+    pvData[index][cParkid] = -1;
+    OnPlayerVehicleRespawn(index);
+    pvData[index][cPosX] = 1527.21;
+    pvData[index][cPosY] = -2165.95;
+    pvData[index][cPosZ] = 13.54;
+    pvData[index][cPosA] = 265.04;
+    SetValidVehicleHealth(pvData[index][cVeh], 2500);
+    SetVehiclePos(pvData[index][cVeh], 1527.21, -2165.95, 13.54);
+    SetVehicleZAngle(pvData[index][cVeh], 265.04);
+    SetVehicleFuel(pvData[index][cVeh], 100);
+
+    if(IsPlayerConnected(playerid))
+        SendClientMessageEx(playerid, COLOR_GREEN,
+            "Kendaraan berhasil diklaim. Seluruh isi bagasi telah dipindahkan ke Box Item.");
+    return 1;
+}
+
+stock BoxItem_StartInsuranceClaim(playerid, index)
+{
+    if(!IsPlayerConnected(playerid) || index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !Iter_Contains(PVehicles, index))
+        return Error(playerid, "Data kendaraan asuransi tidak valid.");
+    if(pvData[index][cOwner] != pData[playerid][pID] ||
+        pvData[index][cClaim] != 1 || pvData[index][cVeh] != 0)
+        return Error(playerid, "Kendaraan ini bukan kendaraan asuransi milikmu.");
+    if(BoxItemInsurancePending[index])
+        return Error(playerid, "Pemindahan isi bagasi kendaraan ini sedang diproses.");
+    if(g_FishSQL == MYSQL_INVALID_HANDLE)
+        return Error(playerid, "Koneksi database Box Item tidak tersedia.");
+    if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
+        return Error(playerid, "Transaksi storage lain sedang berjalan. Coba klaim kembali.");
+
+    BoxItemInsurancePending[index] = true;
+    BoxItemInsurancePlayer[index] = playerid;
+    BoxItemInsuranceDbId[index] = pvData[index][cID];
+    BoxItemInsuranceOwner[index] = pvData[index][cOwner];
+    BoxItemInsuranceExpected[index] = 0;
+    BoxItemInsuranceInventoryCount[index] = 0;
+    BoxItemInsuranceFishCount[index] = 0;
+    BoxItemInsuranceJunkCount[index] = 0;
+    BoxItemInsuranceDeleteStage[index] = 0;
+    FishStorageTransactionBusy = true;
+
+    if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "BoxItem_OnInsuranceStarted", "d", index))
+    {
+        BoxItem_InsuranceRelease(index);
+        return Error(playerid, "Transaksi klaim kendaraan tidak dapat dimulai.");
+    }
+    return 1;
+}
+
+forward BoxItem_OnInsuranceStarted(index);
+public BoxItem_OnInsuranceStarted(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+        return BoxItem_InsuranceAbort(index, "Transaksi klaim kendaraan gagal dimulai.");
+
+    new query[768];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT v.owner AS owner_id, "
+        "(SELECT COUNT(*) FROM carstorage WHERE itemVehicle=v.id) AS inventory_count, "
+        "(SELECT COUNT(*) FROM fish_vehicle_cargo WHERE vehicle_db_id=v.id) AS fish_count, "
+        "(SELECT COUNT(*) FROM fish_vehicle_junk WHERE vehicle_db_id=v.id) AS junk_count "
+        "FROM vehicle v WHERE v.id=%d FOR UPDATE",
+        BoxItemInsuranceDbId[index]);
+    if(!mysql_tquery(g_FishSQL, query, "BoxItem_OnInsuranceVehicleLocked", "d", index))
+        return BoxItem_InsuranceAbort(index, "Gagal mengunci data kendaraan asuransi.");
+    return 1;
+}
+
+forward BoxItem_OnInsuranceVehicleLocked(index);
+public BoxItem_OnInsuranceVehicleLocked(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0 || cache_num_rows() != 1)
+        return BoxItem_InsuranceAbort(index, "Data kendaraan tidak ditemukan. Isi bagasi tidak diubah.");
+
+    new ownerid, inventoryCount, fishCount, junkCount;
+    cache_get_value_name_int(0, "owner_id", ownerid);
+    cache_get_value_name_int(0, "inventory_count", inventoryCount);
+    cache_get_value_name_int(0, "fish_count", fishCount);
+    cache_get_value_name_int(0, "junk_count", junkCount);
+
+    if(ownerid != BoxItemInsuranceOwner[index] ||
+        pvData[index][cID] != BoxItemInsuranceDbId[index] ||
+        pvData[index][cClaim] != 1)
+        return BoxItem_InsuranceAbort(index, "Kepemilikan atau status asuransi kendaraan berubah.");
+
+    BoxItemInsuranceInventoryCount[index] = inventoryCount;
+    BoxItemInsuranceFishCount[index] = fishCount;
+    BoxItemInsuranceJunkCount[index] = junkCount;
+    BoxItemInsuranceExpected[index] = inventoryCount + fishCount + junkCount;
+
+    if(BoxItemInsuranceExpected[index] == 0)
+    {
+        if(!mysql_tquery(g_FishSQL, "COMMIT", "BoxItem_OnInsuranceCommitted", "d", index))
+            return BoxItem_InsuranceAbort(index, "Commit klaim kendaraan gagal dimulai.");
+        return 1;
+    }
+
+    new query[4096], temp[4096];
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "INSERT INTO box_item_items (box_id, owner_id, item_type, source_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) "
+        "SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', 'insurance', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 "
+        "FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        pvData[index][cPosX], pvData[index][cPosY], pvData[index][cPosZ],
+        BoxItemInsuranceDbId[index]);
+    mysql_format(g_FishSQL, temp, sizeof(temp),
+        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'fish', 'insurance', 'Fish Cargo', 0, s.quantity, s.species_key, s.total_weight, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 "
+        "FROM fish_vehicle_cargo s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        query, pvData[index][cPosX], pvData[index][cPosY], pvData[index][cPosZ],
+        BoxItemInsuranceDbId[index]);
+    format(query, sizeof(query), "%s", temp);
+    mysql_format(g_FishSQL, temp, sizeof(temp),
+        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'junk', 'insurance', 'Fishing Junk', 0, s.quantity, '', 0, s.junk_key, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 "
+        "FROM fish_vehicle_junk s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        query, pvData[index][cPosX], pvData[index][cPosY], pvData[index][cPosZ],
+        BoxItemInsuranceDbId[index]);
+    format(query, sizeof(query), "%s", temp);
+
+    if(!mysql_tquery(g_FishSQL, query, "BoxItem_OnInsuranceItemsInserted", "d", index))
+        return BoxItem_InsuranceAbort(index, "Gagal memindahkan item bagasi ke Box Item.");
+    return 1;
+}
+
+forward BoxItem_OnInsuranceItemsInserted(index);
+public BoxItem_OnInsuranceItemsInserted(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0 ||
+        cache_affected_rows() != BoxItemInsuranceExpected[index])
+        return BoxItem_InsuranceAbort(index, "Tidak semua isi bagasi berhasil dipindahkan. Klaim dibatalkan.");
+
+    if(BoxItemInsuranceInventoryCount[index] > 0)
+    {
+        new query[192];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "DELETE FROM carstorage WHERE itemVehicle=%d", BoxItemInsuranceDbId[index]);
+        if(!mysql_tquery(g_FishSQL, query, "BoxItem_OnInsuranceInventoryDeleted", "d", index))
+            return BoxItem_InsuranceAbort(index, "Gagal menghapus salinan item bagasi kendaraan.");
+        return 1;
+    }
+    return BoxItem_InsuranceDeleteFish(index);
+}
+
+stock BoxItem_InsuranceDeleteFish(index)
+{
+    if(BoxItemInsuranceFishCount[index] > 0)
+    {
+        new query[192];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "DELETE FROM fish_vehicle_cargo WHERE vehicle_db_id=%d",
+            BoxItemInsuranceDbId[index]);
+        if(!mysql_tquery(g_FishSQL, query, "BoxItem_OnInsuranceFishDeleted", "d", index))
+            return BoxItem_InsuranceAbort(index, "Gagal menghapus salinan muatan ikan.");
+        return 1;
+    }
+    return BoxItem_InsuranceDeleteJunk(index);
+}
+
+forward BoxItem_OnInsuranceInventoryDeleted(index);
+public BoxItem_OnInsuranceInventoryDeleted(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0 ||
+        cache_affected_rows() != BoxItemInsuranceInventoryCount[index])
+        return BoxItem_InsuranceAbort(index, "Penghapusan item kendaraan gagal. Transaksi dibatalkan.");
+    return BoxItem_InsuranceDeleteFish(index);
+}
+
+forward BoxItem_OnInsuranceFishDeleted(index);
+public BoxItem_OnInsuranceFishDeleted(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0 ||
+        cache_affected_rows() != BoxItemInsuranceFishCount[index])
+        return BoxItem_InsuranceAbort(index, "Penghapusan muatan ikan gagal. Transaksi dibatalkan.");
+    return BoxItem_InsuranceDeleteJunk(index);
+}
+
+stock BoxItem_InsuranceDeleteJunk(index)
+{
+    if(BoxItemInsuranceJunkCount[index] > 0)
+    {
+        new query[192];
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "DELETE FROM fish_vehicle_junk WHERE vehicle_db_id=%d",
+            BoxItemInsuranceDbId[index]);
+        if(!mysql_tquery(g_FishSQL, query, "BoxItem_OnInsuranceJunkDeleted", "d", index))
+            return BoxItem_InsuranceAbort(index, "Gagal menghapus salinan fishing junk.");
+        return 1;
+    }
+    if(!mysql_tquery(g_FishSQL, "COMMIT", "BoxItem_OnInsuranceCommitted", "d", index))
+        return BoxItem_InsuranceAbort(index, "Commit klaim kendaraan gagal dimulai.");
+    return 1;
+}
+
+forward BoxItem_OnInsuranceJunkDeleted(index);
+public BoxItem_OnInsuranceJunkDeleted(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0 ||
+        cache_affected_rows() != BoxItemInsuranceJunkCount[index])
+        return BoxItem_InsuranceAbort(index, "Penghapusan fishing junk gagal. Transaksi dibatalkan.");
+    if(!mysql_tquery(g_FishSQL, "COMMIT", "BoxItem_OnInsuranceCommitted", "d", index))
+        return BoxItem_InsuranceAbort(index, "Commit klaim kendaraan gagal dimulai.");
+    return 1;
+}
+
+forward BoxItem_OnInsuranceCommitted(index);
+public BoxItem_OnInsuranceCommitted(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index]) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        print("[BOX ITEM] Insurance claim commit result uncertain; storage lock retained.");
+        return 1;
+    }
+
+    new playerid = BoxItemInsurancePlayer[index];
+    new dbid = BoxItemInsuranceDbId[index];
+    BoxItem_InsuranceRelease(index);
+    BoxItem_CompleteInsuranceClaim(playerid, index, dbid);
+    return 1;
+}
+
+forward BoxItem_OnInsuranceRollback(index);
+public BoxItem_OnInsuranceRollback(index)
+{
+    if(index < 0 || index >= MAX_PRIVATE_VEHICLE ||
+        !BoxItemInsurancePending[index]) return 1;
+    new playerid = BoxItemInsurancePlayer[index];
+    new message[128];
+    format(message, sizeof(message), "%s", BoxItemInsuranceError[index]);
+    BoxItem_InsuranceRelease(index);
+    if(IsPlayerConnected(playerid))
+        Error(playerid, "%s Kendaraan tetap di asuransi dan seluruh isi bagasi dipertahankan.", message);
+    return 1;
+}
+
 stock BoxItem_TransferRental(index)
 {
     if(index < 0 || index >= MAX_PRIVATE_VEHICLE || BoxItemRentalPending[index]) return 0;
