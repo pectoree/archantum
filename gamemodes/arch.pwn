@@ -28,7 +28,7 @@
 
 // Declare optional EVF callback handlers before EVF2 installs its hook wrappers.
 forward EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ);
-forward EVF_OnPlayerEditDynamicObject(playerid, objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz);
+forward EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT: objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz);
 forward EVF_OnPlayerUpdate(playerid);
 forward EVF_OnPlayerStateChange(playerid, newstate, oldstate);
 forward EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
@@ -56,7 +56,24 @@ forward PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid);
 //#include <nex-ac>
 
 #include <discord-connector.inc>
-forward OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success);
+public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success)
+{
+  	if(success)
+  	{
+  		new username[DCC_USERNAME_SIZE], channelid[DCC_ID_SIZE];
+  		DCC_GetUserName(user, username, sizeof(username));
+  		DCC_GetChannelId(channel, channelid, sizeof(channelid));
+		printf("[DCMD]: %s success using command '%s' in channel '%s'", username, cmdtext, channelid);
+    }
+    else
+    {
+    	new username[DCC_USERNAME_SIZE], channelid[DCC_ID_SIZE];
+  		DCC_GetUserName(user, username, sizeof(username));
+  		DCC_GetChannelId(channel, channelid, sizeof(channelid));
+		printf("[DCMD WARNING]: %s using failed command '%s' in channel '%s'", username, cmdtext, channelid);
+    }
+    return 1;
+}
 #include <discord-cmd.inc>
 
 #include <ui_showbar>
@@ -65,9 +82,6 @@ forward OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[],
 
 //-----[ Modular ]-----
 // Forward declarations for module callbacks/functions implemented later in this translation unit.
-forward InfoTD_MSG(playerid, ms_time, text[]);
-forward SaveLunarSystem(playerid);
-forward ResetVariableTazer(playerid);
 
 #include "DEFINE.pwn"
 
@@ -1202,6 +1216,28 @@ main()
 #include "DISCORD\DFUNCTIONS.pwn"
 #include "BUATAN\AREA.pwn"
 #include "DATA\TEXTDRAW.pwn"
+
+//---------[ Textdraw ]----------
+
+// Info textdraw timer for hiding the textdraw
+function InfoTD_MSG(playerid, ms_time, text[])
+{
+	if(GetPVarInt(playerid, "InfoTDshown") != -1)
+	{
+	    PlayerTextDrawHide(playerid, InfoTD[playerid]);
+	    KillTimer(GetPVarInt(playerid, "InfoTDshown"));
+	}
+
+    PlayerTextDrawSetString(playerid, InfoTD[playerid], text);
+    PlayerTextDrawShow(playerid, InfoTD[playerid]);
+	SetPVarInt(playerid, "InfoTDshown", SetTimerEx("InfoTD_Hide", ms_time, false, "i", playerid));
+}
+
+function InfoTD_Hide(playerid)
+{
+	SetPVarInt(playerid, "InfoTDshown", -1);
+	PlayerTextDrawHide(playerid, InfoTD[playerid]);
+}
 #include "DATA\ANIMS.pwn"
 #include "DATA\WEAPON_ATTH.pwn"
 #include "DATA\TOYS.pwn"
@@ -1215,119 +1251,8 @@ main()
 #include "DATA\GAS_STATION.pwn"
 #include "DATA\DYNAMIC_LOCKER.pwn"
 #include "BUATAN\WORKSHOP.pwn"
-#include "DATA\NATIVE.pwn"
-#include "JOB\JOB_SWEEPER.pwn"
-#include "JOB\JOB_BUS.pwn"
-#include "JOB\JOB_FORKLIFT.pwn"
-#include "DATA\VOUCHER.pwn"
-#include "DATA\SALARY.pwn"
-#include "DATA\ATM.pwn"
-#include "DATA\GATE.pwn"
-#include "BUATAN\DEALER.pwn"
-#include "BUATAN\RENTAL.pwn"
-#include "DATA\PRIVATE_VEHICLE.pwn"
-#include "DATA\ACTOR.pwn"
-#include "BUATAN\VEHICLE_TOYS.pwn"
-#include "DATA\HELP_DESCRIPTION.pwn"
-#include "DATA\TEXTDRAWCLICK.pwn"
-#include "DATA\STREAMER.pwn"
-#include "DATA\SAPD_BARRICADE.pwn"
 
-//#include "AUDIO.pwn"
-//#include "ROBBERY.pwn"
-
-//EVENT
-#include "DATA\EVENT.pwn"
-
-//ini adalah buatan
-#include "BUATAN\GUDANG_PEDAGANG.pwn"
-#include "BUATAN\GET_SIM.pwn"
-#include "BUATAN\ACCENT.pwn"
-#include "BUATAN\MAPPING.pwn"
-#include "BUATAN\VENDING_MACHINE.pwn"
-#include "BUATAN\ROB_BANK.pwn"
-#include "BUATAN\SPEEDCAM.pwn"
-#include "BUATAN\PAJAK.pwn"
-#include "BUATAN\BILLS.pwn"
-#include "BUATAN\PHONEBOOK.pwn"
-#include "BUATAN\GARKOT.pwn"
-#include "BUATAN\SIGNAL.pwn"
-#include "BUATAN\INVENTORY.pwn"
-#include "BUATAN\PAYTOLL.pwn"
-#include "BUATAN\BOOMBOX.pwn"
-#include "BUATAN\MDC.pwn"
-#include "BUATAN\NPC_FAMILY.pwn"
-#include "BUATAN\FACTION_VEHICLE.pwn"
-#include "BUATAN\911CALL.pwn"
-#include "BUATAN\FACTION_CALL.pwn"
-#include "BUATAN\PAYPHONE.pwn"
-#include "BUATAN\DAMAGE_LOG.pwn"
-#include "BUATAN\ADS_LOG.pwn"
-#include "BUATAN\ANTI_CHEAT.pwn"
-#include "BUATAN\UCP.pwn"
-#include "BUATAN\BLACK_MARKET.pwn"
-#include "BUATAN\STORAGE_VEHICLE.pwn"
-#include "BUATAN\VEH_SHOWROOM.pwn"
-#include "BUATAN\FIRE_SYSTEM.pwn"
-
-//JOBS
-#include "JOB\JOB_TAXI.pwn"
-#include "JOB\JOB_MECH.pwn"
-#include "JOB\JOB_LUMBER.pwn"
-#include "JOB\JOB_MINER.pwn"
-#include "JOB\JOB_PRODUCTION.pwn"
-#include "JOB\JOB_TRUCKER.pwn"
-#include "JOB\\JOB_FISH.pwn"
-#include "JOB\\JOB_FISH_CENTER.pwn"
-#include "JOB\\JOB_BOX_ITEM.pwn"
-#include "DATA\\ITEM_STORAGE.pwn"
-#include "JOB\JOB_FARMER.pwn"
-#include "JOB\JOB_PIZZA.pwn"
-#include "JOB\JOB_LAWN_MOWER.pwn"
-#include "JOB\JOB_HAULING.pwn"
-#include "JOB\JOB_SMUGGLER.pwn"
-#include "JOB\JOB_TRASHMASTER.pwn"
-#include "JOB\JOB_REFLENISH.pwn"
-#include "JOB\JOB_BUTCHER.pwn"
-#include "JOB\JOB_WEAPON_DEALER.pwn"
-#include "JOB\JOB_PEMERAS_SUSU.pwn"
-#include "BUATAN\PRIVATE_FARM.pwn"
-#include "DATA\BACKPACK.pwn"
-
-//#include "CMD\DISCORD.pwn"
-#include "DISCORD\DCOMMANDS.pwn"
-#include "CMD\ADMIN.pwn"
-#include "CMD\FACTION.pwn"
-#include "CMD\PLAYER.pwn"
-
-#include "FACTION\SACF.pwn"
-
-#include "DATA\REPORT.pwn"
-#include "DATA\ASK.pwn"
-
-#include "DATA\SAPD_TASER.pwn"
-#include "DATA\SAPD_SPIKE.pwn"
-
-#include "DATA\DIALOG.pwn"
-
-#include "CMD\ALIAS\ALIAS_ADMIN.pwn"
-#include "CMD\ALIAS\ALIAS_PLAYER.pwn"
-#include "CMD\ALIAS\ALIAS_BISNIS.pwn"
-#include "CMD\ALIAS\ALIAS_HOUSE.pwn"
-#include "CMD\ALIAS\ALIAS_PRIVATE_VEHICLE.pwn"
-
-#include "DATA\FUNCTION.pwn"
-#include "DATA\STRESS.pwn"
-
-//-----[ Discord Status ]-----	
-function BotStatus()
-{
-    new statuz[256];
-    format(statuz, sizeof(statuz), "%d/%d Players [ #ARCH ] ARCHANTUM ROLEPLAY", Iter_Count(Player), GetMaxPlayers());
-	DCC_SetBotActivity(statuz);
-}
-
-forward SaveLunarSystem(playerid);
+// Load shared functions before modules that call them.
 public SaveLunarSystem(playerid)
 {
 	format(File, sizeof(File), "[AkunPlayer]/Stats/%s.ini", pData[playerid][pName]);
@@ -1484,24 +1409,118 @@ public LoadLunarSystem(playerid)
     return 1;
 }
 
-public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], success)
+#include "DATA\SAPD_TASER.pwn"
+#include "DATA\NATIVE.pwn"
+#include "JOB\JOB_SWEEPER.pwn"
+#include "JOB\JOB_BUS.pwn"
+#include "JOB\JOB_FORKLIFT.pwn"
+#include "DATA\VOUCHER.pwn"
+#include "DATA\SALARY.pwn"
+#include "DATA\ATM.pwn"
+#include "DATA\GATE.pwn"
+#include "BUATAN\DEALER.pwn"
+#include "BUATAN\RENTAL.pwn"
+#include "DATA\PRIVATE_VEHICLE.pwn"
+#include "DATA\ACTOR.pwn"
+#include "BUATAN\VEHICLE_TOYS.pwn"
+#include "DATA\HELP_DESCRIPTION.pwn"
+#include "DATA\TEXTDRAWCLICK.pwn"
+#include "DATA\STREAMER.pwn"
+#include "DATA\SAPD_BARRICADE.pwn"
+
+//#include "AUDIO.pwn"
+//#include "ROBBERY.pwn"
+
+//EVENT
+#include "DATA\EVENT.pwn"
+
+//ini adalah buatan
+#include "BUATAN\GUDANG_PEDAGANG.pwn"
+#include "BUATAN\GET_SIM.pwn"
+#include "BUATAN\ACCENT.pwn"
+#include "BUATAN\MAPPING.pwn"
+#include "BUATAN\VENDING_MACHINE.pwn"
+#include "BUATAN\ROB_BANK.pwn"
+#include "BUATAN\SPEEDCAM.pwn"
+#include "BUATAN\PAJAK.pwn"
+#include "BUATAN\BILLS.pwn"
+#include "BUATAN\PHONEBOOK.pwn"
+#include "BUATAN\GARKOT.pwn"
+#include "BUATAN\SIGNAL.pwn"
+#include "BUATAN\INVENTORY.pwn"
+#include "BUATAN\PAYTOLL.pwn"
+#include "BUATAN\BOOMBOX.pwn"
+#include "BUATAN\MDC.pwn"
+#include "BUATAN\NPC_FAMILY.pwn"
+#include "BUATAN\FACTION_VEHICLE.pwn"
+#include "BUATAN\911CALL.pwn"
+#include "BUATAN\FACTION_CALL.pwn"
+#include "BUATAN\PAYPHONE.pwn"
+#include "BUATAN\DAMAGE_LOG.pwn"
+#include "BUATAN\ADS_LOG.pwn"
+#include "BUATAN\ANTI_CHEAT.pwn"
+#include "BUATAN\UCP.pwn"
+#include "BUATAN\BLACK_MARKET.pwn"
+#include "BUATAN\STORAGE_VEHICLE.pwn"
+#include "BUATAN\VEH_SHOWROOM.pwn"
+#include "BUATAN\FIRE_SYSTEM.pwn"
+
+//JOBS
+#include "JOB\JOB_TAXI.pwn"
+#include "JOB\JOB_MECH.pwn"
+#include "JOB\JOB_LUMBER.pwn"
+#include "JOB\JOB_MINER.pwn"
+#include "JOB\JOB_PRODUCTION.pwn"
+#include "JOB\JOB_TRUCKER.pwn"
+#include "JOB\\JOB_FISH.pwn"
+#include "JOB\\JOB_FISH_CENTER.pwn"
+#include "JOB\\JOB_BOX_ITEM.pwn"
+#include "DATA\\ITEM_STORAGE.pwn"
+#include "JOB\JOB_FARMER.pwn"
+#include "JOB\JOB_PIZZA.pwn"
+#include "JOB\JOB_LAWN_MOWER.pwn"
+#include "JOB\JOB_HAULING.pwn"
+#include "JOB\JOB_SMUGGLER.pwn"
+#include "JOB\JOB_TRASHMASTER.pwn"
+#include "JOB\JOB_REFLENISH.pwn"
+#include "JOB\JOB_BUTCHER.pwn"
+#include "JOB\JOB_WEAPON_DEALER.pwn"
+#include "JOB\JOB_PEMERAS_SUSU.pwn"
+#include "BUATAN\PRIVATE_FARM.pwn"
+#include "DATA\BACKPACK.pwn"
+
+//#include "CMD\DISCORD.pwn"
+#include "DISCORD\DCOMMANDS.pwn"
+#include "CMD\ADMIN.pwn"
+#include "CMD\FACTION.pwn"
+#include "CMD\PLAYER.pwn"
+
+#include "FACTION\SACF.pwn"
+
+#include "DATA\REPORT.pwn"
+#include "DATA\ASK.pwn"
+
+#include "DATA\SAPD_SPIKE.pwn"
+
+#include "DATA\DIALOG.pwn"
+
+#include "CMD\ALIAS\ALIAS_ADMIN.pwn"
+#include "CMD\ALIAS\ALIAS_PLAYER.pwn"
+#include "CMD\ALIAS\ALIAS_BISNIS.pwn"
+#include "CMD\ALIAS\ALIAS_HOUSE.pwn"
+#include "CMD\ALIAS\ALIAS_PRIVATE_VEHICLE.pwn"
+
+#include "DATA\FUNCTION.pwn"
+#include "DATA\STRESS.pwn"
+
+//-----[ Discord Status ]-----	
+function BotStatus()
 {
-  	if(success)
-  	{
-  		new username[DCC_USERNAME_SIZE], channelid[DCC_ID_SIZE];
-  		DCC_GetUserName(user, username, sizeof(username));
-  		DCC_GetChannelId(channel, channelid, sizeof(channelid));
-		printf("[DCMD]: %s success using command '%s' in channel '%s'", username, cmdtext, channelid);
-    }
-    else
-    {
-    	new username[DCC_USERNAME_SIZE], channelid[DCC_ID_SIZE];
-  		DCC_GetUserName(user, username, sizeof(username));
-  		DCC_GetChannelId(channel, channelid, sizeof(channelid));
-		printf("[DCMD WARNING]: %s using failed command '%s' in channel '%s'", username, cmdtext, channelid);
-    }
-    return 1;
+    new statuz[256];
+    format(statuz, sizeof(statuz), "%d/%d Players [ #ARCH ] ARCHANTUM ROLEPLAY", Iter_Count(Player), GetMaxPlayers());
+	DCC_SetBotActivity(statuz);
 }
+
 
 stock FishStorage_HandleQueryError(errorid, const error[], const callback[], const query[])
 {
@@ -1819,7 +1838,7 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
 	return 1;
 }
 
-public OnGameModeInit()
+public PDialog_OnGameModeInit()
 {
 	SetTimer("BotStatus", 1000, true);
 	
@@ -2297,7 +2316,7 @@ public OnGameModeInit()
 	return 1;
 }
 
-public OnGameModeExit()
+public PDialog_OnGameModeExit()
 {
 	new count = 0, count1 = 0;
 	foreach(new gsid : GStation)
@@ -2988,7 +3007,7 @@ public OnPlayerCommandReceived(playerid, cmd[], params[], flags)
 	return 1;
 }
 
-public OnPlayerConnect(playerid)
+public PDialog_OnPlayerConnect(playerid)
 {
 	pemainic++;
 
@@ -3094,7 +3113,7 @@ public OnPlayerConnect(playerid)
 	return 1;
 }
 
-public OnPlayerDisconnect(playerid, reason)
+public PDialog_OnPlayerDisconnect(playerid, reason)
 {
 	Stress_StopTimer(playerid);
 	pemainic--;
@@ -3783,7 +3802,7 @@ public OnPlayerEditAttachedObject(playerid, response, index, modelid, boneid, Fl
 	return 1;
 }
 
-public OnPlayerClickTextDraw(playerid, Text:clickedid)
+public PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
 	if(pData[playerid][pVtoySelect] != -1 && pData[playerid][pGetVTOYID] != -1)
 	{
@@ -4076,7 +4095,7 @@ public OnPlayerClickTextDraw(playerid, Text:clickedid)
 	return 1;
 }
 
-public OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT: objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
+public EVF_OnPlayerEditDynamicObject(playerid, STREAMER_TAG_OBJECT: objectid, response, Float:x, Float:y, Float:z, Float:rx, Float:ry, Float:rz)
 {
 	if(pData[playerid][EditingTreeID] != -1 && Iter_Contains(Trees, pData[playerid][EditingTreeID]))
 	{
@@ -5455,7 +5474,7 @@ public Sick_HideRedScreen(playerid)
 	return 1;
 }
 
-public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
+public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
     if((newkeys & KEY_SECONDARY_ATTACK) && pData[playerid][pInjured] == 0)
     {
@@ -5936,7 +5955,7 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 	return 1;
 }
 
-public OnPlayerStateChange(playerid, newstate, oldstate)
+public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
 {
 	if(newstate == PLAYER_STATE_WASTED && pData[playerid][pJail] < 1)
     {	
@@ -6179,7 +6198,7 @@ public OnPlayerStateChange(playerid, newstate, oldstate)
 	return 1;
 }
 
-public OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ)
+public EVF_OnPlayerWeaponShot(playerid, weaponid, hittype, hitid, Float:fX, Float:fY, Float:fZ)
 {
 	switch(weaponid){ case 0..18, 39..54: return 1;} //invalid weapons
 	if(1 <= weaponid <= 46 && pData[playerid][pGuns][g_aWeaponSlots[weaponid]] == weaponid)
@@ -6342,7 +6361,7 @@ public OnPlayerTakeDamage(playerid, issuerid, Float:amount, weaponid, bodypart)
     return 1;
 }
 
-public OnPlayerUpdate(playerid)
+public EVF_OnPlayerUpdate(playerid)
 {
 	Stress_EnsureTimer(playerid);
 	//SAPD Tazer/Taser
@@ -6486,7 +6505,7 @@ task VehicleUpdate[40000]()
 	}
 }
 
-public OnVehicleSpawn(vehicleid)
+public EVF_OnVehicleSpawn(vehicleid)
 {
 	if(adminVehicle{vehicleid})
 	{
