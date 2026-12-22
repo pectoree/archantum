@@ -171,6 +171,12 @@ House_OpenStorage(playerid, houseid)
     {
     	format(string, sizeof(string), "Weapon Storage (%d/10)\nMoney Safe (%s/$5.000,000)\nComponent Safe (%d/15000)\nMaterial Safe (%d/15000)\n"RED_E"Marijuana Safe (%dg/5000g)\n"RED_E"Ephedrine Safe (%dg/5000g)\n"RED_E"Cocaine Safe (%dg/5000g)\n"RED_E"Meth Safe (%dg/5000g)"WHITE_E"", items[0], FormatMoney(hData[houseid][hMoney]), hData[houseid][hComponent], hData[houseid][hMaterial], hData[houseid][hMarijuana], hData[houseid][hEphedrine], hData[houseid][hCocaine], hData[houseid][hMeth]);
     }
+    if(Player_OwnsHouse2(playerid, houseid))
+    {
+        new itemLine[96];
+        format(itemLine, sizeof(itemLine), "\nAdd Item Storage (Max %d kg)", House_GetStorageCapacity(houseid) / 1000);
+        strcat(string, itemLine);
+    }
     ShowPlayerDialog(playerid, HOUSE_STORAGE, DIALOG_STYLE_LIST, "House Storage", string, "Select", "Cancel");
     return 1;
 }
