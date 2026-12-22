@@ -187,7 +187,7 @@ stock Backpack_CreateDropObject(playerid, bagid, dropSlot)
 
 stock Backpack_ReleaseDropTransaction(playerid)
 {
-    FishStorageTransaction_End(FISH_STORAGE_OWNER_BACKPACK_DROP);
+    FishStorageTransaction_End(FISH_TXN_BP_DROP);
     BackpackDropVerifyBusy = false;
     BackpackDropRollbackPending = false;
     if(playerid >= 0 && playerid < MAX_PLAYERS)
@@ -243,7 +243,7 @@ stock Backpack_DropCarriedBag(playerid)
     BackpackDropTxnInventorySlot = slot;
     BackpackDropTxnDropSlot = dropSlot;
     InventoryTransferBusy[playerid] = true;
-    FishStorageTransactionOwner = FISH_STORAGE_OWNER_BACKPACK_DROP;
+    FishStorageTransactionOwner = FISH_TXN_BP_DROP;
     FishStorageTransactionBusy = true;
 
     if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "Backpack_OnDropStarted", "d", playerid))
@@ -322,7 +322,7 @@ public Backpack_OnDropStateUpdated(playerid)
     return 1;
 }
 
-stock Backpack_CompleteDropTransaction(playerid)
+stock Backpack_CompleteDropTx(playerid)
 {
     if(BackpackDropTxnPlayer != playerid) return 0;
     if(IsPlayerConnected(playerid) && pData[playerid][pID] == BackpackDropTxnOwnerId)
@@ -363,7 +363,7 @@ stock Backpack_CompleteDropTransaction(playerid)
 stock Backpack_VerifyDropCommit(playerid)
 {
     if(BackpackDropTxnPlayer != playerid || BackpackDropVerifyBusy ||
-        !FishStorageTransaction_IsOwner(FISH_STORAGE_OWNER_BACKPACK_DROP))
+        !FishStorageTransaction_IsOwner(FISH_TXN_BP_DROP))
         return 0;
 
     BackpackDropVerifyBusy = true;
@@ -398,7 +398,7 @@ public Backpack_OnDropCommitVerified(playerid)
     if(inventoryRows == 0 && bagState == 1)
     {
         print("[BACKPACK] Drop COMMIT verified from primary database.");
-        return Backpack_CompleteDropTransaction(playerid);
+        return Backpack_CompleteDropTx(playerid);
     }
     if(inventoryRows == 1 && bagState == 0)
     {
@@ -421,7 +421,7 @@ public Backpack_OnDropCommitted(playerid)
         print("[BACKPACK] Drop COMMIT status uncertain; verifying persisted bag ownership.");
         return Backpack_VerifyDropCommit(playerid);
     }
-    return Backpack_CompleteDropTransaction(playerid);
+    return Backpack_CompleteDropTx(playerid);
 }
 
 forward Backpack_OnDropRollback(playerid);
@@ -724,7 +724,7 @@ stock Backpack_CleanupRelease()
     BackpackCleanupBusy = false;
     BackpackCleanupVerifyBusy = false;
     BackpackCleanupRollbackPending = false;
-    FishStorageTransaction_End(FISH_STORAGE_OWNER_BACKPACK_CLEANUP);
+    FishStorageTransaction_End(FISH_TXN_BP_CLEAN);
     return 1;
 }
 
@@ -752,7 +752,7 @@ public Backpack_CleanupDropped()
         return 0;
     }
     BackpackCleanupBusy = true;
-    FishStorageTransactionOwner = FISH_STORAGE_OWNER_BACKPACK_CLEANUP;
+    FishStorageTransactionOwner = FISH_TXN_BP_CLEAN;
     FishStorageTransactionBusy = true;
     if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "Backpack_OnCleanupStarted"))
     {
@@ -823,7 +823,7 @@ stock Backpack_CompleteCleanupTransaction()
 stock Backpack_VerifyCleanupCommit()
 {
     if(!BackpackCleanupBusy || BackpackCleanupVerifyBusy ||
-        !FishStorageTransaction_IsOwner(FISH_STORAGE_OWNER_BACKPACK_CLEANUP))
+        !FishStorageTransaction_IsOwner(FISH_TXN_BP_CLEAN))
         return 0;
     BackpackCleanupVerifyBusy = true;
     if(!mysql_tquery(g_SQL,
@@ -990,7 +990,7 @@ stock Backpack_WeaponRelease(playerid)
     if(BackpackWeaponTxnPlayer != playerid) return 0;
     BackpackWeaponBusy[playerid] = false;
     InventoryTransferBusy[playerid] = false;
-    FishStorageTransaction_End(FISH_STORAGE_OWNER_BACKPACK_WEAPON);
+    FishStorageTransaction_End(FISH_TXN_BP_WEAPON);
     BackpackWeaponVerifyBusy = false;
     BackpackWeaponRollbackPending = false;
     BackpackWeaponTxnPlayer = INVALID_PLAYER_ID;
@@ -1058,7 +1058,7 @@ stock Backpack_StartWeaponTransaction(playerid, slot, direction)
 
     BackpackWeaponBusy[playerid] = true;
     InventoryTransferBusy[playerid] = true;
-    FishStorageTransactionOwner = FISH_STORAGE_OWNER_BACKPACK_WEAPON;
+    FishStorageTransactionOwner = FISH_TXN_BP_WEAPON;
     FishStorageTransactionBusy = true;
     BackpackWeaponTxnPlayer = playerid;
     BackpackWeaponTxnBagId = bagid;
@@ -1197,7 +1197,7 @@ stock Backpack_CompleteWeaponTransaction(playerid)
 stock Backpack_VerifyWeaponCommit(playerid)
 {
     if(BackpackWeaponTxnPlayer != playerid || BackpackWeaponVerifyBusy ||
-        !FishStorageTransaction_IsOwner(FISH_STORAGE_OWNER_BACKPACK_WEAPON))
+        !FishStorageTransaction_IsOwner(FISH_TXN_BP_WEAPON))
         return 0;
 
     BackpackWeaponVerifyBusy = true;
