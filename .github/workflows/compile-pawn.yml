@@ -116,3 +116,5 @@ jobs:
             build/compile.log
           if-no-files-found: error
           retention-days: 14
+
+# Storage-system registry and per-family slot configuration compile check.
