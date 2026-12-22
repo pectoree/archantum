@@ -1,9 +1,10 @@
-// General Add Item storage for Family and House.
+// General Add Item storage for Family, House, and Private Farm.
 // All item transfers are executed on the dedicated MySQL connection inside a
 // transaction. Runtime inventory memory is changed only after COMMIT succeeds.
 
 #define ITEM_STORAGE_FAMILY (1)
 #define ITEM_STORAGE_HOUSE (2)
+#define ITEM_STORAGE_FARM (3)
 #define ITEM_STORAGE_DEPOSIT (1)
 #define ITEM_STORAGE_WITHDRAW (2)
 #define ITEM_STORAGE_MAX_SLOTS (30)
@@ -49,6 +50,8 @@ stock ItemStorage_GetSlotCount(type, ownerid)
     }
     if(type == ITEM_STORAGE_HOUSE)
         return ITEM_STORAGE_HOUSE_SLOTS;
+    if(type == ITEM_STORAGE_FARM)
+        return ITEM_STORAGE_MAX_SLOTS;
     return 0;
 }
 
@@ -61,15 +64,31 @@ stock ItemStorage_GetCapacity(type, ownerid)
     }
     if(type == ITEM_STORAGE_HOUSE)
         return House_GetStorageCapacity(ownerid);
+    // Private Farm storage has a fixed slot count and no weight ceiling.
+    if(type == ITEM_STORAGE_FARM)
+        return 0;
     return 0;
+}
+
+stock ItemStorage_GetOwnerColumn(type, column[], size)
+{
+    if(type == ITEM_STORAGE_FAMILY) format(column, size, "family_id");
+    else if(type == ITEM_STORAGE_HOUSE) format(column, size, "house_id");
+    else if(type == ITEM_STORAGE_FARM) format(column, size, "farm_id");
+    else return 0;
+    return 1;
 }
 
 stock ItemStorage_GetTable(type, table[], size)
 {
     if(type == ITEM_STORAGE_FAMILY)
         format(table, size, "family_storage_items");
-    else
+    else if(type == ITEM_STORAGE_HOUSE)
         format(table, size, "house_storage_items");
+    else if(type == ITEM_STORAGE_FARM)
+        format(table, size, "privatefarm_storage_items");
+    else
+        return 0;
     return 1;
 }
 
@@ -91,6 +110,13 @@ stock ItemStorage_IsAuthorized(playerid, type, ownerid)
         if(!Player_OwnsHouse2(playerid, ownerid)) return 0;
         return 1;
     }
+    if(type == ITEM_STORAGE_FARM)
+    {
+        if(ownerid < 0 || ownerid >= MAX_PFARM || !Iter_Contains(PFarm, ownerid)) return 0;
+        if(!Player_OwnsPfarm(playerid, ownerid)) return 0;
+        if(!IsPlayerInRangeOfPoint(playerid, 4.0, pfData[ownerid][pfX], pfData[ownerid][pfY], pfData[ownerid][pfZ])) return 0;
+        return 1;
+    }
     return 0;
 }
 
@@ -107,14 +133,12 @@ stock ItemStorage_Open(playerid, type, ownerid)
     ItemStorageContextType[playerid] = type;
     ItemStorageContextOwner[playerid] = ownerid;
 
-    new query[256], table[32];
+    new query[256], table[32], ownerColumn[16];
     ItemStorage_GetTable(type, table, sizeof(table));
-    if(type == ITEM_STORAGE_FAMILY)
-        mysql_format(g_FishSQL, query, sizeof(query),
-            "SELECT slot_id, item_name, item_model, quantity FROM %s WHERE family_id=%d ORDER BY slot_id", table, ownerid);
-    else
-        mysql_format(g_FishSQL, query, sizeof(query),
-            "SELECT slot_id, item_name, item_model, quantity FROM %s WHERE house_id=%d ORDER BY slot_id", table, ownerid);
+    ItemStorage_GetOwnerColumn(type, ownerColumn, sizeof(ownerColumn));
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT slot_id, item_name, item_model, quantity FROM %s WHERE %s=%d ORDER BY slot_id",
+        table, ownerColumn, ownerid);
 
     if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnSlotsLoaded", "ddd", playerid, type, ownerid))
         return Error(playerid, "Gagal membuka penyimpanan item.");
@@ -158,8 +182,11 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
     new slots = ItemStorage_GetSlotCount(type, ownerid);
     new capacity = ItemStorage_GetCapacity(type, ownerid);
     new dialog[4096], line[112], title[96];
-    format(title, sizeof(title), "Item Storage - %d.%03d / %d.%03d kg",
-        totalWeight / 1000, totalWeight % 1000, capacity / 1000, capacity % 1000);
+    if(type == ITEM_STORAGE_FARM)
+        format(title, sizeof(title), "Private Farm Storage - %d.%03d kg / No weight limit", totalWeight / 1000, totalWeight % 1000);
+    else
+        format(title, sizeof(title), "Item Storage - %d.%03d / %d.%03d kg",
+            totalWeight / 1000, totalWeight % 1000, capacity / 1000, capacity % 1000);
     format(dialog, sizeof(dialog), "Slot\tItem\tJumlah\n");
 
     for(new i = 0; i < slots; i++)
@@ -220,7 +247,8 @@ stock ItemStorage_StartTransaction(playerid, quantity)
         FishCargoTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi storage lain sedang diproses.");
     if(ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1 ||
-        ItemStorage_GetCapacity(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1)
+        (ItemStorageContextType[playerid] != ITEM_STORAGE_FARM &&
+        ItemStorage_GetCapacity(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1))
         return Error(playerid, "Konfigurasi kapasitas storage tidak valid.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi database storage belum tersedia.");
@@ -317,16 +345,12 @@ public ItemStorage_OnTransactionStarted(playerid)
         !ItemStorage_IsAuthorized(playerid, ItemStorageTxnType, ItemStorageTxnOwner))
         return ItemStorage_AbortTransaction(playerid, "Transaksi dibatalkan karena sesi atau akses berubah.");
 
-    new query[256], table[32];
+    new query[256], table[32], ownerColumn[16];
     ItemStorage_GetTable(ItemStorageTxnType, table, sizeof(table));
-    if(ItemStorageTxnType == ITEM_STORAGE_FAMILY)
-        mysql_format(g_FishSQL, query, sizeof(query),
-            "SELECT slot_id, item_name, item_model, quantity FROM %s WHERE family_id=%d ORDER BY slot_id FOR UPDATE",
-            table, ItemStorageTxnOwner);
-    else
-        mysql_format(g_FishSQL, query, sizeof(query),
-            "SELECT slot_id, item_name, item_model, quantity FROM %s WHERE house_id=%d ORDER BY slot_id FOR UPDATE",
-            table, ItemStorageTxnOwner);
+    ItemStorage_GetOwnerColumn(ItemStorageTxnType, ownerColumn, sizeof(ownerColumn));
+    mysql_format(g_FishSQL, query, sizeof(query),
+        "SELECT slot_id, item_name, item_model, quantity FROM %s WHERE %s=%d ORDER BY slot_id FOR UPDATE",
+        table, ownerColumn, ItemStorageTxnOwner);
     if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageLocked", "d", playerid))
         return ItemStorage_AbortTransaction(playerid, "Query pembacaan storage gagal dimulai.");
     return 1;
@@ -372,7 +396,8 @@ public ItemStorage_OnStorageLocked(playerid)
         if(ItemStorageTxnStorageQuantity > 0 &&
             strcmp(ItemStorageSlotItem[playerid][ItemStorageTxnSlot], ItemStorageTxnItem, true))
             return ItemStorage_AbortTransaction(playerid, "Slot sudah berisi jenis item lain.");
-        if(totalWeight + Inventory_GetItemWeight(ItemStorageTxnItem) * ItemStorageTxnQuantity > ItemStorageTxnCapacity)
+        if(ItemStorageTxnCapacity > 0 &&
+            totalWeight + Inventory_GetItemWeight(ItemStorageTxnItem) * ItemStorageTxnQuantity > ItemStorageTxnCapacity)
             return ItemStorage_AbortTransaction(playerid, "Kapasitas berat storage tidak mencukupi.");
     }
     else
@@ -435,29 +460,17 @@ public ItemStorage_OnInventoryLocked(playerid)
 
 stock ItemStorage_ApplyStorageDebit(playerid)
 {
-    new query[320], table[32];
+    new query[320], table[32], ownerColumn[16];
     ItemStorage_GetTable(ItemStorageTxnType, table, sizeof(table));
-    if(ItemStorageTxnType == ITEM_STORAGE_FAMILY)
-    {
-        if(ItemStorageTxnStorageQuantity == ItemStorageTxnQuantity)
-            mysql_format(g_FishSQL, query, sizeof(query),
-                "DELETE FROM %s WHERE family_id=%d AND slot_id=%d AND quantity>=%d",
-                table, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
-        else
-            mysql_format(g_FishSQL, query, sizeof(query),
-                "UPDATE %s SET quantity=quantity-%d WHERE family_id=%d AND slot_id=%d AND quantity>=%d",
-                table, ItemStorageTxnQuantity, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
-    }
+    ItemStorage_GetOwnerColumn(ItemStorageTxnType, ownerColumn, sizeof(ownerColumn));
+    if(ItemStorageTxnStorageQuantity == ItemStorageTxnQuantity)
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "DELETE FROM %s WHERE %s=%d AND slot_id=%d AND quantity>=%d",
+            table, ownerColumn, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
     else
-    {
-        if(ItemStorageTxnStorageQuantity == ItemStorageTxnQuantity)
-            mysql_format(g_FishSQL, query, sizeof(query),
-                "DELETE FROM %s WHERE house_id=%d AND slot_id=%d AND quantity>=%d",
-                table, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
-        else
-            mysql_format(g_FishSQL, query, sizeof(query),
-                "UPDATE %s SET quantity=quantity-%d WHERE house_id=%d AND slot_id=%d AND quantity>=%d",
-                table, ItemStorageTxnQuantity, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "UPDATE %s SET quantity=quantity-%d WHERE %s=%d AND slot_id=%d AND quantity>=%d",
+            table, ItemStorageTxnQuantity, ownerColumn, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnQuantity);
     }
     if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageDebited", "d", playerid))
         return ItemStorage_AbortTransaction(playerid, "Query pengurangan storage gagal dimulai.");
@@ -476,29 +489,17 @@ public ItemStorage_OnInventoryDebited(playerid)
 
 stock ItemStorage_ApplyStorageCredit(playerid)
 {
-    new query[384], table[32];
+    new query[384], table[32], ownerColumn[16];
     ItemStorage_GetTable(ItemStorageTxnType, table, sizeof(table));
-    if(ItemStorageTxnType == ITEM_STORAGE_FAMILY)
-    {
-        if(ItemStorageTxnStorageQuantity > 0)
-            mysql_format(g_FishSQL, query, sizeof(query),
-                "UPDATE %s SET quantity=quantity+%d WHERE family_id=%d AND slot_id=%d AND item_name='%e'",
-                table, ItemStorageTxnQuantity, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem);
-        else
-            mysql_format(g_FishSQL, query, sizeof(query),
-                "INSERT INTO %s (family_id, slot_id, item_name, item_model, quantity) VALUES (%d,%d,'%e',%d,%d)",
-                table, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem, ItemStorageTxnModel, ItemStorageTxnQuantity);
-    }
+    ItemStorage_GetOwnerColumn(ItemStorageTxnType, ownerColumn, sizeof(ownerColumn));
+    if(ItemStorageTxnStorageQuantity > 0)
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "UPDATE %s SET quantity=quantity+%d WHERE %s=%d AND slot_id=%d AND item_name='%e'",
+            table, ItemStorageTxnQuantity, ownerColumn, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem);
     else
-    {
-        if(ItemStorageTxnStorageQuantity > 0)
-            mysql_format(g_FishSQL, query, sizeof(query),
-                "UPDATE %s SET quantity=quantity+%d WHERE house_id=%d AND slot_id=%d AND item_name='%e'",
-                table, ItemStorageTxnQuantity, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem);
-        else
-            mysql_format(g_FishSQL, query, sizeof(query),
-                "INSERT INTO %s (house_id, slot_id, item_name, item_model, quantity) VALUES (%d,%d,'%e',%d,%d)",
-                table, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem, ItemStorageTxnModel, ItemStorageTxnQuantity);
+        mysql_format(g_FishSQL, query, sizeof(query),
+            "INSERT INTO %s (%s, slot_id, item_name, item_model, quantity) VALUES (%d,%d,'%e',%d,%d)",
+            table, ownerColumn, ItemStorageTxnOwner, ItemStorageTxnSlot, ItemStorageTxnItem, ItemStorageTxnModel, ItemStorageTxnQuantity);
     }
     if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnStorageCredited", "d", playerid))
         return ItemStorage_AbortTransaction(playerid, "Query penambahan storage gagal dimulai.");
