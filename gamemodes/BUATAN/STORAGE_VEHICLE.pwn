@@ -134,6 +134,11 @@ stock Vehicle_ShowInventoryItems(playerid)
 
 Vehicle_AddItem(playerid, index, slot, items[], model, requestedQuantity = -1)
 {
+    // A Backpack has a separate bag ID and contents table. Vehicle trunk
+    // rows cannot preserve that relationship, so keep it with the player.
+    if(!strcmp(items, "Backpack", true) || !strcmp(items, "Tas", true))
+        return Error(playerid, "Backpack tidak dapat disimpan di bagasi kendaraan.");
+
 	if(index < 0 || index >= MAX_PRIVATE_VEHICLE || slot < 0 || slot >= MAX_VEHICLE_STORAGE)
 		return Error(playerid, "Slot bagasi tidak valid.");
 
