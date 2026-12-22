@@ -23,7 +23,7 @@ enum e_InventoryItems
 
 new const g_aInventoryItems[][e_InventoryItems] =
 {
-	{"Tas", 3026},
+	{"Backpack", 3026},
 	{"GPS", 18875},
 	{"Phone", 18867},
 	{"Medkit", 1580},
@@ -289,6 +289,8 @@ stock Medicine_Use(playerid, bool:allowLegacy = true)
 stock Inventory_IsKnownItem(const item[])
 {
     if(isnull(item)) return 0;
+    // Accept legacy names until the Backpack migration has been applied.
+    if(!strcmp(item, "Tas", true)) return 1;
     for(new i = 0; i < sizeof(g_aInventoryItems); i++)
     {
         if(!strcmp(item, g_aInventoryItems[i][e_InventoryItem], true))
@@ -364,6 +366,7 @@ new InventoryDropData[MAX_INVENTORY_DROPS][E_INVENTORY_DROP];
 
 stock Inventory_GetRegistryIndex(const item[])
 {
+    if(!strcmp(item, "Tas", true)) return Inventory_GetRegistryIndex("Backpack");
     for(new i = 0; i < sizeof(g_aInventoryItems); i++)
     {
         if(!strcmp(item, g_aInventoryItems[i][e_InventoryItem], true))
@@ -386,10 +389,13 @@ stock Inventory_DropItem(playerid, inventorySlot, dropQuantity)
     new itemName[32];
     strunpack(itemName, InventoryData[playerid][inventorySlot][invItem]);
 
-    // Backpack contents are handled by the dedicated Backpack subsystem.
-    // Do not detach the bag from its contents as a plain inventory object.
+    // A Backpack is dropped as a persistent bag object with its own storage.
     if(!strcmp(itemName, "Tas", true) || !strcmp(itemName, "Backpack", true))
-        return Error(playerid, "Backpack harus dijatuhkan melalui menu Backpack agar seluruh isinya tetap terikat.");
+    {
+        if(dropQuantity != 1)
+            return Error(playerid, "Backpack hanya dapat dijatuhkan sebagai satu objek.");
+        return Backpack_DropCarriedBag(playerid);
+    }
 
     new registryIndex = Inventory_GetRegistryIndex(itemName);
     if(registryIndex == -1) return Error(playerid, "Item tidak terdaftar untuk dijatuhkan.");
@@ -575,6 +581,16 @@ stock Inventory_Add(playerid, item[], model, quantity = 1)
 		return -1;
 	}
 
+    // A Backpack is an individual owned object, not a stackable commodity.
+    if(!strcmp(item, "Backpack", true) || !strcmp(item, "Tas", true))
+    {
+        if(quantity != 1 || itemid != -1 || Inventory_Count(playerid, "Backpack") > 0)
+        {
+            Error(playerid, "Kamu hanya dapat membawa satu Backpack dalam inventory.");
+            return -1;
+        }
+    }
+
 	// Reject names outside the canonical item registry. Unknown names must
 	// never enter persistent inventory with the fallback one-gram weight.
 	if(!Inventory_IsKnownItem(item))
@@ -620,6 +636,10 @@ stock Inventory_Add(playerid, item[], model, quantity = 1)
 function OnInventoryAdd(playerid, itemid)
 {
 	InventoryData[playerid][itemid][invID] = cache_insert_id();
+    new name[32];
+    strunpack(name, InventoryData[playerid][itemid][invItem]);
+    if(!strcmp(name, "Backpack", true) || !strcmp(name, "Tas", true))
+        Backpack_OnInventoryCreated(playerid, itemid);
 	return 1;
 }
 
