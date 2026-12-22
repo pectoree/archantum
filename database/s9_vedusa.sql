@@ -2819,7 +2819,8 @@ ALTER TABLE `box_item_locations`
 -- Indexes for table `carstorage`
 --
 ALTER TABLE `carstorage`
-  ADD PRIMARY KEY (`itemID`) USING BTREE;
+  ADD PRIMARY KEY (`itemID`) USING BTREE,
+  ADD KEY `idx_carstorage_vehicle` (`itemVehicle`);
 
 --
 -- Indexes for table `dealer`
@@ -2960,7 +2961,8 @@ ALTER TABLE `house_storage_items`
 -- Indexes for table `inventory`
 --
 ALTER TABLE `inventory`
-  ADD PRIMARY KEY (`invID`);
+  ADD PRIMARY KEY (`invID`),
+  ADD KEY `idx_inventory_owner_item` (`ID`,`invItem`);
 
 --
 -- Indexes for table `inventory_farm_legacy_backup`
