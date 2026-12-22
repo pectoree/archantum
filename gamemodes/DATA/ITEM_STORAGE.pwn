@@ -446,7 +446,8 @@ public ItemStorage_OnStorageLocked(playerid)
     mysql_format(g_FishSQL, query, sizeof(query),
         "SELECT invID, invQuantity, invModel FROM inventory WHERE ID=%d AND invItem='%e' ORDER BY invID ASC LIMIT 1 FOR UPDATE",
         ItemStorageTxnDbId, ItemStorageTxnItem);
-    mysql_tquery(g_FishSQL, query, "ItemStorage_OnInventoryLocked", "d", playerid);
+    if(!mysql_tquery(g_FishSQL, query, "ItemStorage_OnInventoryLocked", "d", playerid))
+        return ItemStorage_AbortTransaction(playerid, "Query penguncian inventory gagal dimulai. Transaksi dibatalkan.");
     return 1;
 }
 
