@@ -1267,6 +1267,7 @@ main()
 #include "JOB\JOB_WEAPON_DEALER.pwn"
 #include "JOB\JOB_PEMERAS_SUSU.pwn"
 #include "BUATAN\PRIVATE_FARM.pwn"
+#include "DATA\BACKPACK.pwn"
 
 //#include "CMD\DISCORD.pwn"
 #include "DISCORD\DCOMMANDS.pwn"
@@ -5237,6 +5238,11 @@ public Sick_HideRedScreen(playerid)
 
 public OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
+    if((newkeys & KEY_SECONDARY_ATTACK) && pData[playerid][pInjured] == 0)
+    {
+        if(Backpack_TryInteractDropped(playerid))
+            return 1;
+    }
     // Inventory world drops require crouch + the normal interaction key.
     if((newkeys & KEY_CROUCH) && (newkeys & KEY_SECONDARY_ATTACK) &&
         pData[playerid][pInjured] == 0)
@@ -5717,6 +5723,13 @@ public OnPlayerStateChange(playerid, newstate, oldstate)
     {	
 		if(pData[playerid][pInjured] == 0)
         {
+            // Preserve the bag's owner and contents when the character goes down.
+            if(Inventory_GetItemID(playerid, "Backpack") != -1 ||
+                Inventory_GetItemID(playerid, "Tas") != -1)
+            {
+                if(!Backpack_DropCarriedBag(playerid))
+                    printf("[BACKPACK] Failed to drop carried Backpack for player %d on injury.", playerid);
+            }
             pData[playerid][pInjured] = 1;
             SetPlayerHealthEx(playerid, 100);
 
