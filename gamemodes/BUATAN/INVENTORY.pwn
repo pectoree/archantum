@@ -723,6 +723,9 @@ function LoadPlayerItems(playerid)
 
 function OnPlayerUseItem(playerid, itemid, name[])
 {
+    if(!strcmp(name, "Backpack", true) || !strcmp(name, "Tas", true))
+        return Backpack_Open(playerid);
+
 	if(!strcmp(name, "Snack"))
 	{
         pData[playerid][pHunger] += 9;
