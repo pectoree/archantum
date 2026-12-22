@@ -1138,6 +1138,39 @@ new bool:FishCenterTransactionBusy;
 new bool:FishCargoTransactionBusy;
 new bool:FishStorageTransactionBusy;
 new bool:FishSellTransactionBusy;
+
+// Shared serialized-storage transaction owners. Declared here because
+// JOB_BOX_ITEM is included before DATA/ITEM_STORAGE in arch.pwn.
+#define FISH_STORAGE_OWNER_NONE (0)
+#define FISH_STORAGE_OWNER_ITEM_STORAGE (1)
+#define FISH_STORAGE_OWNER_BACKPACK_DROP (2)
+#define FISH_STORAGE_OWNER_BACKPACK_CLEANUP (3)
+#define FISH_STORAGE_OWNER_BACKPACK_WEAPON (4)
+#define FISH_STORAGE_OWNER_BOXITEM_CLAIM (5)
+#define FISH_STORAGE_OWNER_BOXITEM_INSURANCE (6)
+#define FISH_STORAGE_OWNER_BOXITEM_RENTAL (7)
+#define FISH_STORAGE_OWNER_VEHICLE_TRUNK (8)
+
+new FishStorageTransactionOwner = FISH_STORAGE_OWNER_NONE;
+
+stock FishStorageTransaction_End(owner)
+{
+    if(FishStorageTransactionOwner != owner)
+    {
+        printf("[STORAGE TXN] Refused to release mismatched owner=%d active=%d.",
+            owner, FishStorageTransactionOwner);
+        return 0;
+    }
+    FishStorageTransactionOwner = FISH_STORAGE_OWNER_NONE;
+    FishStorageTransactionBusy = false;
+    return 1;
+}
+
+stock FishStorageTransaction_IsOwner(owner)
+{
+    return FishStorageTransactionBusy && FishStorageTransactionOwner == owner;
+}
+
 new FishSellTransactionPlayer = INVALID_PLAYER_ID;
 new FishSellTransactionDbId;
 new FishSellTransactionWeight;
