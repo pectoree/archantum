@@ -55,6 +55,7 @@ new BackpackDropTxnDropSlot;
 new BackpackDropTxnError[128];
 new bool:BackpackCleanupBusy;
 new bool:BackpackCleanupVerifyBusy;
+new bool:BackpackCleanupRollbackPending;
 new bool:BackpackDropVerifyBusy;
 new bool:BackpackDropRollbackPending;
 new bool:BackpackWeaponVerifyBusy;
@@ -321,18 +322,10 @@ public Backpack_OnDropStateUpdated(playerid)
     return 1;
 }
 
-forward Backpack_OnDropCommitted(playerid);
-public Backpack_OnDropCommitted(playerid)
+stock Backpack_CompleteDropTransaction(playerid)
 {
-    if(BackpackDropTxnPlayer != playerid) return 1;
-    if(mysql_errno(g_FishSQL) != 0)
-    {
-        print("[BACKPACK] Commit result uncertain; storage lock retained.");
-        return 1;
-    }
-
-    if(IsPlayerConnected(playerid) &&
-        pData[playerid][pID] == BackpackDropTxnOwnerId)
+    if(BackpackDropTxnPlayer != playerid) return 0;
+    if(IsPlayerConnected(playerid) && pData[playerid][pID] == BackpackDropTxnOwnerId)
     {
         new slot = BackpackDropTxnInventorySlot;
         if(slot >= 0 && slot < MAX_INVENTORY &&
@@ -365,6 +358,70 @@ public Backpack_OnDropCommitted(playerid)
     if(IsPlayerConnected(playerid))
         SendClientMessageEx(playerid, COLOR_GREEN, "Backpack berhasil dijatuhkan. Isinya tetap menjadi milikmu.");
     return 1;
+}
+
+stock Backpack_VerifyDropCommit(playerid)
+{
+    if(BackpackDropTxnPlayer != playerid || BackpackDropVerifyBusy ||
+        !FishStorageTransaction_IsOwner(FISH_STORAGE_OWNER_BACKPACK_DROP))
+        return 0;
+
+    BackpackDropVerifyBusy = true;
+    new query[512];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT (SELECT COUNT(*) FROM inventory WHERE ID=%d AND invID=%d AND (invItem='Backpack' OR invItem='Tas')) AS inventory_rows, COALESCE((SELECT state FROM backpack_bags WHERE id=%d AND owner_id=%d LIMIT 1),-1) AS bag_state",
+        BackpackDropTxnOwnerId, BackpackDropTxnBagId,
+        BackpackDropTxnBagId, BackpackDropTxnOwnerId);
+    if(!mysql_tquery(g_SQL, query, "Backpack_OnDropCommitVerified", "d", playerid))
+    {
+        BackpackDropVerifyBusy = false;
+        print("[BACKPACK] Drop commit verification could not be queued; transaction remains locked.");
+        return 0;
+    }
+    return 1;
+}
+
+forward Backpack_OnDropCommitVerified(playerid);
+public Backpack_OnDropCommitVerified(playerid)
+{
+    if(BackpackDropTxnPlayer != playerid) return 1;
+    BackpackDropVerifyBusy = false;
+    if(mysql_errno(g_SQL) != 0 || cache_num_rows() != 1)
+    {
+        print("[BACKPACK] Drop commit verification failed; transaction remains quarantined.");
+        return 1;
+    }
+
+    new inventoryRows, bagState;
+    cache_get_value_name_int(0, "inventory_rows", inventoryRows);
+    cache_get_value_name_int(0, "bag_state", bagState);
+    if(inventoryRows == 0 && bagState == 1)
+    {
+        print("[BACKPACK] Drop COMMIT verified from primary database.");
+        return Backpack_CompleteDropTransaction(playerid);
+    }
+    if(inventoryRows == 1 && bagState == 0)
+    {
+        print("[BACKPACK] Drop COMMIT was not applied; rolling back pending world object.");
+        return Backpack_AbortDropTransaction(playerid,
+            "Transaksi Backpack tidak tersimpan. Backpack tetap berada di inventory.");
+    }
+
+    printf("[BACKPACK] Drop commit has mixed DB state (inventory rows=%d, bag state=%d); lock retained.",
+        inventoryRows, bagState);
+    return 1;
+}
+
+forward Backpack_OnDropCommitted(playerid);
+public Backpack_OnDropCommitted(playerid)
+{
+    if(BackpackDropTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        print("[BACKPACK] Drop COMMIT status uncertain; verifying persisted bag ownership.");
+        return Backpack_VerifyDropCommit(playerid);
+    }
+    return Backpack_CompleteDropTransaction(playerid);
 }
 
 forward Backpack_OnDropRollback(playerid);
@@ -666,13 +723,16 @@ stock Backpack_CleanupRelease()
 {
     BackpackCleanupBusy = false;
     BackpackCleanupVerifyBusy = false;
+    BackpackCleanupRollbackPending = false;
     FishStorageTransaction_End(FISH_STORAGE_OWNER_BACKPACK_CLEANUP);
     return 1;
 }
 
 stock Backpack_CleanupAbort(const message[])
 {
+    if(BackpackCleanupRollbackPending) return 1;
     format(BackpackCleanupError, sizeof(BackpackCleanupError), "%s", message);
+    BackpackCleanupRollbackPending = true;
     if(!mysql_tquery(g_FishSQL, "ROLLBACK", "Backpack_OnCleanupRollback"))
     {
         print("[BACKPACK] Cleanup rollback could not be queued; storage lock retained.");
@@ -752,17 +812,63 @@ public Backpack_OnCleanupBagsDeleted()
     return 1;
 }
 
+stock Backpack_CompleteCleanupTransaction()
+{
+    if(!BackpackCleanupBusy) return 0;
+    Backpack_CleanupRelease();
+    print("[BACKPACK] Previous-session dropped bags and their contents were removed.");
+    return 1;
+}
+
+stock Backpack_VerifyCleanupCommit()
+{
+    if(!BackpackCleanupBusy || BackpackCleanupVerifyBusy ||
+        !FishStorageTransaction_IsOwner(FISH_STORAGE_OWNER_BACKPACK_CLEANUP))
+        return 0;
+    BackpackCleanupVerifyBusy = true;
+    if(!mysql_tquery(g_SQL,
+        "SELECT COUNT(*) AS remaining_bags FROM backpack_bags WHERE state IN (1,2)",
+        "Backpack_OnCleanupCommitVerified"))
+    {
+        BackpackCleanupVerifyBusy = false;
+        print("[BACKPACK] Cleanup commit verification could not be queued; transaction remains locked.");
+        return 0;
+    }
+    return 1;
+}
+
+forward Backpack_OnCleanupCommitVerified();
+public Backpack_OnCleanupCommitVerified()
+{
+    if(!BackpackCleanupBusy) return 1;
+    BackpackCleanupVerifyBusy = false;
+    if(mysql_errno(g_SQL) != 0 || cache_num_rows() != 1)
+    {
+        print("[BACKPACK] Cleanup commit verification failed; transaction remains quarantined.");
+        return 1;
+    }
+
+    new remaining;
+    cache_get_value_name_int(0, "remaining_bags", remaining);
+    if(remaining == 0)
+    {
+        print("[BACKPACK] Cleanup COMMIT verified from primary database.");
+        return Backpack_CompleteCleanupTransaction();
+    }
+
+    print("[BACKPACK] Cleanup COMMIT was not applied; rolling back before retry.");
+    return Backpack_CleanupAbort("Cleanup belum tersimpan; akan dicoba kembali.");
+}
+
 forward Backpack_OnCleanupCommitted();
 public Backpack_OnCleanupCommitted()
 {
     if(mysql_errno(g_FishSQL) != 0)
     {
-        print("[BACKPACK] Cleanup commit result uncertain; storage lock retained.");
-        return 1;
+        print("[BACKPACK] Cleanup COMMIT status uncertain; verifying dropped-bag records.");
+        return Backpack_VerifyCleanupCommit();
     }
-    Backpack_CleanupRelease();
-    print("[BACKPACK] Previous-session dropped bags and their contents were removed.");
-    return 1;
+    return Backpack_CompleteCleanupTransaction();
 }
 
 forward Backpack_OnCleanupRollback();
@@ -1063,16 +1169,9 @@ public Backpack_OnWeaponChanged(playerid)
     return 1;
 }
 
-forward Backpack_OnWeaponCommitted(playerid);
-public Backpack_OnWeaponCommitted(playerid)
+stock Backpack_CompleteWeaponTransaction(playerid)
 {
-    if(BackpackWeaponTxnPlayer != playerid) return 1;
-    if(mysql_errno(g_FishSQL) != 0)
-    {
-        print("[BACKPACK] Weapon commit result uncertain; transaction lock retained.");
-        return 1;
-    }
-
+    if(BackpackWeaponTxnPlayer != playerid) return 0;
     if(IsPlayerConnected(playerid) && pData[playerid][pID] == BackpackWeaponTxnPlayerDbId)
     {
         if(BackpackWeaponTxnDirection == BACKPACK_WEAPON_STORE)
@@ -1093,6 +1192,85 @@ public Backpack_OnWeaponCommitted(playerid)
         Backpack_OpenWeaponStorage(playerid, bagid);
     }
     return 1;
+}
+
+stock Backpack_VerifyWeaponCommit(playerid)
+{
+    if(BackpackWeaponTxnPlayer != playerid || BackpackWeaponVerifyBusy ||
+        !FishStorageTransaction_IsOwner(FISH_STORAGE_OWNER_BACKPACK_WEAPON))
+        return 0;
+
+    BackpackWeaponVerifyBusy = true;
+    new query[256];
+    mysql_format(g_SQL, query, sizeof(query),
+        "SELECT weapon_id, ammo FROM backpack_weapons WHERE backpack_id=%d AND slot_id=%d LIMIT 1",
+        BackpackWeaponTxnBagId, BackpackWeaponTxnSlot);
+    if(!mysql_tquery(g_SQL, query, "Backpack_OnWeaponCommitVerified", "d", playerid))
+    {
+        BackpackWeaponVerifyBusy = false;
+        print("[BACKPACK] Weapon commit verification could not be queued; transaction remains locked.");
+        return 0;
+    }
+    return 1;
+}
+
+forward Backpack_OnWeaponCommitVerified(playerid);
+public Backpack_OnWeaponCommitVerified(playerid)
+{
+    if(BackpackWeaponTxnPlayer != playerid) return 1;
+    BackpackWeaponVerifyBusy = false;
+    if(mysql_errno(g_SQL) != 0)
+    {
+        print("[BACKPACK] Weapon commit verification failed; transaction remains quarantined.");
+        return 1;
+    }
+
+    new bool:hasRow = (cache_num_rows() > 0);
+    new storedWeapon, storedAmmo;
+    if(hasRow)
+    {
+        cache_get_value_name_int(0, "weapon_id", storedWeapon);
+        cache_get_value_name_int(0, "ammo", storedAmmo);
+    }
+
+    if(BackpackWeaponTxnDirection == BACKPACK_WEAPON_STORE)
+    {
+        if(hasRow && storedWeapon == BackpackWeaponTxnWeaponId &&
+            storedAmmo == BackpackWeaponTxnAmmo)
+        {
+            print("[BACKPACK] Weapon store COMMIT verified from primary database.");
+            return Backpack_CompleteWeaponTransaction(playerid);
+        }
+        if(!hasRow)
+            return Backpack_WeaponAbort(playerid, "Penyimpanan senjata tidak tersimpan. Senjata tetap di tanganmu.");
+    }
+    else
+    {
+        if(!hasRow)
+        {
+            print("[BACKPACK] Weapon withdraw COMMIT verified from primary database.");
+            return Backpack_CompleteWeaponTransaction(playerid);
+        }
+        if(storedWeapon == BackpackWeaponTxnWeaponId &&
+            storedAmmo == BackpackWeaponTxnAmmo)
+            return Backpack_WeaponAbort(playerid, "Pengambilan senjata tidak tersimpan. Senjata tetap berada di Backpack.");
+    }
+
+    printf("[BACKPACK] Weapon commit has unexpected DB state (row=%d weapon=%d ammo=%d); lock retained.",
+        _:hasRow, storedWeapon, storedAmmo);
+    return 1;
+}
+
+forward Backpack_OnWeaponCommitted(playerid);
+public Backpack_OnWeaponCommitted(playerid)
+{
+    if(BackpackWeaponTxnPlayer != playerid) return 1;
+    if(mysql_errno(g_FishSQL) != 0)
+    {
+        print("[BACKPACK] Weapon COMMIT status uncertain; verifying the weapon slot.");
+        return Backpack_VerifyWeaponCommit(playerid);
+    }
+    return Backpack_CompleteWeaponTransaction(playerid);
 }
 
 forward Backpack_OnWeaponRollback(playerid);
