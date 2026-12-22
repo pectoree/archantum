@@ -24,6 +24,7 @@ new Float:BoxItemRentalX[MAX_PRIVATE_VEHICLE];
 new Float:BoxItemRentalY[MAX_PRIVATE_VEHICLE];
 new Float:BoxItemRentalZ[MAX_PRIVATE_VEHICLE];
 new BoxItemRentalError[MAX_PRIVATE_VEHICLE][128];
+new BoxItemRentalRetryAfter[MAX_PRIVATE_VEHICLE];
 
 new BoxItemRentalOwner[MAX_PRIVATE_VEHICLE], BoxItemRentalModel[MAX_PRIVATE_VEHICLE], BoxItemRentalItems[MAX_PRIVATE_VEHICLE];
 new bool:BoxItemRentalNoticeLoading[MAX_PLAYERS];
@@ -956,6 +957,8 @@ stock BoxItem_TransferRental(index)
 {
     if(index < 0 || index >= MAX_PRIVATE_VEHICLE || BoxItemRentalPending[index])
         return 0;
+    if(gettime() < BoxItemRentalRetryAfter[index])
+        return 0;
     if(FishStorageTransactionBusy || FishCargoTransactionBusy ||
         FishCenterTransactionBusy || FishSellTransactionBusy)
         return 0;
@@ -971,6 +974,7 @@ stock BoxItem_TransferRental(index)
             BoxItemRentalX[index], BoxItemRentalY[index], BoxItemRentalZ[index]);
 
     BoxItemRentalPending[index] = true;
+    BoxItemRentalRetryAfter[index] = 0;
     BoxItemRentalDbId[index] = dbid;
     BoxItemRentalInventoryCount[index] = 0;
     BoxItemRentalFishCount[index] = 0;
@@ -1178,7 +1182,8 @@ public BoxItem_OnRentalRollback(index)
     new errorText[128];
     format(errorText, sizeof(errorText), "%s", BoxItemRentalError[index]);
     BoxItem_RentalRelease(index);
-    printf("[BOX ITEM] Rental transfer rolled back for dbid=%d: %s", dbid, errorText);
+    BoxItemRentalRetryAfter[index] = gettime() + 30;
+    printf("[BOX ITEM] Rental transfer rolled back for dbid=%d: %s Retry after 30 seconds.", dbid, errorText);
     return 1;
 }
 
