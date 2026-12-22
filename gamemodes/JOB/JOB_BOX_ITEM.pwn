@@ -395,7 +395,7 @@ stock BoxItem_StartClaim(playerid, id)
     if(id < 1) return Error(playerid, "ID barang tidak valid.");
     if(BoxItemClaimBusy[playerid]) return Error(playerid, "Pengambilan barang sedang diproses.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE) return Error(playerid, "Koneksi penyimpanan ikan belum tersedia.");
-    if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy)
+    if(FishStorageTransactionBusy || FishCargoTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi penyimpanan ikan lain sedang diproses.");
     BoxItemClaimBusy[playerid] = true;
     BoxItemClaimPlayer = playerid;
