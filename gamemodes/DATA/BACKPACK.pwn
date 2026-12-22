@@ -63,7 +63,7 @@ new BackpackMoneyTxnNewBag;
 new BackpackMoneyTxnNewPlayer;
 new BackpackMoneyTxnError[128];
 new bool:BackpackMoneyRollbackPending;
-new bool:BackpackMoneyVerifyBusy;
+
 
 new BackpackDropTxnPlayer = INVALID_PLAYER_ID;
 new BackpackDropTxnOwnerId;
@@ -1358,7 +1358,6 @@ stock Backpack_MoneyRelease(playerid)
     if(BackpackMoneyTxnPlayer != playerid) return 0;
     BackpackMoneyBusy[playerid] = false;
     BackpackMoneyRollbackPending = false;
-    BackpackMoneyVerifyBusy = false;
     InventoryTransferBusy[playerid] = false;
     FishStorageTransaction_End(FISH_TXN_BP_MONEY);
     BackpackMoneyTxnPlayer = INVALID_PLAYER_ID;
@@ -1407,7 +1406,6 @@ stock Backpack_StartMoneyTransaction(playerid, amount, direction)
     BackpackMoneyTxnDirection = direction;
     BackpackMoneyTxnError[0] = EOS;
     BackpackMoneyRollbackPending = false;
-    BackpackMoneyVerifyBusy = false;
     if(!mysql_tquery(g_FishSQL, "START TRANSACTION", "Backpack_OnMoneyStarted", "d", playerid))
     {
         Backpack_MoneyRelease(playerid);
@@ -1439,11 +1437,11 @@ public Backpack_OnMoneyBagLocked(playerid)
     if(BackpackMoneyTxnPlayer != playerid) return 1;
     if(mysql_errno(g_FishSQL) != 0 || cache_num_rows() != 1)
         return Backpack_MoneyAbort(playerid, "Backpack tidak ditemukan di database.");
-    new ownerid, state, balance;
+    new ownerid, bagState, balance;
     cache_get_value_name_int(0, "owner_id", ownerid);
-    cache_get_value_name_int(0, "state", state);
+    cache_get_value_name_int(0, "state", bagState);
     cache_get_value_name_int(0, "money", balance);
-    if(ownerid != BackpackMoneyTxnPlayerDbId || (state != 0 && state != 1))
+    if(ownerid != BackpackMoneyTxnPlayerDbId || (bagState != 0 && bagState != 1))
         return Backpack_MoneyAbort(playerid, "Pemilik atau status Backpack tidak valid.");
     if(BackpackMoneyTxnDirection == BACKPACK_MONEY_DEPOSIT)
     {
@@ -1511,10 +1509,10 @@ public Backpack_OnMoneyCommitted(playerid)
             return 1;
         return 1;
     }
-    return Backpack_CompleteMoneyTransaction(playerid);
+    return Backpack_CompleteMoneyTxn(playerid);
 }
 
-stock Backpack_CompleteMoneyTransaction(playerid)
+stock Backpack_CompleteMoneyTxn(playerid)
 {
     if(BackpackMoneyTxnPlayer != playerid) return 0;
     new bagid = BackpackMoneyTxnBagId;
@@ -1526,8 +1524,12 @@ stock Backpack_CompleteMoneyTransaction(playerid)
     Backpack_MoneyRelease(playerid);
     if(IsPlayerConnected(playerid))
     {
-        Servers(playerid, direction == BACKPACK_MONEY_DEPOSIT ?
-            "Berhasil menyimpan uang ke Backpack." : "Berhasil mengambil uang dari Backpack.");
+        new message[96];
+        if(direction == BACKPACK_MONEY_DEPOSIT)
+            format(message, sizeof(message), "Berhasil menyimpan uang ke Backpack.");
+        else
+            format(message, sizeof(message), "Berhasil mengambil uang dari Backpack.");
+        SendClientMessage(playerid, -1, message);
         Backpack_OpenMoneyStorage(playerid, bagid);
     }
     return 1;
@@ -1542,7 +1544,7 @@ public Backpack_OnMoneyVerified(playerid)
     new balance;
     cache_get_value_name_int(0, "money", balance);
     if(balance == BackpackMoneyTxnNewBag)
-        return Backpack_CompleteMoneyTransaction(playerid);
+        return Backpack_CompleteMoneyTxn(playerid);
     return Backpack_MoneyAbort(playerid, "Transaksi uang tidak tersimpan. Saldo tetap dipertahankan.");
 }
 
