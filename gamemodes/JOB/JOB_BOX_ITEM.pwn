@@ -743,11 +743,7 @@ public BoxItem_OnInsuranceStarted(index)
 
     new query[768];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "SELECT v.owner AS owner_id, "
-        "(SELECT COUNT(*) FROM carstorage WHERE itemVehicle=v.id) AS inventory_count, "
-        "(SELECT COUNT(*) FROM fish_vehicle_cargo WHERE vehicle_db_id=v.id) AS fish_count, "
-        "(SELECT COUNT(*) FROM fish_vehicle_junk WHERE vehicle_db_id=v.id) AS junk_count "
-        "FROM vehicle v WHERE v.id=%d FOR UPDATE",
+        "SELECT v.owner AS owner_id, (SELECT COUNT(*) FROM carstorage WHERE itemVehicle=v.id) AS inventory_count, (SELECT COUNT(*) FROM fish_vehicle_cargo WHERE vehicle_db_id=v.id) AS fish_count, (SELECT COUNT(*) FROM fish_vehicle_junk WHERE vehicle_db_id=v.id) AS junk_count FROM vehicle v WHERE v.id=%d FOR UPDATE",
         BoxItemInsuranceDbId[index]);
     if(!mysql_tquery(g_FishSQL, query, "BoxItem_OnInsuranceVehicleLocked", "d", index))
         return BoxItem_InsuranceAbort(index, "Gagal mengunci data kendaraan asuransi.");
@@ -787,20 +783,16 @@ public BoxItem_OnInsuranceVehicleLocked(index)
 
     new query[4096], temp[4096];
     mysql_format(g_FishSQL, query, sizeof(query),
-        "INSERT INTO box_item_items (box_id, owner_id, item_type, source_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) "
-        "SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', 'insurance', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 "
-        "FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        "INSERT INTO box_item_items (box_id, owner_id, item_type, source_type, item_name, item_model, item_quantity, species_key, total_weight, junk_key, created_at, expires_at) SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'inventory', 'insurance', s.itemName, s.itemModel, s.itemQuantity, '', 0, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM carstorage s INNER JOIN vehicle v ON v.id=s.itemVehicle WHERE s.itemVehicle=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
         pvData[index][cPosX], pvData[index][cPosY], pvData[index][cPosZ],
         BoxItemInsuranceDbId[index]);
     mysql_format(g_FishSQL, temp, sizeof(temp),
-        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'fish', 'insurance', 'Fish Cargo', 0, s.quantity, s.species_key, s.total_weight, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 "
-        "FROM fish_vehicle_cargo s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'fish', 'insurance', 'Fish Cargo', 0, s.quantity, s.species_key, s.total_weight, '', UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_cargo s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
         query, pvData[index][cPosX], pvData[index][cPosY], pvData[index][cPosZ],
         BoxItemInsuranceDbId[index]);
     format(query, sizeof(query), "%s", temp);
     mysql_format(g_FishSQL, temp, sizeof(temp),
-        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'junk', 'insurance', 'Fishing Junk', 0, s.quantity, '', 0, s.junk_key, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 "
-        "FROM fish_vehicle_junk s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
+        "%s UNION ALL SELECT (SELECT id FROM box_item_locations ORDER BY POW(pos_x-%f,2)+POW(pos_y-%f,2)+POW(pos_z-%f,2) LIMIT 1), v.owner, 'junk', 'insurance', 'Fishing Junk', 0, s.quantity, '', 0, s.junk_key, UNIX_TIMESTAMP(), UNIX_TIMESTAMP()+172800 FROM fish_vehicle_junk s INNER JOIN vehicle v ON v.id=s.vehicle_db_id WHERE s.vehicle_db_id=%d AND EXISTS (SELECT 1 FROM box_item_locations)",
         query, pvData[index][cPosX], pvData[index][cPosY], pvData[index][cPosZ],
         BoxItemInsuranceDbId[index]);
     format(query, sizeof(query), "%s", temp);
