@@ -133,8 +133,8 @@ stock FactionServices_OpenStaff(playerid)
         return 0;
     new query[192];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_points p ON p.faction_id=f.id AND p.point_type='services' WHERE f.id=%d AND f.is_active=1 ORDER BY p.id LIMIT 1",
-        pData[playerid][pFaction]);
+        "SELECT f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_points p ON p.faction_id=f.id AND p.point_type='services' JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=%d AND a.permission_key='service.staff' AND a.allowed=1 WHERE f.id=%d AND f.is_active=1 ORDER BY p.id LIMIT 1",
+        pData[playerid][pFactionRank],pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FactionServices_OnStaff","dd",playerid,pData[playerid][pID]);
     return 1;
 }
