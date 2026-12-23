@@ -146,21 +146,18 @@ stock FactionCore_StopDuty(playerid,bool:disconnect=false)
         KillTimer(FactionDutyTimer[playerid]);
         FactionDutyTimer[playerid]=0;
     }
-    if(pData[playerid][pOnDuty])
+    if(pData[playerid][pOnDuty]) pData[playerid][pOnDuty]=0;
+    FT_ReturnArmor(playerid);
+    if(!disconnect)
     {
-        pData[playerid][pOnDuty]=0;
-        if(!disconnect)
-        {
-            SetPlayerColor(playerid,COLOR_WHITE);
-            SetPlayerSkin(playerid,pData[playerid][pSkin]);
-            new Float:armour; GetPlayerArmour(playerid,armour);
-            if(armour>0.0) SetPlayerArmourEx(playerid,0.0);
-        }
-        new query[160];
-        mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET duty=0 WHERE reg_id=%d",pData[playerid][pID]);
-        mysql_tquery(g_SQL,query);
-        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"OFF_DUTY","Duty ditutup otomatis");
+        SetPlayerColor(playerid,COLOR_WHITE);
+        SetPlayerSkin(playerid,pData[playerid][pSkin]);
     }
+    new query[160];
+    mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET duty=0 WHERE reg_id=%d",pData[playerid][pID]);
+    mysql_tquery(g_SQL,query);
+    if(pData[playerid][pFaction]>0)
+        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"OFF_DUTY","Duty ditutup otomatis");
     return 1;
 }
 
