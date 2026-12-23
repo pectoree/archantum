@@ -1,0 +1,503 @@
+// Dynamic faction restaurant food table and public food service.
+#define FR_DLG_MAIN 63000
+#define FR_DLG_DEPOSIT 63001
+#define FR_DLG_DEPOSIT_AMOUNT 63002
+#define FR_DLG_CRAFT 63003
+#define FR_DLG_PUBLIC 63004
+#define FR_DLG_EDIT 63005
+#define FR_DLG_PRICE_LIST 63006
+#define FR_DLG_PRICE 63007
+#define FR_DLG_STOCK 63008
+#define FR_MAX_RECIPES 16
+
+new FR_Faction[MAX_PLAYERS], FR_Target[MAX_PLAYERS], FR_TargetDbId[MAX_PLAYERS];
+new FR_ActorDbId[MAX_PLAYERS], FR_RecipeCount[MAX_PLAYERS];
+new FR_RecipeKeys[MAX_PLAYERS][FR_MAX_RECIPES][32];
+new FR_RecipeNames[MAX_PLAYERS][FR_MAX_RECIPES][48];
+new FR_RecipeItems[MAX_PLAYERS][FR_MAX_RECIPES][32];
+new FR_RecipeModels[MAX_PLAYERS][FR_MAX_RECIPES];
+new FR_RecipeQty[MAX_PLAYERS][FR_MAX_RECIPES];
+new FR_RecipePrice[MAX_PLAYERS][FR_MAX_RECIPES];
+new FR_DepositItem[MAX_PLAYERS][32];
+new FR_EditFaction[MAX_PLAYERS], FR_SelectedRecipe[MAX_PLAYERS][32];
+
+stock FactionResto_IsMember(playerid)
+{
+    return pData[playerid][pFaction]>0 && Faction_IsType(playerid,"RESTO");
+}
+
+stock FactionResto_InventoryConsume(playerid,const item[],amount)
+{
+    new slot=Inventory_GetItemID(playerid,item);
+    if(slot<0||amount<1||InventoryData[playerid][slot][invQuantity]<amount) return 0;
+    new remaining=InventoryData[playerid][slot][invQuantity]-amount;
+    if(remaining<1)
+    {
+        InventoryData[playerid][slot][invExists]=false;
+        InventoryData[playerid][slot][invModel]=0;
+        InventoryData[playerid][slot][invQuantity]=0;
+        InventoryData[playerid][slot][invID]=0;
+        strpack(InventoryData[playerid][slot][invItem],"",32 char);
+    }
+    else InventoryData[playerid][slot][invQuantity]=remaining;
+    return 1;
+}
+
+CMD:setfoodtable(playerid,params[])
+{
+    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
+    new factionid,query[768],Float:x,Float:y,Float:z,Float:a;
+    if(sscanf(params,"d",factionid)) return Usage(playerid,"/setfoodtable [idfaction]");
+    GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT id,'food_table',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions WHERE id=%d AND type='RESTO' AND is_active=1 ON DUPLICATE KEY UPDATE posx=VALUES(posx),posy=VALUES(posy),posz=VALUES(posz),posa=VALUES(posa),world=VALUES(world),interior=VALUES(interior)",
+        x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid);
+    mysql_tquery(g_SQL,query,"FactionResto_OnPointSaved","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionResto_OnPointSaved(playerid,dbid);
+public FactionResto_OnPointSaved(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(cache_affected_rows()>0) Info(playerid,"Food Table RESTO berhasil dibuat atau dipindahkan.");
+    else Error(playerid,"Faction RESTO tidak ditemukan.");
+    return 1;
+}
+
+CMD:editfoodtable(playerid,params[])
+{
+    new factionid;
+    if(sscanf(params,"d",factionid)) return Usage(playerid,"/editfoodtable [idfaction]");
+    if(factionid!=pData[playerid][pFaction]||!FactionResto_IsMember(playerid)||pData[playerid][pFactionRank]<5)
+        return Error(playerid,"Hanya High Rank RESTO yang dapat mengedit Food Table.");
+    FR_EditFaction[playerid]=factionid;
+    ShowPlayerDialog(playerid,FR_DLG_EDIT,DIALOG_STYLE_LIST,"Edit Food Table","Move Location\nEdit Food Price","Select","Close");
+    return 1;
+}
+CMD:deletefoodtable(playerid,params[])
+{
+    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
+    new factionid,query[256];
+    if(sscanf(params,"d",factionid)) return Usage(playerid,"/deletefoodtable [idfaction]");
+    mysql_format(g_SQL,query,sizeof(query),"DELETE FROM faction_points WHERE faction_id=%d AND point_type='food_table'",factionid);
+    mysql_tquery(g_SQL,query,"FactionResto_OnPointDeleted","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionResto_OnPointDeleted(playerid,dbid);
+public FactionResto_OnPointDeleted(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(cache_affected_rows()>0) Info(playerid,"Food Table faction berhasil dihapus.");
+    else Error(playerid,"Food Table tidak ditemukan.");
+    return 1;
+}
+
+CMD:foodtable(playerid,params[])
+{
+    #pragma unused params
+    return FactionResto_OpenTable(playerid);
+}
+stock FactionResto_OpenTable(playerid)
+{
+    if(!FactionResto_IsMember(playerid)||!pData[playerid][pOnDuty])
+        return Error(playerid,"Kamu harus menjadi anggota RESTO dan sedang On Duty.");
+    new query[512],Float:x,Float:y,Float:z;
+    GetPlayerPos(playerid,x,y,z);
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT posx,posy,posz,world,interior FROM faction_points WHERE faction_id=%d AND point_type='food_table' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=12.25 LIMIT 1",
+        pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
+    mysql_tquery(g_SQL,query,"FactionResto_OnTablePoint","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionResto_OnTablePoint(playerid,dbid);
+public FactionResto_OnTablePoint(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!pData[playerid][pOnDuty]||!FactionResto_IsMember(playerid)) return Error(playerid,"Status faction berubah. Buka kembali /foodtable.");
+    if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di point Food Table RESTO.");
+    FR_Faction[playerid]=pData[playerid][pFaction];
+    ShowPlayerDialog(playerid,FR_DLG_MAIN,DIALOG_STYLE_LIST,"RESTO Food Table",
+        "Deposit Ingredients\nCraft Food\nCheck Storage","Select","Close");
+    return 1;
+}
+
+stock FactionResto_ShowDeposit(playerid)
+{
+    new list[512],line[112];
+    format(list,sizeof(list),"Ingredient\tInventory\n");
+    format(line,sizeof(line),"Ikan\t%d\n",Inventory_Count(playerid,"Ikan")); strcat(list,line);
+    format(line,sizeof(line),"Kemasan Daging Sapi\t%d\n",Inventory_Count(playerid,"Kemasan Daging Sapi")); strcat(list,line);
+    format(line,sizeof(line),"Water\t%d\n",Inventory_Count(playerid,"Water")); strcat(list,line);
+    format(line,sizeof(line),"Milk\t%d\n",Inventory_Count(playerid,"Milk")); strcat(list,line);
+    format(line,sizeof(line),"Roti\t%d\n",Inventory_Count(playerid,"Roti")); strcat(list,line);
+    format(line,sizeof(line),"Component\t%d\n",Inventory_Count(playerid,"Component")); strcat(list,line);
+    return ShowPlayerDialog(playerid,FR_DLG_DEPOSIT,DIALOG_STYLE_TABLIST_HEADERS,"Deposit RESTO Materials",list,"Select","Back");
+}
+
+stock FactionResto_ShowCraftList(playerid)
+{
+    new query[768];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT r.recipe_key,r.food_name,r.output_item,r.output_model,r.output_quantity,COALESCE(s.quantity,0) AS ready_stock,COALESCE(c.cooldown_until,0) AS cooldown_until FROM faction_food_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type='FOOD_READY' AND s.item_key=r.recipe_key LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('RESTO_',r.recipe_key) WHERE r.faction_id=%d AND r.active=1 ORDER BY r.id LIMIT %d",
+        FR_Faction[playerid],FR_MAX_RECIPES);
+    mysql_tquery(g_SQL,query,"FactionResto_OnCraftList","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionResto_OnCraftList(playerid,dbid);
+public FactionResto_OnCraftList(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    FR_RecipeCount[playerid]=cache_num_rows();
+    if(!FR_RecipeCount[playerid]) return Error(playerid,"Recipe Food Table belum tersedia.");
+    new list[2048],line[160],key[32],name[48],item[32];
+    format(list,sizeof(list),"Food\tReady Stock\tCooldown\n");
+    for(new i;i<FR_RecipeCount[playerid]&&i<FR_MAX_RECIPES;i++)
+    {
+        new model,quantity,stock,cooldown;
+        cache_get_value_name(i,"recipe_key",key,sizeof(key));
+        cache_get_value_name(i,"food_name",name,sizeof(name));
+        cache_get_value_name(i,"output_item",item,sizeof(item));
+        cache_get_value_name_int(i,"output_model",model);
+        cache_get_value_name_int(i,"output_quantity",quantity);
+        cache_get_value_name_int(i,"ready_stock",stock);
+        cache_get_value_name_int(i,"cooldown_until",cooldown);
+        format(FR_RecipeKeys[playerid][i],32,"%s",key);
+        format(FR_RecipeNames[playerid][i],48,"%s",name);
+        format(FR_RecipeItems[playerid][i],32,"%s",item);
+        FR_RecipeModels[playerid][i]=model;
+        FR_RecipeQty[playerid][i]=quantity;
+        if(cooldown>gettime()) format(line,sizeof(line),"%s x%d\t%d\t%d sec\n",name,quantity,stock,cooldown-gettime());
+        else format(line,sizeof(line),"%s x%d\t%d\tReady\n",name,quantity,stock);
+        strcat(list,line);
+    }
+    ShowPlayerDialog(playerid,FR_DLG_CRAFT,DIALOG_STYLE_TABLIST_HEADERS,"Craft Food",list,"Craft","Close");
+    return 1;
+}
+
+stock FactionResto_ShowStorage(playerid)
+{
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT item_type,item_key,quantity,unit_weight FROM faction_storage WHERE faction_id=%d AND item_type IN ('FOOD_MATERIAL','FOOD_READY','COMPONENT') AND quantity>0 ORDER BY item_type,item_key",
+        FR_Faction[playerid]);
+    mysql_tquery(g_SQL,query,"FactionResto_OnStorage","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionResto_OnStorage(playerid,dbid);
+public FactionResto_OnStorage(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    new rows=cache_num_rows(),list[2048],line[128],type[32],key[48];
+    if(!rows) return Error(playerid,"Storage RESTO masih kosong.");
+    format(list,sizeof(list),"Type\tItem\tQuantity\tWeight/unit\n");
+    for(new i;i<rows;i++)
+    {
+        new quantity,weight;
+        cache_get_value_name(i,"item_type",type,sizeof(type));
+        cache_get_value_name(i,"item_key",key,sizeof(key));
+        cache_get_value_name_int(i,"quantity",quantity);
+        cache_get_value_name_int(i,"unit_weight",weight);
+        format(line,sizeof(line),"%s\t%s\t%d\t%d g\n",type,key,quantity,weight);
+        strcat(list,line);
+    }
+    ShowPlayerDialog(playerid,FR_DLG_STOCK,DIALOG_STYLE_TABLIST_HEADERS,"RESTO Storage",list,"Close","");
+    return 1;
+}
+
+stock FactionResto_ShowPublicMenu(playerid,factionid,targetid)
+{
+    if(!IsPlayerConnected(playerid)||!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
+        return Error(playerid,"Player layanan tidak valid.");
+    FR_Faction[playerid]=factionid;
+    FR_Target[playerid]=targetid;
+    FR_TargetDbId[playerid]=pData[targetid][pID];
+    FR_ActorDbId[playerid]=pData[playerid][pID];
+    if(SVC_StaffMode[playerid]&&!FactionServices_TargetNear(playerid,targetid))
+        return Error(playerid,"Player layanan harus tetap berada di dekat petugas.");
+    new query[1024];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT r.recipe_key,r.food_name,r.output_item,r.output_model,r.output_quantity,CASE WHEN COALESCE(g.price,0)>0 THEN g.price ELSE r.price END AS sale_price,COALESCE(s.quantity,0) AS stock FROM faction_food_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type='FOOD_READY' AND s.item_key=r.recipe_key LEFT JOIN faction_services g ON g.faction_id=(SELECT MIN(id) FROM factions WHERE type='GOV' AND is_active=1) AND g.service_code='restaurant_food' AND g.enabled=1 WHERE r.faction_id=%d AND r.active=1 AND COALESCE(s.quantity,0)>0 ORDER BY r.id LIMIT %d",
+        factionid,FR_MAX_RECIPES);
+    mysql_tquery(g_SQL,query,"FactionResto_OnPublicMenu","ddd",playerid,pData[playerid][pID],targetid);
+    return 1;
+}
+forward FactionResto_OnPublicMenu(playerid,actorDbId,targetid);
+public FactionResto_OnPublicMenu(playerid,actorDbId,targetid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=actorDbId||
+       !IsPlayerConnected(targetid)||pData[targetid][pID]!=FR_TargetDbId[playerid]) return 1;
+    if(SVC_StaffMode[playerid]&&!FactionServices_TargetNear(playerid,targetid))
+        return Error(playerid,"Player sudah menjauh dari petugas.");
+    FR_RecipeCount[playerid]=cache_num_rows();
+    if(!FR_RecipeCount[playerid]) return Error(playerid,"Menu makanan RESTO belum memiliki stok.");
+    new list[2048],line[160],key[32],name[48],item[32];
+    format(list,sizeof(list),"Menu\tPrice\tStock\n");
+    for(new i;i<FR_RecipeCount[playerid]&&i<FR_MAX_RECIPES;i++)
+    {
+        new model,quantity,price,stock;
+        cache_get_value_name(i,"recipe_key",key,sizeof(key));
+        cache_get_value_name(i,"food_name",name,sizeof(name));
+        cache_get_value_name(i,"output_item",item,sizeof(item));
+        cache_get_value_name_int(i,"output_model",model);
+        cache_get_value_name_int(i,"output_quantity",quantity);
+        cache_get_value_name_int(i,"sale_price",price);
+        cache_get_value_name_int(i,"stock",stock);
+        format(FR_RecipeKeys[playerid][i],32,"%s",key);
+        format(FR_RecipeNames[playerid][i],48,"%s",name);
+        format(FR_RecipeItems[playerid][i],32,"%s",item);
+        FR_RecipeModels[playerid][i]=model;
+        FR_RecipeQty[playerid][i]=quantity;
+        FR_RecipePrice[playerid][i]=price;
+        format(line,sizeof(line),"%s\t$%s\t%d\n",name,FormatMoney(price),stock);
+        strcat(list,line);
+    }
+    ShowPlayerDialog(playerid,FR_DLG_PUBLIC,DIALOG_STYLE_TABLIST_HEADERS,"RESTO Services",list,"Buy","Close");
+    return 1;
+}
+
+stock FactionResto_BuySelected(playerid,listitem)
+{
+    if(listitem<0||listitem>=FR_RecipeCount[playerid]||listitem>=FR_MAX_RECIPES)
+        return Error(playerid,"Menu makanan tidak valid.");
+    new buyer=FR_Target[playerid],item[32],key[32],model=FR_RecipeModels[playerid][listitem],quantity=FR_RecipeQty[playerid][listitem];
+    if(!IsPlayerConnected(buyer)||pData[buyer][pID]!=FR_TargetDbId[playerid])
+        return Error(playerid,"Player pembeli tidak lagi tersedia.");
+    if(SVC_StaffMode[playerid]&&!FactionServices_TargetNear(playerid,buyer))
+        return Error(playerid,"Player pembeli harus tetap berada di dekat petugas.");
+    format(item,sizeof(item),"%s",FR_RecipeItems[playerid][listitem]);
+    format(key,sizeof(key),"%s",FR_RecipeKeys[playerid][listitem]);
+    if(!Inventory_CanAddWeight(buyer,item,quantity)||
+       (Inventory_Count(buyer,item)<1&&Inventory_GetFreeID(buyer)<0))
+        return Error(playerid,"Inventory pembeli tidak memiliki ruang atau kapasitas berat.");
+    format(FR_SelectedRecipe[playerid],32,"%s",key);
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RestoPurchase(%d,%d,'%e')",
+        FR_Faction[playerid],FR_TargetDbId[playerid],key);
+    mysql_tquery(g_SQL,query,"FactionResto_OnBought","ddddd",playerid,FR_ActorDbId[playerid],buyer,FR_TargetDbId[playerid],FR_Faction[playerid]);
+    return 1;
+}
+forward FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid);
+public FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=actorDbId) return 1;
+    new success,reason,model,quantity,price,money,item[32];
+    if(cache_num_rows())
+    {
+        cache_get_value_name_int(0,"success",success);
+        cache_get_value_name_int(0,"reason",reason);
+        cache_get_value_name_int(0,"output_model",model);
+        cache_get_value_name_int(0,"output_quantity",quantity);
+        cache_get_value_name_int(0,"price",price);
+        cache_get_value_name_int(0,"money",money);
+        cache_get_value_name(0,"output_item",item,sizeof(item));
+    }
+    if(!success)
+    {
+        if(reason==1) return Error(playerid,"Stok makanan RESTO tidak mencukupi.");
+        if(reason==2) return Error(playerid,"Uang pembeli tidak mencukupi.");
+        if(reason==3) return Error(playerid,"Petugas RESTO sedang On Duty. Layanan publik ditutup.");
+        return Error(playerid,"Transaksi RESTO gagal.");
+    }
+    if(!IsPlayerConnected(buyer)||pData[buyer][pID]!=buyerDbId)
+    {
+        new refund[256];
+        mysql_format(g_SQL,refund,sizeof(refund),"CALL Faction_RestoRefundPurchase(%d,%d,'%e')",buyerDbId,factionid,FR_SelectedRecipe[playerid]);
+        mysql_tquery(g_SQL,refund);
+        return 1;
+    }
+    if(Inventory_Add(buyer,item,model,quantity)==-1)
+    {
+        new refund[256];
+        mysql_format(g_SQL,refund,sizeof(refund),"CALL Faction_RestoRefundPurchase(%d,%d,'%e')",buyerDbId,factionid,FR_SelectedRecipe[playerid]);
+        mysql_tquery(g_SQL,refund);
+        return Error(buyer,"Inventory gagal menerima makanan. Pembayaran dan stok sedang dikembalikan.");
+    }
+    pData[buyer][pMoney]=money;
+    UpdatePlayerData(buyer);
+    Info(buyer,"Pembelian %s berhasil. Total: %s.",item,FormatMoney(price));
+    if(playerid!=buyer&&IsPlayerConnected(playerid)) Info(playerid,"Layanan RESTO berhasil diberikan kepada %s.",pData[buyer][pName]);
+    FactionCore_Log(factionid,buyerDbId,"RESTO_SALE",item);
+    return 1;
+}
+
+stock FactionResto_DepositSelected(playerid,const item[],amount)
+{
+    if(amount<1||Inventory_Count(playerid,item)<amount) return Error(playerid,"Jumlah item tidak tersedia di inventory.");
+    if(InventoryTransferBusy[playerid]) return Error(playerid,"Inventory sedang diproses transaksi lain.");
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RestoDeposit(%d,%d,'%e',%d)",
+        pData[playerid][pFaction],pData[playerid][pID],item,amount);
+    mysql_tquery(g_SQL,query,"FactionResto_OnDeposited","ddd",playerid,pData[playerid][pID],amount);
+    format(FR_DepositItem[playerid],32,"%s",item);
+    return 1;
+}
+forward FactionResto_OnDeposited(playerid,dbid,amount);
+public FactionResto_OnDeposited(playerid,dbid,amount)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    new success,remaining;
+    if(cache_num_rows())
+    {
+        cache_get_value_name_int(0,"success",success);
+        cache_get_value_name_int(0,"remaining",remaining);
+    }
+    if(!success) return Error(playerid,"Deposit gagal. Pastikan kamu On Duty dan item tersedia.");
+    FactionResto_InventoryConsume(playerid,FR_DepositItem[playerid],amount);
+    Info(playerid,"%d %s berhasil disimpan ke RESTO Storage. Sisa inventory: %d.",
+        amount,FR_DepositItem[playerid],remaining);
+    FactionCore_Log(pData[playerid][pFaction],dbid,"RESTO_DEPOSIT",FR_DepositItem[playerid]);
+    return 1;
+}
+
+stock FactionResto_CraftSelected(playerid,listitem)
+{
+    if(listitem<0||listitem>=FR_RecipeCount[playerid]||listitem>=FR_MAX_RECIPES)
+        return Error(playerid,"Recipe tidak valid.");
+    format(FR_SelectedRecipe[playerid],32,"%s",FR_RecipeKeys[playerid][listitem]);
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RestoCraft(%d,%d,'%e')",
+        pData[playerid][pFaction],pData[playerid][pID],FR_SelectedRecipe[playerid]);
+    mysql_tquery(g_SQL,query,"FactionResto_OnCrafted","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionResto_OnCrafted(playerid,dbid);
+public FactionResto_OnCrafted(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    new success,reason,stock;
+    if(cache_num_rows())
+    {
+        cache_get_value_name_int(0,"success",success);
+        cache_get_value_name_int(0,"reason",reason);
+        cache_get_value_name_int(0,"stock",stock);
+    }
+    if(!success)
+    {
+        if(reason==1) return Error(playerid,"Bahan Food Material faction tidak mencukupi.");
+        if(reason==2) return Error(playerid,"Recipe makanan sedang cooldown.");
+        return Error(playerid,"Recipe Food Table tidak ditemukan atau faction tidak aktif.");
+    }
+    Info(playerid,"Food berhasil dibuat. Stok %s sekarang %d.",FR_SelectedRecipe[playerid],stock);
+    FactionCore_Log(pData[playerid][pFaction],dbid,"RESTO_CRAFT",FR_SelectedRecipe[playerid]);
+    return 1;
+}
+
+stock FactionResto_ShowPriceList(playerid)
+{
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT recipe_key,food_name,price FROM faction_food_recipes WHERE faction_id=%d AND active=1 ORDER BY id LIMIT %d",
+        FR_EditFaction[playerid],FR_MAX_RECIPES);
+    mysql_tquery(g_SQL,query,"FactionResto_OnPriceList","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionResto_OnPriceList(playerid,dbid);
+public FactionResto_OnPriceList(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    FR_RecipeCount[playerid]=cache_num_rows();
+    if(!FR_RecipeCount[playerid]) return Error(playerid,"Recipe RESTO belum tersedia.");
+    new list[1536],line[128],key[32],name[48];
+    format(list,sizeof(list),"Food\tBase Price\n");
+    for(new i;i<FR_RecipeCount[playerid]&&i<FR_MAX_RECIPES;i++)
+    {
+        new price;
+        cache_get_value_name(i,"recipe_key",key,sizeof(key));
+        cache_get_value_name(i,"food_name",name,sizeof(name));
+        cache_get_value_name_int(i,"price",price);
+        format(FR_RecipeKeys[playerid][i],32,"%s",key);
+        format(line,sizeof(line),"%s\t$%s\n",name,FormatMoney(price));
+        strcat(list,line);
+    }
+    ShowPlayerDialog(playerid,FR_DLG_PRICE_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Edit RESTO Food Price",list,"Edit","Close");
+    return 1;
+}
+
+stock FactionResto_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
+{
+    if(dialogid==FR_DLG_MAIN)
+    {
+        if(!response) return 1;
+        if(!pData[playerid][pOnDuty]||!FactionResto_IsMember(playerid)) return Error(playerid,"Kamu harus tetap On Duty.");
+        if(listitem==0) return FactionResto_ShowDeposit(playerid);
+        if(listitem==1) return FactionResto_ShowCraftList(playerid);
+        if(listitem==2) return FactionResto_ShowStorage(playerid);
+        return 1;
+    }
+    if(dialogid==FR_DLG_DEPOSIT)
+    {
+        if(!response) return 1;
+        if(listitem<0||listitem>5) return 1;
+        switch(listitem)
+        {
+            case 0: format(FR_DepositItem[playerid],32,"Ikan");
+            case 1: format(FR_DepositItem[playerid],32,"Kemasan Daging Sapi");
+            case 2: format(FR_DepositItem[playerid],32,"Water");
+            case 3: format(FR_DepositItem[playerid],32,"Milk");
+            case 4: format(FR_DepositItem[playerid],32,"Roti");
+            case 5: format(FR_DepositItem[playerid],32,"Component");
+        }
+        if(Inventory_Count(playerid,FR_DepositItem[playerid])<1)
+            return Error(playerid,"Kamu tidak memiliki bahan tersebut.");
+        new prompt[128];
+        format(prompt,sizeof(prompt),"Inventory tersedia: %d\nMasukkan jumlah yang ingin disimpan:",Inventory_Count(playerid,FR_DepositItem[playerid]));
+        ShowPlayerDialog(playerid,FR_DLG_DEPOSIT_AMOUNT,DIALOG_STYLE_INPUT,"Deposit Ingredient",prompt,"Deposit","Cancel");
+        return 1;
+    }
+    if(dialogid==FR_DLG_DEPOSIT_AMOUNT)
+    {
+        if(!response) return 1;
+        if(!IsNumeric(inputtext)) return Error(playerid,"Jumlah harus berupa angka.");
+        return FactionResto_DepositSelected(playerid,FR_DepositItem[playerid],strval(inputtext));
+    }
+    if(dialogid==FR_DLG_CRAFT)
+    {
+        if(!response) return 1;
+        return FactionResto_CraftSelected(playerid,listitem);
+    }
+    if(dialogid==FR_DLG_PUBLIC)
+    {
+        if(!response) return 1;
+        return FactionResto_BuySelected(playerid,listitem);
+    }
+    if(dialogid==FR_DLG_EDIT)
+    {
+        if(!response) return 1;
+        if(listitem==0)
+        {
+            new query[512],Float:x,Float:y,Float:z,Float:a;
+            GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
+            mysql_format(g_SQL,query,sizeof(query),
+                "UPDATE faction_points SET posx=%f,posy=%f,posz=%f,posa=%f,world=%d,interior=%d WHERE faction_id=%d AND point_type='food_table'",
+                x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),FR_EditFaction[playerid]);
+            mysql_tquery(g_SQL,query);
+            Info(playerid,"Lokasi Food Table RESTO diperbarui.");
+            return 1;
+        }
+        if(listitem==1) return FactionResto_ShowPriceList(playerid);
+        return 1;
+    }
+    if(dialogid==FR_DLG_PRICE_LIST)
+    {
+        if(!response) return 1;
+        if(listitem<0||listitem>=FR_RecipeCount[playerid]||listitem>=FR_MAX_RECIPES) return Error(playerid,"Recipe tidak valid.");
+        format(FR_SelectedRecipe[playerid],32,"%s",FR_RecipeKeys[playerid][listitem]);
+        new prompt[128];
+        format(prompt,sizeof(prompt),"Masukkan Base Price untuk %s:",FR_SelectedRecipe[playerid]);
+        ShowPlayerDialog(playerid,FR_DLG_PRICE,DIALOG_STYLE_INPUT,"Edit Food Price",prompt,"Save","Cancel");
+        return 1;
+    }
+    if(dialogid==FR_DLG_PRICE)
+    {
+        if(!response) return 1;
+        if(!IsNumeric(inputtext)||strval(inputtext)<1) return Error(playerid,"Harga harus berupa angka lebih dari 0.");
+        new query[512];
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_food_recipes SET price=%d WHERE faction_id=%d AND recipe_key='%e' AND active=1",
+            strval(inputtext),FR_EditFaction[playerid],FR_SelectedRecipe[playerid]);
+        mysql_tquery(g_SQL,query);
+        FactionCore_Log(FR_EditFaction[playerid],pData[playerid][pID],"RESTO_PRICE",FR_SelectedRecipe[playerid]);
+        Info(playerid,"Harga dasar makanan berhasil diperbarui.");
+        return 1;
+    }
+    return 0;
+}
