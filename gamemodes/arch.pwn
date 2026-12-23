@@ -4651,7 +4651,7 @@ public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
 
 public OnPlayerEnterCheckpoint(playerid)
 {
-    if(FactionServices_HandleTruckCheckpoint(playerid)) return 1;
+    if(FS_HandleTruckCP(playerid)) return 1;
     new playerState = GetPlayerState(playerid);
     if(RobBankProgress[playerid] == 1)
     {

@@ -12,15 +12,6 @@
 #define getsimpoint11 1212.57, -1841.86 ,13.25
 #define getsimpoint12 1243.83, -1817.86 ,13.29
 
-CreateGetSimPoint()
-{
-	new strings[128];
-	//tempat ambil sim
-	CreateDynamicPickup(1239, 23, -2033.43, -117.49, 1035.17, -1);
-	format(strings, sizeof(strings), "[DRIVING LICENSE]\n{FFFFFF}/newdrivelic - create new driving license");
-	CreateDynamic3DTextLabel(strings, COLOR_YELLOW, -2033.43, -117.49, 1035.17, 10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1); // Driving Lic
-}
-
 new DRIVESIMVehicles[4];
 
 AddDriveSimVehicle()
