@@ -8,6 +8,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if(Backpack_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(FactionCore_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
+    if(FactionGarage_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(dialogid == 0x7F37)
     {
         if(!response)

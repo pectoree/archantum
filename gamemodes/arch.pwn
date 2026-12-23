@@ -1498,6 +1498,7 @@ public LoadLunarSystem(playerid)
 #include "DISCORD\DCOMMANDS.pwn"
 #include "CMD\ADMIN.pwn"
 #include "FACTION\CORE.pwn"
+#include "FACTION\GARAGE.pwn"
 #include "CMD\FACTION.pwn"
 #include "CMD\PLAYER.pwn"
 
@@ -1915,6 +1916,8 @@ public PDialog_OnGameModeInit()
 	mysql_tquery(g_SQL, "SELECT * FROM `jobprice`", "LoadJobPrice");
 	mysql_tquery(g_SQL, "SELECT * FROM `npcfamily`", "LoadNpcfam");
 	mysql_tquery(g_SQL, "SELECT * FROM `faction_vehpoint`", "LoadSvpoint");
+	mysql_tquery(g_SQL, "UPDATE faction_vehicles SET is_spawned=0, broke=1 WHERE is_spawned=1");
+	SetTimer("FactionGarage_RefreshWarn", 7200000, true);
 	mysql_tquery(g_SQL, "SELECT * FROM `payphone`", "LoadPayphone");
 	mysql_tquery(g_SQL, "SELECT * FROM `pedagang`", "LoadPedagang");
 	mysql_tquery(g_SQL, "SELECT * FROM `911calls`", "Emergency_Load", "");
