@@ -127,9 +127,9 @@ function SpawnUcpCharacter(playerid)
 				SendClientMessageEx(ii, COLOR_LIGHTGREEN, "* %s(%d) "WHITE_E"Telah bergabung kedalam server(%s, %s).", pData[playerid][pName], playerid, city, country);
 			}
 		}
-		new query[524];
-		mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM players WHERE username = '%s' LIMIT 1", pData[playerid][pName]);
-		mysql_pquery(g_SQL, query, "AssignPlayerData", "d", playerid);
+		new query[1024];
+		mysql_format(g_SQL,query,sizeof(query),"SELECT p.*,COALESCE(f.type,CASE p.faction WHEN 1 THEN 'PD' WHEN 2 THEN 'GOV' WHEN 3 THEN 'MD' WHEN 4 THEN 'NEWS' WHEN 5 THEN 'RESTO' ELSE '' END) AS faction_type FROM players p LEFT JOIN factions f ON f.id=p.faction AND f.is_active=1 WHERE p.username='%e' LIMIT 1",pData[playerid][pName]);
+		mysql_pquery(g_SQL,query,"AssignPlayerData","d",playerid);
 	}
 	new query[524], PlayerIP[16];
 	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM `banneds` WHERE `name` = '%s' OR `ip` = '%s' OR (`longip` != 0 AND (`longip` & %i) = %i) LIMIT 1", pData[playerid][pName], pData[playerid][pIP], BAN_MASK, (Ban_GetLongIP(PlayerIP) & BAN_MASK));

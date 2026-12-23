@@ -1094,8 +1094,20 @@ CMD:accept(playerid, params[])
 			{
                 if(pData[playerid][pFacInvite] > 0) 
 				{
-                    pData[playerid][pFaction] = pData[playerid][pFacInvite];
-					pData[playerid][pFactionRank] = 1;
+ pData[playerid][pFaction] = pData[playerid][pFacInvite];
+ pData[playerid][pFactionRank] = 1;
+ format(pData[playerid][pFactionType],12,"%s",pData[pData[playerid][pFacOffer]][pFactionType]);
+ if(!pData[playerid][pFactionType][0])
+ {
+     switch(pData[playerid][pFaction])
+     {
+         case 1: format(pData[playerid][pFactionType],12,"PD");
+         case 2: format(pData[playerid][pFactionType],12,"GOV");
+         case 3: format(pData[playerid][pFactionType],12,"MD");
+         case 4: format(pData[playerid][pFactionType],12,"NEWS");
+         case 5: format(pData[playerid][pFactionType],12,"RESTO");
+     }
+ }
                     new factionQuery[256];
                     mysql_format(g_SQL,factionQuery,sizeof(factionQuery),
                         "UPDATE players SET faction=%d,factionrank=1,factionlead=0 WHERE reg_id=%d",

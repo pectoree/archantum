@@ -196,6 +196,8 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "faction_duty_minutes", pData[playerid][pFactionDutyMinutes]);
 	cache_get_value_name_int(0, "dutytime", pData[playerid][pOnDutyTime]);
 	cache_get_value_name_int(0, "faction", pData[playerid][pFaction]);
+    pData[playerid][pFactionType][0]=EOS;
+    cache_get_value_name(0,"faction_type",pData[playerid][pFactionType],12);
 	cache_get_value_name_int(0, "factionrank", pData[playerid][pFactionRank]);
 	cache_get_value_name_int(0, "factionlead", pData[playerid][pFactionLead]);
 	cache_get_value_name_int(0, "family", pData[playerid][pFamily]);

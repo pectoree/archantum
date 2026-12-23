@@ -778,6 +778,7 @@ enum E_PLAYERS
 	pFactionArmor,
 	pFactionArmorIssued,
 	pFaction,
+	pFactionType[12],
 	pFactionRank,
 	pFactionLead,
 	pTazer,
@@ -1156,6 +1157,21 @@ enum E_PLAYERS
 
 new pData[MAX_PLAYERS][E_PLAYERS];
 new g_MysqlRaceCheck[MAX_PLAYERS];
+
+stock bool:Faction_IsType(playerid,const type[])
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)||pData[playerid][pFaction]<1) return false;
+    if(pData[playerid][pFactionType][0]) return !strcmp(pData[playerid][pFactionType],type,true);
+    switch(pData[playerid][pFaction])
+    {
+        case 1: return !strcmp(type,"PD",true);
+        case 2: return !strcmp(type,"GOV",true);
+        case 3: return !strcmp(type,"MD",true);
+        case 4: return !strcmp(type,"NEWS",true);
+        case 5: return !strcmp(type,"RESTO",true);
+    }
+    return false;
+}
 
 
 //----------[ Lumber Object Vehicle Job ]------------
