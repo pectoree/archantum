@@ -135,6 +135,7 @@ UpdatePlayerData(playerid)
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`drug_test_value` = '%d', ", cQuery, pData[playerid][pDrugTestValue]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`drug_test_time` = '%d', ", cQuery, pData[playerid][pDrugTestTime]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`health_cert_time` = '%d', ", cQuery, pData[playerid][pHealthCertTime]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`testdrug` = '%d', ", cQuery, pData[playerid][pTdrug]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`robbing` = '%d', ", cQuery, pData[playerid][pRobbing]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`robbing_time` = '%d', ", cQuery, pData[playerid][pRobbingTime]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`arrest` = '%d', ", cQuery, pData[playerid][pArrest]);
