@@ -346,7 +346,7 @@ CMD:createplate(playerid, params[])
 			PutPlayerInVehicle(playerid, pvData[i][cVeh], 0);
 
 			GivePlayerMoneyEx(playerid, -150);
-			Server_AddMoney(150);
+			Government_Credit(150,pData[playerid][pID],"VEHICLE_PLATE");
 			Info(playerid, "Kamu telah memasang plat %s pada kendaraan %s(ID: %d)", pvData[i][cPlate], GetVehicleModelName(pvData[i][cModel]), pvData[i][cVeh]);
 		}
 	}

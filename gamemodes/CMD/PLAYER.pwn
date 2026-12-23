@@ -880,8 +880,7 @@ CMD:newrek(playerid, params[])
 	mysql_tquery(g_SQL, query, "BankRek", "id", playerid, rek);
 	Info(playerid, "New rekening bank!");
 	GivePlayerMoneyEx(playerid, -500);
-	Server_AddMoney(500);
-	return 1;
+		return 1;
 }
 
 CMD:bank(playerid, params[])
