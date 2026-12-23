@@ -199,6 +199,45 @@ stock FactionCore_Log(factionid, actorid, action[], detail[])
     return mysql_tquery(g_SQL,query);
 }
 
+stock FactionCore_ParseColor(const value[],&color)
+{
+    new len=strlen(value),start=0,digit;
+    new bool:ishex=false;
+    if(value[0]=='#')
+    {
+        start=1;
+        ishex=true;
+    }
+    else if(len>=2&&value[0]=='0'&&(value[1]=='x'||value[1]=='X'))
+    {
+        start=2;
+        ishex=true;
+    }
+    color=0;
+    if(ishex)
+    {
+        if(len-start!=6) return 0;
+        for(new i=start;i<len;i++)
+        {
+            new ch=value[i];
+            if(ch>='0'&&ch<='9') digit=ch-'0';
+            else if(ch>='a'&&ch<='f') digit=ch-'a'+10;
+            else if(ch>='A'&&ch<='F') digit=ch-'A'+10;
+            else return 0;
+            color=(color<<4)|digit;
+        }
+        return 1;
+    }
+    if(len<1||len>8) return 0;
+    for(new i;i<len;i++)
+    {
+        if(value[i]<'0'||value[i]>'9') return 0;
+        color=(color*10)+(value[i]-'0');
+        if(color>16777215) return 0;
+    }
+    return 1;
+}
+
 stock FactionCore_SavePoint(playerid,factionid,pointtype[])
 {
     new query[768],Float:x,Float:y,Float:z,Float:a;
@@ -261,8 +300,10 @@ CMD:editfaction(playerid,params[])
     }
     if(!strcmp(type,"color",true))
     {
-        if(!strlen(value)) return Usage(playerid,"/editfaction [id] color [angka warna]");
-        mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET color=%d WHERE id=%d AND is_active=1",strval(value),id);
+        new color;
+        if(!FactionCore_ParseColor(value,color))
+            return Usage(playerid,"/editfaction [id] color [#RRGGBB / 0xRRGGBB / angka]");
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET color=%d WHERE id=%d AND is_active=1",color,id);
         mysql_tquery(g_SQL,query); FactionCore_Log(id,pData[playerid][pID],"FACTION_COLOR",value);
         return Info(playerid,"Warna faction diperbarui.");
     }

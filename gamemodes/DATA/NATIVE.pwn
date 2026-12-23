@@ -803,33 +803,44 @@ GetVipRank(playerid)
 //----------[ Faction Native ]----------
 SetFactionColor(playerid)
 {
-    new factionid = pData[playerid][pFaction];
-
-    if(factionid == 1)
-	{
-		SetPlayerColor(playerid, COLOR_BLUE);
-	}
-	else if(factionid == 2)
-	{
-		SetPlayerColor(playerid, COLOR_LBLUE);
-	}
-	else if(factionid == 3)
-	{
-		SetPlayerColor(playerid, COLOR_PINK2);
-	}
-	else if(factionid == 4)
-	{
-		SetPlayerColor(playerid, COLOR_ORANGE2);
-	}
-	else if(factionid == 5)
-	{
-		SetPlayerColor(playerid, COLOR_GREEN);
-	}
-	else
-	{
-		SetPlayerColor(playerid, COLOR_WHITE);
-	}
-	return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pFaction]<1)
+    {
+        if(IsPlayerConnected(playerid)) SetPlayerColor(playerid,COLOR_WHITE);
+        return 0;
+    }
+    new query[192];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT color FROM factions WHERE id=%d AND is_active=1 LIMIT 1",
+        pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FC_ColorLoad","ddd",
+        playerid,pData[playerid][pID],pData[playerid][pFaction]);
+    return 1;
+}
+forward FC_ColorLoad(playerid,playerdbid,factionid);
+public FC_ColorLoad(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid||
+        !pData[playerid][pOnDuty]) return 1;
+    if(cache_num_rows())
+    {
+        new color;
+        cache_get_value_name_int(0,"color",color);
+        SetPlayerColor(playerid,color|0xFF000000);
+    }
+    else
+    {
+        switch(factionid)
+        {
+            case 1: SetPlayerColor(playerid,COLOR_BLUE);
+            case 2: SetPlayerColor(playerid,COLOR_LBLUE);
+            case 3: SetPlayerColor(playerid,COLOR_PINK2);
+            case 4: SetPlayerColor(playerid,COLOR_ORANGE2);
+            case 5: SetPlayerColor(playerid,COLOR_GREEN);
+            default: SetPlayerColor(playerid,COLOR_WHITE);
+        }
+    }
+    return 1;
 }
 
 GetFactionRank(playerid)
