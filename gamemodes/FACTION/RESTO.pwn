@@ -131,7 +131,6 @@ stock FactionResto_ShowDeposit(playerid)
     format(line,sizeof(line),"Water\t%d\n",Inventory_Count(playerid,"Water")); strcat(list,line);
     format(line,sizeof(line),"Milk\t%d\n",Inventory_Count(playerid,"Milk")); strcat(list,line);
     format(line,sizeof(line),"Roti\t%d\n",Inventory_Count(playerid,"Roti")); strcat(list,line);
-    format(line,sizeof(line),"Component\t%d\n",Inventory_Count(playerid,"Component")); strcat(list,line);
     return ShowPlayerDialog(playerid,FR_DLG_DEPOSIT,DIALOG_STYLE_TABLIST_HEADERS,"Deposit RESTO Materials",list,"Select","Back");
 }
 
@@ -461,7 +460,7 @@ stock FactionResto_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==FR_DLG_DEPOSIT)
     {
         if(!response) return 1;
-        if(listitem<0||listitem>5) return 1;
+        if(listitem<0||listitem>4) return 1;
         switch(listitem)
         {
             case 0: format(FR_DepositItem[playerid],32,"Ikan");
@@ -469,7 +468,6 @@ stock FactionResto_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             case 2: format(FR_DepositItem[playerid],32,"Water");
             case 3: format(FR_DepositItem[playerid],32,"Milk");
             case 4: format(FR_DepositItem[playerid],32,"Roti");
-            case 5: format(FR_DepositItem[playerid],32,"Component");
         }
         if(Inventory_Count(playerid,FR_DepositItem[playerid])<1)
             return Error(playerid,"Kamu tidak memiliki bahan tersebut.");
