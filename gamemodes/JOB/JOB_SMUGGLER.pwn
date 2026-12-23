@@ -46,7 +46,7 @@ CMD:buydrugs(playerid, params[])
 			Inventory_Add(playerid, "Ephedrine", 1580, ammount);
 			Ephedrine -= ammount;
 			GivePlayerMoneyEx(playerid, -ammount * EphedrinePrice);
-			Server_AddMoney(ammount * EphedrinePrice);
+			Server_AddIllegalMoney(ammount * EphedrinePrice);
 			Info(playerid, "Kamu berhasil membeli %d ephedrine dengan harga %s", ammount, FormatMoney(EphedrinePrice * ammount));
 			SendNearbyMessage(playerid, 20.0, COLOR_PURPLE, "* %s membeli %d raw ephedrine dengan harga %s", ReturnName(playerid), ammount, FormatMoney(EphedrinePrice * ammount));
 		}
@@ -67,7 +67,7 @@ CMD:buydrugs(playerid, params[])
 			Inventory_Add(playerid, "Cocaine", 1580, ammount);
 			Cocaine -= ammount;
 			GivePlayerMoneyEx(playerid, -ammount * CocainePrice);
-			Server_AddMoney(ammount * CocainePrice);
+			Server_AddIllegalMoney(ammount * CocainePrice);
 			Info(playerid, "Kamu berhasil membeli %d cocaine dengan harga %s", ammount, FormatMoney(CocainePrice * ammount));
 			SendNearbyMessage(playerid, 20.0, COLOR_PURPLE, "* %s membeli %d cocaine dengan harga %s", ReturnName(playerid), ammount,  FormatMoney(CocainePrice * ammount));
 		}

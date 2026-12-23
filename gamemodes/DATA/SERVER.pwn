@@ -184,6 +184,7 @@ Server_Percent(price)
 }
 
 forward Server_AddMoney(amount);
+forward Server_AddIllegalMoney(amount);
 
 stock Government_Credit(amount,actorid,source[])
 {
@@ -193,21 +194,33 @@ stock Government_Credit(amount,actorid,source[])
     return mysql_tquery(g_SQL,query);
 }
 
+stock Server_SaveMoneyDelta(amount)
+{
+    ServerMoney += amount;
+    CreateServerPoint();
+    new query[128];
+    mysql_format(g_SQL,query,sizeof(query),
+        "UPDATE server SET servermoney=servermoney+%d WHERE id=0",amount);
+    return mysql_tquery(g_SQL,query,"Server_Economy_OnWrite");
+}
+
 Server_AddPercent(price)
 {
     new money = (price - Server_Percent(price));
     return Server_AddMoney(money);
 }
 
+// Positive server revenue is credited to the primary GOV treasury.
+// Illegal income must use Server_AddIllegalMoney to remain outside GOV.
 Server_AddMoney(amount)
 {
-    ServerMoney += amount;
-    CreateServerPoint();
+    if(amount>0) Government_Credit(amount,0,"SERVER_INCOME");
+    return Server_SaveMoneyDelta(amount);
+}
 
-    new query[128];
-    mysql_format(g_SQL, query, sizeof(query),
-        "UPDATE server SET servermoney=servermoney+%d WHERE id=0", amount);
-    return mysql_tquery(g_SQL, query, "Server_Economy_OnWrite");
+Server_AddIllegalMoney(amount)
+{
+    return Server_SaveMoneyDelta(amount);
 }
 
 Server_MinMoney(amount)

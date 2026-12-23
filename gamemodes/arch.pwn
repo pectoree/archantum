@@ -4813,7 +4813,7 @@ public OnPlayerEnterCheckpoint(playerid)
 				pData[playerid][pDrugDealer] = 0;
 				
 				Marijuana += 20;
-				Server_AddMoney(500);
+				Server_AddIllegalMoney(500);
 				Info(playerid, "Kamu telah mengantar paket Marijuana sampai tujuan, dan mendapatkan bayaran "GREEN_E"%s"WHITE_E"", FormatMoney(drugdealerprice1));
 			}
 		}
@@ -4830,7 +4830,7 @@ public OnPlayerEnterCheckpoint(playerid)
 				pData[playerid][pDrugDealer] = 0;
 				
 				Ephedrine += 20;
-				Server_AddMoney(500);
+				Server_AddIllegalMoney(500);
 				Info(playerid, "Kamu telah mengantar paket Raw Ephedrine sampai tujuan, dan mendapatkan bayaran "GREEN_E"%s"WHITE_E"", FormatMoney(drugdealerprice2));
 			}
 		}
@@ -4848,7 +4848,7 @@ public OnPlayerEnterCheckpoint(playerid)
 				GivePlayerMoneyEx(playerid, drugdealerprice3);
 
 				Cocaine += 20;
-				Server_AddMoney(500);
+				Server_AddIllegalMoney(500);
 				Info(playerid, "Kamu telah mengantar paket Cocaine sampai tujuan, dan mendapatkan bayaran "GREEN_E"%s"WHITE_E"", FormatMoney(drugdealerprice3));
 			}
 		}
