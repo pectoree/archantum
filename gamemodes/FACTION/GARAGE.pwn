@@ -201,7 +201,7 @@ public FactionGarage_OnRepairSlotCheck(playerid,playerdbid,assetid,home,Float:x,
     if(cache_num_rows()) return Error(playerid,"Masih ada satu kendaraan yang sedang aktif di Broke Garage.");
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),"SELECT faction_id,model_id,color1,color2,vehicle_health FROM faction_vehicles WHERE id=%d AND faction_id=%d AND is_spawned=0 AND broke=1 LIMIT 1",assetid,pData[playerid][pFaction]);
-    mysql_tquery(g_SQL,query,"FactionGarage_OnRepairVehicleData","dddffffii",playerid,playerdbid,assetid,home,x,y,z,a,world,interior);
+    mysql_tquery(g_SQL,query,"FG_OnRepairData","dddffffii",playerid,playerdbid,assetid,home,x,y,z,a,world,interior);
     return 1;
 }
 forward FactionGarage_OnRepairVehicleData(playerid,playerdbid,assetid,home,Float:x,Float:y,Float:z,Float:a,world,interior);
@@ -359,7 +359,7 @@ public FactionGarage_RefreshNow()
     for(new vehicleid=1;vehicleid<MAX_VEHICLES;vehicleid++)
     {
         if(FG_VehicleDbId[vehicleid]<1||!IsValidVehicle(vehicleid)) continue;
-        if(GetVehicleOccupant(vehicleid,0)!=INVALID_PLAYER_ID) continue;
+        if(FactionGarage_IsOccupied(vehicleid)) continue;
         new Float:health; GetVehicleHealth(vehicleid,health);
         new assetid=FG_VehicleDbId[vehicleid],factionid=FG_VehicleFaction[vehicleid],query[256];
         mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_vehicles SET is_spawned=0,broke=1,vehicle_health=%f WHERE id=%d",health,assetid);
@@ -370,12 +370,22 @@ public FactionGarage_RefreshNow()
     }
     return 1;
 }
-hook OnPlayerKeyStateChange(playerid,newkeys,oldkeys)
+stock FactionGarage_IsOccupied(vehicleid)
 {
-    if(newkeys & KEY_SUBMISSION && GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
+    foreach(new i:Player)
+    {
+        if(IsPlayerInVehicle(i,vehicleid)) return 1;
+    }
+    return 0;
+}
+
+public EVF_OnPlayerKeyStateChange(playerid,newkeys,oldkeys)
+{
+    if((newkeys & KEY_CROUCH) && GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
     {
         new vehicleid=GetPlayerVehicleID(playerid);
-        if(FG_VehicleDbId[vehicleid]>0) return FactionGarage_DespawnVehicle(playerid,vehicleid);
+        if(FG_VehicleDbId[vehicleid]>0)
+            return FactionGarage_DespawnVehicle(playerid,vehicleid);
     }
     return 1;
 }
