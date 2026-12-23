@@ -1,7 +1,7 @@
 // Persistent, faction-ID based garage layer.
 #define FG_DLG_MAIN 61200
 #define FG_DLG_BROKE 61201
-#define FG_DLG_CONFIRM 61202
+#define FG_DLG_BROKE_MENU 61202
 #define FG_MAX_CHOICES 40
 
 new FG_ChoiceIds[MAX_PLAYERS][FG_MAX_CHOICES];
@@ -339,9 +339,31 @@ public FactionGarage_OnBrokeNear(playerid,playerdbid)
     cache_get_value_name_float(0,"spawnx",FG_RepairX[playerid]); cache_get_value_name_float(0,"spawny",FG_RepairY[playerid]);
     cache_get_value_name_float(0,"spawnz",FG_RepairZ[playerid]); cache_get_value_name_float(0,"spawna",FG_RepairA[playerid]);
     cache_get_value_name_int(0,"world",FG_RepairWorld[playerid]); cache_get_value_name_int(0,"interior",FG_RepairInterior[playerid]);
+    ShowPlayerDialog(playerid,FG_DLG_BROKE_MENU,DIALOG_STYLE_LIST,"Broke Garage","List Broke Vehicle\nComponent Storage","Select","Close");
+    return 1;
+}
+stock FactionGarage_ShowBrokeList(playerid)
+{
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),"SELECT v.id,v.model_id,v.color1,v.color2,v.vehicle_health,v.responsible_id,COALESCE(p.username,'Unknown') AS responsible_name,COALESCE(DATE_FORMAT(v.broke_at,'%%d-%%m-%%Y %%H:%%i'),'Unknown') AS broke_time FROM faction_vehicles v LEFT JOIN players p ON p.reg_id=v.responsible_id WHERE v.faction_id=%d AND v.broke=1 AND v.active=1 AND v.is_spawned=0 ORDER BY v.broke_at ASC,v.id ASC LIMIT %d",pData[playerid][pFaction],FG_MAX_CHOICES);
-    mysql_tquery(g_SQL,query,"FactionGarage_OnBrokeList","dd",playerid,playerdbid);
+    mysql_tquery(g_SQL,query,"FactionGarage_OnBrokeList","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+stock FactionGarage_ShowComponentStock(playerid)
+{
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT COALESCE(MAX(quantity),0) AS quantity FROM faction_storage WHERE faction_id=%d AND item_type='COMPONENT' AND item_key='COMPONENT'",pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FactionGarage_OnComponentStock","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionGarage_OnComponentStock(playerid,playerdbid);
+public FactionGarage_OnComponentStock(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    new stockCount=0,message[128];
+    if(cache_num_rows()) cache_get_value_name_int(0,"quantity",stockCount);
+    format(message,sizeof(message),"Component Storage faction: %d unit.\n\nComponent digunakan untuk memperbaiki mesin kendaraan Broke.",stockCount);
+    ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Broke Garage - Component",message,"Close","");
     return 1;
 }
 forward FactionGarage_OnBrokeList(playerid,playerdbid);
@@ -368,6 +390,13 @@ public FactionGarage_OnBrokeList(playerid,playerdbid)
 stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     #pragma unused inputtext
+    if(dialogid==FG_DLG_BROKE_MENU)
+    {
+        if(!response) return 1;
+        if(listitem==0) return FactionGarage_ShowBrokeList(playerid);
+        if(listitem==1) return FactionGarage_ShowComponentStock(playerid);
+        return 1;
+    }
     if(dialogid==FG_DLG_MAIN||dialogid==FG_DLG_BROKE)
     {
         if(!response) return 1;
