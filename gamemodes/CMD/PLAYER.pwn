@@ -3332,7 +3332,7 @@ CMD:buy(playerid, params[])
 	//Apotek
 	if(IsPlayerInRangeOfPoint(playerid, 2.5, 1166.19, -1319.49, -35.40))
 	{
-		if(pData[playerid][pFaction] != 3)
+		if(!Faction_IsType(playerid,"MD"))
 			return Error(playerid, "Medical only!");
 			
 		new mstr[128];

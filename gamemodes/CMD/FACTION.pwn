@@ -176,7 +176,7 @@ CMD:factionhelp(playerid)
 
 CMD:sealbisnis(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 2)
+	if(!Faction_IsType(playerid,"GOV"))
 		return Error(playerid, "Kamu bukan anggota SAGS!");
 
 	if(pData[playerid][pFactionRank] < 3)
@@ -224,7 +224,7 @@ CMD:sealbisnis(playerid, params[])
 
 CMD:sealhouse(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 2)
+	if(!Faction_IsType(playerid,"GOV"))
 		return Error(playerid, "Kamu bukan anggota SAGS!");
 
 	if(pData[playerid][pFactionRank] < 3)
@@ -272,7 +272,7 @@ CMD:sealhouse(playerid, params[])
 
 CMD:sealdealer(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 2)
+	if(!Faction_IsType(playerid,"GOV"))
 		return Error(playerid, "Kamu bukan anggota SAGS!");
 
 	if(pData[playerid][pFactionRank] < 3)
@@ -320,7 +320,7 @@ CMD:sealdealer(playerid, params[])
 
 CMD:impoundpv(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
     	return Error(playerid, "Kamu harus menjadi police officer.");
 
     if(pData[playerid][pFactionRank] < 2)
@@ -344,7 +344,7 @@ CMD:impoundpv(playerid, params[])
 
 CMD:unimpoundpv(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
     	return Error(playerid, "Kamu harus menjadi police officer.");
 
     if(pData[playerid][pFactionRank] < 2)
@@ -371,7 +371,7 @@ CMD:giveweaplic(playerid, params[])
 	if(!pData[playerid][pOnDuty])
 		return Error(playerid, "You must on duty to give weapon license.");
 
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
     	return Error(playerid, "Kamu harus menjadi police officer.");
 
     if(pData[playerid][pFactionRank] < 2)
@@ -405,7 +405,7 @@ CMD:takeweaplic(playerid, params[])
 	if(!pData[playerid][pOnDuty])
 		return Error(playerid, "You must on duty to take weapon license.");
 
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
     	return Error(playerid, "Kamu harus menjadi police officer.");
 
     if(pData[playerid][pFactionRank] < 3)
@@ -821,7 +821,7 @@ CMD:locker(playerid, params[])
 //SAPD Commands
 CMD:sapdonline(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
         return Error(playerid, "Kamu harus menjadi police officer.");
 	if(pData[playerid][pFactionRank] < 1)
 		return Error(playerid, "Kamu harus memiliki peringkat tertinggi!");
@@ -830,7 +830,7 @@ CMD:sapdonline(playerid, params[])
 	format(lstr, sizeof(lstr), "Name\tRank\tStatus\tDuty Time\n");
 	foreach(new i: Player)
 	{
-		if(pData[i][pFaction] == 1)
+		if(pData[i][pFaction] == pData[playerid][pFaction])
 		{
 			switch(pData[i][pOnDuty])
 			{
@@ -854,7 +854,7 @@ CMD:sapdonline(playerid, params[])
 
 CMD:flare(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
         return Error(playerid, "Kamu harus menjadi police officer.");
 		
     new Float:x, Float:y, Float:z, Float:a;
@@ -873,7 +873,7 @@ CMD:flare(playerid, params[])
 
 CMD:destroyflare(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
         return Error(playerid, "Kamu harus menjadi police officer.");
 		
 	if(IsValidDynamicObject(pData[playerid][pFlare]))
@@ -887,7 +887,7 @@ CMD:detain(playerid, params[])
 {
     new vehicleid = GetNearestVehicleToPlayer(playerid, 3.0, false), otherid;
 
-    if(pData[playerid][pFaction] != 1)
+    if(!Faction_IsType(playerid,"PD"))
         return Error(playerid, "Kamu harus menjadi police officer.");
 	
     if(sscanf(params, "u", otherid))
@@ -941,7 +941,7 @@ CMD:detain(playerid, params[])
 }
 CMD:cuff(playerid, params[])
 {
-	if(pData[playerid][pFaction] == 1 || pData[playerid][pFaction] == 2)
+	if(Faction_IsType(playerid,"PD") || Faction_IsType(playerid,"GOV"))
 	{
 		if(!pData[playerid][pOnDuty])
 			return Error(playerid, "You must on duty to use cuff.");
@@ -983,7 +983,7 @@ CMD:cuff(playerid, params[])
 
 /*CMD:createlic(playerid, params[])
 {
-	if(pData[playerid][pFaction] == 1 || pData[playerid][pFaction] == 2)
+	if(Faction_IsType(playerid,"PD") || Faction_IsType(playerid,"GOV"))
 	{
 		if(!pData[playerid][pOnDuty])
 			return Error(playerid, "You must on duty to use create license.");
@@ -1062,7 +1062,7 @@ CMD:takeweapon(playerid, params[])
 
 CMD:uncuff(playerid, params[])
 {
-	if(pData[playerid][pFaction] == 1 || pData[playerid][pFaction] == 2)
+	if(Faction_IsType(playerid,"PD") || Faction_IsType(playerid,"GOV"))
 	{
 	
 		if(!pData[playerid][pOnDuty])
@@ -1104,7 +1104,7 @@ CMD:uncuff(playerid, params[])
 
 CMD:release(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
         return Error(playerid, "Kamu harus menjadi police officer.");
 	
 	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 1529.44, -1683.79, 5.89))
@@ -1146,7 +1146,7 @@ CMD:arrest(playerid, params[])
         times,
 		otherid;
 
-    if(pData[playerid][pFaction] != 1)
+    if(!Faction_IsType(playerid,"PD"))
         return Error(playerid, "Kamu harus menjadi police officer.");
 		
 	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 1529.44, -1683.79, 5.89))
@@ -1186,7 +1186,7 @@ CMD:arrest(playerid, params[])
 
 CMD:findphone(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
 		return Error(playerid, "Kamu harus menjadi police officer.");
 
 	new otherid;
@@ -1225,7 +1225,7 @@ CMD:findphone(playerid, params[])
 	new crime[64];
 	if(sscanf(params, "us[64]", otherid, crime)) return Usage(playerid, "(/su)spect [playerid] [crime discription]");
 
-	if (pData[playerid][pFaction] == 1 || pData[playerid][pFaction] == 2)
+	if (Faction_IsType(playerid,"PD") || Faction_IsType(playerid,"GOV"))
 	{
 		if(IsPlayerConnected(otherid))
 		{
@@ -1262,7 +1262,7 @@ CMD:findphone(playerid, params[])
 
 CMD:ticket(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
 			return Error(playerid, "Kamu harus menjadi sapd officer.");
 	
 	new vehid, ticket;
@@ -1298,7 +1298,7 @@ CMD:ticket(playerid, params[])
 
 CMD:checkveh(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
 		if(pData[playerid][pAdmin] < 1)
 			return Error(playerid, "Kamu harus menjadi sapd officer.");
 		
@@ -1345,7 +1345,7 @@ CMD:checkveh(playerid, params[])
 
 CMD:takemarijuana(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
         return Error(playerid, "Kamu harus menjadi sapd officer.");
 	if(pData[playerid][pFactionRank] < 1)
 		return Error(playerid, "You must be 1 rank level!");
@@ -1371,7 +1371,7 @@ CMD:takemarijuana(playerid, params[])
 
 CMD:takedl(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
+	if(!Faction_IsType(playerid,"PD"))
         return Error(playerid, "Kamu harus menjadi sapd officer.");
 	if(pData[playerid][pFactionRank] < 2)
 		return Error(playerid, "You must be 2 rank level!");
@@ -1399,7 +1399,7 @@ CMD:takedl(playerid, params[])
 //SAGS Commands
 CMD:sagsonline(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 2)
+	if(!Faction_IsType(playerid,"GOV"))
         return Error(playerid, "Kamu harus menjadi sags officer.");
 	if(pData[playerid][pFactionRank] < 1)
 		return Error(playerid, "Kamu harus memiliki peringkat tertinggi!");
@@ -1408,7 +1408,7 @@ CMD:sagsonline(playerid, params[])
 	format(lstr, sizeof(lstr), "Name\tRank\tStatus\tDuty Time\n");
 	foreach(new i: Player)
 	{
-		if(pData[i][pFaction] == 2)
+		if(pData[i][pFaction] == pData[playerid][pFaction])
 		{
 			switch(pData[i][pOnDuty])
 			{
@@ -1437,7 +1437,7 @@ CMD:loadinjured(playerid, params[])
         seatid,
 		otherid;
 
-    if(pData[playerid][pFaction] != 3)
+    if(!Faction_IsType(playerid,"MD"))
         return Error(playerid, "You must be part of a medical faction.");
 
     if(sscanf(params, "u", otherid))
@@ -1484,7 +1484,7 @@ CMD:loadinjured(playerid, params[])
 CMD:dropinjured(playerid, params[])
 {
 
-    if(pData[playerid][pFaction] != 3)
+    if(!Faction_IsType(playerid,"MD"))
         return Error(playerid, "You must be part of a medical faction.");
 	new otherid;
     if(sscanf(params, "u", otherid))
@@ -1515,7 +1515,7 @@ CMD:dropinjured(playerid, params[])
 
 CMD:samdonline(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 3)
+	if(!Faction_IsType(playerid,"MD"))
         return Error(playerid, "Kamu harus menjadi samd officer.");
 	if(pData[playerid][pFactionRank] < 1)
 		return Error(playerid, "Kamu harus memiliki peringkat tertinggi!");
@@ -1524,7 +1524,7 @@ CMD:samdonline(playerid, params[])
 	format(lstr, sizeof(lstr), "Name\tRank\tStatus\tDuty Time\n");
 	foreach(new i: Player)
 	{
-		if(pData[i][pFaction] == 3)
+		if(pData[i][pFaction] == pData[playerid][pFaction])
 		{
 			switch(pData[i][pOnDuty])
 			{
@@ -1548,7 +1548,7 @@ CMD:samdonline(playerid, params[])
 
 CMD:ems(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 3)
+	if(!Faction_IsType(playerid,"MD"))
         return Error(playerid, "Kamu harus menjadi samd officer.");
 	
 	foreach(new ii : Player)
@@ -1564,7 +1564,7 @@ CMD:ems(playerid, params[])
 
 CMD:revive(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 3)
+	if(!Faction_IsType(playerid,"MD"))
         return ShowNotifError(playerid, "Kamu bukan anggota SAMD!", 10000);
 
 	new otherid;
@@ -1637,7 +1637,7 @@ CMD:salve(playerid, params[])
 
 CMD:rehab(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 3)
+	if(!Faction_IsType(playerid,"MD"))
 		return ShowNotifError(playerid, "Only SAMD!", 10000);
 
 	if(!IsPlayerInRangeOfPoint(playerid, 4.5, 2206.36, -63.64, 26.48))
@@ -1706,7 +1706,7 @@ CMD:healbone(playerid, params[])
 	new Float:health;
 	health = GetPlayerHealth(playerid, health);
 
-	if(pData[playerid][pFaction] != 3)
+	if(!Faction_IsType(playerid,"MD"))
         return ShowNotifError(playerid, "Kamu harus menjadi samd officer.", 10000);
 
 	if(Inventory_Count(playerid, "Medicine") < 1)
@@ -1823,7 +1823,7 @@ public DutyHour(playerid)
 //=============[ CMD SACF ]==========================//
 CMD:sacfonline(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 5)
+	if(!Faction_IsType(playerid,"RESTO"))
         return Error(playerid, "Kamu harus menjadi sacf officer.");
 	if(pData[playerid][pFactionRank] < 1)
 		return Error(playerid, "Kamu harus memiliki peringkat tertinggi!");
@@ -1832,7 +1832,7 @@ CMD:sacfonline(playerid, params[])
 	format(lstr, sizeof(lstr), "Name\tRank\tStatus\tDuty Time\n");
 	foreach(new i: Player)
 	{
-		if(pData[i][pFaction] == 5)
+		if(pData[i][pFaction] == pData[playerid][pFaction])
 		{
 			switch(pData[i][pOnDuty])
 			{
@@ -1856,7 +1856,7 @@ CMD:sacfonline(playerid, params[])
 
 CMD:gudangpedagang(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 5)
+	if(!Faction_IsType(playerid,"RESTO"))
        return ShowNotifError(playerid, "You must be part of a SACF faction.", 10000);
 
     foreach(new pid : Pedagang)
@@ -1889,7 +1889,7 @@ ShowPedagangMenu(playerid, pid)
 
 CMD:cooking(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 5)
+	if(!Faction_IsType(playerid,"RESTO"))
 		return ShowNotifError(playerid, "Anda Bukan Faction SACF", 10000);
 	{
 		if(IsPlayerInRangeOfPoint(playerid, 1.5, 332.35, -1829.42, 4.49))
