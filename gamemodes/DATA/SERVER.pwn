@@ -185,6 +185,14 @@ Server_Percent(price)
 
 forward Server_AddMoney(amount);
 
+stock Government_Credit(amount,actorid,source[])
+{
+    if(amount<1) return 0;
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CreditGovTreasury(%d,%d,'%e')",amount,actorid,source);
+    return mysql_tquery(g_SQL,query);
+}
+
 Server_AddPercent(price)
 {
     new money = (price - Server_Percent(price));

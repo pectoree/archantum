@@ -3387,7 +3387,6 @@ SetPlayerSpawn(playerid)
 			{
 				SetPlayerSkin(playerid, pData[playerid][pFacSkin]);
 				SetFactionColor(playerid);
-				FactionCore_ApplyColor(playerid);
 			}
 			if(pData[playerid][pAdminDuty] > 0)
 			{

@@ -433,6 +433,7 @@ function BankRek(playerid, brek)
 		new query[128];
 	    mysql_format(g_SQL, query, sizeof(query), "UPDATE players SET brek='%d' WHERE reg_id=%d", brek, pData[playerid][pID]);
 		mysql_tquery(g_SQL, query);
+		Government_Credit(500,pData[playerid][pID],"BANK_ACCOUNT");
 		pData[playerid][pBankRek] = brek;
 	}
     return true;

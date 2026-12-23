@@ -497,16 +497,21 @@ END$$
 DROP PROCEDURE IF EXISTS Faction_ImportMarijuana$$
 CREATE PROCEDURE Faction_ImportMarijuana(IN p_faction INT UNSIGNED,IN p_grams INT UNSIGNED,IN p_total BIGINT UNSIGNED,IN p_actor INT UNSIGNED)
 BEGIN
+ DECLARE v_gov INT UNSIGNED DEFAULT 0;
  START TRANSACTION;
- UPDATE factions SET bank_balance=bank_balance-p_total WHERE id=p_faction AND type='MD' AND is_active=1 AND bank_balance>=p_total AND p_grams>=10 AND MOD(p_grams,10)=0;
- IF ROW_COUNT()=0 THEN
+ SELECT MIN(id) INTO v_gov FROM factions WHERE type='GOV' AND is_active=1;
+ UPDATE factions SET bank_balance=bank_balance-p_total WHERE id=p_faction AND type='MD' AND bank_balance>=p_total AND p_grams>=10 AND MOD(p_grams,10)=0;
+ IF ROW_COUNT()=0 OR v_gov=0 THEN
   ROLLBACK; SELECT 0 AS success,1 AS reason;
  ELSE
+  UPDATE factions SET bank_balance=bank_balance+p_total WHERE id=v_gov;
   INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
    VALUES(p_faction,'DRUG_RAW','Marijuana',p_grams,1,NOW())
    ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),unit_weight=1,updated_at=NOW();
   INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
    VALUES(p_faction,p_actor,'OUT',p_total,'MARIJUANA_IMPORT',0,NOW());
+  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
+   VALUES(v_gov,p_actor,'IN',p_total,'MARIJUANA_IMPORT',0,NOW());
   INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
    VALUES(p_faction,p_actor,'MARIJUANA_IMPORT',CONCAT(p_grams,' grams'),NOW());
   COMMIT; SELECT 1 AS success,0 AS reason;
@@ -545,79 +550,6 @@ BEGIN
   SELECT 1 AS success,0 AS reason,bank_balance FROM factions WHERE id=p_faction;
  END IF;
 END$$
-
-
-DROP PROCEDURE IF EXISTS Faction_ClaimVehicle$
-CREATE PROCEDURE Faction_ClaimVehicle(
- IN p_faction INT UNSIGNED,
- IN p_asset BIGINT UNSIGNED,
- IN p_garage BIGINT UNSIGNED,
- IN p_repair TINYINT UNSIGNED,
- IN p_actor INT UNSIGNED
-)
-BEGIN
- DECLARE v_lock INT UNSIGNED DEFAULT 0;
- DECLARE v_found TINYINT UNSIGNED DEFAULT 1;
- DECLARE v_id BIGINT UNSIGNED DEFAULT 0;
- DECLARE v_faction INT UNSIGNED DEFAULT 0;
- DECLARE v_model SMALLINT UNSIGNED DEFAULT 0;
- DECLARE v_color1 SMALLINT UNSIGNED DEFAULT 0;
- DECLARE v_color2 SMALLINT UNSIGNED DEFAULT 0;
- DECLARE v_home BIGINT UNSIGNED DEFAULT 0;
- DECLARE v_health FLOAT DEFAULT 1000;
- DECLARE v_type VARCHAR(8) DEFAULT '';
- DECLARE v_x FLOAT DEFAULT 0;
- DECLARE v_y FLOAT DEFAULT 0;
- DECLARE v_z FLOAT DEFAULT 0;
- DECLARE v_a FLOAT DEFAULT 0;
- DECLARE v_world INT DEFAULT 0;
- DECLARE v_interior INT DEFAULT 0;
- DECLARE v_active_broke INT DEFAULT 0;
- DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found=0;
-
- START TRANSACTION;
- SELECT id INTO v_lock FROM factions WHERE id=p_faction AND is_active=1 FOR UPDATE;
- IF v_found=0 THEN
-  ROLLBACK; SELECT 0 AS success,1 AS reason;
- ELSE
-  SET v_found=1;
-  SELECT v.id,v.faction_id,v.model_id,v.color1,v.color2,v.home_garage_id,v.vehicle_health,
-         g.garage_type,g.spawnx,g.spawny,g.spawnz,g.spawna,g.world,g.interior
-   INTO v_id,v_faction,v_model,v_color1,v_color2,v_home,v_health,
-        v_type,v_x,v_y,v_z,v_a,v_world,v_interior
-   FROM faction_vehicles v
-   JOIN faction_garages g ON g.id=p_garage AND g.faction_id=p_faction AND g.active=1
-   WHERE v.id=p_asset AND v.faction_id=p_faction AND v.active=1 AND v.is_spawned=0
-     AND v.broke=p_repair
-     AND (p_repair=1 OR v.home_garage_id=p_garage)
-   FOR UPDATE;
-
-  IF v_found=0 OR v_id=0 OR v_type<>IF(p_repair=1,'BROKE','MAIN') THEN
-   ROLLBACK; SELECT 0 AS success,1 AS reason;
-  ELSE
-   IF p_repair=1 THEN
-    SELECT COUNT(*) INTO v_active_broke
-     FROM faction_vehicles WHERE faction_id=p_faction AND active=1 AND broke=1 AND is_spawned=1;
-   END IF;
-   IF p_repair=1 AND v_active_broke>0 THEN
-    ROLLBACK; SELECT 0 AS success,2 AS reason;
-   ELSE
-    UPDATE faction_vehicles SET is_spawned=1,responsible_id=p_actor
-     WHERE id=v_id AND faction_id=p_faction AND is_spawned=0;
-    IF ROW_COUNT()=0 THEN
-     ROLLBACK; SELECT 0 AS success,1 AS reason;
-    ELSE
-     COMMIT;
-     SELECT 1 AS success,0 AS reason,v_id AS id,v_faction AS faction_id,
-            v_model AS model_id,v_color1 AS color1,v_color2 AS color2,
-            v_home AS home_garage_id,v_health AS vehicle_health,
-            v_x AS spawnx,v_y AS spawny,v_z AS spawnz,v_a AS spawna,
-            v_world AS world,v_interior AS interior;
-    END IF;
-   END IF;
-  END IF;
- END IF;
-END$
 
 DELIMITER ;
 COMMIT;

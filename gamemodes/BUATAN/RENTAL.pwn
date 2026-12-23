@@ -839,56 +839,75 @@ pGetRENID,
 -----------//PRIVATE.pwn
 function OnVehRenidPV(playerid, pid, model, color1, color2, cost, Float:x, Float:y, Float:z, Float:a, rental)
 {
-	new i = Iter_Free(PVehicles);
-	new renid = pData[playerid][pGetRENID];
-	
-	pvData[i][cID] = cache_insert_id();
-	pvData[i][cOwner] = pid;
-	pvData[i][cModel] = model;
-	pvData[i][cColor1] = color1;
-	pvData[i][cColor2] = color2;
-	pvData[i][cPaintJob] = -1;
-	pvData[i][cNeon] = 0;
-	pvData[i][cTogNeon] = 0;
-	pvData[i][cLocked] = 0;
-	pvData[i][cInsu] = 3;
-	pvData[i][cClaim] = 0;
-	pvData[i][cClaimTime] = 0;
-	pvData[i][cTicket] = 0;
-	pvData[i][cPrice] = cost;
-	pvData[i][cHealth] = 2000;
-	pvData[i][cFuel] = 1000;
-	format(pvData[i][cPlate], 16, "None");
-	pvData[i][cPlateTime] = 0;
-	pvData[i][cPosX] = x;
-	pvData[i][cPosY] = y;
-	pvData[i][cPosZ] = z;
-	pvData[i][cPosA] = a;
-	pvData[i][cInt] = 0;
-	pvData[i][cVw] = 0;
-	pvData[i][cLumber] = -1;
-	pvData[i][cMetal] = 0;
-	pvData[i][cCoal] = 0;
-	pvData[i][cProduct] = 0;
-	pvData[i][cComponent] = 0;
-	pvData[i][cMoney] = 0;
-	pvData[i][cGasOil] = 0;
-	pvData[i][cRent] = rental;
-
-	for(new j = 0; j < 17; j++)
-		pvData[i][cMod][j] = 0;
-
-	Iter_Add(PVehicles, i);
-	OnPlayerVehicleRespawn(i);
-
-	SetPlayerRaceCheckpoint(playerid, 1, x, y, z, 0.0, 0.0, 0.0, 3.5);
-	Servers(playerid, "Anda telah menyewa kendaraan selama 1 hari dengan harga %s model %s(%d)", FormatMoney(rnData[renid][rPrice]), GetVehicleModelName(model), model);
-	Info(playerid, "Pergi menuju checkpoint untuk mengambil kendaraan yang sudah disewa");
-
-	new Float:PX, Float:PY, Float:PZ;
-	GetPlayerPos(playerid, PX, PY, PZ);
-	SetPlayerPos(playerid, PX, PY, PZ+0.5);
-
-	pData[playerid][pGetRENID] = -1;
-	return 1;
+    new dbid=cache_insert_id();
+    new bool:ownerOnline=(IsPlayerConnected(playerid)&&pData[playerid][pID]==pid);
+    if(mysql_errno(g_SQL)!=0||dbid<1)
+    {
+        if(ownerOnline)
+        {
+            GivePlayerMoneyEx(playerid,cost);
+            Error(playerid,"Penyewaan gagal disimpan. Pembayaran dikembalikan.");
+        }
+        return 1;
+    }
+    new i=Iter_Free(PVehicles);
+    if(i==-1)
+    {
+        new deleteQuery[128];
+        mysql_format(g_SQL,deleteQuery,sizeof(deleteQuery),"DELETE FROM vehicle WHERE id=%d AND owner=%d",dbid,pid);
+        mysql_tquery(g_SQL,deleteQuery);
+        if(ownerOnline)
+        {
+            GivePlayerMoneyEx(playerid,cost);
+            Error(playerid,"Slot kendaraan server penuh. Pembayaran dikembalikan.");
+        }
+        return 1;
+    }
+    pvData[i][cID]=dbid;
+    pvData[i][cOwner]=pid;
+    pvData[i][cModel]=model;
+    pvData[i][cColor1]=color1;
+    pvData[i][cColor2]=color2;
+    pvData[i][cPaintJob]=-1;
+    pvData[i][cNeon]=0;
+    pvData[i][cTogNeon]=0;
+    pvData[i][cLocked]=0;
+    pvData[i][cInsu]=3;
+    pvData[i][cClaim]=0;
+    pvData[i][cClaimTime]=0;
+    pvData[i][cTicket]=0;
+    pvData[i][cPrice]=cost;
+    pvData[i][cHealth]=2000;
+    pvData[i][cFuel]=1000;
+    format(pvData[i][cPlate],16,"None");
+    pvData[i][cPlateTime]=0;
+    pvData[i][cPosX]=x;
+    pvData[i][cPosY]=y;
+    pvData[i][cPosZ]=z;
+    pvData[i][cPosA]=a;
+    pvData[i][cInt]=0;
+    pvData[i][cVw]=0;
+    pvData[i][cLumber]=-1;
+    pvData[i][cMetal]=0;
+    pvData[i][cCoal]=0;
+    pvData[i][cProduct]=0;
+    pvData[i][cComponent]=0;
+    pvData[i][cMoney]=0;
+    pvData[i][cGasOil]=0;
+    pvData[i][cRent]=rental;
+    for(new j=0;j<17;j++) pvData[i][cMod][j]=0;
+    Iter_Add(PVehicles,i);
+    OnPlayerVehicleRespawn(i);
+    Government_Credit(cost,pid,"RENTAL_DAILY");
+    if(ownerOnline)
+    {
+        SetPlayerRaceCheckpoint(playerid,1,x,y,z,0.0,0.0,0.0,3.5);
+        Info(playerid,"Rental kendaraan berhasil dibuat dengan harga %s untuk 1 hari.",FormatMoney(cost));
+        Info(playerid,"Pergi menuju checkpoint untuk mengambil kendaraan yang sudah disewa.");
+        new Float:PX,Float:PY,Float:PZ;
+        GetPlayerPos(playerid,PX,PY,PZ);
+        SetPlayerPos(playerid,PX,PY,PZ+0.5);
+        pData[playerid][pGetRENID]=-1;
+    }
+    return 1;
 }
