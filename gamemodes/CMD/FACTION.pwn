@@ -310,47 +310,8 @@ CMD:takeweaplic(playerid, params[])
 
 CMD:createplate(playerid, params[])
 {
-	if(pData[playerid][pFaction] != 1)
-		return Error(playerid, "Kamu bukan anggota sapd");
-
-	if(pData[playerid][pFactionRank] < 2)
-		return Error(playerid, "Hanya pangkat 2 keatas yang bisa membuat plate");
-
-	if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
-		return Error(playerid, "Kamu harus mengendarai kendaraan");
-
-	if(!IsPlayerInRangeOfPoint(playerid, 5.0, 1579.78, -1632.09, 13.38))
-		return Error(playerid, "Kamu tidak berada ditempat pembuatan plate");
-
-	if(pData[playerid][pMoney] < 150)
-		return Error(playerid, "Kamu harus memegang uang sejumlah "GREEN_LIGHT"$150");
-
-	new vehid = GetPlayerVehicleID(playerid);
-	foreach(new i :PVehicles)
-	{
-		if(vehid == pvData[i][cVeh])
-		{
-			new rand = RandomEx(1111, 9999);
-			format(pvData[i][cPlate], 32, "R %d RP", rand);
-			pvData[i][cPlateTime] = gettime() + (15 * 86400);
-			
-			Vehicle_GetStatus(i);
-			RemoveVehicleToys(pvData[i][cVeh]);
-			if(IsValidVehicle(pvData[i][cVeh]))
-				DestroyVehicle(pvData[i][cVeh]);
-
-			pvData[i][cVeh] = 0;
-
-			OnPlayerVehicleRespawn(i);
-			PlayerPlaySound(playerid, 1145, 0.0, 0.0, 0.0);
-			PutPlayerInVehicle(playerid, pvData[i][cVeh], 0);
-
-			GivePlayerMoneyEx(playerid, -150);
-			Government_Credit(150,pData[playerid][pID],"VEHICLE_PLATE");
-			Info(playerid, "Kamu telah memasang plat %s pada kendaraan %s(ID: %d)", pvData[i][cPlate], GetVehicleModelName(pvData[i][cModel]), pvData[i][cVeh]);
-		}
-	}
-	return 1;
+    #pragma unused params
+    return FactionServices_OpenPoint(playerid);
 }
 
 CMD:or(playerid, params[])

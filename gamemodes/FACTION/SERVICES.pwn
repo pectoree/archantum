@@ -10,6 +10,7 @@
 #define SVC_ACT_LUMBER 3
 #define SVC_ACT_IDCARD 4
 #define SVC_ACT_TRUCK 5
+#define SVC_ACT_PLATE 6
 
 new SVC_Faction[MAX_PLAYERS];
 new SVC_Type[MAX_PLAYERS][12];
@@ -84,7 +85,7 @@ stock FactionServices_ShowMenu(playerid)
     new list[256],title[96];
     format(title,sizeof(title),"Services - %s",SVC_Name[playerid]);
     if(!strcmp(SVC_Type[playerid],"PD",true))
-        format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License");
+        format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate");
     else if(!strcmp(SVC_Type[playerid],"GOV",true))
         format(list,sizeof(list),"Arch ID Card");
     else
@@ -327,6 +328,17 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
         }
         return 1;
     }
+    if(SVC_PendingAction[targetid]==SVC_ACT_PLATE&&!FactionServices_ApplyPlate(targetid))
+    {
+        if(price>0)
+        {
+            new refundPlate[256];
+            mysql_format(g_SQL,refundPlate,sizeof(refundPlate),"CALL Faction_RefundPublicService(%d,%d,%d,'%e')",targetdbid,actordb,price,SVC_PendingCode[targetid]);
+            mysql_tquery(g_SQL,refundPlate);
+        }
+        SVC_PendingAction[targetid]=0;
+        return Error(targetid,"Kamu harus tetap mengendarai kendaraan pribadi milikmu. Biaya dikembalikan.");
+    }
     if(SVC_PendingAction[targetid]==SVC_ACT_TRUCK&&!FactionServices_CreateTruckExam(targetid))
     {
         if(price>0)
@@ -379,6 +391,35 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
     if(actorid!=targetid&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
         Info(actorid,"Layanan berhasil diberikan kepada %s.",pData[targetid][pName]);
     return 1;
+}
+
+stock FactionServices_ApplyPlate(playerid)
+{
+    if(!IsPlayerConnected(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_DRIVER) return 0;
+    new vehicleid=GetPlayerVehicleID(playerid),dbid=pData[playerid][pID];
+    foreach(new i:PVehicles)
+    {
+        if(pvData[i][cVeh]!=vehicleid||pvData[i][cOwner]!=dbid) continue;
+        Vehicle_GetStatus(i);
+        new plate[32],query[256];
+        format(plate,sizeof(plate),"R %d RP",RandomEx(1111,9999));
+        format(pvData[i][cPlate],32,"%s",plate);
+        pvData[i][cPlateTime]=gettime()+(15*86400);
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE vehicle SET plate='%e',plate_time=%d WHERE id=%d AND owner=%d",
+            pvData[i][cPlate],pvData[i][cPlateTime],pvData[i][cID],dbid);
+        mysql_tquery(g_SQL,query);
+        RemoveVehicleToys(vehicleid);
+        if(IsValidVehicle(vehicleid)) DestroyVehicle(vehicleid);
+        pvData[i][cVeh]=0;
+        OnPlayerVehicleRespawn(i);
+        if(IsValidVehicle(pvData[i][cVeh]))
+            PutPlayerInVehicle(playerid,pvData[i][cVeh],0);
+        PlayerPlaySound(playerid,1145,0.0,0.0,0.0);
+        Info(playerid,"Plat %s berhasil dipasang pada kendaraan %s.",pvData[i][cPlate],GetVehicleModelName(pvData[i][cModel]));
+        return 1;
+    }
+    return 0;
 }
 
 stock FactionServices_CreateTruckExam(playerid)
@@ -480,6 +521,7 @@ stock FactionServices_Select(playerid,listitem)
             case 1: { action=SVC_ACT_DRIVER; format(service,sizeof(service),"driver_license"); }
             case 2: { action=SVC_ACT_LUMBER; format(service,sizeof(service),"lumber_license"); }
             case 3: { action=SVC_ACT_TRUCK; format(service,sizeof(service),"truck_license"); }
+            case 4: { action=SVC_ACT_PLATE; format(service,sizeof(service),"vehicle_plate"); }
             default: return 1;
         }
     }
@@ -491,6 +533,15 @@ stock FactionServices_Select(playerid,listitem)
     }
     else return Error(playerid,"Layanan ini belum tersedia pada faction tersebut.");
 
+    if(action==SVC_ACT_PLATE)
+    {
+        if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");
+        if(GetPlayerState(targetid)!=PLAYER_STATE_DRIVER) return Error(playerid,"Player harus mengendarai kendaraan pribadinya.");
+        new vehicleid=GetPlayerVehicleID(targetid),owned=0;
+        foreach(new i:PVehicles)
+            if(pvData[i][cVeh]==vehicleid&&pvData[i][cOwner]==pData[targetid][pID]) owned=1;
+        if(!owned) return Error(playerid,"Plate hanya dapat dipasang pada kendaraan pribadi milik player.");
+    }
     if(action==SVC_ACT_WEAPON)
     {
         if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");
