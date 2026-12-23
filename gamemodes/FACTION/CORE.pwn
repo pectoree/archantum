@@ -454,6 +454,18 @@ stock FactionCore_IssueBankCard(playerid)
     InfoTD_MSG(playerid,3500,"~g~ARCH BANK CARD ACTIVE");
     return 1;
 }
+stock FactionCore_CreateBankAccount(playerid)
+{
+    if(pData[playerid][pBankRek]>0) return Error(playerid,"Kamu sudah memiliki rekening bank.");
+    if(pData[playerid][pMoney]<500) return Error(playerid,"Biaya pembuatan rekening adalah $500.");
+    new query[192],rek=RandomEx(111111,999999)+pData[playerid][pID];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT brek FROM players WHERE brek='%d' LIMIT 1",rek);
+    mysql_tquery(g_SQL,query,"BankRek","dd",playerid,rek);
+    GivePlayerMoneyEx(playerid,-500);
+    Info(playerid,"Pembuatan rekening diproses. Biaya $500 dibayarkan.");
+    return 1;
+}
+
 stock FactionCore_OpenBankDialog(playerid)
 {
     if(pData[playerid][pBankRek]<1) return Error(playerid,"Kamu belum memiliki rekening bank. Gunakan /newrek.");
@@ -482,10 +494,12 @@ public FactionCore_OnPublicBankNear(playerid,playerdbid,action)
     if(cache_num_rows())
     {
         if(action==2) return FactionCore_IssueBankCard(playerid);
+        if(action==3) return FactionCore_CreateBankAccount(playerid);
         return FactionCore_OpenBankDialog(playerid);
     }
     if(action==1) Error(playerid,"Kamu harus berada di point Bank publik.");
     else if(action==2) Error(playerid,"Arch Bank Card hanya dapat dibuat di point Bank.");
+    else if(action==3) Error(playerid,"Pembuatan rekening hanya dapat dilakukan di point Bank publik.");
     return 1;
 }
 stock FactionCore_RequestGovAction(playerid,action,bankid=0)
@@ -625,8 +639,8 @@ CMD:myinvoice(playerid,params[])
 }
 CMD:bankcard(playerid,params[])
 {
+    #pragma unused params
     if(pData[playerid][pBankRek]<1) return Error(playerid,"Buat rekening bank terlebih dahulu dengan /newrek.");
-    if(IsPlayerInRangeOfPoint(playerid,5.0,-983.95,1448.46,1340.62)) return FactionCore_IssueBankCard(playerid);
     return FactionCore_CheckPublicBank(playerid,2);
 }
 
