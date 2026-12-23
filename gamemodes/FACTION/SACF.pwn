@@ -1,18 +1,6 @@
 // Legacy RESTO key binding compatibility. Food Table locations are now database-driven.
 #include <YSI_Coding\y_hooks>
 
-enum E_SACFAREA
-{
-    STREAMER_TAG_CP:Masaksacf
-}
-new Sacfarea[MAX_PLAYERS][E_SACFAREA];
-
-DeleteSacfMap(playerid)
-{
-    #pragma unused playerid
-    return 1;
-}
-
 RefreshMapSacf(playerid)
 {
     #pragma unused playerid
