@@ -676,8 +676,7 @@ stock FactionCore_ShowAccess(playerid)
 {
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT p.id,p.rank_level,r.rank_name,p.permission_key,p.allowed FROM faction_permissions p "
-        "JOIN faction_ranks r ON r.faction_id=p.faction_id AND r.rank_level=p.rank_level "
+        "SELECT p.id,p.rank_level,r.rank_name,p.permission_key,p.allowed FROM faction_permissions p JOIN faction_ranks r ON r.faction_id=p.faction_id AND r.rank_level=p.rank_level "
         "WHERE p.faction_id=%d ORDER BY p.rank_level DESC,p.permission_key ASC LIMIT %d",
         pData[playerid][pFaction],FC_MAX_ACCESS);
     mysql_tquery(g_SQL,query,"FC_OnAccessList","dd",playerid,pData[playerid][pID]);
