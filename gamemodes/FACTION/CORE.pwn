@@ -30,6 +30,7 @@
 #define FC_LACT_WEAPON 3
 #define FC_LACT_ARMOR 4
 #define FC_LACT_MEDICAL 5
+#define FC_LACT_ITEMS 6
 #define FC_MAX_RANKS 20
 #define FC_MAX_ACCESS 64
 #define FC_MAX_LIST 20
@@ -63,10 +64,11 @@ stock FactionCore_CreditGovTreasury(amount,actorid,source[])
 stock FactionCore_OpenLocker(playerid)
 {
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
-    new query[512],Float:x,Float:y,Float:z;
+    ItemStorage_ClearFactionPoint(playerid);
+    new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.type FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type='locker' AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=6.25 LIMIT 1",
+        "SELECT f.type,p.posx,p.posy,p.posz,p.world,p.interior,f.storage_slots,f.storage_max FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type='locker' AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=6.25 LIMIT 1",
         pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
     mysql_tquery(g_SQL,query,"FactionCore_OnLockerPoint","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -78,6 +80,15 @@ public FactionCore_OnLockerPoint(playerid,playerdbid)
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Locker faction.");
     cache_get_value_name(0,"type",FC_LockerType[playerid],12);
     format(pData[playerid][pFactionType],12,"%s",FC_LockerType[playerid]);
+    new Float:px,Float:py,Float:pz,world,interior,slots,capacity;
+    cache_get_value_name_float(0,"posx",px);
+    cache_get_value_name_float(0,"posy",py);
+    cache_get_value_name_float(0,"posz",pz);
+    cache_get_value_name_int(0,"world",world);
+    cache_get_value_name_int(0,"interior",interior);
+    cache_get_value_name_int(0,"storage_slots",slots);
+    cache_get_value_name_int(0,"storage_max",capacity);
+    ItemStorage_SetFactionPoint(playerid,pData[playerid][pFaction],px,py,pz,world,interior,slots,capacity);
     return FC_RequestLockerPerm(playerid,"locker.access",FC_LACT_OPEN);
 }
 
@@ -112,6 +123,7 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
             else format(list,sizeof(list),"On Duty\nSelect Uniform");
             if(!strcmp(FC_LockerType[playerid],"PD",true)) strcat(list,"\nWeapons\nArmor");
             else if(!strcmp(FC_LockerType[playerid],"MD",true)) strcat(list,"\nMedical Supplies");
+            strcat(list,"\nItem Storage");
             ShowPlayerDialog(playerid,FC_LOCKER,DIALOG_STYLE_LIST,title,list,"Select","Close");
         }
         case FC_LACT_DUTY:
@@ -134,6 +146,8 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
             if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil obat MD.");
             return MD_ShowLocker(playerid);
         }
+        case FC_LACT_ITEMS:
+            return ItemStorage_Open(playerid,ITEM_STORAGE_FACTION,factionid);
     }
     return 1;
 }
@@ -797,6 +811,10 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         }
         if(listitem==3 && !strcmp(FC_LockerType[playerid],"PD",true))
             return FC_RequestLockerPerm(playerid,"locker.armor",FC_LACT_ARMOR);
+        new storageIndex=!strcmp(FC_LockerType[playerid],"PD",true)?4:
+            (!strcmp(FC_LockerType[playerid],"MD",true)?3:2);
+        if(listitem==storageIndex)
+            return FC_RequestLockerPerm(playerid,"locker.items",FC_LACT_ITEMS);
         return 1;
     }
     if(dialogid==FC_UNIFORM)
