@@ -737,7 +737,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return 1;
         if(listitem<0||listitem>=FC_AccessRankCount[playerid]) return Error(playerid,"Rank akses tidak valid.");
         FC_AccessRankSelected[playerid]=FC_AccessRankLevels[playerid][listitem];
-        return FactionCore_ShowAccessPermissions(playerid);
+        return FC_ShowAccessPerms(playerid);
     }
     if(dialogid==FC_ACCESS_LIST)
     {
@@ -1029,7 +1029,7 @@ public FC_OnAccessRanks(playerid,playerdbid)
     ShowPlayerDialog(playerid,FC_ACCESS_RANKS,DIALOG_STYLE_TABLIST_HEADERS,"Select Rank Access",list,"Open","Back");
     return 1;
 }
-stock FactionCore_ShowAccessPermissions(playerid)
+stock FC_ShowAccessPerms(playerid)
 {
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
@@ -1068,7 +1068,7 @@ public FC_OnAccessToggle(playerid,playerdbid)
     if(cache_affected_rows()>0) Info(playerid,"Permission rank diperbarui.");
     else Error(playerid,"Permission tidak ditemukan.");
     FactionCore_Log(pData[playerid][pFaction],playerdbid,"PERMISSION_EDIT","Permission rank diubah");
-    FactionCore_ShowAccessPermissions(playerid);
+    FC_ShowAccessPerms(playerid);
     return 1;
 }
 stock FactionCore_ShowLogs(playerid)

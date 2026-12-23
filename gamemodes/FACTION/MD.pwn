@@ -516,7 +516,6 @@ public MD_OnPublicSalveReady(playerid,dbid)
     cache_get_value_name_int(0,"price",price);
     if(dutyCount>0) return Error(playerid,"Petugas MD sedang On Duty. Minta layanan langsung kepada petugas.");
     if(price<0) return Error(playerid,"Harga Public Salve belum diatur melalui GOV Management Locker.");
-    MD_SalvePrice[playerid]=price;
     format(message,sizeof(message),"Biaya Public Salve: %s\n\nLayanan akan menyembuhkan karaktermu dan mengakhiri status injured.",FormatMoney(price));
     ShowPlayerDialog(playerid,MD_DLG_SALVE_CONFIRM,DIALOG_STYLE_MSGBOX,"Public Salve",message,"Bayar","Batal");
     return 1;

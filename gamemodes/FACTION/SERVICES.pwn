@@ -370,7 +370,7 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
         {
             SetPVarInt(targetid,"SVC_TRUCK_TEST",1);
             SetPVarInt(targetid,"SVC_TRUCK_STEP",0);
-            FactionServices_SetTruckCheckpoint(targetid,0);
+            FS_SetTruckCP(targetid,0);
             Info(targetid,"Teori Commercial Driver License lulus. Selesaikan rute dengan truck ujian.");
         }
         case SVC_ACT_LUMBER:
@@ -433,7 +433,7 @@ stock FactionServices_CreateTruckExam(playerid)
     return 1;
 }
 
-stock FactionServices_SetTruckCheckpoint(playerid,step)
+stock FS_SetTruckCP(playerid,step)
 {
     switch(step)
     {
@@ -465,7 +465,7 @@ stock FactionServices_CancelTruckExam(playerid,bool:notify)
         Error(playerid,"Ujian Commercial Driver License dibatalkan. Silakan daftar ulang di Services PD.");
     return 1;
 }
-stock FactionServices_HandleTruckCheckpoint(playerid)
+stock FS_HandleTruckCP(playerid)
 {
     if(!GetPVarInt(playerid,"SVC_TRUCK_TEST")) return 0;
     new vehicleid=GetPlayerVehicleID(playerid);
@@ -490,7 +490,7 @@ stock FactionServices_HandleTruckCheckpoint(playerid)
         return 1;
     }
     SetPVarInt(playerid,"SVC_TRUCK_STEP",step);
-    FactionServices_SetTruckCheckpoint(playerid,step);
+    FS_SetTruckCP(playerid,step);
     return 1;
 }
 stock FactionServices_OnVehicleExit(playerid,vehicleid)
