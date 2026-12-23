@@ -520,14 +520,24 @@ public MD_OnPublicSalveReady(playerid,dbid)
     ShowPlayerDialog(playerid,MD_DLG_SALVE_CONFIRM,DIALOG_STYLE_MSGBOX,"Public Salve",message,"Bayar","Batal");
     return 1;
 }
+stock MD_RefundSalvePayment(dbid,amount)
+{
+    if(dbid<=0||amount<=0) return 0;
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RefundPublicService(%d,%d,%d,'public_salve')",dbid,dbid,amount);
+    mysql_tquery(g_SQL,query);
+    return 1;
+}
 stock MD_BeginPublicSalvePayment(playerid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pInjured]!=1) return 0;
-    if(gettime()-GetPVarInt(playerid,"MD_SALVE_ARRIVED")<300) return Error(playerid,"Waktu tunggu 5 menit belum selesai.");
+    if(GetPVarInt(playerid,"MD_SALVE_PENDING")) return Error(playerid,"Pembayaran Public Salve sedang diproses.");
+    if(GetPVarInt(playerid,"MD_SALVE_ARRIVED")<=0||gettime()-GetPVarInt(playerid,"MD_SALVE_ARRIVED")<300) return Error(playerid,"Waktu tunggu 5 menit belum selesai.");
     if(GetPlayerVirtualWorld(playerid)!=GetPVarInt(playerid,"MD_SALVE_WORLD")||
        GetPlayerInterior(playerid)!=GetPVarInt(playerid,"MD_SALVE_INTERIOR")||
        !IsPlayerInRangeOfPoint(playerid,3.5,GetPVarFloat(playerid,"MD_SALVE_X"),GetPVarFloat(playerid,"MD_SALVE_Y"),GetPVarFloat(playerid,"MD_SALVE_Z")))
         return Error(playerid,"Kamu harus tetap berada di point Public Salve.");
+    SetPVarInt(playerid,"MD_SALVE_PENDING",1);
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_PayPublicService(%d,%d,'public_salve')",pData[playerid][pID],pData[playerid][pID]);
     mysql_tquery(g_SQL,query,"MD_OnPublicSalvePaid","dd",playerid,pData[playerid][pID]);
@@ -536,22 +546,41 @@ stock MD_BeginPublicSalvePayment(playerid)
 forward MD_OnPublicSalvePaid(playerid,dbid);
 public MD_OnPublicSalvePaid(playerid,dbid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    if(!cache_num_rows()) return Error(playerid,"Transaksi Public Salve tidak mendapat jawaban database.");
     new success,reason,price,money;
-    cache_get_value_name_int(0,"success",success);
-    cache_get_value_name_int(0,"reason",reason);
-    cache_get_value_name_int(0,"price",price);
-    cache_get_value_name_int(0,"money",money);
+    if(cache_num_rows())
+    {
+        cache_get_value_name_int(0,"success",success);
+        cache_get_value_name_int(0,"reason",reason);
+        cache_get_value_name_int(0,"price",price);
+        cache_get_value_name_int(0,"money",money);
+    }
     if(!success)
     {
-        if(reason==5) return Error(playerid,"Petugas MD sedang On Duty. Gunakan layanan petugas.");
-        if(reason==4) return Error(playerid,"Uang cash tidak mencukupi.");
-        if(reason==3) return Error(playerid,"Harga Public Salve belum diatur oleh GOV.");
-        return Error(playerid,"Pembayaran Public Salve gagal.");
+        if(IsPlayerConnected(playerid)&&pData[playerid][pID]==dbid)
+        {
+            DeletePVar(playerid,"MD_SALVE_PENDING");
+            if(reason==5) return Error(playerid,"Petugas MD sedang On Duty. Gunakan layanan petugas.");
+            if(reason==4) return Error(playerid,"Uang cash tidak mencukupi.");
+            if(reason==3) return Error(playerid,"Harga Public Salve belum diatur oleh GOV.");
+            return Error(playerid,"Pembayaran Public Salve gagal.");
+        }
+        return 1;
     }
-    if(pData[playerid][pInjured]!=1)
-        return Error(playerid,"Status injured berubah. Hubungi staff untuk pemeriksaan transaksi.");
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid)
+    {
+        MD_RefundSalvePayment(dbid,price);
+        return 1;
+    }
+    DeletePVar(playerid,"MD_SALVE_PENDING");
+    if(pData[playerid][pInjured]!=1||GetPVarInt(playerid,"MD_SALVE_ARRIVED")<=0||
+       gettime()-GetPVarInt(playerid,"MD_SALVE_ARRIVED")<300||
+       GetPlayerVirtualWorld(playerid)!=GetPVarInt(playerid,"MD_SALVE_WORLD")||
+       GetPlayerInterior(playerid)!=GetPVarInt(playerid,"MD_SALVE_INTERIOR")||
+       !IsPlayerInRangeOfPoint(playerid,3.5,GetPVarFloat(playerid,"MD_SALVE_X"),GetPVarFloat(playerid,"MD_SALVE_Y"),GetPVarFloat(playerid,"MD_SALVE_Z")))
+    {
+        MD_RefundSalvePayment(dbid,price);
+        return Error(playerid,"Syarat Public Salve berubah. Biaya sedang dikembalikan.");
+    }
     new salveFaction=GetPVarInt(playerid,"MD_SALVE_POINT_FACTION");
     ResetPlayerMoneyEx(playerid);
     GivePlayerMoneyEx(playerid,money);
