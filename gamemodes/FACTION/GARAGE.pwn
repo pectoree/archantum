@@ -167,9 +167,7 @@ stock FactionGarage_SpawnVehicle(playerid,assetid,garageid,repair)
     if(repair) format(filter,sizeof(filter),"v.broke=1");
     else format(filter,sizeof(filter),"v.broke=0");
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT v.id,v.faction_id,v.model_id,v.color1,v.color2,v.vehicle_health,v.home_garage_id,g.spawnx,g.spawny,g.spawnz,g.spawna,g.world,g.interior "
-        "FROM faction_vehicles v JOIN faction_garages g ON g.id=%d AND g.active=1 "
-        "WHERE v.id=%d AND v.faction_id=%d AND v.active=1 AND v.is_spawned=0 AND %s LIMIT 1",
+        "SELECT v.id,v.faction_id,v.model_id,v.color1,v.color2,v.vehicle_health,v.home_garage_id,g.spawnx,g.spawny,g.spawnz,g.spawna,g.world,g.interior FROM faction_vehicles v JOIN faction_garages g ON g.id=%d AND g.active=1 WHERE v.id=%d AND v.faction_id=%d AND v.active=1 AND v.is_spawned=0 AND %s LIMIT 1",
         garageid,assetid,pData[playerid][pFaction],filter);
     mysql_tquery(g_SQL,query,"FactionGarage_OnSpawnData","dddd",playerid,pData[playerid][pID],assetid,repair);
     return 1;
