@@ -889,7 +889,7 @@ CMD:bank(playerid, params[])
 	if(!IsPlayerInRangeOfPoint(playerid, 3.0, -983.95, 1448.46, 1340.62)) return Error(playerid, "Anda harus berada di bank point!");
 	new tstr[128];
 	format(tstr, sizeof(tstr), ""ORANGE_E"No Rek: "LB_E"%d", pData[playerid][pBankRek]);
-	ShowPlayerDialog(playerid, DIALOG_BANK, DIALOG_STYLE_LIST, tstr, "Deposit Money\nWithdraw Money\nCheck Balance\nTransfer Money\nSign Paycheck", "Select", "Cancel");
+	ShowPlayerDialog(playerid, DIALOG_BANK, DIALOG_STYLE_LIST, tstr, "Deposit Money\nWithdraw Money\nCheck Balance\nTransfer Money\nSign Paycheck\nPay Invoice", "Select", "Cancel");
 	return 1;
 }
 
@@ -1130,9 +1130,10 @@ CMD:accept(playerid, params[])
         if(isnull(params)) 
 		{
             Usage(playerid, "/accept [name]");
-            Names(playerid, "faction, family, workshop, backpack, drag, frisk, inspect, job, reqloc, rob, handshake, dicebet, weapon");
+            Names(playerid, "faction, family, workshop, backpack, drag, frisk, inspect, job, reqloc, rob, handshake, dicebet, weapon, invoice");
             return 1;
         }
+		if(strcmp(params,"invoice",true) == 0) return FactionCore_ShowPendingInvoices(playerid);
 		if(strcmp(params,"faction",true) == 0) 
 		{
             if(IsPlayerConnected(pData[playerid][pFacOffer])) 
@@ -2944,7 +2945,7 @@ CMD:t(playerid, params[])
 stock Phone_ShowMenu(playerid, const baseMenu[])
 {
     new menu[512];
-    format(menu, sizeof(menu), "%s%s", baseMenu, pData[playerid][pRadarIns] > 0 ? ("\nFishing") : (""));
+    format(menu, sizeof(menu), "%s\nMyInvoice%s", baseMenu, pData[playerid][pRadarIns] > 0 ? ("\nFishing") : (""));
     return ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", menu, "Select", "Exit");
 }
 

@@ -14,6 +14,7 @@ on:
       - fix/sickness-revive-and-hbe
       - feature/fishing-fishcenter-system
       - update/storage-system
+      - update/faction-system
       - fix/fishing-radar-coordinate-water
     paths:
       - "gamemodes/**/*.pwn"
@@ -28,6 +29,7 @@ on:
       - main
       - feature/fishing-fishcenter-system
       - update/storage-system
+      - update/faction-system
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"

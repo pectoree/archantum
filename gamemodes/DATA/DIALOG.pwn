@@ -7,6 +7,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     if(Backpack_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
+    if(FactionCore_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(dialogid == 0x7F37)
     {
         if(!response)
@@ -15550,8 +15551,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
-            new radarItem = 5 + (pData[playerid][pGpsIns] > 0 ? 1 : 0) +
+            new myInvoiceItem = 5 + (pData[playerid][pGpsIns] > 0 ? 1 : 0) +
                 (pData[playerid][pTwtIns] > 0 ? 1 : 0) + (pData[playerid][pAonaIns] > 0 ? 1 : 0);
+            if(listitem == myInvoiceItem) return FactionCore_ShowInvoices(playerid);
+            new radarItem = myInvoiceItem + 1;
             if(pData[playerid][pRadarIns] > 0 && listitem == radarItem)
             {
                 ShowPlayerDialog(playerid, 0x7F54, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");

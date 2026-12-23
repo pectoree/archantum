@@ -151,6 +151,7 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "money", pData[playerid][pMoney]);
 	cache_get_value_name_int(0, "bmoney", pData[playerid][pBankMoney]);
 	cache_get_value_name_int(0, "brek", pData[playerid][pBankRek]);
+	cache_get_value_name_int(0, "bankcard_expiry", pData[playerid][pBankCardExpiry]);
 	cache_get_value_name_int(0, "phone", pData[playerid][pPhone]);
 	cache_get_value_name_int(0, "phonecredit", pData[playerid][pPhoneCredit]);
 	cache_get_value_name_int(0, "phonebook", pData[playerid][pPhoneBook]);

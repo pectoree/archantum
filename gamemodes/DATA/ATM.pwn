@@ -277,7 +277,7 @@ CMD:atm(playerid, params[])
 
 		new tstr[128];
 		format(tstr, sizeof(tstr), ""ORANGE_E"ATM Stock: "LB_E"%s", FormatMoney(AtmData[id][atmStock]));
-		ShowPlayerDialog(playerid, DIALOG_ATM, DIALOG_STYLE_LIST, tstr, "Check Balance\nWithdraw Money\nTransfer Money\nSign Paycheck", "Select", "Cancel");
+		ShowPlayerDialog(playerid, DIALOG_ATM, DIALOG_STYLE_LIST, tstr, "Check Balance\nWithdraw Money\nTransfer Money\nSign Paycheck\nPay Invoice", "Select", "Cancel");
 	}
 	return 1;
 }
