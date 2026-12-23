@@ -347,9 +347,9 @@ public FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid,staff,
         return FactionResto_StartRefund(playerid,actorDbId,buyer,buyerDbId,factionid,recipe,price,quantity);
     pData[buyer][pMoney]=money;
     UpdatePlayerData(buyer);
-    Info(buyer,"Pembelian %s berhasil. Total: %s.",item,FormatMoney(price));
+    SendClientMessageEx(buyer,COLOR_WHITEP,"Pembelian %s berhasil. Total: %s.",item,FormatMoney(price));
     if(playerid!=buyer&&IsPlayerConnected(playerid)&&pData[playerid][pID]==actorDbId)
-        Info(playerid,"Layanan RESTO berhasil diberikan kepada %s.",pData[buyer][pName]);
+        SendClientMessageEx(playerid,COLOR_WHITEP,"Layanan RESTO berhasil diberikan kepada %s.",pData[buyer][pName]);
     FactionCore_Log(factionid,buyerDbId,"RESTO_SALE",item);
     return 1;
 }
@@ -377,7 +377,7 @@ public FactionResto_OnDeposited(playerid,dbid,amount)
     }
     if(!success) return Error(playerid,"Deposit gagal. Pastikan kamu On Duty dan item tersedia.");
     FactionResto_InventoryConsume(playerid,FR_DepositItem[playerid],amount);
-    Info(playerid,"%d %s berhasil disimpan ke RESTO Storage. Sisa inventory: %d.",
+    SendClientMessageEx(playerid,COLOR_WHITEP,"%d %s berhasil disimpan ke RESTO Storage. Sisa inventory: %d.",
         amount,FR_DepositItem[playerid],remaining);
     FactionCore_Log(pData[playerid][pFaction],dbid,"RESTO_DEPOSIT",FR_DepositItem[playerid]);
     return 1;
@@ -398,12 +398,12 @@ forward FactionResto_OnCrafted(playerid,dbid);
 public FactionResto_OnCrafted(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    new success,reason,stock;
+    new success,reason,stockCount;
     if(cache_num_rows())
     {
         cache_get_value_name_int(0,"success",success);
         cache_get_value_name_int(0,"reason",reason);
-        cache_get_value_name_int(0,"stock",stock);
+        cache_get_value_name_int(0,"stock",stockCount);
     }
     if(!success)
     {
@@ -411,7 +411,7 @@ public FactionResto_OnCrafted(playerid,dbid)
         if(reason==2) return Error(playerid,"Recipe makanan sedang cooldown.");
         return Error(playerid,"Recipe Food Table tidak ditemukan atau faction tidak aktif.");
     }
-    Info(playerid,"Food berhasil dibuat. Stok %s sekarang %d.",FR_SelectedRecipe[playerid],stock);
+    SendClientMessageEx(playerid,COLOR_WHITEP,"Food berhasil dibuat. Stok %s sekarang %d.",FR_SelectedRecipe[playerid],stockCount);
     FactionCore_Log(pData[playerid][pFaction],dbid,"RESTO_CRAFT",FR_SelectedRecipe[playerid]);
     return 1;
 }
