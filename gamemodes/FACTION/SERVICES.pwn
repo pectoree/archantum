@@ -3,6 +3,8 @@
 #define SVC_NEARBY 62001
 #define SVC_QUIZ 62002
 #define SVC_NEWS_AD 62003
+#define SVC_NEWS_BROADCAST_TEXT 62004
+#define SVC_NEWS_LIVE_TEXT 62005
 #define SVC_MAX_NEAR 20
 #define SVC_QUIZ_COUNT 10
 
@@ -117,7 +119,12 @@ stock FactionServices_ShowMenu(playerid)
             format(list,sizeof(list),"Medicine\nAntidepressant\nBandage");
     }
     else if(!strcmp(SVC_Type[playerid],"NEWS",true))
-        format(list,sizeof(list),"Advertisement");
+    {
+        if(SVC_StaffMode[playerid])
+            format(list,sizeof(list),"Advertisement\nBroadcast On/Off\nSend Broadcast\nInvite Guest\nRemove Guest\nGuest LIVE");
+        else
+            format(list,sizeof(list),"Advertisement");
+    }
     else if(!strcmp(SVC_Type[playerid],"RESTO",true))
         return FactionResto_ShowPublicMenu(playerid,SVC_Faction[playerid],SVC_TargetId[playerid]);
     else
@@ -736,12 +743,34 @@ stock FactionServices_Select(playerid,listitem)
     }
     else if(!strcmp(SVC_Type[playerid],"NEWS",true))
     {
-        if(listitem!=0) return 1;
-        if(SVC_PendingAction[targetid]) return Error(playerid,"Transaksi player tersebut sedang diproses.");
-        SVC_AdTarget[playerid]=targetid;
-        return ShowPlayerDialog(playerid,SVC_NEWS_AD,DIALOG_STYLE_INPUT,"NEWS Advertisement",
-            "Masukkan isi iklan (maksimal 100 karakter). Harga mengikuti konfigurasi GOV.",
-            "Publish","Cancel");
+        if(listitem==0)
+        {
+            if(SVC_PendingAction[targetid]) return Error(playerid,"Transaksi player tersebut sedang diproses.");
+            SVC_AdTarget[playerid]=targetid;
+            return ShowPlayerDialog(playerid,SVC_NEWS_AD,DIALOG_STYLE_INPUT,"NEWS Advertisement",
+                "Masukkan isi iklan (maksimal 100 karakter). Harga mengikuti konfigurasi GOV.",
+                "Publish","Cancel");
+        }
+        if(!SVC_StaffMode[playerid]||!pData[playerid][pOnDuty]||!Faction_IsType(playerid,"NEWS"))
+            return Error(playerid,"Fitur broadcast hanya tersedia untuk petugas NEWS On Duty.");
+        switch(listitem)
+        {
+            case 1: return News_Request(playerid,1,"",INVALID_PLAYER_ID);
+            case 2:
+                return ShowPlayerDialog(playerid,SVC_NEWS_BROADCAST_TEXT,DIALOG_STYLE_INPUT,"NEWS Broadcast",
+                    "Masukkan teks berita (maksimal 127 karakter):","Send","Cancel");
+            case 3: return News_Request(playerid,3,"",targetid);
+            case 4: return News_Request(playerid,4,"",targetid);
+            case 5:
+            {
+                if(pData[targetid][pNewsGuest]!=playerid)
+                    return Error(playerid,"Player tersebut belum menjadi guest siaranmu.");
+                SVC_AdTarget[playerid]=targetid;
+                return ShowPlayerDialog(playerid,SVC_NEWS_LIVE_TEXT,DIALOG_STYLE_INPUT,"NEWS LIVE",
+                    "Masukkan teks LIVE (maksimal 127 karakter):","Send","Cancel");
+            }
+        }
+        return 1;
     }
     else return Error(playerid,"Layanan ini belum tersedia pada faction tersebut.");
 
@@ -810,7 +839,6 @@ stock FactionServices_Select(playerid,listitem)
 
 stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
-    #pragma unused inputtext
     if(dialogid==SVC_NEARBY)
     {
         if(!response) return 1;
@@ -824,6 +852,26 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
     {
         if(!response) return 1;
         return FactionServices_Select(playerid,listitem);
+    }
+    if(dialogid==SVC_NEWS_BROADCAST_TEXT)
+    {
+        if(!response) return 1;
+        if(!pData[playerid][pOnDuty]||!Faction_IsType(playerid,"NEWS"))
+            return Error(playerid,"Kamu harus On Duty di NEWS untuk mengirim broadcast.");
+        if(isnull(inputtext)||strlen(inputtext)>127)
+            return Error(playerid,"Teks broadcast wajib diisi dan maksimal 127 karakter.");
+        return News_Request(playerid,2,inputtext,INVALID_PLAYER_ID);
+    }
+    if(dialogid==SVC_NEWS_LIVE_TEXT)
+    {
+        if(!response) { SVC_AdTarget[playerid]=INVALID_PLAYER_ID; return 1; }
+        new guest=SVC_AdTarget[playerid];
+        if(guest==INVALID_PLAYER_ID||!IsPlayerConnected(guest)||pData[guest][pNewsGuest]!=playerid)
+            return Error(playerid,"Undangan LIVE sudah tidak valid.");
+        if(isnull(inputtext)||strlen(inputtext)>127)
+            return Error(playerid,"Teks LIVE wajib diisi dan maksimal 127 karakter.");
+        SVC_AdTarget[playerid]=INVALID_PLAYER_ID;
+        return News_Request(guest,5,inputtext,playerid);
     }
     if(dialogid==SVC_NEWS_AD)
     {
