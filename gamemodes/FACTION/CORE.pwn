@@ -1443,6 +1443,18 @@ public FC_OnBalance(playerid,playerdbid)
     return 1;
 }
 
+stock FC_OpenMemberMgmt(playerid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pFaction]<1)
+        return Error(playerid,"Kamu bukan anggota faction.");
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT id FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='member.manage' AND allowed=1 LIMIT 1",
+        pData[playerid][pFaction],pData[playerid][pFactionRank]);
+    mysql_tquery(g_SQL,query,"FC_OnMemberManageAccess","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+
 forward FC_OnMemberManageAccess(playerid,playerdbid);
 public FC_OnMemberManageAccess(playerid,playerdbid)
 {

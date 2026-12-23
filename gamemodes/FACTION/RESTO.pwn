@@ -69,10 +69,24 @@ public FactionResto_OnPointSaved(playerid,dbid)
 
 CMD:editfoodtable(playerid,params[])
 {
-    new factionid;
+    new factionid,query[256];
     if(sscanf(params,"d",factionid)) return Usage(playerid,"/editfoodtable [idfaction]");
-    if(factionid!=pData[playerid][pFaction]||!FactionResto_IsMember(playerid)||pData[playerid][pFactionRank]<5)
-        return Error(playerid,"Hanya High Rank RESTO yang dapat mengedit Food Table.");
+    if(factionid!=pData[playerid][pFaction]||!FactionResto_IsMember(playerid))
+        return Error(playerid,"Kamu harus anggota RESTO dari faction yang sama.");
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT allowed FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='locker.manage' LIMIT 1",
+        factionid,pData[playerid][pFactionRank]);
+    mysql_tquery(g_SQL,query,"FR_OnEditAccess","ddd",playerid,pData[playerid][pID],factionid);
+    return 1;
+}
+forward FR_OnEditAccess(playerid,playerdbid,factionid);
+public FR_OnEditAccess(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid) return 1;
+    new allowed;
+    if(!cache_num_rows()) return Error(playerid,"Permission locker belum tersedia.");
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission locker.manage.");
     FR_EditFaction[playerid]=factionid;
     ShowPlayerDialog(playerid,FR_DLG_EDIT,DIALOG_STYLE_LIST,"Edit Food Table","Move Location\nEdit Food Price\nEdit Ingredient Recipe","Select","Close");
     return 1;

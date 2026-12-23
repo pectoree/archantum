@@ -533,60 +533,14 @@ CMD:gov(playerid,params[])
 
 CMD:setrank(playerid, params[])
 {
-	new rank, otherid;
-	if(pData[playerid][pFactionLead] == 0 && pData[playerid][pFactionRank] < 5)
-		return Error(playerid, "You must faction leader!");
-		
-	if(sscanf(params, "ud", otherid, rank))
-        return Usage(playerid, "/setrank [playerid/PartOfName] [rank 1-6]");
-		
-	if(otherid == INVALID_PLAYER_ID)
-		return Error(playerid, "Invalid ID.");
-	
-	if(otherid == playerid)
-		return Error(playerid, "Invalid ID.");
-	
-	if(pData[otherid][pFaction] != pData[playerid][pFaction])
-		return Error(playerid, "This player is not in your devision!");
-	
-	if(rank < 1 || rank > 6)
-		return Error(playerid, "rank must 1 - 6 only");
-	
-	pData[otherid][pFactionRank] = rank;
-	Servers(playerid, "You has set %s faction rank to level %d", pData[otherid][pName], rank);
-	Servers(otherid, "%s has set your faction rank to level %d", pData[playerid][pName], rank);
-	return 1;
+    #pragma unused params
+    return FC_OpenMemberMgmt(playerid);
 }
 
 CMD:uninvite(playerid, params[])
 {
-	if(pData[playerid][pFaction] <= 0)
-		return Error(playerid, "You are not faction!");
-		
-	if(pData[playerid][pFactionRank] < 5)
-		return Error(playerid, "You must faction level 5 - 6!");
-	
-	if(!pData[playerid][pOnDuty])
-        return Error(playerid, "You must on duty!.");
-	new otherid;
-    if(sscanf(params, "u", otherid))
-        return Usage(playerid, "/uninvite [playerid/PartOfName]");
-		
-	if(!IsPlayerConnected(otherid))
-		return Error(playerid, "Invalid ID.");
-	
-	if(otherid == playerid)
-		return Error(playerid, "Invalid ID.");
-	
-	if(pData[otherid][pFactionRank] > pData[playerid][pFactionRank])
-		return Error(playerid, "You cant kick him.");
-		
-	pData[otherid][pFactionRank] = 0;
-	pData[otherid][pFaction] = 0;
-	pData[otherid][pFactionType][0]=EOS;
-	Servers(playerid, "Anda telah mengeluarkan %s dari faction.", pData[otherid][pName]);
-	Servers(otherid, "%s telah mengkick anda dari faction.", pData[playerid][pName]);
-	return 1;
+    #pragma unused params
+    return FC_OpenMemberMgmt(playerid);
 }
 
 CMD:invite(playerid, params[])

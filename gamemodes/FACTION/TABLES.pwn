@@ -61,11 +61,25 @@ public FT_OnPointDeleted(playerid,dbid)
 }
 CMD:editfguntable(playerid,params[])
 {
-    new id;
+    new id,query[256];
     if(sscanf(params,"d",id)) return Usage(playerid,"/editfguntable [idfaction]");
-    if(id!=pData[playerid][pFaction]||pData[playerid][pFactionRank]<5)
-        return Error(playerid,"Kamu harus High Rank di faction PD tersebut.");
-    SetPVarInt(playerid,"FT_EDIT_FACTION",id);
+    if(id!=pData[playerid][pFaction]||!Faction_IsType(playerid,"PD"))
+        return Error(playerid,"Kamu harus anggota PD dari faction yang sama.");
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT allowed FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='locker.manage' LIMIT 1",
+        id,pData[playerid][pFactionRank]);
+    mysql_tquery(g_SQL,query,"FT_OnEditAccess","ddd",playerid,pData[playerid][pID],id);
+    return 1;
+}
+forward FT_OnEditAccess(playerid,playerdbid,factionid);
+public FT_OnEditAccess(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid) return 1;
+    new allowed;
+    if(!cache_num_rows()) return Error(playerid,"Permission locker belum tersedia.");
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission locker.manage.");
+    SetPVarInt(playerid,"FT_EDIT_FACTION",factionid);
     ShowPlayerDialog(playerid,FT_EDIT_MENU,DIALOG_STYLE_LIST,"Edit PD Gun Table",
         "Move Gun Table Location\nWeapon Recipe Cost\nArmor Stock Status","Select","Close");
     return 1;
