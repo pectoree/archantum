@@ -368,18 +368,11 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
     }
     if(SVC_PendingAction[targetid]>=SVC_ACT_MEDICINE&&SVC_PendingAction[targetid]<=SVC_ACT_BANDAGE)
     {
-        new item[32],model;
-        switch(SVC_PendingAction[targetid])
-        {
-            case SVC_ACT_MEDICINE: { format(item,sizeof(item),"Medicine"); model=1575; }
-            case SVC_ACT_ANTIDEPRESSANT: { format(item,sizeof(item),"Antidepressant"); model=1575; }
-            case SVC_ACT_BANDAGE: { format(item,sizeof(item),"Bandage"); model=11747; }
-        }
         if(!FactionMD_GiveServiceItem(targetid,SVC_PendingAction[targetid]))
         {
             new refund[256];
             mysql_format(g_SQL,refund,sizeof(refund),"CALL Faction_RefundPublicService(%d,%d,%d,'%e')",targetdbid,actordb,price,SVC_PendingCode[targetid]);
-            mysql_tquery(g_SQL,refund,"FactionServices_OnMedicalRefund","dddd",targetid,targetdbid,actorid,actordb);
+            mysql_tquery(g_SQL,refund,"SVC_MedRefund","dddd",targetid,targetdbid,actorid,actordb);
             return Error(targetid,"Inventory tidak dapat menerima obat. Pengembalian pembayaran sedang diproses.");
         }
         Info(targetid,"Obat berhasil dibeli dari MD Services.");
@@ -428,18 +421,18 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
 }
 
 
-forward FactionServices_OnMedicalRefund(playerid,targetdbid,actorid,actordb);
-public FactionServices_OnMedicalRefund(playerid,targetdbid,actorid,actordb)
+forward SVC_MedRefund(playerid,targetdbid,actorid,actordb);
+public SVC_MedRefund(playerid,targetdbid,actorid,actordb)
 {
     new success;
     if(cache_num_rows()) cache_get_value_name_int(0,"success",success);
     new query[160];
     mysql_format(g_SQL,query,sizeof(query),"SELECT money FROM players WHERE reg_id=%d LIMIT 1",targetdbid);
-    mysql_tquery(g_SQL,query,"FactionServices_OnMedicalRefundBalance","ddddd",playerid,targetdbid,actorid,actordb,success);
+    mysql_tquery(g_SQL,query,"SVC_MedRefundBal","ddddd",playerid,targetdbid,actorid,actordb,success);
     return 1;
 }
-forward FactionServices_OnMedicalRefundBalance(playerid,targetdbid,actorid,actordb,refunded);
-public FactionServices_OnMedicalRefundBalance(playerid,targetdbid,actorid,actordb,refunded)
+forward SVC_MedRefundBal(playerid,targetdbid,actorid,actordb,refunded);
+public SVC_MedRefundBal(playerid,targetdbid,actorid,actordb,refunded)
 {
     if(!cache_num_rows()) return 1;
     new money;
