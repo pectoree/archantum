@@ -7,7 +7,7 @@
 #define MD_DLG_IMPORT 61705
 #define MD_DLG_IMPORT_AMOUNT 61706
 
-new MD_Recipe[MAX_PLAYERS][3];
+new MD_RecipeIndex[MAX_PLAYERS][3], MD_LockerIndex[MAX_PLAYERS][3];
 new MD_RecipeCount[MAX_PLAYERS];
 new MD_SelectedMedicine[MAX_PLAYERS];
 new MD_ImportPrice[MAX_PLAYERS];
@@ -136,7 +136,7 @@ public MD_OnRecipeList(playerid,dbid)
         if(!strcmp(key,"MEDICINE",true)) index=0;
         else if(!strcmp(key,"ANTIDEPRESSANT",true)) index=1;
         else index=2;
-        MD_Recipe[index][playerid]=cost;
+        MD_RecipeIndex[playerid][i]=index;
         MD_MedicineName(index,name,sizeof(name));
         if(until>gettime()) format(line,sizeof(line),"%s\t%d g\t%d\t%d sec\n",name,cost,stock,until-gettime());
         else format(line,sizeof(line),"%s\t%d g\t%d\tReady\n",name,cost,stock);
@@ -148,8 +148,9 @@ public MD_OnRecipeList(playerid,dbid)
 stock MD_CraftMedicine(playerid,index)
 {
     new key[32],query[256];
-    MD_MedicineName(index,key,sizeof(key));
-    strtoupper(key);
+    if(index==0) format(key,sizeof(key),"MEDICINE");
+    else if(index==1) format(key,sizeof(key),"ANTIDEPRESSANT");
+    else format(key,sizeof(key),"BANDAGE");
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CraftDrug(%d,'%e',%d)",pData[playerid][pFaction],key,pData[playerid][pID]);
     mysql_tquery(g_SQL,query,"MD_OnCraftResult","ddd",playerid,pData[playerid][pID],index);
     return 1;
@@ -199,7 +200,7 @@ public MD_OnLockerStock(playerid,dbid)
         if(!strcmp(item,"Medicine",true)) index=0;
         else if(!strcmp(item,"Antidepressant",true)) index=1;
         else index=2;
-        MD_Recipe[index][playerid]=stock;
+        MD_LockerIndex[playerid][i]=index;
         format(line,sizeof(line),"%s\t%d\n",item,stock);
         strcat(list,line);
     }
@@ -343,12 +344,7 @@ stock FactionMD_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return 1;
         if(listitem<0||listitem>=MD_RecipeCount[playerid]||listitem>=3) return Error(playerid,"Pilihan obat tidak valid.");
-        new item[32],index;
-        if(MD_RecipeCount[playerid]==0) return 1;
-        new q[256];
-        // The dialog row order follows the recipe enum order.
-        index=listitem;
-        MD_MedicineName(index,item,sizeof(item));
+        new index=MD_RecipeIndex[playerid][listitem];
         return MD_CraftMedicine(playerid,index);
     }
     if(dialogid==MD_DLG_EDIT)
@@ -377,7 +373,9 @@ stock FactionMD_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         new grams=strval(inputtext),query[512],key[32],name[32];
         if(grams<1||grams>100000) return Error(playerid,"Kebutuhan Marijuana harus 1-100000 gram per batch.");
         MD_MedicineName(MD_SelectedMedicine[playerid],name,sizeof(name));
-        format(key,sizeof(key),"%s",name); strtoupper(key);
+        if(MD_SelectedMedicine[playerid]==0) format(key,sizeof(key),"MEDICINE");
+        else if(MD_SelectedMedicine[playerid]==1) format(key,sizeof(key),"ANTIDEPRESSANT");
+        else format(key,sizeof(key),"BANDAGE");
         mysql_format(g_SQL,query,sizeof(query),
             "INSERT INTO faction_recipes(faction_id,recipe_key,output_item,marijuana_cost,batch_size,cooldown_seconds) "
             "SELECT %d,'%e','%e',%d,5,1 FROM factions WHERE id=%d AND type='MD' "
@@ -391,7 +389,7 @@ stock FactionMD_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return 1;
         if(listitem<0||listitem>=3) return Error(playerid,"Obat tidak valid.");
-        MD_SelectedMedicine[playerid]=listitem;
+        MD_SelectedMedicine[playerid]=MD_LockerIndex[playerid][listitem];
         ShowPlayerDialog(playerid,MD_DLG_TAKE,DIALOG_STYLE_INPUT,"Ambil Legal Medicine","Masukkan jumlah yang ingin diambil:","Take","Cancel");
         return 1;
     }

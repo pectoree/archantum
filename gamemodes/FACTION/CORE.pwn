@@ -229,6 +229,8 @@ public FactionCore_OnCreate(playerid)
     mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_recipes(faction_id,recipe_key,output_item,marijuana_cost,batch_size,cooldown_seconds) SELECT %d,r.key_name,r.output_name,0,5,1 FROM factions f CROSS JOIN (SELECT 'MEDICINE' AS key_name,'Medicine' AS output_name UNION ALL SELECT 'ANTIDEPRESSANT','Antidepressant' UNION ALL SELECT 'BANDAGE','Bandage') r WHERE f.id=%d AND f.type='MD'",factionid,factionid);
     mysql_tquery(g_SQL,query);
+    format(query,sizeof(query),"INSERT IGNORE INTO faction_services(faction_id,service_code,service_name,price,enabled) SELECT %d,'import_marijuana','Import Marijuana',0,1 FROM factions WHERE id=%d AND type='MD'",factionid,factionid);
+    mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT %d,r.rank_level,p.permission_key,IF(r.rank_level>=5,1,0) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'vehicle.manage') p WHERE r.faction_id=%d",factionid,factionid);
     mysql_tquery(g_SQL,query); FactionCore_Log(factionid,pData[playerid][pID],"FACTION_CREATE","Faction baru dibuat");
     Info(playerid,"Faction baru berhasil dibuat dengan ID %d.",factionid);
