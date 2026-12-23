@@ -836,22 +836,26 @@ CMD:cuff(playerid, params[])
 	return 1;
 }*/
 
-CMD:takeweapon(playerid, params[])
+CMD:takeweapon(playerid,params[])
 {
-	if(pData[playerid][pFaction] == 1)
-        return Error(playerid, "Kamu harus menjadi police officer.");
-	{
-		new otherid;
-		if(sscanf(params, "u", playerid)) return Usage(playerid, "USAGE: /takeweapon [playerid/partofname]");
-
-		if(IsPlayerConnected(playerid))
-		{
-			ResetPlayerWeaponsEx(playerid);
-			Info(playerid, "You has taken gun from %s", pData[otherid][pName]);
-			Info(otherid, "Officer %s has taken your gun.", pData[playerid][pName]);
-		}
-	}
-	return 1;
+    new otherid;
+    if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty])
+        return Error(playerid,"Hanya petugas PD On Duty yang dapat mengambil senjata.");
+    if(sscanf(params,"u",otherid)) return Usage(playerid,"/takeweapon [playerid]");
+    if(otherid==INVALID_PLAYER_ID||!IsPlayerConnected(otherid))
+        return Error(playerid,"Player tidak ditemukan.");
+    if(otherid==playerid) return Error(playerid,"Tidak dapat mengambil senjata sendiri.");
+    if(GetPlayerVirtualWorld(playerid)!=GetPlayerVirtualWorld(otherid)||
+        GetPlayerInterior(playerid)!=GetPlayerInterior(otherid))
+        return Error(playerid,"Player harus berada di lokasi yang sama.");
+    new Float:x,Float:y,Float:zpos;
+    GetPlayerPos(otherid,x,y,zpos);
+    if(!IsPlayerInRangeOfPoint(playerid,5.0,x,y,zpos))
+        return Error(playerid,"Player harus berada dalam jarak 5 meter.");
+    ResetPlayerWeaponsEx(otherid);
+    Info(playerid,"Senjata %s berhasil disita.",pData[otherid][pName]);
+    Info(otherid,"Petugas %s telah menyita senjatamu.",pData[playerid][pName]);
+    return 1;
 }
 
 CMD:uncuff(playerid, params[])
