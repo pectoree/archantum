@@ -1097,39 +1097,9 @@ CMD:lockbisnis(playerid, params[])
 
 CMD:sellbisnis(playerid, params[])
 {
-	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 910.90, 256.46, 1289.98)) return Error(playerid, "Anda harus berada di City Hall!");
-	if(GetOwnedBisnis(playerid) == 0) return Error(playerid, "Anda tidak memiliki bisnis.");
-	//if(!Player_OwnsBusiness(playerid, id)) return Error(playerid, "You don't own this business.");
-	new bid, _tmpstring[128], count = GetOwnedBisnis(playerid), CMDSString[512];
-	CMDSString = "";
-	new lock[128];
-	Loop(itt, (count + 1), 1)
-	{
-	    bid = ReturnPlayerBisnisID(playerid, itt);
-		if(bData[bid][bLocked] == 0)
-		{
-			lock = ""GREEN_LIGHT"Dibuka{ffffff}";
-		
-		}
-		else if(bData[bid][bLocked] == 1)
-		{
-			lock = ""RED_E"Dikunci{ffffff} ";
-		}
-		else
-		{
-			lock = ""RED_E"Disegel"WHITE_E"";
-		}
-		if(itt == count)
-		{
-		    format(_tmpstring, sizeof(_tmpstring), ""LB_E"%d.\t{FFFF2A}%s   (%s{FFFF2A})\n", itt, bData[bid][bName], lock);
-		}
-		else format(_tmpstring, sizeof(_tmpstring), ""LB_E"%d.\t{FFFF2A}%s  (%s{FFFF2A})\n", itt, bData[bid][bName], lock);
-		strcat(CMDSString, _tmpstring);
-	}
-	ShowPlayerDialog(playerid, DIALOG_SELL_BISNISS, DIALOG_STYLE_LIST, "Sell Bisnis", CMDSString, "Sell", "Cancel");
-	return 1;
+    #pragma unused params
+    return Error(playerid,"Penjualan bisnis sekarang tersedia melalui Services GOV di point publik.");
 }
-
 CMD:mybis(playerid)
 {
 	if(GetOwnedBisnis(playerid) == 0) return Error(playerid, "Anda tidak memiliki bisnis.");
