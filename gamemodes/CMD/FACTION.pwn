@@ -1,3 +1,127 @@
+// Dynamic NEWS faction commands. Faction identity is verified against the database.
+#define NEWS_ACT_BROADCAST 1
+#define NEWS_ACT_TEXT 2
+#define NEWS_ACT_INVITE 3
+#define NEWS_ACT_REMOVE 4
+#define NEWS_ACT_LIVE 5
+#define NEWS_ACT_ONLINE 6
+new NEWS_Action[MAX_PLAYERS], NEWS_DbId[MAX_PLAYERS], NEWS_Target[MAX_PLAYERS], NEWS_TargetDb[MAX_PLAYERS];
+new NEWS_Text[MAX_PLAYERS][128];
+
+stock News_Request(playerid,action,const text[],targetid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1)
+        return Error(playerid,"Kamu bukan anggota faction aktif.");
+    if(action==NEWS_ACT_LIVE)
+    {
+        if(targetid==INVALID_PLAYER_ID||!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
+            return Error(playerid,"Host NEWS tidak ditemukan.");
+    }
+    NEWS_Action[playerid]=action;
+    NEWS_DbId[playerid]=pData[playerid][pID];
+    NEWS_Target[playerid]=targetid;
+    NEWS_TargetDb[playerid]=(targetid!=INVALID_PLAYER_ID&&IsPlayerConnected(targetid))?pData[targetid][pID]:0;
+    format(NEWS_Text[playerid],sizeof(NEWS_Text[]),"%s",text);
+    new factionid=(action==NEWS_ACT_LIVE)?pData[targetid][pFaction]:pData[playerid][pFaction];
+    new query[192];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT type,name FROM factions WHERE id=%d AND is_active=1 LIMIT 1",factionid);
+    mysql_tquery(g_SQL,query,"News_OnFaction","dd",playerid,NEWS_DbId[playerid]);
+    return 1;
+}
+forward News_OnFaction(playerid,dbid);
+public News_OnFaction(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||!pData[playerid][IsLoggedIn]) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Data faction NEWS tidak ditemukan.");
+    new type[12],factionname[48];
+    cache_get_value_name(0,"type",type,sizeof(type));
+    cache_get_value_name(0,"name",factionname,sizeof(factionname));
+    if(strcmp(type,"NEWS",true)!=0) return Error(playerid,"Command ini hanya tersedia untuk faction NEWS.");
+    new action=NEWS_Action[playerid],targetid=NEWS_Target[playerid];
+    if(action!=NEWS_ACT_LIVE&&!pData[playerid][pOnDuty])
+        return Error(playerid,"Kamu harus On Duty untuk menggunakan layanan NEWS.");
+    if(action==NEWS_ACT_LIVE)
+    {
+        if(!IsPlayerConnected(targetid)||pData[targetid][pID]!=NEWS_TargetDb[playerid]||
+            !pData[targetid][pOnDuty]||!pData[targetid][pBroadcast]||pData[playerid][pNewsGuest]!=targetid)
+            return Error(playerid,"Undangan LIVE sudah tidak aktif.");
+        foreach(new i:Player)
+            if(IsPlayerConnected(i))
+                SendClientMessageEx(i,COLOR_LIGHTGREEN,"[%s] Guest %s: %s",factionname,ReturnName(playerid),NEWS_Text[playerid]);
+        return 1;
+    }
+    switch(action)
+    {
+        case NEWS_ACT_BROADCAST:
+        {
+            if(!pData[playerid][pBroadcast])
+            {
+                pData[playerid][pBroadcast]=true;
+                SendNearbyMessage(playerid,30.0,COLOR_PURPLE,"* %s memulai siaran NEWS.",ReturnName(playerid));
+                Servers(playerid,"Siaran dimulai. Gunakan /bc [teks] untuk mengirim berita.");
+            }
+            else
+            {
+                pData[playerid][pBroadcast]=false;
+                foreach(new i:Player) if(pData[i][pNewsGuest]==playerid) pData[i][pNewsGuest]=INVALID_PLAYER_ID;
+                SendNearbyMessage(playerid,30.0,COLOR_PURPLE,"* %s mengakhiri siaran NEWS.",ReturnName(playerid));
+                Servers(playerid,"Siaran NEWS dihentikan.");
+            }
+        }
+        case NEWS_ACT_TEXT:
+        {
+            if(!pData[playerid][pBroadcast]) return Error(playerid,"Mulai siaran dengan /broadcast terlebih dahulu.");
+            if(isnull(NEWS_Text[playerid])) return Error(playerid,"Teks berita kosong.");
+            foreach(new i:Player)
+            {
+                if(strlen(NEWS_Text[playerid])>64)
+                {
+                    SendClientMessageEx(i,COLOR_ORANGE,"[%s] Reporter %s: %.64s",factionname,ReturnName(playerid),NEWS_Text[playerid]);
+                    SendClientMessageEx(i,COLOR_ORANGE,"...%s",NEWS_Text[playerid][64]);
+                }
+                else SendClientMessageEx(i,COLOR_ORANGE,"[%s] Reporter %s: %s",factionname,ReturnName(playerid),NEWS_Text[playerid]);
+            }
+        }
+        case NEWS_ACT_INVITE:
+        {
+            if(!pData[playerid][pBroadcast]) return Error(playerid,"Kamu harus sedang siaran untuk mengundang guest.");
+            if(!IsPlayerConnected(targetid)||pData[targetid][pID]!=NEWS_TargetDb[playerid]||!NearPlayer(playerid,targetid,5.0))
+                return Error(playerid,"Player target sudah tidak berada di dekatmu.");
+            if(targetid==playerid||pData[targetid][pNewsGuest]!=INVALID_PLAYER_ID)
+                return Error(playerid,"Player tersebut tidak dapat menjadi guest.");
+            pData[targetid][pNewsGuest]=playerid;
+            Info(playerid,"%s berhasil ditambahkan sebagai guest.",ReturnName(targetid));
+            Info(targetid,"%s mengundangmu ke siaran LIVE. Gunakan /live [teks].",ReturnName(playerid));
+        }
+        case NEWS_ACT_REMOVE:
+        {
+            if(!pData[playerid][pBroadcast]) return Error(playerid,"Kamu harus sedang siaran untuk menghapus guest.");
+            if(!IsPlayerConnected(targetid)||pData[targetid][pID]!=NEWS_TargetDb[playerid]||!NearPlayer(playerid,targetid,5.0))
+                return Error(playerid,"Player target sudah tidak berada di dekatmu.");
+            if(targetid==playerid||pData[targetid][pNewsGuest]!=playerid)
+                return Error(playerid,"Player tersebut bukan guest siaranmu.");
+            pData[targetid][pNewsGuest]=INVALID_PLAYER_ID;
+            Info(playerid,"%s dikeluarkan dari siaran.",ReturnName(targetid));
+            Info(targetid,"Undangan LIVE dari %s telah berakhir.",ReturnName(playerid));
+        }
+        case NEWS_ACT_ONLINE:
+        {
+            new list[2048],line[128],duty[16];
+            format(list,sizeof(list),"Name\tRank\tStatus\tDuty Time\n");
+            foreach(new i:Player)
+            {
+                if(pData[i][pFaction]!=pData[playerid][pFaction]) continue;
+                format(duty,sizeof(duty),pData[i][pOnDuty]?"On Duty":"Off Duty");
+                format(line,sizeof(line),"%s(%d)\t%s(%d)\t%s\t%d min\n",
+                    pData[i][pName],i,GetFactionRank(i),pData[i][pFactionRank],duty,pData[i][pFactionDutyMinutes]);
+                strcat(list,line);
+            }
+            ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_TABLIST_HEADERS,factionname,list,"Close","");
+        }
+    }
+    return 1;
+}
+
 //-----------[ Faction Commands ]------------
 CMD:factionhelp(playerid)
 {
@@ -1616,178 +1740,44 @@ CMD:healbone(playerid, params[])
 	return 1;
 }
 
-//SANEW Commands
-CMD:sanaonline(playerid, params[])
+// NEWS Commands
+CMD:sanaonline(playerid,params[])
 {
-	if(pData[playerid][pFaction] != 4)
-        return Error(playerid, "Kamu harus menjadi sanew officer.");
-	if(pData[playerid][pFactionRank] < 1)
-		return Error(playerid, "Kamu harus memiliki peringkat tertinggi!");
-		
-	new duty[16], lstr[1024];
-	format(lstr, sizeof(lstr), "Name\tRank\tStatus\tDuty Time\n");
-	foreach(new i: Player)
-	{
-		if(pData[i][pFaction] == 4)
-		{
-			switch(pData[i][pOnDuty])
-			{
-				case 0:
-				{
-					duty = "Off Duty";
-				}
-				case 1:
-				{
-					duty = ""BLUE_E"On Duty";
-				}
-			}
-			format(lstr, sizeof(lstr), "%s%s(%d)\t%s(%d)\t%s\t%d detik", lstr, pData[i][pName], i, GetFactionRank(i), pData[i][pFactionRank], duty, pData[i][pOnDutyTime]);
-			format(lstr, sizeof(lstr), "%s\n", lstr);
-		}
-	}
-	format(lstr, sizeof(lstr), "%s\n", lstr);
-	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_TABLIST_HEADERS, "SANA Online", lstr, "Close", "");
-	return 1;
+    #pragma unused params
+    return News_Request(playerid,NEWS_ACT_ONLINE,"",INVALID_PLAYER_ID);
 }
-
-CMD:broadcast(playerid, params[])
+CMD:broadcast(playerid,params[])
 {
-    if(pData[playerid][pFaction] != 4)
-        return Error(playerid, "You must be part of a news faction.");
-
-    //if(!IsSANEWCar(GetPlayerVehicleID(playerid)) || !IsPlayerInRangeOfPoint(playerid, 5, 255.63, 1757.39, 701.09))
-    //    return Error(playerid, "You must be inside a news van or chopper or in sanew studio.");
-
-    if(!pData[playerid][pBroadcast])
-    {
-        pData[playerid][pBroadcast] = true;
-
-        SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s has started a news broadcast.", ReturnName(playerid));
-        Servers(playerid, "You have started a news broadcast (use \"/bc [broadcast text]\" to broadcast).");
-    }
-    else
-    {
-        pData[playerid][pBroadcast] = false;
-
-        foreach (new i : Player) if(pData[i][pNewsGuest] == playerid) 
-		{
-            pData[i][pNewsGuest] = INVALID_PLAYER_ID;
-        }
-        SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s has stopped a news broadcast.", ReturnName(playerid));
-        Servers(playerid, "You have stopped the news broadcast.");
-    }
-    return 1;
+    #pragma unused params
+    return News_Request(playerid,NEWS_ACT_BROADCAST,"",INVALID_PLAYER_ID);
 }
-
-
-CMD:bc(playerid, params[])
+CMD:bc(playerid,params[])
 {
-    if(pData[playerid][pFaction] != 4)
-        return Error(playerid, "You must be part of a news faction.");
-
-    if(isnull(params))
-        return Usage(playerid, "/bc [broadcast text]");
-
-    //if(!IsSANEWCar(GetPlayerVehicleID(playerid)) || !IsPlayerInRangeOfPoint(playerid, 5, 255.63, 1757.39, 701.09))
-    //    return Error(playerid, "You must be inside a news van or chopper or in sanew studio.");
-
-    if(!pData[playerid][pBroadcast])
-        return Error(playerid, "You must be broadcasting to use this command.");
-
-    if(strlen(params) > 64) {
-        foreach (new i : Player) /*if(!pData[i][pDisableBC])*/ {
-            SendClientMessageEx(i, COLOR_ORANGE, "[SANA] Reporter %s: %.64s", ReturnName(playerid), params);
-            SendClientMessageEx(i, COLOR_ORANGE, "...%s", params[64]);
-        }
-    }
-    else {
-        foreach (new i : Player) /*if(!pData[i][pDisableBC])*/ {
-            SendClientMessageEx(i, COLOR_ORANGE, "[SANA] Reporter %s: %s", ReturnName(playerid), params);
-        }
-    }
-    return 1;
+    if(isnull(params)) return Usage(playerid,"/bc [broadcast text]");
+    if(strlen(params)>127) return Error(playerid,"Teks berita maksimal 127 karakter.");
+    return News_Request(playerid,NEWS_ACT_TEXT,params,INVALID_PLAYER_ID);
 }
-
-CMD:live(playerid, params[])
+CMD:live(playerid,params[])
 {
-    static
-        livechat[128];
-        
-    if(sscanf(params, "s[128]", livechat))
-        return Usage(playerid, "/live [live chat]");
-
-    if(pData[playerid][pNewsGuest] == INVALID_PLAYER_ID)
-        return Error(playerid, "You're now invite by sanew member to live!");
-
-    /*if(!IsNewsVehicle(GetPlayerVehicleID(playerid)) || !IsPlayerInRangeOfPoint(playerid, 5, 255.63, 1757.39, 701.09))
-        return Error(playerid, "You must in news chopper or in studio to live.");*/
-
-    if(pData[pData[playerid][pNewsGuest]][pFaction] == 4)
-    {
-        foreach (new i : Player) /*if(!pData[i][pDisableBC])*/ {
-            SendClientMessageEx(i, COLOR_LIGHTGREEN, "[SANA] Guest %s: %s", ReturnName(playerid), livechat);
-        }
-    }
-    return 1;
+    if(isnull(params)) return Usage(playerid,"/live [live chat]");
+    if(strlen(params)>127) return Error(playerid,"Teks LIVE maksimal 127 karakter.");
+    if(pData[playerid][pNewsGuest]==INVALID_PLAYER_ID)
+        return Error(playerid,"Kamu belum diundang ke siaran NEWS.");
+    return News_Request(playerid,NEWS_ACT_LIVE,params,pData[playerid][pNewsGuest]);
 }
-
-CMD:inviteguest(playerid, params[])
+CMD:inviteguest(playerid,params[])
 {
-    if(pData[playerid][pFaction] != 4)
-        return Error(playerid, "You must be part of a news faction.");
-		
-	new otherid;
-    if(sscanf(params, "u", otherid))
-        return Usage(playerid, "/inviteguest [playerid/PartOfName]");
-
-    if(!pData[playerid][pBroadcast])
-        return Error(playerid, "You must be broadcasting to use this command.");
-
-    if(otherid == INVALID_PLAYER_ID || !NearPlayer(playerid, otherid, 5.0))
-        return Error(playerid, "Player tersebut tidak berada didekat mu.");
-
-    if(otherid == playerid)
-        return Error(playerid, "You can't add yourself as a guest.");
-
-    if(pData[otherid][pNewsGuest] == playerid)
-        return Error(playerid, "That player is already a guest of your broadcast.");
-
-    if(pData[otherid][pNewsGuest] != INVALID_PLAYER_ID)
-        return Error(playerid, "That player is already a guest of another broadcast.");
-
-    pData[otherid][pNewsGuest] = playerid;
-
-    Info(playerid, "You have added %s as a broadcast guest.", ReturnName(otherid));
-    Info(otherid, "%s has added you as a broadcast guest ((/live to start broadcast)).", ReturnName(otherid));
-    return 1;
+    new otherid;
+    if(sscanf(params,"u",otherid)) return Usage(playerid,"/inviteguest [playerid/PartOfName]");
+    if(otherid==INVALID_PLAYER_ID) return Error(playerid,"Player tidak ditemukan.");
+    return News_Request(playerid,NEWS_ACT_INVITE,"",otherid);
 }
-
-CMD:removeguest(playerid, params[])
+CMD:removeguest(playerid,params[])
 {
-
-    if(pData[playerid][pFaction] != 4)
-        return Error(playerid, "You must be part of a news faction.");
-	new otherid;
-    if(sscanf(params, "u", otherid))
-        return Usage(playerid, "/removeguest [playerid/PartOfName]");
-
-    if(!pData[playerid][pBroadcast])
-        return Error(playerid, "You must be broadcasting to use this command.");
-
-    if(otherid == INVALID_PLAYER_ID || !NearPlayer(playerid, otherid, 5.0))
-        return Error(playerid, "Player tersebut tidak berada didekat mu.");
-
-    if(otherid == playerid)
-        return Error(playerid, "You can't remove yourself as a guest.");
-
-    if(pData[otherid][pNewsGuest] != playerid)
-        return Error(playerid, "That player is not a guest of your broadcast.");
-
-    pData[otherid][pNewsGuest] = INVALID_PLAYER_ID;
-
-    Info(playerid, "You have removed %s from your broadcast.", ReturnName(otherid));
-    Info(otherid, "%s has removed you from their broadcast.", ReturnName(otherid));
-    return 1;
+    new otherid;
+    if(sscanf(params,"u",otherid)) return Usage(playerid,"/removeguest [playerid/PartOfName]");
+    if(otherid==INVALID_PLAYER_ID) return Error(playerid,"Player tidak ditemukan.");
+    return News_Request(playerid,NEWS_ACT_REMOVE,"",otherid);
 }
 
 forward DutyHour(playerid);
