@@ -58,6 +58,8 @@ BEGIN
     SET v_payout=FLOOR(v_price/2);
     IF v_payout<1 OR v_gov_balance<v_payout THEN
      ROLLBACK; SELECT 0 AS success,2 AS reason,v_payout AS payout,v_player_money AS money;
+    ELSEIF v_player_money>2147483647-v_payout THEN
+     ROLLBACK; SELECT 0 AS success,5 AS reason,v_payout AS payout,v_player_money AS money;
     ELSE
      IF p_type=1 THEN
       UPDATE houses SET owner='-',owner2='-',locked=1,money=0,component=0,material=0,
@@ -69,7 +71,7 @@ BEGIN
        houseWeapon9=0,houseAmmo9=0,houseWeapon10=0,houseAmmo10=0,visit=0
       WHERE ID=p_asset AND owner=v_username AND locked<2;
      ELSE
-      UPDATE bisnis SET owner='-',name=p_business_name,song_url='-',locked=0,
+      UPDATE bisnis SET owner='-',name=LEFT(p_business_name,40),song_url='-',locked=0,
        money=0,prod=100,visit=0,
        bprice0=CASE type WHEN 1 THEN 3 WHEN 2 THEN 2 WHEN 3 THEN 9 WHEN 4 THEN 10 WHEN 5 THEN 3000 WHEN 6 THEN 10 ELSE 0 END,
        bprice1=CASE type WHEN 1 THEN 4 WHEN 2 THEN 2 WHEN 3 THEN 5 WHEN 4 THEN 12 WHEN 5 THEN 5000 WHEN 6 THEN 22 ELSE 0 END,
