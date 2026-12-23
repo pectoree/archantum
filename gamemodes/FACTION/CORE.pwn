@@ -23,6 +23,7 @@
 #define FC_INVITE_LIST 61019
 #define FC_RANK_LIST 61020
 #define FC_ACCESS_RANKS 61021
+#define FC_MEMBER_CARD 61022
 #define FC_MAX_RANKS 20
 #define FC_MAX_ACCESS 64
 #define FC_MAX_LIST 20
@@ -857,8 +858,11 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return 1;
         if(listitem==0)
         {
-            new query[512]; mysql_format(g_SQL,query,sizeof(query),"SELECT reg_id,username,factionrank,dutytime FROM players WHERE faction=%d ORDER BY factionrank DESC,username ASC LIMIT %d",pData[playerid][pFaction],FC_MAX_MEMBERS);
-            mysql_tquery(g_SQL,query,"FactionCore_OnMembers","dd",playerid,pData[playerid][pFaction]);
+            new query[256];
+            mysql_format(g_SQL,query,sizeof(query),
+                "SELECT id FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='member.manage' AND allowed=1 LIMIT 1",
+                pData[playerid][pFaction],pData[playerid][pFactionRank]);
+            mysql_tquery(g_SQL,query,"FC_OnMemberManageAccess","dd",playerid,pData[playerid][pID]);
         }
         else if(listitem==1)
         {
@@ -877,7 +881,13 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return 1;
         if(listitem<0||listitem>=FC_MemberCount[playerid]||listitem>=FC_MAX_MEMBERS) return Error(playerid,"Anggota tidak valid.");
         FC_MemberTarget[playerid]=FC_MemberIds[playerid][listitem];
-        ShowPlayerDialog(playerid,FC_MEMBER_ACTION,DIALOG_STYLE_LIST,"Data Anggota","Set Rank\nReset Duty/Point\nUninvite","Select","Back"); return 1;
+        return FactionCore_ShowMemberCard(playerid,FC_MemberTarget[playerid]);
+    }
+    if(dialogid==FC_MEMBER_CARD)
+    {
+        if(!response) return 1;
+        ShowPlayerDialog(playerid,FC_MEMBER_ACTION,DIALOG_STYLE_LIST,"Data Anggota","Set Rank\nReset Duty/Point\nUninvite","Select","Back");
+        return 1;
     }
     if(dialogid==FC_MEMBER_ACTION)
     {
@@ -1317,6 +1327,57 @@ public FC_OnBalance(playerid,playerdbid)
     cache_get_value_name_int(0,"bank_balance",balance);
     format(message,sizeof(message),"%s\\nBalance: %s",name,FormatMoney(balance));
     ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Faction Balance",message,"Close","");
+    return 1;
+}
+
+forward FC_OnMemberManageAccess(playerid,playerdbid);
+public FC_OnMemberManageAccess(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Rank kamu tidak memiliki permission member.manage.");
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT reg_id,username,factionrank,dutytime FROM players WHERE faction=%d ORDER BY factionrank DESC,username ASC LIMIT %d",
+        pData[playerid][pFaction],FC_MAX_MEMBERS);
+    mysql_tquery(g_SQL,query,"FactionCore_OnMembers","dd",playerid,pData[playerid][pFaction]);
+    return 1;
+}
+
+stock FactionCore_ShowMemberCard(playerid,memberdbid)
+{
+    if(memberdbid<1) return Error(playerid,"Data anggota tidak valid.");
+    new query[768];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT p.username,p.factionrank,COALESCE(r.rank_name,'Unknown') AS rank_name,p.dutytime,p.idcard,p.idcard_time,p.drivelic,p.drivelic_time,p.trucklic,p.trucklic_time,p.lumberlic,p.lumberlic_time,p.weaponlic,p.weaponlic_time FROM players p LEFT JOIN faction_ranks r ON r.faction_id=p.faction AND r.rank_level=p.factionrank WHERE p.reg_id=%d AND p.faction=%d LIMIT 1",
+        memberdbid,pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FC_OnMemberCard","ddd",playerid,pData[playerid][pID],memberdbid);
+    return 1;
+}
+forward FC_OnMemberCard(playerid,playerdbid,memberdbid);
+public FC_OnMemberCard(playerid,playerdbid,memberdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FC_MemberTarget[playerid]!=memberdbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Data anggota tidak ditemukan.");
+    new username[32],rankname[32],rank,dutytime;
+    new idcard,idcardTime,driver,driverTime,truck,truckTime,lumber,lumberTime,weapon,weaponTime;
+    cache_get_value_name(0,"username",username,sizeof(username));
+    cache_get_value_name(0,"rank_name",rankname,sizeof(rankname));
+    cache_get_value_name_int(0,"factionrank",rank);
+    cache_get_value_name_int(0,"dutytime",dutytime);
+    cache_get_value_name_int(0,"idcard",idcard); cache_get_value_name_int(0,"idcard_time",idcardTime);
+    cache_get_value_name_int(0,"drivelic",driver); cache_get_value_name_int(0,"drivelic_time",driverTime);
+    cache_get_value_name_int(0,"trucklic",truck); cache_get_value_name_int(0,"trucklic_time",truckTime);
+    cache_get_value_name_int(0,"lumberlic",lumber); cache_get_value_name_int(0,"lumberlic_time",lumberTime);
+    cache_get_value_name_int(0,"weaponlic",weapon); cache_get_value_name_int(0,"weaponlic_time",weaponTime);
+    new card[1024],line[160];
+    format(card,sizeof(card),"Name: %s\nFaction ID: %d\nRank: %s (%d)\nDuty Duration: %d minutes\n\nCARD & LICENSES\n",
+        username,pData[playerid][pFaction],rankname,rank,dutytime/60);
+    format(line,sizeof(line),"Arch ID Card: %s | Expire: %d\n",(idcard>0&&idcardTime>gettime())?"Active":"Inactive",idcardTime); strcat(card,line);
+    format(line,sizeof(line),"Basic Driver License: %s | Expire: %d\n",(driver>0&&driverTime>gettime())?"Active":"Inactive",driverTime); strcat(card,line);
+    format(line,sizeof(line),"Commercial Driver License: %s | Expire: %d\n",(truck>0&&truckTime>gettime())?"Active":"Inactive",truckTime); strcat(card,line);
+    format(line,sizeof(line),"Lumber License: %s | Expire: %d\n",(lumber>0&&lumberTime>gettime())?"Active":"Inactive",lumberTime); strcat(card,line);
+    format(line,sizeof(line),"Weapon License: %s | Expire: %d",(weapon>0&&weaponTime>gettime())?"Active":"Inactive",weaponTime); strcat(card,line);
+    ShowPlayerDialog(playerid,FC_MEMBER_CARD,DIALOG_STYLE_MSGBOX,"Faction Member Data",card,"Manage","Close");
     return 1;
 }
 
