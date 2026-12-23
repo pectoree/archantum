@@ -91,7 +91,8 @@ FROM factions f JOIN (
  SELECT 'public_salve','Public Salve' UNION ALL
  SELECT 'arch_id_card','Arch ID Card' UNION ALL
  SELECT 'property_purchase','Government Property Purchase' UNION ALL
- SELECT 'restaurant_food','Restaurant Food'
+ SELECT 'restaurant_food','Restaurant Food' UNION ALL
+ SELECT 'news_advertisement','News Advertisement'
 ) s
 WHERE f.type='GOV' AND f.is_active=1
 AND f.id=(SELECT MIN(id) FROM factions WHERE type='GOV' AND is_active=1);

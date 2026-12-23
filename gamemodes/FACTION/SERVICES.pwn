@@ -2,6 +2,7 @@
 #define SVC_MENU 62000
 #define SVC_NEARBY 62001
 #define SVC_QUIZ 62002
+#define SVC_NEWS_AD 62003
 #define SVC_MAX_NEAR 20
 #define SVC_QUIZ_COUNT 10
 
@@ -14,6 +15,7 @@
 #define SVC_ACT_MEDICINE 7
 #define SVC_ACT_ANTIDEPRESSANT 8
 #define SVC_ACT_BANDAGE 9
+#define SVC_ACT_NEWS_AD 10
 
 forward FactionMD_GiveServiceItem(playerid,action);
 
@@ -28,6 +30,8 @@ new SVC_PendingAction[MAX_PLAYERS];
 new SVC_PendingCode[MAX_PLAYERS][40];
 new SVC_PendingActor[MAX_PLAYERS];
 new SVC_PendingActorDb[MAX_PLAYERS];
+new SVC_AdText[MAX_PLAYERS][128];
+new SVC_AdTarget[MAX_PLAYERS];
 new SVC_QuizActor[MAX_PLAYERS];
 new SVC_QuizActorDb[MAX_PLAYERS];
 new SVC_QuizAction[MAX_PLAYERS];
@@ -95,6 +99,8 @@ stock FactionServices_ShowMenu(playerid)
         format(list,sizeof(list),"Arch ID Card");
     else if(!strcmp(SVC_Type[playerid],"MD",true))
         format(list,sizeof(list),"Medicine\nAntidepressant\nBandage");
+    else if(!strcmp(SVC_Type[playerid],"NEWS",true))
+        format(list,sizeof(list),"Advertisement");
     else
         return Error(playerid,"Layanan mandiri untuk faction ini belum diaktifkan.");
     ShowPlayerDialog(playerid,SVC_MENU,DIALOG_STYLE_LIST,title,list,"Select","Close");
@@ -366,7 +372,23 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
         SVC_PendingAction[targetid]=0;
         return Error(targetid,"Kendaraan ujian tidak dapat dibuat. Biaya telah dikembalikan.");
     }
-    if(SVC_PendingAction[targetid]>=SVC_ACT_MEDICINE&&SVC_PendingAction[targetid]<=SVC_ACT_BANDAGE)
+    if(SVC_PendingAction[targetid]==SVC_ACT_NEWS_AD)
+    {
+        if(!SVC_AdText[targetid][0])
+        {
+            new refund[256];
+            mysql_format(g_SQL,refund,sizeof(refund),"CALL Faction_RefundPublicService(%d,%d,%d,'%e')",targetdbid,actordb,price,SVC_PendingCode[targetid]);
+            mysql_tquery(g_SQL,refund,"SVC_MedRefund","dddd",targetid,targetdbid,actorid,actordb);
+            return Error(targetid,"Teks iklan kosong. Refund sedang diproses.");
+        }
+        foreach(new i:Player)
+        {
+            if(IsPlayerConnected(i))
+                SendClientMessageEx(i,COLOR_ORANGE2,"[NEWS AD] %s: %s",pData[targetid][pName],SVC_AdText[targetid]);
+        }
+        SVC_AdText[targetid][0]=EOS;
+    }
+    else if(SVC_PendingAction[targetid]>=SVC_ACT_MEDICINE&&SVC_PendingAction[targetid]<=SVC_ACT_BANDAGE)
     {
         if(!FactionMD_GiveServiceItem(targetid,SVC_PendingAction[targetid]))
         {
@@ -600,7 +622,15 @@ stock FactionServices_Select(playerid,listitem)
             case 2: { action=SVC_ACT_BANDAGE; format(service,sizeof(service),"bandage"); }
             default: return 1;
         }
-
+    }
+    else if(!strcmp(SVC_Type[playerid],"NEWS",true))
+    {
+        if(listitem!=0) return 1;
+        if(SVC_PendingAction[targetid]) return Error(playerid,"Transaksi player tersebut sedang diproses.");
+        SVC_AdTarget[playerid]=targetid;
+        return ShowPlayerDialog(playerid,SVC_NEWS_AD,DIALOG_STYLE_INPUT,"NEWS Advertisement",
+            "Masukkan isi iklan (maksimal 100 karakter). Harga mengikuti konfigurasi GOV.",
+            "Publish","Cancel");
     }
     else return Error(playerid,"Layanan ini belum tersedia pada faction tersebut.");
 
@@ -661,6 +691,28 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
     {
         if(!response) return 1;
         return FactionServices_Select(playerid,listitem);
+    }
+    if(dialogid==SVC_NEWS_AD)
+    {
+        if(!response) { SVC_AdTarget[playerid]=INVALID_PLAYER_ID; return 1; }
+        new targetid=SVC_AdTarget[playerid];
+        if(targetid==INVALID_PLAYER_ID||!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
+            return Error(playerid,"Target iklan tidak valid. Buka kembali Services.");
+        if(isnull(inputtext)||strlen(inputtext)>100)
+            return Error(playerid,"Isi iklan wajib diisi dan maksimal 100 karakter.");
+        if(SVC_StaffMode[playerid])
+        {
+            if(!pData[playerid][pOnDuty]||pData[playerid][pFaction]!=SVC_Faction[playerid]||
+                !FactionServices_TargetNear(playerid,targetid))
+                return Error(playerid,"Status duty atau jarak target berubah. Buka kembali /service.");
+        }
+        else if(targetid!=playerid)
+            return Error(playerid,"Target self-service tidak valid.");
+        if(SVC_PendingAction[targetid])
+            return Error(playerid,"Transaksi player tersebut sedang diproses.");
+        format(SVC_AdText[targetid],sizeof(SVC_AdText[]),"%s",inputtext);
+        SVC_AdTarget[playerid]=INVALID_PLAYER_ID;
+        return FactionServices_Pay(playerid,targetid,"news_advertisement",SVC_ACT_NEWS_AD);
     }
     if(dialogid==SVC_QUIZ)
     {
