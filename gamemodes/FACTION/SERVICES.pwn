@@ -17,6 +17,7 @@
 #define SVC_ACT_BANDAGE 9
 #define SVC_ACT_NEWS_AD 10
 #define SVC_ACT_HEALTH_CERT 11
+#define SVC_ACT_CRIMINAL_CERT 12
 
 forward FactionMD_GiveServiceItem(playerid,action);
 
@@ -95,7 +96,12 @@ stock FactionServices_ShowMenu(playerid)
     new list[256],title[96];
     format(title,sizeof(title),"Services - %s",SVC_Name[playerid]);
     if(!strcmp(SVC_Type[playerid],"PD",true))
-        format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate");
+    {
+        if(SVC_StaffMode[playerid])
+            format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate\nCriminal Clearance Certificate (active status)");
+        else
+            format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate");
+    }
     else if(!strcmp(SVC_Type[playerid],"GOV",true))
         format(list,sizeof(list),"Arch ID Card");
     else if(!strcmp(SVC_Type[playerid],"MD",true))
@@ -454,6 +460,11 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
             pData[targetid][pHealthCertTime]=gettime();
             Info(targetid,"Health Certificate berhasil diterbitkan oleh petugas MD.");
         }
+        case SVC_ACT_CRIMINAL_CERT:
+        {
+            pData[targetid][pCriminalCertTime]=gettime();
+            Info(targetid,"Criminal Clearance Certificate berhasil diterbitkan petugas PD berdasarkan status kriminal aktif.");
+        }
         case SVC_ACT_IDCARD:
         {
             pData[targetid][pIDCard]=1;
@@ -634,6 +645,12 @@ stock FactionServices_Select(playerid,listitem)
             case 2: { action=SVC_ACT_LUMBER; format(service,sizeof(service),"lumber_license"); }
             case 3: { action=SVC_ACT_TRUCK; format(service,sizeof(service),"truck_license"); }
             case 4: { action=SVC_ACT_PLATE; format(service,sizeof(service),"vehicle_plate"); }
+            case 5:
+            {
+                if(!SVC_StaffMode[playerid]) return 1;
+                action=SVC_ACT_CRIMINAL_CERT;
+                format(service,sizeof(service),"criminal_clearance");
+            }
             default: return 1;
         }
     }
@@ -678,6 +695,15 @@ stock FactionServices_Select(playerid,listitem)
     }
     else return Error(playerid,"Layanan ini belum tersedia pada faction tersebut.");
 
+    if(action==SVC_ACT_CRIMINAL_CERT)
+    {
+        if(!SVC_StaffMode[playerid]||!pData[playerid][pOnDuty]||
+            strcmp(SVC_Type[playerid],"PD",true)!=0)
+            return Error(playerid,"Criminal Clearance Certificate hanya dapat diterbitkan petugas PD On Duty.");
+        if(pData[targetid][pArrestTime]>0||pData[targetid][pJailTime]>0||
+            GetPlayerWantedLevel(targetid)>0)
+            return Error(playerid,"Status target belum bersih: masih memiliki arrest, jail, atau wanted aktif.");
+    }
     if(action==SVC_ACT_HEALTH_CERT)
     {
         if(!SVC_StaffMode[playerid]||!pData[playerid][pOnDuty]||

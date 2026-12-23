@@ -211,6 +211,7 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "drug_test_time", pData[playerid][pDrugTestTime]);
 	cache_get_value_name_int(0, "health_cert_time", pData[playerid][pHealthCertTime]);
 	cache_get_value_name_int(0, "testdrug", pData[playerid][pTdrug]);
+	cache_get_value_name_int(0, "criminal_cert_time", pData[playerid][pCriminalCertTime]);
 	cache_get_value_name_int(0, "robbing", pData[playerid][pRobbing]);
 	cache_get_value_name_int(0, "robbing_time", pData[playerid][pRobbingTime]);
 	cache_get_value_name_int(0, "arrest", pData[playerid][pArrest]);

@@ -1050,6 +1050,7 @@ enum E_PLAYERS
 	pDrugTestValue,
 	pDrugTestTime,
 	pHealthCertTime,
+	pCriminalCertTime,
 	pRehab,
 	pRehabTime,
 	EditingSIGNAL,
