@@ -44,6 +44,18 @@ CREATE TABLE IF NOT EXISTS faction_permissions(
 INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT id,5,'management.access',1 FROM factions WHERE id BETWEEN 1 AND 5;
 INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT id,6,'management.access',1 FROM factions WHERE id BETWEEN 1 AND 5;
 
+
+INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed)
+SELECT r.faction_id,r.rank_level,p.permission_key,IF(r.rank_level>=5,1,0)
+FROM faction_ranks r
+CROSS JOIN (
+ SELECT 'management.access' AS permission_key UNION ALL
+ SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL
+ SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL
+ SELECT 'service.manage' UNION ALL SELECT 'locker.manage' UNION ALL
+ SELECT 'vehicle.manage'
+) p;
+
 CREATE TABLE IF NOT EXISTS faction_points(
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,faction_id INT UNSIGNED NOT NULL,point_type VARCHAR(24) NOT NULL,
  point_code SMALLINT UNSIGNED NOT NULL DEFAULT 0,posx FLOAT NOT NULL DEFAULT 0,posy FLOAT NOT NULL DEFAULT 0,
