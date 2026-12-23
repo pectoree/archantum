@@ -229,7 +229,7 @@ public FactionCore_OnCreate(playerid)
     if(!IsPlayerConnected(playerid)) return 1;
     new factionid=cache_insert_id(),query[2048];
     if(factionid<1) return Error(playerid,"Faction gagal dibuat. Periksa database.");
-    format(query,sizeof(query),"INSERT INTO faction_ranks (faction_id,rank_level,rank_name,access_tier) VALUES (%d,1,'Trainee',1),(%d,2,'Junior',1),(%d,3,'Senior',2),(%d,4,'Supervisor',2),(%d,5,'Manager',3),(%d,6,'Director',3)",factionid,factionid,factionid,factionid,factionid,factionid);
+    format(query,sizeof(query),"INSERT INTO faction_ranks (faction_id,rank_level,rank_name,access_tier) VALUES (%d,1,'Trainee',1),(%d,2,'Junior',1),(%d,3,'Senior',1),(%d,4,'Supervisor',1),(%d,5,'Manager',1),(%d,6,'Director',1),(%d,7,'Deputy Manager',2),(%d,8,'Assistant Director',2),(%d,9,'Deputy Chief',2),(%d,10,'Chief',3)",factionid,factionid,factionid,factionid,factionid,factionid,factionid,factionid,factionid,factionid);
     mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_recipes(faction_id,recipe_key,output_item,component_cost,material_cost,batch_size,cooldown_seconds) SELECT %d,r.weapon_id,r.weapon_id,0,0,1,3600 FROM factions f CROSS JOIN (SELECT '3' AS weapon_id UNION ALL SELECT '24' UNION ALL SELECT '22' UNION ALL SELECT '29' UNION ALL SELECT '31' UNION ALL SELECT '34') r WHERE f.id=%d AND f.type='PD'",factionid,factionid);
     mysql_tquery(g_SQL,query);
@@ -239,7 +239,7 @@ public FactionCore_OnCreate(playerid)
     mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_services(faction_id,service_code,service_name,price,enabled) SELECT %d,'import_marijuana','Import Marijuana',0,1 FROM factions WHERE id=%d AND type='MD'",factionid,factionid);
     mysql_tquery(g_SQL,query);
-    format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT %d,r.rank_level,p.permission_key,IF(r.rank_level>=5,1,0) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'vehicle.manage') p WHERE r.faction_id=%d",factionid,factionid);
+    format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT %d,r.rank_level,p.permission_key,IF(r.rank_level>=10,1,0) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'vehicle.manage') p WHERE r.faction_id=%d",factionid,factionid);
     mysql_tquery(g_SQL,query); FactionCore_Log(factionid,pData[playerid][pID],"FACTION_CREATE","Faction baru dibuat");
     Info(playerid,"Faction baru berhasil dibuat dengan ID %d.",factionid);
     return 1;
@@ -284,6 +284,8 @@ CMD:editfaction(playerid,params[])
     if(!strcmp(type,"rank",true))
     {
         SetPVarInt(playerid,"FC_EDIT_FACTION",id);
+        SetPVarInt(playerid,"FC_RANK_EDIT_LEVEL",0);
+        DeletePVar(playerid,"FC_RANK_UI");
         ShowPlayerDialog(playerid,FC_RANK_EDIT,DIALOG_STYLE_INPUT,"Faction Rank","Masukkan level dan nama rank, contoh: 7 Commissioner","Save","Cancel");
         return 1;
     }
@@ -908,7 +910,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         {
             if(sscanf(inputtext,"dS()[32]",rank,rankname)||rank<1||rank>20||isnull(rankname))
                 return Error(playerid,"Format salah. Contoh: 7 Commissioner");
-            new tier=(rank>=5)?3:((rank>=3)?2:1);
+            new tier=(rank>=10)?3:((rank>=7)?2:1);
             if(pData[playerid][pAdmin]>=5)
                 mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) VALUES(%d,%d,'%e',%d) ON DUPLICATE KEY UPDATE rank_name=VALUES(rank_name)",id,rank,rankname,tier);
             else
@@ -938,14 +940,14 @@ public FactionCore_OnGovPrices(playerid,playerdbid)
     FC_ServiceCount[playerid]=cache_num_rows();
     if(!FC_ServiceCount[playerid]) return Error(playerid,"Daftar harga layanan GOV belum tersedia. Jalankan migrasi database terbaru.");
     new list[2048],line[128],service[64];
-    format(list,sizeof(list),"Layanan\\tHarga\\n");
+    format(list,sizeof(list),"Layanan\tHarga\n");
     for(new i;i<FC_ServiceCount[playerid]&&i<FC_MAX_LIST;i++)
     {
         new price;
         cache_get_value_name_int(i,"id",FC_ServiceIds[playerid][i]);
         cache_get_value_name_int(i,"price",price);
         cache_get_value_name(i,"service_name",service,sizeof(service));
-        format(line,sizeof(line),"%s\\t%s\\n",service,FormatMoney(price));
+        format(line,sizeof(line),"%s\t%s\n",service,FormatMoney(price));
         strcat(list,line);
     }
     ShowPlayerDialog(playerid,FC_GOV_PRICES,DIALOG_STYLE_TABLIST_HEADERS,"Public Service Prices",list,"Edit","Back");
@@ -969,7 +971,7 @@ public FC_OnRankList(playerid,playerdbid)
     FC_RankCount[playerid]=cache_num_rows();
     if(!FC_RankCount[playerid]) return Error(playerid,"Rank kamu tidak memiliki izin rank.manage.");
     new list[2048],line[128],rankname[32];
-    format(list,sizeof(list),"Level\\tRank\\tTier\\n");
+    format(list,sizeof(list),"Level\tRank\tTier\n");
     for(new i;i<FC_RankCount[playerid]&&i<FC_MAX_RANKS;i++)
     {
         new level,tier;
@@ -977,10 +979,10 @@ public FC_OnRankList(playerid,playerdbid)
         cache_get_value_name_int(i,"access_tier",tier);
         cache_get_value_name(i,"rank_name",rankname,sizeof(rankname));
         FC_RankLevels[playerid][i]=level;
-        format(line,sizeof(line),"%d\\t%s\\t%s\\n",level,rankname,(tier==3)?"High":((tier==2)?"Medium":"Basic"));
+        format(line,sizeof(line),"%d\t%s\t%s\n",level,rankname,(tier==3)?"High":((tier==2)?"Medium":"Basic"));
         strcat(list,line);
     }
-    strcat(list,"NEW\\tAdd Rank\\t-\\n");
+    strcat(list,"NEW\tAdd Rank\t-\n");
     SetPVarInt(playerid,"FC_RANK_UI",1);
     ShowPlayerDialog(playerid,FC_RANK_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Rank Management",list,"Edit","Close");
     return 1;
@@ -990,8 +992,8 @@ stock FactionCore_ShowAccess(playerid)
 {
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT p.id,p.rank_level,r.rank_name,p.permission_key,p.allowed FROM faction_permissions p JOIN faction_ranks r ON r.faction_id=p.faction_id AND r.rank_level=p.rank_level WHERE p.faction_id=%d ORDER BY p.rank_level DESC,p.permission_key ASC LIMIT %d",
-        pData[playerid][pFaction],FC_MAX_ACCESS);
+        "SELECT p.id,p.rank_level,r.rank_name,p.permission_key,p.allowed FROM faction_permissions p JOIN faction_ranks r ON r.faction_id=p.faction_id AND r.rank_level=p.rank_level WHERE p.faction_id=%d AND EXISTS(SELECT 1 FROM faction_permissions actorp WHERE actorp.faction_id=p.faction_id AND actorp.rank_level=%d AND actorp.permission_key='rank.manage' AND actorp.allowed=1) ORDER BY p.rank_level DESC,p.permission_key ASC LIMIT %d",
+        pData[playerid][pFaction],pData[playerid][pFactionRank],FC_MAX_ACCESS);
     mysql_tquery(g_SQL,query,"FC_OnAccessList","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -1002,7 +1004,7 @@ public FC_OnAccessList(playerid,playerdbid)
     FC_AccessCount[playerid]=cache_num_rows();
     if(!FC_AccessCount[playerid]) return Error(playerid,"Permission faction belum dibuat. Jalankan migrasi terbaru.");
     new list[4096],line[160],rankname[32],permission[48],statusText[8];
-    format(list,sizeof(list),"Rank\\tPermission\\tAccess\\n");
+    format(list,sizeof(list),"Rank\tPermission\tAccess\n");
     for(new i;i<FC_AccessCount[playerid]&&i<FC_MAX_ACCESS;i++)
     {
         new allowed;
@@ -1011,7 +1013,7 @@ public FC_OnAccessList(playerid,playerdbid)
         cache_get_value_name(i,"rank_name",rankname,sizeof(rankname));
         cache_get_value_name(i,"permission_key",permission,sizeof(permission));
         if(allowed) format(statusText,sizeof(statusText),"ON"); else format(statusText,sizeof(statusText),"OFF");
-        format(line,sizeof(line),"%s\\t%s\\t%s\\n",rankname,permission,statusText);
+        format(line,sizeof(line),"%s\t%s\t%s\n",rankname,permission,statusText);
         strcat(list,line);
     }
     ShowPlayerDialog(playerid,FC_ACCESS_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Faction Access Permission",list,"Toggle","Back");
@@ -1031,8 +1033,8 @@ stock FactionCore_ShowLogs(playerid)
 {
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT actor_id,action,detail,created_at FROM (SELECT actor_id,action,detail,created_at,id AS sort_id FROM faction_logs WHERE faction_id=%d UNION ALL SELECT actor_id,CONCAT('MONEY_',direction) AS action,CONCAT(source,':',CAST(amount AS CHAR)) AS detail,created_at,id AS sort_id FROM faction_finance WHERE faction_id=%d) AS faction_history ORDER BY created_at DESC,sort_id DESC LIMIT 30",
-        pData[playerid][pFaction],pData[playerid][pFaction]);
+        "SELECT actor_id,action,detail,created_at FROM (SELECT faction_id,actor_id,action,detail,created_at,id AS sort_id FROM faction_logs WHERE faction_id=%d UNION ALL SELECT faction_id,actor_id,CONCAT('MONEY_',direction) AS action,CONCAT(source,':',CAST(amount AS CHAR)) AS detail,created_at,id AS sort_id FROM faction_finance WHERE faction_id=%d) AS faction_history WHERE faction_id=%d AND EXISTS(SELECT 1 FROM faction_permissions p WHERE p.faction_id=faction_history.faction_id AND p.rank_level=%d AND p.permission_key='logs.view' AND p.allowed=1) ORDER BY created_at DESC,sort_id DESC LIMIT 30",
+        pData[playerid][pFaction],pData[playerid][pFaction],pData[playerid][pFaction],pData[playerid][pFactionRank]);
     mysql_tquery(g_SQL,query,"FC_OnLogs","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -1041,8 +1043,8 @@ public FC_OnLogs(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     new rows=cache_num_rows(),list[4096],line[192],action[32],detail[128],created[32];
-    if(!rows) return Error(playerid,"Belum ada log faction.");
-    format(list,sizeof(list),"Actor\\tAction\\tDetail\\tTime\\n");
+    if(!rows) return Error(playerid,"Tidak ada log atau rank kamu belum memiliki izin logs.view.");
+    format(list,sizeof(list),"Actor\tAction\tDetail\tTime\n");
     for(new i;i<rows;i++)
     {
         new actor;
@@ -1050,7 +1052,7 @@ public FC_OnLogs(playerid,playerdbid)
         cache_get_value_name(i,"action",action,sizeof(action));
         cache_get_value_name(i,"detail",detail,sizeof(detail));
         cache_get_value_name(i,"created_at",created,sizeof(created));
-        format(line,sizeof(line),"%d\\t%s\\t%s\\t%s\\n",actor,action,detail,created);
+        format(line,sizeof(line),"%d\t%s\t%s\t%s\n",actor,action,detail,created);
         strcat(list,line);
     }
     ShowPlayerDialog(playerid,FC_LOG_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Faction Logs",list,"Close","");
@@ -1103,7 +1105,7 @@ public FC_OnMoneyBalance(playerid,dbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||!cache_num_rows()) return 1;
     new balance,list[256];
     cache_get_value_name_int(0,"bank_balance",balance);
-    format(list,sizeof(list),"Balance: %s\\nDeposit Cash\\nWithdraw Cash",FormatMoney(balance));
+    format(list,sizeof(list),"Balance: %s\nDeposit Cash\nWithdraw Cash",FormatMoney(balance));
     ShowPlayerDialog(playerid,FC_MONEY_MENU,DIALOG_STYLE_LIST,"Faction Money",list,"Select","Back");
     return 1;
 }

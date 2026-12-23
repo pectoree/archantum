@@ -32,10 +32,14 @@ CREATE TABLE IF NOT EXISTS faction_ranks(
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,1,'Trainee',1 FROM factions WHERE id BETWEEN 1 AND 5;
 INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,2,'Junior',1 FROM factions WHERE id BETWEEN 1 AND 5;
-INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,3,'Senior',2 FROM factions WHERE id BETWEEN 1 AND 5;
-INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,4,'Supervisor',2 FROM factions WHERE id BETWEEN 1 AND 5;
-INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,5,'Manager',3 FROM factions WHERE id BETWEEN 1 AND 5;
-INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,6,'Director',3 FROM factions WHERE id BETWEEN 1 AND 5;
+INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,3,'Senior',1 FROM factions WHERE id BETWEEN 1 AND 5;
+INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,4,'Supervisor',1 FROM factions WHERE id BETWEEN 1 AND 5;
+INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,5,'Manager',1 FROM factions WHERE id BETWEEN 1 AND 5;
+INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,6,'Director',1 FROM factions WHERE id BETWEEN 1 AND 5;
+INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,7,'Deputy Manager',2 FROM factions WHERE id BETWEEN 1 AND 5;
+INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,8,'Assistant Director',2 FROM factions WHERE id BETWEEN 1 AND 5;
+INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,9,'Deputy Chief',2 FROM factions WHERE id BETWEEN 1 AND 5;
+INSERT IGNORE INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT id,10,'Chief',3 FROM factions WHERE id BETWEEN 1 AND 5;
 
 CREATE TABLE IF NOT EXISTS faction_permissions(
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,faction_id INT UNSIGNED NOT NULL,rank_level SMALLINT UNSIGNED NOT NULL,
@@ -43,12 +47,11 @@ CREATE TABLE IF NOT EXISTS faction_permissions(
  UNIQUE KEY uq_faction_permission(faction_id,rank_level,permission_key),
  CONSTRAINT fk_faction_permissions FOREIGN KEY(faction_id) REFERENCES factions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT id,5,'management.access',1 FROM factions WHERE id BETWEEN 1 AND 5;
-INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT id,6,'management.access',1 FROM factions WHERE id BETWEEN 1 AND 5;
+INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT id,10,'management.access',1 FROM factions WHERE id BETWEEN 1 AND 5;
 
 
 INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed)
-SELECT r.faction_id,r.rank_level,p.permission_key,IF(r.rank_level>=5,1,0)
+SELECT r.faction_id,r.rank_level,p.permission_key,IF(r.rank_level>=10,1,0)
 FROM faction_ranks r
 CROSS JOIN (
  SELECT 'management.access' AS permission_key UNION ALL
