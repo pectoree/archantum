@@ -295,8 +295,23 @@ stock FactionServices_ShowQuiz(playerid)
 stock FactionServices_Pay(actorid,targetid,service[],action,actorDbOverride=0)
 {
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]) return Error(actorid,"Player layanan tidak ditemukan.");
-    if(actorid!=targetid&&actorDbOverride==0&&!FactionServices_TargetNear(actorid,targetid))
-        return Error(actorid,"Player harus tetap berada di dekat petugas.");
+    if(actorid!=targetid)
+    {
+        if(!IsPlayerConnected(actorid)||!pData[actorid][IsLoggedIn]||!pData[actorid][pOnDuty]||
+            pData[actorid][pFaction]!=SVC_Faction[actorid])
+            return Error(actorid,"Petugas harus tetap On Duty di faction yang sama.");
+        if(!FactionServices_TargetNear(actorid,targetid))
+            return Error(actorid,"Player harus tetap berada di dekat petugas.");
+    }
+    else
+    {
+        foreach(new i:Player)
+        {
+            if(IsPlayerConnected(i)&&pData[i][IsLoggedIn]&&
+                pData[i][pFaction]==SVC_Faction[actorid]&&pData[i][pOnDuty])
+                return Error(actorid,"Petugas faction sudah On Duty. Silakan minta layanan langsung kepada petugas.");
+        }
+    }
     if(SVC_PendingAction[targetid]) return Error(actorid,"Transaksi layanan player tersebut sedang diproses.");
     new actorDb=(actorDbOverride>0)?actorDbOverride:pData[actorid][pID];
     SVC_PendingAction[targetid]=action;
@@ -383,7 +398,7 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
         }
         foreach(new i:Player)
         {
-            if(IsPlayerConnected(i))
+            if(IsPlayerConnected(i)&&pData[i][pTogAds]==0)
                 SendClientMessageEx(i,COLOR_ORANGE2,"[NEWS AD] %s: %s",pData[targetid][pName],SVC_AdText[targetid]);
         }
         SVC_AdText[targetid][0]=EOS;
@@ -585,6 +600,10 @@ stock FactionServices_OnDisconnect(playerid)
 {
     FactionServices_CancelTruckExam(playerid,false);
     SVC_TruckVehicle[playerid]=INVALID_VEHICLE_ID;
+    SVC_AdTarget[playerid]=INVALID_PLAYER_ID;
+    SVC_AdText[playerid][0]=EOS;
+    SVC_TargetCount[playerid]=0;
+    SVC_StaffMode[playerid]=0;
     return 1;
 }
 
