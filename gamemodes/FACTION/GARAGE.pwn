@@ -329,15 +329,15 @@ stock FactionGarage_DespawnVehicle(playerid,vehicleid)
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT allowed FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='vehicle.access' LIMIT 1",
         pData[playerid][pFaction],pData[playerid][pFactionRank]);
-    if(!mysql_tquery(g_SQL,query,"FactionGarage_OnDespawnPermission","dd",playerid,pData[playerid][pID]))
+    if(!mysql_tquery(g_SQL,query,"FG_OnDespawnPermit","dd",playerid,pData[playerid][pID]))
     {
         FG_DespawnPending[playerid]=false;
         return Error(playerid,"Permission kendaraan gagal diperiksa.");
     }
     return 1;
 }
-forward FactionGarage_OnDespawnPermission(playerid,playerdbid);
-public FactionGarage_OnDespawnPermission(playerid,playerdbid)
+forward FG_OnDespawnPermit(playerid,playerdbid);
+public FG_OnDespawnPermit(playerid,playerdbid)
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!FG_DespawnPending[playerid]) return 1;
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
@@ -644,7 +644,7 @@ stock FactionGarage_IsOccupied(vehicleid)
 
 stock FactionGarage_HandleKey(playerid,newkeys)
 {
-    if(((newkeys & KEY_SUBMISSION) || (newkeys & KEY_HORN)) && GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
+    if((newkeys & KEY_SUBMISSION) && GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
     {
         new vehicleid=GetPlayerVehicleID(playerid);
         if(FG_VehicleDbId[vehicleid]>0)

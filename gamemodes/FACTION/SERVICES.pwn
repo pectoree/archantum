@@ -593,13 +593,13 @@ stock FactionServices_StartDriverExam(playerid)
     Info(playerid,"Teori SIM lulus. Kendaraan ujian dibuat di lokasi pendaftaran. Ikuti seluruh checkpoint praktik.");
     return 1;
 }
-stock FactionServices_IsDriverExamVehicle(playerid,vehicleid)
+stock FS_IsDriverExamCar(playerid,vehicleid)
 {
     return IsPlayerConnected(playerid)&&pData[playerid][pGetSIM]&&
         vehicleid!=INVALID_VEHICLE_ID&&SVC_DriverVehicle[playerid]==vehicleid&&
         IsValidVehicle(vehicleid);
 }
-stock FactionServices_CancelDriverExam(playerid,bool:notify)
+stock FS_CancelDriverExam(playerid,bool:notify)
 {
     new vehicleid=SVC_DriverVehicle[playerid];
     if(!pData[playerid][pGetSIM]&&vehicleid==INVALID_VEHICLE_ID) return 0;
@@ -614,9 +614,9 @@ stock FactionServices_CancelDriverExam(playerid,bool:notify)
         Error(playerid,"Ujian Basic Driver License dibatalkan. Silakan daftar kembali melalui Services PD.");
     return 1;
 }
-stock FactionServices_FinishDriverExam(playerid,vehicleid)
+stock FS_FinishDriverExam(playerid,vehicleid)
 {
-    if(!FactionServices_IsDriverExamVehicle(playerid,vehicleid)) return 0;
+    if(!FS_IsDriverExamCar(playerid,vehicleid)) return 0;
     pData[playerid][pGetSIM]=0;
     SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
     DisablePlayerCheckpoint(playerid);
@@ -705,13 +705,13 @@ stock FactionServices_OnVehicleExit(playerid,vehicleid)
     if(GetPVarInt(playerid,"SVC_TRUCK_TEST")&&vehicleid==SVC_TruckVehicle[playerid])
         return FactionServices_CancelTruckExam(playerid,true);
     if(pData[playerid][pGetSIM]&&SVC_DriverVehicle[playerid]==vehicleid)
-        return FactionServices_CancelDriverExam(playerid,true);
+        return FS_CancelDriverExam(playerid,true);
     return 0;
 }
 stock FactionServices_OnDisconnect(playerid)
 {
     FactionServices_CancelTruckExam(playerid,false);
-    FactionServices_CancelDriverExam(playerid,false);
+    FS_CancelDriverExam(playerid,false);
     SVC_TruckVehicle[playerid]=INVALID_VEHICLE_ID;
     SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
     SVC_AdTarget[playerid]=INVALID_PLAYER_ID;

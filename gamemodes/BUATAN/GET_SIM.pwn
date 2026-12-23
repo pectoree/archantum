@@ -14,13 +14,6 @@
 
 new DRIVESIMVehicles[4];
 
-AddDriveSimVehicle()
-{
-	DRIVESIMVehicles[0] = AddStaticVehicleEx(445, 1267.40, -1797.32, 13.28, 180.24, 1, 1, VEHICLE_RESPAWN, 1); //DRIVE SIM
-	DRIVESIMVehicles[1] = AddStaticVehicleEx(445, 1272.94, -1797.22, 13.27, 180.14, 1, 1, VEHICLE_RESPAWN, 1); //DRIVE SIM
-	DRIVESIMVehicles[2] = AddStaticVehicleEx(445, 1278.42, -1797.19, 13.26, 180.11, 1, 1, VEHICLE_RESPAWN, 1); //DRIVE SIM
-}
-
 IsDRIVESIMCar(carid)
 {
 	for(new v = 0; v < sizeof(DRIVESIMVehicles); v++)

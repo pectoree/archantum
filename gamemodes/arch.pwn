@@ -4911,7 +4911,7 @@ public OnPlayerEnterCheckpoint(playerid)
 	if(pData[playerid][pGetSIM] == 1)
     {
         new vehicleid = GetPlayerVehicleID(playerid);
-        if(FactionServices_IsDriverExamVehicle(playerid,vehicleid))
+        if(FS_IsDriverExamCar(playerid,vehicleid))
         {
             if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint1))
             {
@@ -4967,7 +4967,7 @@ public OnPlayerEnterCheckpoint(playerid)
                 pData[playerid][pDriveLic] = 1;
                 pData[playerid][pDriveLicTime] = gettime() + (15 * 86400);
                 UpdatePlayerData(playerid);
-                FactionServices_FinishDriverExam(playerid,vehicleid);
+                FS_FinishDriverExam(playerid,vehicleid);
             }
         }
     }
