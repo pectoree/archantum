@@ -111,13 +111,13 @@ CMD:editgarage(playerid,params[])
         mysql_format(g_SQL,query,sizeof(query),
             "INSERT INTO faction_vehicles(faction_id,model_id,color1,color2,home_garage_id,responsible_id,component_cost,active,broke,is_spawned,vehicle_health) SELECT faction_id,%d,%d,%d,id,%d,10,1,0,0,%f FROM faction_garages WHERE id=%d AND faction_id=%d AND garage_type='MAIN' AND active=1 AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=36",
             model,color1,color2,pData[playerid][pID],health,id,pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
-        mysql_tquery(g_SQL,query,"FactionGarage_OnSavedNewVehicle","ddd",playerid,pData[playerid][pID],vehicleid);
+        mysql_tquery(g_SQL,query,"FactionGarage_OnSavedNewVehicle","dddd",playerid,pData[playerid][pID],vehicleid,pData[playerid][pFaction]);
         return 1;
     }
     return Error(playerid,"Jenis edit garage tidak dikenal.");
 }
-forward FactionGarage_OnSavedNewVehicle(playerid,playerdbid,vehicleid);
-public FactionGarage_OnSavedNewVehicle(playerid,playerdbid,vehicleid)
+forward FactionGarage_OnSavedNewVehicle(playerid,playerdbid,vehicleid,factionid);
+public FactionGarage_OnSavedNewVehicle(playerid,playerdbid,vehicleid,factionid)
 {
     if(cache_affected_rows()<1)
     {
@@ -128,7 +128,7 @@ public FactionGarage_OnSavedNewVehicle(playerid,playerdbid,vehicleid)
     if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid&&GetPlayerVehicleID(playerid)==vehicleid)
         RemovePlayerFromVehicle(playerid);
     if(IsValidVehicle(vehicleid)) DestroyVehicle(vehicleid);
-    FactionGarage_Log(pData[playerid][pID]>0?pData[playerid][pID]:0,playerdbid,"VEHICLE_REGISTER","Kendaraan baru didaftarkan ke fleet faction");
+    FactionGarage_Log(factionid,playerdbid,"VEHICLE_REGISTER","Kendaraan baru didaftarkan ke fleet faction");
     if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid)
         Info(playerid,"Kendaraan berhasil didaftarkan ke Main Garage dan otomatis despawn.");
     return 1;
@@ -348,7 +348,6 @@ forward FactionGarage_OnRepaired(playerid,playerdbid,vehicleid);
 public FactionGarage_OnRepaired(playerid,playerdbid,vehicleid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus tetap On Duty untuk menyelesaikan perbaikan.");
     new success,reason;
     if(!cache_num_rows()) return Error(playerid,"Proses perbaikan gagal.");
     cache_get_value_name_int(0,"success",success);
