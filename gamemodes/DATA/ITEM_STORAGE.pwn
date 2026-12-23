@@ -6,6 +6,7 @@
 #define ITEM_STORAGE_HOUSE (2)
 #define ITEM_STORAGE_FARM (3)
 #define ITEM_STORAGE_BACKPACK (4)
+#define ITEM_STORAGE_FACTION (5)
 #define ITEM_STORAGE_DEPOSIT (1)
 #define ITEM_STORAGE_WITHDRAW (2)
 #define ITEM_STORAGE_MAX_SLOTS (30)
@@ -25,6 +26,11 @@ new ItemStorageInventorySelection[MAX_PLAYERS][MAX_INVENTORY];
 new ItemStorageSlotItem[MAX_PLAYERS][ITEM_STORAGE_MAX_SLOTS][32];
 new ItemStorageSlotModel[MAX_PLAYERS][ITEM_STORAGE_MAX_SLOTS];
 new ItemStorageSlotQuantity[MAX_PLAYERS][ITEM_STORAGE_MAX_SLOTS];
+new ItemStorageFactionOwner[MAX_PLAYERS], ItemStorageFactionSlots[MAX_PLAYERS];
+new ItemStorageFactionCapacity[MAX_PLAYERS];
+new Float:ItemStorageFactionX[MAX_PLAYERS], Float:ItemStorageFactionY[MAX_PLAYERS], Float:ItemStorageFactionZ[MAX_PLAYERS];
+new ItemStorageFactionWorld[MAX_PLAYERS], ItemStorageFactionInterior[MAX_PLAYERS];
+new bool:ItemStorageFactionPointValid[MAX_PLAYERS];
 
 new bool:ItemStorageTxnPlayerBusy[MAX_PLAYERS];
 new ItemStorageTxnPlayer = INVALID_PLAYER_ID;
@@ -45,6 +51,31 @@ new bool:ItemStorageCommitVerifyBusy;
 new bool:ItemStorageRollbackPending;
 new ItemStorageTxnItem[32];
 new ItemStorageTxnError[MAX_PLAYERS][128];
+
+stock ItemStorage_ClearFactionPoint(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS) return 0;
+    ItemStorageFactionPointValid[playerid]=false;
+    ItemStorageFactionOwner[playerid]=0;
+    ItemStorageFactionSlots[playerid]=0;
+    ItemStorageFactionCapacity[playerid]=0;
+    return 1;
+}
+
+stock ItemStorage_SetFactionPoint(playerid,factionid,Float:x,Float:y,Float:z,world,interior,slots,capacity)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||factionid<1||slots<1||capacity<1) return 0;
+    ItemStorageFactionOwner[playerid]=factionid;
+    ItemStorageFactionX[playerid]=x;
+    ItemStorageFactionY[playerid]=y;
+    ItemStorageFactionZ[playerid]=z;
+    ItemStorageFactionWorld[playerid]=world;
+    ItemStorageFactionInterior[playerid]=interior;
+    ItemStorageFactionSlots[playerid]=slots>ITEM_STORAGE_MAX_SLOTS?ITEM_STORAGE_MAX_SLOTS:slots;
+    ItemStorageFactionCapacity[playerid]=capacity;
+    ItemStorageFactionPointValid[playerid]=true;
+    return 1;
+}
 
 stock bool:ItemStorage_IsFarmAllowedItem(const itemName[])
 {
@@ -69,6 +100,11 @@ stock ItemStorage_GetSlotCount(type, ownerid)
         return ITEM_STORAGE_FARM_SLOTS;
     if(type == ITEM_STORAGE_BACKPACK)
         return ITEM_STORAGE_BACKPACK_SLOTS;
+    if(type == ITEM_STORAGE_FACTION)
+    {
+        if(ItemStorageFactionOwner[playerid] != ownerid) return 0;
+        return ItemStorageFactionSlots[playerid];
+    }
     return 0;
 }
 
@@ -86,6 +122,11 @@ stock ItemStorage_GetCapacity(type, ownerid)
         return ITEM_STORAGE_FARM_CAPACITY;
     if(type == ITEM_STORAGE_BACKPACK)
         return 50000;
+    if(type == ITEM_STORAGE_FACTION)
+    {
+        if(ItemStorageFactionOwner[ownerid<MAX_PLAYERS?ownerid:0] != ownerid) return 0;
+        return ItemStorageFactionCapacity[ownerid<MAX_PLAYERS?ownerid:0];
+    }
     return 0;
 }
 
@@ -95,6 +136,7 @@ stock ItemStorage_GetOwnerColumn(type, column[], size)
     else if(type == ITEM_STORAGE_HOUSE) format(column, size, "house_id");
     else if(type == ITEM_STORAGE_FARM) format(column, size, "farm_id");
     else if(type == ITEM_STORAGE_BACKPACK) format(column, size, "backpack_id");
+    else if(type == ITEM_STORAGE_FACTION) format(column, size, "faction_id");
     else return 0;
     return 1;
 }
@@ -109,6 +151,8 @@ stock ItemStorage_GetTable(type, table[], size)
         format(table, size, "privatefarm_storage_items");
     else if(type == ITEM_STORAGE_BACKPACK)
         format(table, size, "backpack_storage_items");
+    else if(type == ITEM_STORAGE_FACTION)
+        format(table, size, "faction_storage_items");
     else
         return 0;
     return 1;
@@ -141,6 +185,16 @@ stock ItemStorage_IsAuthorized(playerid, type, ownerid)
         return Pfarm_IsStorageAuthorized(playerid, ownerid);
     if(type == ITEM_STORAGE_BACKPACK)
         return Backpack_IsStorageAuthorized(playerid, ownerid);
+    if(type == ITEM_STORAGE_FACTION)
+    {
+        if(ownerid<1||pData[playerid][pFaction]!=ownerid||
+           !ItemStorageFactionPointValid[playerid]||ItemStorageFactionOwner[playerid]!=ownerid)
+            return 0;
+        if(GetPlayerVirtualWorld(playerid)!=ItemStorageFactionWorld[playerid]||
+           GetPlayerInterior(playerid)!=ItemStorageFactionInterior[playerid]) return 0;
+        return IsPlayerInRangeOfPoint(playerid,4.0,
+            ItemStorageFactionX[playerid],ItemStorageFactionY[playerid],ItemStorageFactionZ[playerid]);
+    }
     return 0;
 }
 
