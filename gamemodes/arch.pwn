@@ -3130,6 +3130,7 @@ public PDialog_OnPlayerConnect(playerid)
 
 public PDialog_OnPlayerDisconnect(playerid, reason)
 {
+	FactionServices_OnDisconnect(playerid);
 	FactionCore_StopDuty(playerid,true);
 	Stress_StopTimer(playerid);
 	pemainic--;
@@ -4605,6 +4606,7 @@ public OnPlayerEnterRaceCheckpoint(playerid)
 
 public OnPlayerExitVehicle(playerid, vehicleid)
 {
+	FactionServices_OnVehicleExit(playerid,vehicleid);
 	pData[playerid][pClikmap] = 0;
 
 	return 1;
@@ -4647,6 +4649,7 @@ public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
 
 public OnPlayerEnterCheckpoint(playerid)
 {
+    if(FactionServices_HandleTruckCheckpoint(playerid)) return 1;
     new playerState = GetPlayerState(playerid);
     if(RobBankProgress[playerid] == 1)
     {
