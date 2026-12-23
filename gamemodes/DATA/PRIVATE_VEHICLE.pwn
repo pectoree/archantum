@@ -2546,7 +2546,7 @@ CMD:v(playerid, params[])
 			if(pvData[carid][cLocked] != 0) return Error(playerid, "Bagasi terkunci");
 			if(IsAVehicleStorage(x))
 			{
-				if(Vehicle_IsOwner(playerid, carid) || pData[playerid][pFaction] == 1)
+				if(Vehicle_IsOwner(playerid, carid) || Faction_IsType(playerid,"PD"))
 				{
 					new vehid = GetNearestVehicleToPlayer(playerid, 3.5, false);
 					foreach(new i : PVehicles)

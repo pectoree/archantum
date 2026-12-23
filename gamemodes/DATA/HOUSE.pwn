@@ -1098,7 +1098,7 @@ CMD:hm(playerid, params[])
 {
     new hid = pData[playerid][pInHouse];
     if(hid < 0 || hid >= MAX_HOUSES || !Iter_Contains(Houses, hid) ||
-        (!Player_OwnsHouse2(playerid, hid) && pData[playerid][pFaction] != 1))
+        (!Player_OwnsHouse2(playerid, hid) && !Faction_IsType(playerid,"PD")))
     {
         hid = -1;
         foreach(new i : Houses)

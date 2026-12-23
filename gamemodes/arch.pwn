@@ -2412,7 +2412,7 @@ public OnPlayerPressButton(playerid, buttonid)
 {
 	if(buttonid == SAGSLobbyBtn[0] || buttonid == SAGSLobbyBtn[1])
 	{
-	    if(pData[playerid][pFaction] == 2)
+	    if(Faction_IsType(playerid,"GOV"))
 	    {
 	        MoveDynamicObject(SAGSLobbyDoor, 1387.9232, -25.3887, 999.9782, 3);
 			SetTimer("SAGSLobbyDoorClose", 5000, 0);
@@ -2425,7 +2425,7 @@ public OnPlayerPressButton(playerid, buttonid)
 	}
 	if(buttonid == SAPDLobbyBtn[0] || buttonid == SAPDLobbyBtn[1])
 	{
-		if(pData[playerid][pFaction] == 1)
+		if(Faction_IsType(playerid,"PD"))
 		{
 			MoveDynamicObject(SAPDLobbyDoor[0], 253.14204, 106.60210, 1002.21368, 3);
 			MoveDynamicObject(SAPDLobbyDoor[1], 253.24377, 111.94370, 1002.21460, 3);
@@ -2473,7 +2473,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
 	{
 		if(IsSAPDCar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 1)
+        	if(!Faction_IsType(playerid,"PD"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
@@ -2484,7 +2484,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
         }
 		if(IsSAGSCar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 2)
+        	if(!Faction_IsType(playerid,"GOV"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
@@ -2495,7 +2495,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
         }
 		if(IsSAMDCar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 3)
+        	if(!Faction_IsType(playerid,"MD"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
@@ -2506,7 +2506,7 @@ public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
         }
 		if(IsSANACar(vehicleid))
         {
-        	if(pData[playerid][pFaction] != 4)
+        	if(!Faction_IsType(playerid,"NEWS"))
         	{
 	            RemovePlayerFromVehicle(playerid);
 	            new Float:slx, Float:sly, Float:slz;
