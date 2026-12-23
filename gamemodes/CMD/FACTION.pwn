@@ -709,38 +709,7 @@ CMD:uninvite(playerid, params[])
 
 CMD:invite(playerid, params[])
 {
-	if(pData[playerid][pFaction] <= 0)
-		return Error(playerid, "You are not faction!");
-		
-	if(pData[playerid][pFactionRank] < 5)
-		return Error(playerid, "You must faction level 5 - 6!");
-	
-	if(!pData[playerid][pOnDuty])
-        return Error(playerid, "You must on duty!.");
-	new otherid;
-    if(sscanf(params, "u", otherid))
-        return Usage(playerid, "/invite [playerid/PartOfName]");
-		
-	if(!IsPlayerConnected(otherid))
-		return Error(playerid, "Invalid ID.");
-	
-	if(otherid == playerid)
-		return Error(playerid, "Invalid ID.");
-	
-	if(!NearPlayer(playerid, otherid, 5.0))
-        return Error(playerid, "You must be near this player.");
-	
-	if(pData[otherid][pFamily] != -1)
-		return Error(playerid, "Player tersebut sudah bergabung family");
-		
-	if(pData[otherid][pFaction] != 0)
-		return Error(playerid, "Player tersebut sudah bergabung faction!");
-		
-	pData[otherid][pFacInvite] = pData[playerid][pFaction];
-	pData[otherid][pFacOffer] = playerid;
-	Servers(playerid, "Anda telah menginvite %s untuk menjadi faction.", pData[otherid][pName]);
-	Servers(otherid, "%s telah menginvite anda untuk menjadi faction. Type: /accept faction or /deny faction!", pData[playerid][pName]);
-	return 1;
+    return FactionCore_OpenInvite(playerid);
 }
 
 CMD:locker(playerid, params[])

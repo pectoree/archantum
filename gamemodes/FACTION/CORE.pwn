@@ -20,6 +20,7 @@
 #define FC_LOG_LIST 61016
 #define FC_MONEY_MENU 61017
 #define FC_MONEY_AMOUNT 61018
+#define FC_INVITE_LIST 61019
 #define FC_MAX_ACCESS 64
 #define FC_MAX_LIST 20
 #define FC_MAX_MEMBERS 50
@@ -32,6 +33,7 @@ new bool:FC_IsGovManage[MAX_PLAYERS];
 new FC_LockerType[MAX_PLAYERS][12];
 new FactionDutyTimer[MAX_PLAYERS];
 new FC_BankFaction[MAX_PLAYERS], FC_BankDirection[MAX_PLAYERS];
+new FC_InviteTargets[MAX_PLAYERS][FC_MAX_LIST], FC_InviteCount[MAX_PLAYERS];
 new FC_AccessIds[MAX_PLAYERS][FC_MAX_ACCESS], FC_AccessCount[MAX_PLAYERS];
 
 
@@ -694,6 +696,13 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         Info(playerid,"Faction Uniform berhasil disimpan.");
         return 1;
     }
+    if(dialogid==FC_INVITE_LIST)
+    {
+        if(!response) return 1;
+        if(listitem<0||listitem>=FC_InviteCount[playerid]||listitem>=FC_MAX_LIST)
+            return Error(playerid,"Pilihan pemain tidak valid.");
+        return FactionCore_SendInvite(playerid,FC_InviteTargets[playerid][listitem]);
+    }
     if(dialogid==FC_MONEY_MENU)
     {
         if(!response) return 1;
@@ -816,7 +825,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return 1;
         if(listitem<0||listitem>=FC_MemberCount[playerid]||listitem>=FC_MAX_MEMBERS) return Error(playerid,"Anggota tidak valid.");
         FC_MemberTarget[playerid]=FC_MemberIds[playerid][listitem];
-        ShowPlayerDialog(playerid,FC_MEMBER_ACTION,DIALOG_STYLE_LIST,"Data Anggota","Set Rank\nUninvite","Select","Back"); return 1;
+        ShowPlayerDialog(playerid,FC_MEMBER_ACTION,DIALOG_STYLE_LIST,"Data Anggota","Set Rank\nReset Duty/Point\nUninvite","Select","Back"); return 1;
     }
     if(dialogid==FC_MEMBER_ACTION)
     {
@@ -824,9 +833,34 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==0) ShowPlayerDialog(playerid,FC_MEMBER_RANK,DIALOG_STYLE_INPUT,"Set Rank","Masukkan level rank:","Save","Cancel");
         else if(listitem==1)
         {
-            new query[256]; mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET faction=0,factionrank=0,factionlead=0,duty=0,dutytime=0 WHERE reg_id=%d AND faction=%d",FC_MemberTarget[playerid],pData[playerid][pFaction]); mysql_tquery(g_SQL,query);
-            foreach(new i:Player) if(pData[i][pID]==FC_MemberTarget[playerid]) { pData[i][pFaction]=0; pData[i][pFactionRank]=0; pData[i][pFactionLead]=0; pData[i][pOnDuty]=0; pData[i][pOnDutyTime]=0; Info(i,"Keanggotaan faction kamu telah dicabut."); }
-            FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_UNINVITE","Anggota dikeluarkan"); Info(playerid,"Anggota telah dikeluarkan dari faction.");
+            new query[256];
+            mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET duty=0,dutytime=0,faction_duty_minutes=0 WHERE reg_id=%d AND faction=%d",FC_MemberTarget[playerid],pData[playerid][pFaction]);
+            mysql_tquery(g_SQL,query);
+            foreach(new i:Player)
+            {
+                if(pData[i][pID]!=FC_MemberTarget[playerid]) continue;
+                FactionCore_StopDuty(i,false);
+                pData[i][pOnDutyTime]=0;
+                pData[i][pFactionDutyMinutes]=0;
+                UpdatePlayerData(i);
+                Info(i,"Duty duration dan faction points kamu telah direset oleh Management.");
+            }
+            FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_RESET","Duty time dan point direset");
+            Info(playerid,"Duty duration dan faction points anggota berhasil direset.");
+        }
+        else if(listitem==2)
+        {
+            new query[256]; mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET faction=0,factionrank=0,factionlead=0,duty=0,dutytime=0,faction_duty_minutes=0 WHERE reg_id=%d AND faction=%d",FC_MemberTarget[playerid],pData[playerid][pFaction]); mysql_tquery(g_SQL,query);
+            foreach(new i:Player)
+            {
+                if(pData[i][pID]!=FC_MemberTarget[playerid]) continue;
+                FactionCore_StopDuty(i,false);
+                pData[i][pFaction]=0; pData[i][pFactionRank]=0; pData[i][pFactionLead]=0;
+                pData[i][pOnDutyTime]=0; pData[i][pFactionDutyMinutes]=0;
+                Info(i,"Keanggotaan faction kamu telah dicabut.");
+            }
+            FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_UNINVITE","Anggota dikeluarkan");
+            Info(playerid,"Anggota telah dikeluarkan dari faction.");
         }
         return 1;
     }
@@ -1028,6 +1062,85 @@ public FC_OnBankTransfer(playerid,dbid,amount,direction)
     Info(playerid,"Saldo faction sekarang: %s.",FormatMoney(balance));
     FactionCore_Log(FC_BankFaction[playerid],dbid,(direction==1)?"BANK_DEPOSIT":"BANK_WITHDRAW","Money management");
     return FactionCore_ShowMoneyActions(playerid);
+}
+
+
+stock FactionCore_OpenInvite(playerid)
+{
+    if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p "
+        "JOIN faction_permissions a ON a.faction_id=p.faction_id AND a.rank_level=%d AND a.permission_key='member.manage' AND a.allowed=1 "
+        "WHERE p.faction_id=%d AND p.point_type='management' LIMIT 1",
+        pData[playerid][pFactionRank],pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FC_OnInvitePoint","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FC_OnInvitePoint(playerid,dbid);
+public FC_OnInvitePoint(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Rank kamu tidak memiliki member.manage atau Management Locker belum dibuat.");
+    new Float:x,Float:y,Float:z,world,interior;
+    cache_get_value_name_float(0,"posx",x); cache_get_value_name_float(0,"posy",y); cache_get_value_name_float(0,"posz",z);
+    cache_get_value_name_int(0,"world",world); cache_get_value_name_int(0,"interior",interior);
+    if(GetPlayerVirtualWorld(playerid)!=world||GetPlayerInterior(playerid)!=interior||!IsPlayerInRangeOfPoint(playerid,4.0,x,y,z))
+        return Error(playerid,"/invite hanya dapat digunakan di Management Locker.");
+    FC_InviteCount[playerid]=0;
+    new list[2048],line[96],name[MAX_PLAYER_NAME];
+    format(list,sizeof(list),"Nama\tID\n");
+    foreach(new targetid:Player)
+    {
+        if(targetid==playerid||!IsPlayerConnected(targetid)||!NearPlayer(playerid,targetid,5.0)) continue;
+        if(pData[targetid][pFamily]!=-1||pData[targetid][pFaction]!=0) continue;
+        if(FC_InviteCount[playerid]>=FC_MAX_LIST) break;
+        GetPlayerName(targetid,name,sizeof(name));
+        FC_InviteTargets[playerid][FC_InviteCount[playerid]]=targetid;
+        format(line,sizeof(line),"%s\t%d\n",name,targetid);
+        strcat(list,line);
+        FC_InviteCount[playerid]++;
+    }
+    if(!FC_InviteCount[playerid]) return Error(playerid,"Tidak ada pemain yang dapat diundang di sekitar Management Locker.");
+    ShowPlayerDialog(playerid,FC_INVITE_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Invite Faction",list,"Invite","Close");
+    return 1;
+}
+stock FactionCore_SendInvite(playerid,targetid)
+{
+    if(!IsPlayerConnected(targetid)||targetid==playerid||!NearPlayer(playerid,targetid,5.0))
+        return Error(playerid,"Target invite tidak valid atau sudah menjauh.");
+    if(pData[targetid][pFamily]!=-1||pData[targetid][pFaction]!=0)
+        return Error(playerid,"Pemain tersebut sudah tergabung family/faction.");
+    pData[targetid][pFacInvite]=pData[playerid][pFaction];
+    pData[targetid][pFacOffer]=playerid;
+    Servers(playerid,"Kamu mengundang %s ke faction.",pData[targetid][pName]);
+    Servers(targetid,"%s mengundang kamu ke faction. Gunakan /accept faction untuk menerima.",pData[playerid][pName]);
+    FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_INVITE",pData[targetid][pName]);
+    return 1;
+}
+CMD:gotopoint(playerid,params[])
+{
+    if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
+    new pointid,query[256];
+    if(sscanf(params,"d",pointid)) return Usage(playerid,"/gotopoint [idpoint]");
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT posx,posy,posz,posa,world,interior,point_type FROM faction_points WHERE id=%d AND faction_id=%d LIMIT 1",
+        pointid,pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FC_OnGotoPoint","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FC_OnGotoPoint(playerid,dbid);
+public FC_OnGotoPoint(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Point tidak ditemukan pada faction kamu.");
+    new Float:x,Float:y,Float:z,Float:a,world,interior,type[24];
+    cache_get_value_name_float(0,"posx",x); cache_get_value_name_float(0,"posy",y); cache_get_value_name_float(0,"posz",z); cache_get_value_name_float(0,"posa",a);
+    cache_get_value_name_int(0,"world",world); cache_get_value_name_int(0,"interior",interior); cache_get_value_name(0,"point_type",type,sizeof(type));
+    SetPlayerInterior(playerid,interior); SetPlayerVirtualWorld(playerid,world);
+    SetPlayerPos(playerid,x,y,z+0.5); SetPlayerFacingAngle(playerid,a); SetCameraBehindPlayer(playerid);
+    Info(playerid,"Kamu dipindahkan ke faction point: %s.",type);
+    return 1;
 }
 
 stock FactionCore_ShowBalance(playerid)
