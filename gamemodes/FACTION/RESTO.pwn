@@ -8,6 +8,8 @@
 #define FR_DLG_PRICE_LIST 63006
 #define FR_DLG_PRICE 63007
 #define FR_DLG_STOCK 63008
+#define FR_DLG_COST_LIST 63009
+#define FR_DLG_COST_INPUT 63010
 #define FR_MAX_RECIPES 16
 
 new FR_Faction[MAX_PLAYERS], FR_Target[MAX_PLAYERS], FR_TargetDbId[MAX_PLAYERS];
@@ -72,7 +74,7 @@ CMD:editfoodtable(playerid,params[])
     if(factionid!=pData[playerid][pFaction]||!FactionResto_IsMember(playerid)||pData[playerid][pFactionRank]<5)
         return Error(playerid,"Hanya High Rank RESTO yang dapat mengedit Food Table.");
     FR_EditFaction[playerid]=factionid;
-    ShowPlayerDialog(playerid,FR_DLG_EDIT,DIALOG_STYLE_LIST,"Edit Food Table","Move Location\nEdit Food Price","Select","Close");
+    ShowPlayerDialog(playerid,FR_DLG_EDIT,DIALOG_STYLE_LIST,"Edit Food Table","Move Location\nEdit Food Price\nEdit Ingredient Recipe","Select","Close");
     return 1;
 }
 CMD:deletefoodtable(playerid,params[])
@@ -446,6 +448,55 @@ public FactionResto_OnPriceList(playerid,dbid)
     return 1;
 }
 
+stock FactionResto_ShowCostList(playerid)
+{
+    if(!FactionResto_IsMember(playerid)||pData[playerid][pFactionRank]<5)
+        return Error(playerid,"Hanya High Rank RESTO yang dapat mengubah resep bahan.");
+    new query[768];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT recipe_key,food_name,fish_cost,beef_cost,water_cost,milk_cost,bread_cost FROM faction_food_recipes WHERE faction_id=%d AND active=1 ORDER BY id LIMIT %d",
+        FR_EditFaction[playerid],FR_MAX_RECIPES);
+    mysql_tquery(g_SQL,query,"FactionResto_OnCostList","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionResto_OnCostList(playerid,dbid);
+public FactionResto_OnCostList(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    FR_RecipeCount[playerid]=cache_num_rows();
+    if(!FR_RecipeCount[playerid]) return Error(playerid,"Recipe RESTO belum tersedia.");
+    new list[2048],line[160],key[32],name[48];
+    format(list,sizeof(list),"Food\tFish\tBeef\tWater\tMilk\tBread\n");
+    for(new i;i<FR_RecipeCount[playerid]&&i<FR_MAX_RECIPES;i++)
+    {
+        new fish,beef,water,milk,bread;
+        cache_get_value_name(i,"recipe_key",key,sizeof(key));
+        cache_get_value_name(i,"food_name",name,sizeof(name));
+        cache_get_value_name_int(i,"fish_cost",fish);
+        cache_get_value_name_int(i,"beef_cost",beef);
+        cache_get_value_name_int(i,"water_cost",water);
+        cache_get_value_name_int(i,"milk_cost",milk);
+        cache_get_value_name_int(i,"bread_cost",bread);
+        format(FR_RecipeKeys[playerid][i],32,"%s",key);
+        format(line,sizeof(line),"%s\t%d\t%d\t%d\t%d\t%d\n",name,fish,beef,water,milk,bread);
+        strcat(list,line);
+    }
+    ShowPlayerDialog(playerid,FR_DLG_COST_LIST,DIALOG_STYLE_TABLIST_HEADERS,"RESTO Ingredient Recipe",list,"Edit","Close");
+    return 1;
+}
+forward FactionResto_OnCostSaved(playerid,dbid);
+public FactionResto_OnCostSaved(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(cache_affected_rows()>0)
+    {
+        FactionCore_Log(FR_EditFaction[playerid],dbid,"RESTO_RECIPE_EDIT",FR_SelectedRecipe[playerid]);
+        Info(playerid,"Kebutuhan bahan recipe RESTO berhasil diperbarui.");
+    }
+    else Error(playerid,"Recipe tidak ditemukan atau tidak berubah.");
+    return 1;
+}
+
 stock FactionResto_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     if(dialogid==FR_DLG_MAIN)
@@ -507,6 +558,36 @@ stock FactionResto_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             return 1;
         }
         if(listitem==1) return FactionResto_ShowPriceList(playerid);
+        if(listitem==2) return FactionResto_ShowCostList(playerid);
+        return 1;
+    }
+    if(dialogid==FR_DLG_COST_LIST)
+    {
+        if(!response) return 1;
+        if(!FactionResto_IsMember(playerid)||pData[playerid][pFactionRank]<5)
+            return Error(playerid,"Hanya High Rank RESTO yang dapat mengubah resep bahan.");
+        if(listitem<0||listitem>=FR_RecipeCount[playerid]||listitem>=FR_MAX_RECIPES)
+            return Error(playerid,"Recipe tidak valid.");
+        format(FR_SelectedRecipe[playerid],32,"%s",FR_RecipeKeys[playerid][listitem]);
+        new prompt[192];
+        format(prompt,sizeof(prompt),"Format: Fish Beef Water Milk Bread\nContoh: 1 0 1 0 1\nMasukkan kebutuhan bahan untuk %s:",FR_SelectedRecipe[playerid]);
+        ShowPlayerDialog(playerid,FR_DLG_COST_INPUT,DIALOG_STYLE_INPUT,"Edit Ingredient Recipe",prompt,"Save","Cancel");
+        return 1;
+    }
+    if(dialogid==FR_DLG_COST_INPUT)
+    {
+        if(!response) return 1;
+        if(!FactionResto_IsMember(playerid)||pData[playerid][pFactionRank]<5)
+            return Error(playerid,"Hanya High Rank RESTO yang dapat mengubah resep bahan.");
+        new fish,beef,water,milk,bread,query[512];
+        if(sscanf(inputtext,"ddddd",fish,beef,water,milk,bread)||
+           fish<0||beef<0||water<0||milk<0||bread<0||
+           fish+beef+water+milk+bread<1)
+            return Error(playerid,"Masukkan lima angka positif atau nol dan total bahan minimal satu.");
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_food_recipes SET fish_cost=%d,beef_cost=%d,water_cost=%d,milk_cost=%d,bread_cost=%d WHERE faction_id=%d AND recipe_key='%e' AND active=1",
+            fish,beef,water,milk,bread,FR_EditFaction[playerid],FR_SelectedRecipe[playerid]);
+        mysql_tquery(g_SQL,query,"FactionResto_OnCostSaved","dd",playerid,pData[playerid][pID]);
         return 1;
     }
     if(dialogid==FR_DLG_PRICE_LIST)
