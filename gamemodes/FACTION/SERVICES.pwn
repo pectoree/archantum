@@ -110,7 +110,7 @@ stock FactionServices_ShowMenu(playerid)
             format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate");
     }
     else if(!strcmp(SVC_Type[playerid],"GOV",true))
-        format(list,sizeof(list),"Arch ID Card");
+        format(list,sizeof(list),"Arch ID Card\nSell House to Government\nSell Business to Government");
     else if(!strcmp(SVC_Type[playerid],"MD",true))
     {
         if(SVC_StaffMode[playerid])
@@ -713,9 +713,17 @@ stock FactionServices_Select(playerid,listitem)
     }
     else if(!strcmp(SVC_Type[playerid],"GOV",true))
     {
-        if(listitem!=0) return 1;
-        action=SVC_ACT_IDCARD;
-        format(service,sizeof(service),"arch_id_card");
+        switch(listitem)
+        {
+            case 0:
+            {
+                action=SVC_ACT_IDCARD;
+                format(service,sizeof(service),"arch_id_card");
+            }
+            case 1: return FactionProperty_OpenSale(playerid,targetid,1,SVC_StaffMode[playerid]);
+            case 2: return FactionProperty_OpenSale(playerid,targetid,2,SVC_StaffMode[playerid]);
+            default: return 1;
+        }
     }
     else if(!strcmp(SVC_Type[playerid],"MD",true))
     {
