@@ -14,6 +14,8 @@ new FG_RepairWorld[MAX_PLAYERS], FG_RepairInterior[MAX_PLAYERS];
 new FG_VehicleDbId[MAX_VEHICLES];
 new FG_VehicleFaction[MAX_VEHICLES];
 new FG_VehicleHome[MAX_VEHICLES];
+new bool:FG_DespawnPending[MAX_PLAYERS];
+new FG_PendingVehicle[MAX_PLAYERS],FG_PendingAsset[MAX_PLAYERS],FG_PendingFaction[MAX_PLAYERS],FG_PendingDbId[MAX_PLAYERS];
 
 stock FactionGarage_Log(factionid, actorid, action[], detail[])
 {
@@ -308,20 +310,98 @@ stock FactionGarage_CreateVehicle(playerid,playerdbid,assetid,factionid,home,mod
 
 stock FactionGarage_DespawnVehicle(playerid,vehicleid)
 {
-    if(vehicleid<1||FG_VehicleDbId[vehicleid]<1) return Error(playerid,"Kendaraan ini bukan kendaraan faction terdaftar.");
-    if(pData[playerid][pFaction]<1||FG_VehicleFaction[vehicleid]!=pData[playerid][pFaction])
+    if(!IsPlayerConnected(playerid)||pData[playerid][pFaction]<1)
+        return Error(playerid,"Kamu bukan anggota faction.");
+    if(vehicleid<1||vehicleid>=MAX_VEHICLES||!IsValidVehicle(vehicleid)||FG_VehicleDbId[vehicleid]<1)
+        return Error(playerid,"Kendaraan ini bukan kendaraan faction terdaftar.");
+    if(GetPlayerState(playerid)!=PLAYER_STATE_DRIVER||GetPlayerVehicleID(playerid)!=vehicleid)
+        return Error(playerid,"Kamu harus menjadi pengemudi kendaraan faction.");
+    if(FG_VehicleFaction[vehicleid]!=pData[playerid][pFaction])
         return Error(playerid,"Kamu tidak memiliki akses untuk menyimpan kendaraan faction ini.");
-    new Float:health,query[512],assetid=FG_VehicleDbId[vehicleid],factionid=FG_VehicleFaction[vehicleid];
+    if(FG_DespawnPending[playerid])
+        return Error(playerid,"Permintaan despawn kendaraan sedang diproses.");
+    FG_DespawnPending[playerid]=true;
+    FG_PendingVehicle[playerid]=vehicleid;
+    FG_PendingAsset[playerid]=FG_VehicleDbId[vehicleid];
+    FG_PendingFaction[playerid]=FG_VehicleFaction[vehicleid];
+    FG_PendingDbId[playerid]=pData[playerid][pID];
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT allowed FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='vehicle.access' LIMIT 1",
+        pData[playerid][pFaction],pData[playerid][pFactionRank]);
+    if(!mysql_tquery(g_SQL,query,"FactionGarage_OnDespawnPermission","dd",playerid,pData[playerid][pID]))
+    {
+        FG_DespawnPending[playerid]=false;
+        return Error(playerid,"Permission kendaraan gagal diperiksa.");
+    }
+    return 1;
+}
+forward FactionGarage_OnDespawnPermission(playerid,playerdbid);
+public FactionGarage_OnDespawnPermission(playerid,playerdbid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!FG_DespawnPending[playerid]) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+       FG_PendingDbId[playerid]!=playerdbid)
+    {
+        FG_DespawnPending[playerid]=false;
+        return 1;
+    }
+    if(!cache_num_rows())
+    {
+        FG_DespawnPending[playerid]=false;
+        return Error(playerid,"Rank kamu tidak memiliki permission vehicle.access.");
+    }
+    new allowed,vehicleid=FG_PendingVehicle[playerid],assetid=FG_PendingAsset[playerid];
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed)
+    {
+        FG_DespawnPending[playerid]=false;
+        return Error(playerid,"Rank kamu tidak memiliki permission vehicle.access.");
+    }
+    if(!IsValidVehicle(vehicleid)||GetPlayerState(playerid)!=PLAYER_STATE_DRIVER||
+       GetPlayerVehicleID(playerid)!=vehicleid||FG_VehicleDbId[vehicleid]!=assetid||
+       FG_VehicleFaction[vehicleid]!=pData[playerid][pFaction])
+    {
+        FG_DespawnPending[playerid]=false;
+        return Error(playerid,"Kendaraan berubah atau tidak lagi berada dalam kendalimu.");
+    }
+    new Float:health,query[512],factionid=FG_PendingFaction[playerid],broke;
     GetVehicleHealth(vehicleid,health);
-    new broke=(health<=350.0)?1:0;
-    mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_vehicles SET is_spawned=0,broke=%d,vehicle_health=%f,responsible_id=%d,broke_at=IF(%d=1,NOW(),NULL) WHERE id=%d",broke,health,pData[playerid][pID],broke,assetid);
-    mysql_tquery(g_SQL,query);
-    RemovePlayerFromVehicle(playerid);
-    DestroyVehicle(vehicleid);
-    FG_VehicleDbId[vehicleid]=0; FG_VehicleFaction[vehicleid]=0; FG_VehicleHome[vehicleid]=0;
-    if(broke) Info(playerid,"Kendaraan rusak dan dipindahkan ke daftar Broke Garage dalam kondisi despawn.");
-    else Info(playerid,"Kendaraan faction berhasil disimpan.");
-    FactionGarage_Log(factionid,pData[playerid][pID],"VEHICLE_DESPAWN",broke?"Kendaraan masuk Broke Garage":"Kendaraan disimpan");
+    broke=(health<=350.0)?1:0;
+    mysql_format(g_SQL,query,sizeof(query),
+        "UPDATE faction_vehicles SET is_spawned=0,broke=%d,vehicle_health=%f,responsible_id=%d,broke_at=IF(%d=1,NOW(),NULL) WHERE id=%d AND faction_id=%d AND active=1 AND is_spawned=1",
+        broke,health,playerdbid,broke,assetid,factionid);
+    mysql_tquery(g_SQL,query,"FactionGarage_OnDespawnSaved","dddddd",
+        playerid,playerdbid,vehicleid,assetid,factionid,broke);
+    return 1;
+}
+forward FactionGarage_OnDespawnSaved(playerid,playerdbid,vehicleid,assetid,factionid,broke);
+public FactionGarage_OnDespawnSaved(playerid,playerdbid,vehicleid,assetid,factionid,broke)
+{
+    if(playerid>=0&&playerid<MAX_PLAYERS) FG_DespawnPending[playerid]=false;
+    if(cache_affected_rows()<1)
+    {
+        if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid)
+            Error(playerid,"Kendaraan gagal disimpan. Status database sudah berubah.");
+        return 1;
+    }
+    if(vehicleid>0&&vehicleid<MAX_VEHICLES&&IsValidVehicle(vehicleid)&&FG_VehicleDbId[vehicleid]==assetid)
+    {
+        if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid&&GetPlayerVehicleID(playerid)==vehicleid)
+            RemovePlayerFromVehicle(playerid);
+        DestroyVehicle(vehicleid);
+        FG_VehicleDbId[vehicleid]=0;
+        FG_VehicleFaction[vehicleid]=0;
+        FG_VehicleHome[vehicleid]=0;
+    }
+    if(broke)
+    {
+        if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid)
+            Info(playerid,"Kendaraan rusak dan dipindahkan ke daftar Broke Garage dalam kondisi despawn.");
+    }
+    else if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid)
+        Info(playerid,"Kendaraan faction berhasil disimpan.");
+    FactionGarage_Log(factionid,playerdbid,"VEHICLE_DESPAWN",broke?"Kendaraan masuk Broke Garage":"Kendaraan disimpan");
     return 1;
 }
 CMD:fdespawn(playerid,params[])
@@ -564,7 +644,7 @@ stock FactionGarage_IsOccupied(vehicleid)
 
 stock FactionGarage_HandleKey(playerid,newkeys)
 {
-    if((newkeys & KEY_SUBMISSION) && GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
+    if(((newkeys & KEY_SUBMISSION) || (newkeys & KEY_HORN)) && GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
     {
         new vehicleid=GetPlayerVehicleID(playerid);
         if(FG_VehicleDbId[vehicleid]>0)

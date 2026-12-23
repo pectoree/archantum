@@ -40,6 +40,7 @@ new SVC_QuizActor[MAX_PLAYERS];
 new SVC_QuizActorDb[MAX_PLAYERS];
 new SVC_QuizAction[MAX_PLAYERS];
 new SVC_TruckVehicle[MAX_PLAYERS];
+new SVC_DriverVehicle[MAX_PLAYERS];
 new SVC_QuizStep[MAX_PLAYERS];
 new SVC_QuizScore[MAX_PLAYERS];
 new SVC_QuizIds[MAX_PLAYERS][SVC_QUIZ_COUNT];
@@ -110,7 +111,7 @@ stock FactionServices_ShowMenu(playerid)
             format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate");
     }
     else if(!strcmp(SVC_Type[playerid],"GOV",true))
-        format(list,sizeof(list),"Arch ID Card\nSell House to Government\nSell Business to Government");
+        format(list,sizeof(list),"Arch ID Card\nSell House to Government\nSell Business to Government\nSell Workshop to Government");
     else if(!strcmp(SVC_Type[playerid],"MD",true))
     {
         if(SVC_StaffMode[playerid])
@@ -574,26 +575,63 @@ stock FactionServices_ApplyPlate(playerid)
 
 stock FactionServices_StartDriverExam(playerid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pGetSIM]) return 0;
-    new vehicleid=INVALID_VEHICLE_ID;
-    for(new i;i<3;i++)
-    {
-        new candidate=DRIVESIMVehicles[i],occupied=0;
-        if(!IsValidVehicle(candidate)) continue;
-        foreach(new p:Player) if(IsPlayerInVehicle(p,candidate)) { occupied=1; break; }
-        if(!occupied) { vehicleid=candidate; break; }
-    }
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+       pData[playerid][pGetSIM]||GetPVarInt(playerid,"SVC_TRUCK_TEST"))
+        return 0;
+    new Float:x,Float:y,Float:z,Float:a;
+    GetPlayerPos(playerid,x,y,z);
+    GetPlayerFacingAngle(playerid,a);
+    x+=3.5;
+    new vehicleid=CreateVehicle(445,x,y,z+0.35,a,1,1,-1);
     if(vehicleid==INVALID_VEHICLE_ID) return 0;
+    SetVehicleVirtualWorld(vehicleid,GetPlayerVirtualWorld(playerid));
+    LinkVehicleToInterior(vehicleid,GetPlayerInterior(playerid));
+    SVC_DriverVehicle[playerid]=vehicleid;
     pData[playerid][pGetSIM]=1;
     PutPlayerInVehicle(playerid,vehicleid,0);
     SetPlayerCheckpoint(playerid,getsimpoint1,3.0);
-    Info(playerid,"Teori SIM lulus. Kamu otomatis ditempatkan di kendaraan ujian. Ikuti seluruh checkpoint praktik.");
+    Info(playerid,"Teori SIM lulus. Kendaraan ujian dibuat di lokasi pendaftaran. Ikuti seluruh checkpoint praktik.");
+    return 1;
+}
+stock FactionServices_IsDriverExamVehicle(playerid,vehicleid)
+{
+    return IsPlayerConnected(playerid)&&pData[playerid][pGetSIM]&&
+        vehicleid!=INVALID_VEHICLE_ID&&SVC_DriverVehicle[playerid]==vehicleid&&
+        IsValidVehicle(vehicleid);
+}
+stock FactionServices_CancelDriverExam(playerid,bool:notify)
+{
+    new vehicleid=SVC_DriverVehicle[playerid];
+    if(!pData[playerid][pGetSIM]&&vehicleid==INVALID_VEHICLE_ID) return 0;
+    pData[playerid][pGetSIM]=0;
+    SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
+    DisablePlayerCheckpoint(playerid);
+    if(IsPlayerConnected(playerid)&&GetPlayerVehicleID(playerid)==vehicleid)
+        RemovePlayerFromVehicle(playerid);
+    if(vehicleid!=INVALID_VEHICLE_ID&&IsValidVehicle(vehicleid))
+        DestroyVehicle(vehicleid);
+    if(notify&&IsPlayerConnected(playerid))
+        Error(playerid,"Ujian Basic Driver License dibatalkan. Silakan daftar kembali melalui Services PD.");
+    return 1;
+}
+stock FactionServices_FinishDriverExam(playerid,vehicleid)
+{
+    if(!FactionServices_IsDriverExamVehicle(playerid,vehicleid)) return 0;
+    pData[playerid][pGetSIM]=0;
+    SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
+    DisablePlayerCheckpoint(playerid);
+    RemovePlayerFromVehicle(playerid);
+    if(IsValidVehicle(vehicleid)) DestroyVehicle(vehicleid);
     return 1;
 }
 
 stock FactionServices_CreateTruckExam(playerid)
 {
-    new vehicleid=CreateVehicle(515,1267.40,-1810.32,13.28,180.24,1,1,-1);
+    new Float:x,Float:y,Float:z,Float:a;
+    GetPlayerPos(playerid,x,y,z);
+    GetPlayerFacingAngle(playerid,a);
+    x+=5.5;
+    new vehicleid=CreateVehicle(515,x,y,z+0.35,a,1,1,-1);
     if(vehicleid==INVALID_VEHICLE_ID) return 0;
     SVC_TruckVehicle[playerid]=vehicleid;
     SetVehicleVirtualWorld(vehicleid,GetPlayerVirtualWorld(playerid));
@@ -666,19 +704,16 @@ stock FactionServices_OnVehicleExit(playerid,vehicleid)
 {
     if(GetPVarInt(playerid,"SVC_TRUCK_TEST")&&vehicleid==SVC_TruckVehicle[playerid])
         return FactionServices_CancelTruckExam(playerid,true);
-    if(pData[playerid][pGetSIM]&&IsDRIVESIMCar(vehicleid))
-    {
-        pData[playerid][pGetSIM]=0;
-        DisablePlayerCheckpoint(playerid);
-        Error(playerid,"Ujian Basic Driver License dibatalkan karena kamu keluar dari kendaraan ujian.");
-        return 1;
-    }
+    if(pData[playerid][pGetSIM]&&SVC_DriverVehicle[playerid]==vehicleid)
+        return FactionServices_CancelDriverExam(playerid,true);
     return 0;
 }
 stock FactionServices_OnDisconnect(playerid)
 {
     FactionServices_CancelTruckExam(playerid,false);
+    FactionServices_CancelDriverExam(playerid,false);
     SVC_TruckVehicle[playerid]=INVALID_VEHICLE_ID;
+    SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
     SVC_AdTarget[playerid]=INVALID_PLAYER_ID;
     SVC_AdText[playerid][0]=EOS;
     SVC_TargetCount[playerid]=0;
@@ -722,6 +757,7 @@ stock FactionServices_Select(playerid,listitem)
             }
             case 1: return FactionProperty_OpenSale(playerid,targetid,1,(SVC_StaffMode[playerid]!=0));
             case 2: return FactionProperty_OpenSale(playerid,targetid,2,(SVC_StaffMode[playerid]!=0));
+            case 3: return FactionProperty_OpenSale(playerid,targetid,3,(SVC_StaffMode[playerid]!=0));
             default: return 1;
         }
     }

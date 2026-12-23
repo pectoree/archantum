@@ -2,6 +2,7 @@
 #define FP_DLG_HOUSE 64100
 #define FP_DLG_BIZ 64101
 #define FP_DLG_CONFIRM 64102
+#define FP_DLG_WS 64103
 
 new FP_Count[MAX_PLAYERS], FP_Ids[MAX_PLAYERS][LIMIT_PER_PLAYER];
 new FP_Type[MAX_PLAYERS], FP_Actor[MAX_PLAYERS], FP_ActorDb[MAX_PLAYERS];
@@ -12,7 +13,7 @@ stock FactionProperty_OpenSale(actorid,targetid,propertytype,bool:staffmode)
 {
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
         return Error(actorid,"Pemain yang ingin menjual properti tidak valid.");
-    if(propertytype!=1&&propertytype!=2)
+    if(propertytype<1||propertytype>3)
         return Error(actorid,"Jenis properti tidak valid.");
     if(staffmode)
     {
@@ -46,7 +47,7 @@ stock FactionProperty_OpenSale(actorid,targetid,propertytype,bool:staffmode)
         }
         format(title,sizeof(title),"Sell House to Government");
     }
-    else
+    else if(propertytype==2)
     {
         new count=GetOwnedBisnis(targetid);
         for(new slot=1;slot<=count&&slot<=LIMIT_PER_PLAYER;slot++)
@@ -61,13 +62,27 @@ stock FactionProperty_OpenSale(actorid,targetid,propertytype,bool:staffmode)
         }
         format(title,sizeof(title),"Sell Business to Government");
     }
+    else
+    {
+        foreach(new wid:Workshop)
+        {
+            if(FP_Count[targetid]>=LIMIT_PER_PLAYER) break;
+            if(!Player_OwnsWorkshop(targetid,wid)||wData[wid][wPrice]<2) continue;
+            FP_Ids[targetid][FP_Count[targetid]]=wid;
+            price=wData[wid][wPrice]/2;
+            format(line,sizeof(line),"%d\t%s\t%s\n",wid,wData[wid][wName],FormatMoney(price));
+            strcat(list,line);
+            FP_Count[targetid]++;
+        }
+        format(title,sizeof(title),"Sell Workshop to Government");
+    }
     if(!FP_Count[targetid])
         return Error(targetid,"Tidak ada properti milikmu yang memenuhi syarat untuk dijual.");
     new headers[64];
     format(headers,sizeof(headers),"ID\tProperty\tBuyback 50%%\n");
     strcat(headers,list);
-    ShowPlayerDialog(targetid,(propertytype==1)?FP_DLG_HOUSE:FP_DLG_BIZ,
-        DIALOG_STYLE_TABLIST_HEADERS,title,headers,"Select","Close");
+    new dialogid=(propertytype==1)?FP_DLG_HOUSE:((propertytype==2)?FP_DLG_BIZ:FP_DLG_WS);
+    ShowPlayerDialog(targetid,dialogid,DIALOG_STYLE_TABLIST_HEADERS,title,headers,"Select","Close");
     if(actorid!=targetid)
         SendClientMessageEx(actorid,COLOR_WHITEP,"Silakan minta %s memilih properti yang akan dijual.",
             pData[targetid][pName]);
@@ -87,12 +102,20 @@ stock FactionProperty_Confirm(playerid,listitem)
         payout=hData[FP_Selected[playerid]][hPrice]/2;
         format(name,sizeof(name),"%s",hData[FP_Selected[playerid]][hAddress]);
     }
-    else
+    else if(FP_Type[playerid]==2)
     {
         if(!Player_OwnsBisnis(playerid,FP_Selected[playerid]))
             return Error(playerid,"Kamu bukan pemilik bisnis ini.");
         payout=bData[FP_Selected[playerid]][bPrice]/2;
         format(name,sizeof(name),"%s",bData[FP_Selected[playerid]][bName]);
+    }
+    else
+    {
+        if(!Iter_Contains(Workshop,FP_Selected[playerid])||
+           !Player_OwnsWorkshop(playerid,FP_Selected[playerid]))
+            return Error(playerid,"Kamu bukan pemilik workshop ini.");
+        payout=wData[FP_Selected[playerid]][wPrice]/2;
+        format(name,sizeof(name),"%s",wData[FP_Selected[playerid]][wName]);
     }
     if(payout<1) return Error(playerid,"Nilai buyback properti tidak valid.");
     format(message,sizeof(message),
@@ -125,13 +148,19 @@ stock FactionProperty_StartBuyback(playerid)
            hData[assetid][hLocked]>=2)
             return Error(playerid,"Rumah sudah tidak dimiliki atau sedang disegel.");
     }
-    else
+    else if(type==2)
     {
         if(assetid<0||assetid>=MAX_BISNIS||!Player_OwnsBisnis(playerid,assetid)||
            bData[assetid][bLocked]>=2)
             return Error(playerid,"Bisnis sudah tidak dimiliki atau sedang disegel.");
         format(businessName,sizeof(businessName),"%s",
             GetLocation(bData[assetid][bExtposX],bData[assetid][bExtposY],bData[assetid][bExtposZ]));
+    }
+    else
+    {
+        if(assetid<0||assetid>=MAX_WORKSHOP||!Iter_Contains(Workshop,assetid)||
+           !Player_OwnsWorkshop(playerid,assetid))
+            return Error(playerid,"Workshop sudah tidak dimiliki atau tidak valid.");
     }
     mysql_format(g_SQL,query,sizeof(query),
         "CALL Faction_GovBuybackProperty(%d,%d,%d,'%e')",
@@ -180,6 +209,16 @@ public FactionProperty_OnBuyback(playerid,buyerdbid,actorid,actordb,type,assetid
         Bisnis_Save(assetid);
         Bisnis_Refresh(assetid);
     }
+    else if(type==3&&assetid>=0&&assetid<MAX_WORKSHOP&&Iter_Contains(Workshop,assetid))
+    {
+        format(wData[assetid][wLeader],MAX_PLAYER_NAME,"-");
+        format(wData[assetid][wName],50,"No Name");
+        wData[assetid][wStatus]=1;
+        wData[assetid][wMoney]=0;
+        wData[assetid][wComponent]=0;
+        Workshop_Save(assetid);
+        Workshop_Refresh(assetid);
+    }
 
     if(IsPlayerConnected(playerid)&&pData[playerid][pID]==buyerdbid)
     {
@@ -211,11 +250,12 @@ public FactionProperty_OnBuyback(playerid,buyerdbid,actorid,actordb,type,assetid
 stock FactionProperty_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     #pragma unused inputtext
-    if(dialogid==FP_DLG_HOUSE||dialogid==FP_DLG_BIZ)
+    if(dialogid==FP_DLG_HOUSE||dialogid==FP_DLG_BIZ||dialogid==FP_DLG_WS)
     {
         if(!response) return 1;
         if((dialogid==FP_DLG_HOUSE&&FP_Type[playerid]!=1)||
-           (dialogid==FP_DLG_BIZ&&FP_Type[playerid]!=2))
+           (dialogid==FP_DLG_BIZ&&FP_Type[playerid]!=2)||
+           (dialogid==FP_DLG_WS&&FP_Type[playerid]!=3))
             return Error(playerid,"Jenis properti sudah berubah. Buka ulang layanan GOV.");
         return FactionProperty_Confirm(playerid,listitem);
     }

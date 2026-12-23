@@ -2130,7 +2130,6 @@ public PDialog_OnGameModeInit()
 	AddTruckerVehicle();
 	AddPizzaVehicle();
 	AddTaxiVehicle();
-	AddDriveSimVehicle();
 	AddRumputVehicle();
 	AddTrashVehicle();
 	AddvehShowroom();
@@ -4912,7 +4911,7 @@ public OnPlayerEnterCheckpoint(playerid)
 	if(pData[playerid][pGetSIM] == 1)
     {
         new vehicleid = GetPlayerVehicleID(playerid);
-        if(GetVehicleModel(vehicleid) == 445 && IsDRIVESIMCar(vehicleid))
+        if(FactionServices_IsDriverExamVehicle(playerid,vehicleid))
         {
             if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint1))
             {
@@ -4965,13 +4964,10 @@ public OnPlayerEnterCheckpoint(playerid)
                 format(mstr, sizeof(mstr), "{FFFFFF}Nama: %s\nNegara: San Andreas\nTgl Lahir: %s\nJenis Kelamin: %s\nBerlaku hingga 14 hari!", pData[playerid][pName], pData[playerid][pAge], sext);
                 ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Driving License", mstr, "Tutup", "");
                 Info(playerid,"Selamat! kamu berhasil menyelesaikan sekolah tes mengemudi.");
-                pData[playerid][pGetSIM] = 0;
                 pData[playerid][pDriveLic] = 1;
                 pData[playerid][pDriveLicTime] = gettime() + (15 * 86400);
                 UpdatePlayerData(playerid);
-                DisablePlayerCheckpoint(playerid);
-                RemovePlayerFromVehicle(playerid);
-                SetTimerEx("RespawnPV", 3000, false, "d", vehicleid);
+                FactionServices_FinishDriverExam(playerid,vehicleid);
             }
         }
     }

@@ -532,12 +532,14 @@ public FactionCore_OnPublicBankNear(playerid,playerdbid,action)
 }
 stock FactionCore_RequestGovAction(playerid,action,bankid=0)
 {
-    if(pData[playerid][pFaction]<1 || pData[playerid][pFactionRank]<5)
-        return Error(playerid,"Fitur Bank memerlukan High Rank faction GOV.");
+    if(pData[playerid][pFaction]<1)
+        return Error(playerid,"Kamu harus menjadi anggota faction GOV.");
     SetPVarInt(playerid,"FC_BANK_ACTION",action);
     SetPVarInt(playerid,"FC_BANK_ID",bankid);
-    new query[256];
-    mysql_format(g_SQL,query,sizeof(query),"SELECT type FROM factions WHERE id=%d AND is_active=1 LIMIT 1",pData[playerid][pFaction]);
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT f.type,COALESCE(p.allowed,0) AS allowed FROM factions f LEFT JOIN faction_permissions p ON p.faction_id=f.id AND p.rank_level=%d AND p.permission_key='finance.manage' WHERE f.id=%d AND f.is_active=1 LIMIT 1",
+        pData[playerid][pFactionRank],pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FactionCore_OnGovActionCheck","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -545,10 +547,12 @@ forward FactionCore_OnGovActionCheck(playerid,playerdbid);
 public FactionCore_OnGovActionCheck(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    new type[12];
+    new type[12],allowed;
     if(!cache_num_rows()) return Error(playerid,"Faction GOV tidak ditemukan.");
     cache_get_value_name(0,"type",type,sizeof(type));
+    cache_get_value_name_int(0,"allowed",allowed);
     if(strcmp(type,"GOV",true)) return Error(playerid,"Fitur ini hanya dapat digunakan faction GOV.");
+    if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission finance.manage.");
     new action=GetPVarInt(playerid,"FC_BANK_ACTION"),bankid=GetPVarInt(playerid,"FC_BANK_ID");
     new query[768],Float:x,Float:y,Float:z,Float:a;
     GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
@@ -901,10 +905,10 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return 1;
         new price=strval(inputtext),query[512];
         if(price<0) return Error(playerid,"Harga tidak boleh negatif.");
-        mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_services SET price=%d WHERE id=%d AND faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q)",price,FC_ServiceSelected[playerid]);
-        mysql_tquery(g_SQL,query);
-        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"PUBLIC_PRICE_EDIT",inputtext);
-        Info(playerid,"Harga layanan publik diperbarui.");
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_services s SET price=%d WHERE s.id=%d AND s.faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) AND EXISTS(SELECT 1 FROM faction_permissions p WHERE p.faction_id=s.faction_id AND p.rank_level=%d AND p.permission_key='service.manage' AND p.allowed=1)",
+            price,FC_ServiceSelected[playerid],pData[playerid][pFactionRank]);
+        mysql_tquery(g_SQL,query,"FC_OnGovPriceSaved","dd",playerid,pData[playerid][pID]);
         return 1;
     }
     if(dialogid==FC_INV_TARGET)
@@ -1085,11 +1089,23 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 }
 
 
+forward FC_OnGovPriceSaved(playerid,playerdbid);
+public FC_OnGovPriceSaved(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(cache_affected_rows()<1) return Error(playerid,"Harga gagal disimpan. Periksa permission service.manage.");
+    FactionCore_Log(pData[playerid][pFaction],playerdbid,"PUBLIC_PRICE_EDIT","Harga layanan publik diperbarui");
+    Info(playerid,"Harga layanan publik diperbarui.");
+    return 1;
+}
+
 stock FactionCore_ShowGovPrices(playerid)
 {
     if(!FC_IsGovManage[playerid]) return Error(playerid,"Menu harga layanan hanya tersedia untuk GOV.");
     new query[512];
-    mysql_format(g_SQL,query,sizeof(query),"SELECT id,service_name,price FROM faction_services WHERE faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) ORDER BY service_name ASC LIMIT %d",FC_MAX_LIST);
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT id,service_name,price FROM faction_services s WHERE s.faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) AND EXISTS(SELECT 1 FROM faction_permissions p WHERE p.faction_id=s.faction_id AND p.rank_level=%d AND p.permission_key='service.manage' AND p.allowed=1) ORDER BY service_name ASC LIMIT %d",
+        pData[playerid][pFactionRank],FC_MAX_LIST);
     mysql_tquery(g_SQL,query,"FactionCore_OnGovPrices","dd",playerid,pData[playerid][pID]);
     return 1;
 }
