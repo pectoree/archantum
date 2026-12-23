@@ -292,7 +292,7 @@ stock FactionResto_BuySelected(playerid,listitem)
     if(listitem<0||listitem>=FR_RecipeCount[playerid]||listitem>=FR_MAX_RECIPES)
         return Error(playerid,"Menu makanan tidak valid.");
     if(FR_BuyPending[playerid]) return Error(playerid,"Transaksi RESTO sedang diproses.");
-    new buyer=FR_Target[playerid],item[32],key[32],model=FR_RecipeModels[playerid][listitem],quantity=FR_RecipeQty[playerid][listitem];
+    new buyer=FR_Target[playerid],item[32],key[32],quantity=FR_RecipeQty[playerid][listitem];
     if(!IsPlayerConnected(buyer)||pData[buyer][pID]!=FR_TargetDbId[playerid])
         return Error(playerid,"Player pembeli tidak lagi tersedia.");
     if(SVC_StaffMode[playerid]&&!FactionServices_TargetNear(playerid,buyer))
