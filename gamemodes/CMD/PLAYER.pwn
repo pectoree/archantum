@@ -1087,9 +1087,9 @@ CMD:accept(playerid, params[])
 			{
                 if(pData[playerid][pFacInvite] > 0) 
 				{
- pData[playerid][pFaction] = pData[playerid][pFacInvite];
- pData[playerid][pFactionRank] = 1;
- format(pData[playerid][pFactionType],12,"%s",pData[pData[playerid][pFacOffer]][pFactionType]);
+            pData[playerid][pFaction] = pData[playerid][pFacInvite];
+            pData[playerid][pFactionRank] = 1;
+            format(pData[playerid][pFactionType],12,"%s",pData[pData[playerid][pFacOffer]][pFactionType]);
  if(!pData[playerid][pFactionType][0])
  {
      switch(pData[playerid][pFaction])
