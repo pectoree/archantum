@@ -85,7 +85,7 @@ stock bool:ItemStorage_IsFarmAllowedItem(const itemName[])
         !strcmp(itemName, "Wheat", true);
 }
 
-stock ItemStorage_GetSlotCount(type, ownerid)
+stock ItemStorage_GetSlotCount(playerid, type, ownerid)
 {
     if(type == ITEM_STORAGE_FAMILY)
     {
@@ -102,13 +102,13 @@ stock ItemStorage_GetSlotCount(type, ownerid)
         return ITEM_STORAGE_BACKPACK_SLOTS;
     if(type == ITEM_STORAGE_FACTION)
     {
-        if(ItemStorageFactionOwner[playerid] != ownerid) return 0;
+        if(playerid<0||playerid>=MAX_PLAYERS||ItemStorageFactionOwner[playerid]!=ownerid) return 0;
         return ItemStorageFactionSlots[playerid];
     }
     return 0;
 }
 
-stock ItemStorage_GetCapacity(type, ownerid)
+stock ItemStorage_GetCapacity(playerid, type, ownerid)
 {
     if(type == ITEM_STORAGE_FAMILY)
     {
@@ -124,8 +124,8 @@ stock ItemStorage_GetCapacity(type, ownerid)
         return 50000;
     if(type == ITEM_STORAGE_FACTION)
     {
-        if(ItemStorageFactionOwner[ownerid<MAX_PLAYERS?ownerid:0] != ownerid) return 0;
-        return ItemStorageFactionCapacity[ownerid<MAX_PLAYERS?ownerid:0];
+        if(playerid<0||playerid>=MAX_PLAYERS||ItemStorageFactionOwner[playerid]!=ownerid) return 0;
+        return ItemStorageFactionCapacity[playerid];
     }
     return 0;
 }
@@ -260,7 +260,7 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
         totalWeight += itemTotalWeight;
     }
 
-    new slots = ItemStorage_GetSlotCount(type, ownerid);
+    new slots = ItemStorage_GetSlotCount(playerid, type, ownerid);
     new displaySlots = slots;
     for(new i = slots; i < ITEM_STORAGE_MAX_SLOTS; i++)
         if(ItemStorageSlotQuantity[playerid][i] > 0 && i + 1 > displaySlots)
@@ -271,7 +271,7 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
                 !ItemStorage_IsFarmAllowedItem(ItemStorageSlotItem[playerid][i]) && i + 1 > displaySlots)
                 displaySlots = i + 1;
     ItemStorageDisplaySlotCount[playerid] = displaySlots;
-    new capacity = ItemStorage_GetCapacity(type, ownerid);
+    new capacity = ItemStorage_GetCapacity(playerid, type, ownerid);
     new dialog[4096], line[160], title[96];
     if(type == ITEM_STORAGE_FARM)
         format(title, sizeof(title), "Private Farm Storage - %d.%03d / 60.000 kg", totalWeight / 1000, totalWeight % 1000);
@@ -353,8 +353,8 @@ stock ItemStorage_StartTransaction(playerid, quantity)
     if(ItemStorageTxnPlayerBusy[playerid] || FishStorageTransactionBusy ||
         FishCargoTransactionBusy || FishCenterTransactionBusy || FishSellTransactionBusy)
         return Error(playerid, "Transaksi storage lain sedang diproses.");
-    if(ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1 ||
-        ItemStorage_GetCapacity(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1)
+    if(ItemStorage_GetSlotCount(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1 ||
+        ItemStorage_GetCapacity(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) < 1)
         return Error(playerid, "Konfigurasi kapasitas storage tidak valid.");
     if(g_FishSQL == MYSQL_INVALID_HANDLE)
         return Error(playerid, "Koneksi database storage belum tersedia.");
@@ -372,7 +372,7 @@ stock ItemStorage_StartTransaction(playerid, quantity)
     if(ItemStorageDirection[playerid] == ITEM_STORAGE_DEPOSIT)
     {
         if(ItemStorageSelectedSlot[playerid] < 0 ||
-            ItemStorageSelectedSlot[playerid] >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+            ItemStorageSelectedSlot[playerid] >= ItemStorage_GetSlotCount(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
             return Error(playerid, "Slot tambahan item tidak tersedia untuk tipe storage ini.");
         if(ItemStorageContextType[playerid] == ITEM_STORAGE_FARM &&
             !ItemStorage_IsFarmAllowedItem(ItemStorageTxnItem))
@@ -411,7 +411,7 @@ stock ItemStorage_StartTransaction(playerid, quantity)
     ItemStorageTxnInventoryId = 0;
     ItemStorageTxnInventoryQuantity = 0;
     ItemStorageTxnStorageQuantity = 0;
-    ItemStorageTxnCapacity = ItemStorage_GetCapacity(ItemStorageTxnType, ItemStorageTxnOwner);
+    ItemStorageTxnCapacity = ItemStorage_GetCapacity(playerid, ItemStorageTxnType, ItemStorageTxnOwner);
     ItemStorageTxnNewInventoryId = 0;
     ItemStorageTxnInventoryExists = false;
     ItemStorageTxnError[playerid][0] = EOS;
@@ -486,7 +486,7 @@ public ItemStorage_OnStorageLocked(playerid)
     if(mysql_errno(g_FishSQL) != 0)
         return ItemStorage_AbortTransaction(playerid, "Gagal membaca storage. Transaksi dibatalkan.");
 
-    new totalWeight, slots = ItemStorage_GetSlotCount(ItemStorageTxnType, ItemStorageTxnOwner);
+    new totalWeight, slots = ItemStorage_GetSlotCount(playerid, ItemStorageTxnType, ItemStorageTxnOwner);
     for(new i = 0; i < ITEM_STORAGE_MAX_SLOTS; i++)
     {
         ItemStorageSlotItem[playerid][i][0] = EOS;
@@ -850,7 +850,7 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
         if(!response) return 1;
         if(!ItemStorage_IsAuthorized(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
             return Error(playerid, "Kamu tidak lagi memiliki akses ke storage ini.");
-        new slots = ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
+        new slots = ItemStorage_GetSlotCount(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]);
         new displaySlots = ItemStorageDisplaySlotCount[playerid];
         if(listitem < 0 || listitem >= displaySlots) return 1;
         ItemStorageSelectedSlot[playerid] = listitem;
@@ -887,7 +887,7 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
         if(slot < 0 || slot >= ITEM_STORAGE_MAX_SLOTS ||
             ItemStorageSlotQuantity[playerid][slot] < 1)
             return Error(playerid, "Slot storage tidak valid.");
-        if(listitem == 1 && (slot >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) ||
+        if(listitem == 1 && (slot >= ItemStorage_GetSlotCount(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]) ||
             (ItemStorageContextType[playerid] == ITEM_STORAGE_FARM &&
                 !ItemStorage_IsFarmAllowedItem(ItemStorageSlotItem[playerid][slot]))))
             return Error(playerid, "Slot legacy hanya dapat dikosongkan dengan mengambil item.");
@@ -930,7 +930,7 @@ stock ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext
         if(ItemStorageDirection[playerid] == ITEM_STORAGE_DEPOSIT)
         {
             if(ItemStorageSelectedSlot[playerid] < 0 ||
-                ItemStorageSelectedSlot[playerid] >= ItemStorage_GetSlotCount(ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
+                ItemStorageSelectedSlot[playerid] >= ItemStorage_GetSlotCount(playerid, ItemStorageContextType[playerid], ItemStorageContextOwner[playerid]))
                 return Error(playerid, "Slot item tidak tersedia untuk penyimpanan baru.");
             if(ItemStorageContextType[playerid] == ITEM_STORAGE_FARM &&
                 !ItemStorage_IsFarmAllowedItem(ItemStoragePendingItem[playerid]))
