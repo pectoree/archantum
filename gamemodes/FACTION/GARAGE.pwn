@@ -381,7 +381,7 @@ stock FactionGarage_IsOccupied(vehicleid)
 
 stock FactionGarage_HandleKey(playerid,newkeys)
 {
-    if((newkeys & KEY_CROUCH) && GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
+    if((newkeys & KEY_SUBMISSION) && GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
     {
         new vehicleid=GetPlayerVehicleID(playerid);
         if(FG_VehicleDbId[vehicleid]>0)
