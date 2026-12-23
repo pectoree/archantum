@@ -228,7 +228,7 @@ CMD:roadblock(playerid, params[])
         // vehicleid = Vehicle_Nearest(playerid, 5),
         Float:fX, Float:fY, Float:fZ;
 
-    if(pData[playerid][pFaction] != 1 && pData[playerid][pFaction] != 3)
+    if(!Faction_IsType(playerid,"PD")&&!Faction_IsType(playerid,"MD"))
 		return Error(playerid, "Kamu bukan anggota sapd atau samd!");
 
     if(!pData[playerid][pOnDuty])

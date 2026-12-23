@@ -69,6 +69,7 @@ public FactionCore_OnLockerPoint(playerid,playerdbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Locker faction.");
     cache_get_value_name(0,"type",FC_LockerType[playerid],12);
+    format(pData[playerid][pFactionType],12,"%s",FC_LockerType[playerid]);
     new title[64],list[192];
     format(title,sizeof(title),"Faction Locker - %s",FC_LockerType[playerid]);
     if(pData[playerid][pOnDuty]) format(list,sizeof(list),"Off Duty\nSelect Uniform");

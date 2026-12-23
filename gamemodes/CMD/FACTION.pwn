@@ -787,8 +787,9 @@ CMD:uninvite(playerid, params[])
 	if(pData[otherid][pFactionRank] > pData[playerid][pFactionRank])
 		return Error(playerid, "You cant kick him.");
 		
-	pData[otherid][pFactionRank] = 0;
-	pData[otherid][pFaction] = 0;
+ppData[otherid][pFactionRank] = 0;
+ppData[otherid][pFaction] = 0;
+ppData[otherid][pFactionType][0]=EOS;
 	Servers(playerid, "Anda telah mengeluarkan %s dari faction.", pData[otherid][pName]);
 	Servers(otherid, "%s telah mengkick anda dari faction.", pData[playerid][pName]);
 	return 1;

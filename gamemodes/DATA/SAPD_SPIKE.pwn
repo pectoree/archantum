@@ -111,7 +111,7 @@ CheckPlayerInSpike(playerid)
 CMD:spike(playerid, params[])
 {
 	if(pData[playerid][pAdmin] < 1)
-		if(pData[playerid][pFaction] != 1)
+		if(!Faction_IsType(playerid,"PD"))
 			return Error(playerid, "You must be a police officer.");
 		
 	if(GetPlayerState(playerid) != PLAYER_STATE_DRIVER)
