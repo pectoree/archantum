@@ -15,6 +15,8 @@
 #define SVC_ACT_ANTIDEPRESSANT 8
 #define SVC_ACT_BANDAGE 9
 
+forward FactionMD_GiveServiceItem(playerid,action);
+
 new SVC_Faction[MAX_PLAYERS];
 new SVC_Type[MAX_PLAYERS][12];
 new SVC_Name[MAX_PLAYERS][48];
@@ -373,14 +375,14 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
             case SVC_ACT_ANTIDEPRESSANT: { format(item,sizeof(item),"Antidepressant"); model=1575; }
             case SVC_ACT_BANDAGE: { format(item,sizeof(item),"Bandage"); model=11747; }
         }
-        if(Inventory_Add(targetid,item,model,1)==-1)
+        if(!FactionMD_GiveServiceItem(targetid,SVC_PendingAction[targetid]))
         {
             new refund[256];
             mysql_format(g_SQL,refund,sizeof(refund),"CALL Faction_RefundPublicService(%d,%d,%d,'%e')",targetdbid,actordb,price,SVC_PendingCode[targetid]);
             mysql_tquery(g_SQL,refund,"FactionServices_OnMedicalRefund","dddd",targetid,targetdbid,actorid,actordb);
             return Error(targetid,"Inventory tidak dapat menerima obat. Pengembalian pembayaran sedang diproses.");
         }
-        Info(targetid,"%s berhasil dibeli dari MD Services.",item);
+        Info(targetid,"Obat berhasil dibeli dari MD Services.");
     }
     ResetPlayerMoneyEx(targetid);
     GivePlayerMoneyEx(targetid,money);
@@ -431,21 +433,13 @@ public FactionServices_OnMedicalRefund(playerid,targetdbid,actorid,actordb)
 {
     new success;
     if(cache_num_rows()) cache_get_value_name_int(0,"success",success);
-    if(!success)
-    {
-        if(IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
-            Error(actorid,"Refund layanan gagal. Kas GOV perlu diperiksa.");
-        if(IsPlayerConnected(playerid)&&pData[playerid][pID]==targetdbid)
-            Error(playerid,"Refund belum berhasil. Hubungi administrator.");
-        return 1;
-    }
     new query[160];
     mysql_format(g_SQL,query,sizeof(query),"SELECT money FROM players WHERE reg_id=%d LIMIT 1",targetdbid);
-    mysql_tquery(g_SQL,query,"FactionServices_OnMedicalRefundBalance","dddd",playerid,targetdbid,actorid,actordb);
+    mysql_tquery(g_SQL,query,"FactionServices_OnMedicalRefundBalance","ddddd",playerid,targetdbid,actorid,actordb,success);
     return 1;
 }
-forward FactionServices_OnMedicalRefundBalance(playerid,targetdbid,actorid,actordb);
-public FactionServices_OnMedicalRefundBalance(playerid,targetdbid,actorid,actordb)
+forward FactionServices_OnMedicalRefundBalance(playerid,targetdbid,actorid,actordb,refunded);
+public FactionServices_OnMedicalRefundBalance(playerid,targetdbid,actorid,actordb,refunded)
 {
     if(!cache_num_rows()) return 1;
     new money;
@@ -455,10 +449,14 @@ public FactionServices_OnMedicalRefundBalance(playerid,targetdbid,actorid,actord
         ResetPlayerMoneyEx(playerid);
         GivePlayerMoneyEx(playerid,money);
         SVC_PendingAction[playerid]=0;
-        Info(playerid,"Pembayaran obat dikembalikan penuh.");
+        if(refunded) Info(playerid,"Pembayaran obat dikembalikan penuh.");
+        else Error(playerid,"Refund gagal. Kas GOV perlu diperiksa administrator.");
     }
     if(IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
-        Info(actorid,"Pembelian obat gagal dan pembayaran target telah dikembalikan.");
+    {
+        if(refunded) Info(actorid,"Pembelian obat gagal dan pembayaran target telah dikembalikan.");
+        else Error(actorid,"Pembelian obat gagal dan refund belum berhasil. Periksa kas GOV.");
+    }
     return 1;
 }
 
@@ -609,18 +607,7 @@ stock FactionServices_Select(playerid,listitem)
             case 2: { action=SVC_ACT_BANDAGE; format(service,sizeof(service),"bandage"); }
             default: return 1;
         }
-        new item[32],model;
-        switch(action)
-        {
-            case SVC_ACT_MEDICINE: { format(item,sizeof(item),"Medicine"); model=1575; }
-            case SVC_ACT_ANTIDEPRESSANT: { format(item,sizeof(item),"Antidepressant"); model=1575; }
-            case SVC_ACT_BANDAGE: { format(item,sizeof(item),"Bandage"); model=11747; }
-        }
-        if(InventoryTransferBusy[targetid]) return Error(playerid,"Inventory sedang memproses transaksi lain.");
-        if(Inventory_GetItemID(targetid,item)==-1&&Inventory_GetFreeID(targetid)==-1)
-            return Error(playerid,"Slot inventory penuh.");
-        if(!Inventory_CanAddWeight(targetid,item,1))
-            return Error(playerid,"Berat inventory sudah mencapai batas.");
+
     }
     else return Error(playerid,"Layanan ini belum tersedia pada faction tersebut.");
 

@@ -607,6 +607,21 @@ public MD_OnPublicSalvePaid(playerid,dbid)
     return 1;
 }
 
+
+forward FactionMD_GiveServiceItem(playerid,action);
+public FactionMD_GiveServiceItem(playerid,action)
+{
+    new item[32],model;
+    switch(action)
+    {
+        case 7: { format(item,sizeof(item),"Medicine"); model=1575; }
+        case 8: { format(item,sizeof(item),"Antidepressant"); model=1575; }
+        case 9: { format(item,sizeof(item),"Bandage"); model=11747; }
+        default: return 0;
+    }
+    return (Inventory_Add(playerid,item,model,1)!=-1);
+}
+
 stock FactionMD_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     if(dialogid==MD_DLG_SALVE_CONFIRM)
