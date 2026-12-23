@@ -915,6 +915,8 @@ function OnPlayerUseItem(playerid, itemid, name[])
 
 		Inventory_Remove(playerid, "Marijuana", 1);
 		pData[playerid][pUseDrug]++;
+		pData[playerid][pHealthCertTime]=0;
+		UpdatePlayerData(playerid);
 		SetPlayerHealthEx(playerid, health+25);
 		SetPlayerDrunkLevel(playerid, 4000);
 		ApplyAnimation(playerid,"SMOKING","M_smkstnd_loop",2.1,0,0,0,0,0);
@@ -939,6 +941,8 @@ function OnPlayerUseItem(playerid, itemid, name[])
 
 		Inventory_Remove(playerid, "Cocaine", 1);
 		pData[playerid][pUseDrug]++;
+		pData[playerid][pHealthCertTime]=0;
+		UpdatePlayerData(playerid);
 		SetPlayerArmourEx(playerid, armor+20);
 		SetPlayerDrunkLevel(playerid, 4000);
 		ApplyAnimation(playerid,"SMOKING","M_smkstnd_loop",2.1,0,0,0,0,0);
@@ -975,6 +979,8 @@ function OnPlayerUseItem(playerid, itemid, name[])
 
 		Inventory_Remove(playerid, "Meth", 1);
 		pData[playerid][pUseDrug]++;
+		pData[playerid][pHealthCertTime]=0;
+		UpdatePlayerData(playerid);
 		SetPlayerArmourEx(playerid, armor+20);
 		SetPlayerHealthEx(playerid, health+20);
 		SetPlayerDrunkLevel(playerid, 4000);

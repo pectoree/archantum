@@ -206,6 +206,10 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "jail_time", pData[playerid][pJailTime]);
 	cache_get_value_name_int(0, "rehab", pData[playerid][pRehab]);
 	cache_get_value_name_int(0, "rehab_time", pData[playerid][pRehabTime]);
+	cache_get_value_name_int(0, "drug_use_count", pData[playerid][pUseDrug]);
+	cache_get_value_name_int(0, "drug_test_value", pData[playerid][pDrugTestValue]);
+	cache_get_value_name_int(0, "drug_test_time", pData[playerid][pDrugTestTime]);
+	cache_get_value_name_int(0, "health_cert_time", pData[playerid][pHealthCertTime]);
 	cache_get_value_name_int(0, "robbing", pData[playerid][pRobbing]);
 	cache_get_value_name_int(0, "robbing_time", pData[playerid][pRobbingTime]);
 	cache_get_value_name_int(0, "arrest", pData[playerid][pArrest]);

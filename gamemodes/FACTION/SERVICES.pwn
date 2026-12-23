@@ -16,6 +16,7 @@
 #define SVC_ACT_ANTIDEPRESSANT 8
 #define SVC_ACT_BANDAGE 9
 #define SVC_ACT_NEWS_AD 10
+#define SVC_ACT_HEALTH_CERT 11
 
 forward FactionMD_GiveServiceItem(playerid,action);
 
@@ -98,7 +99,12 @@ stock FactionServices_ShowMenu(playerid)
     else if(!strcmp(SVC_Type[playerid],"GOV",true))
         format(list,sizeof(list),"Arch ID Card");
     else if(!strcmp(SVC_Type[playerid],"MD",true))
-        format(list,sizeof(list),"Medicine\nAntidepressant\nBandage");
+    {
+        if(SVC_StaffMode[playerid])
+            format(list,sizeof(list),"Health Certificate\nMedicine\nAntidepressant\nBandage");
+        else
+            format(list,sizeof(list),"Medicine\nAntidepressant\nBandage");
+    }
     else if(!strcmp(SVC_Type[playerid],"NEWS",true))
         format(list,sizeof(list),"Advertisement");
     else
@@ -443,6 +449,11 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
             pData[targetid][pLumberLicTime]=gettime()+(86400*15);
             Info(targetid,"Lumber License berhasil diterbitkan.");
         }
+        case SVC_ACT_HEALTH_CERT:
+        {
+            pData[targetid][pHealthCertTime]=gettime();
+            Info(targetid,"Health Certificate berhasil diterbitkan oleh petugas MD.");
+        }
         case SVC_ACT_IDCARD:
         {
             pData[targetid][pIDCard]=1;
@@ -634,12 +645,26 @@ stock FactionServices_Select(playerid,listitem)
     }
     else if(!strcmp(SVC_Type[playerid],"MD",true))
     {
-        switch(listitem)
+        if(SVC_StaffMode[playerid])
         {
-            case 0: { action=SVC_ACT_MEDICINE; format(service,sizeof(service),"medicine"); }
-            case 1: { action=SVC_ACT_ANTIDEPRESSANT; format(service,sizeof(service),"antidepressant"); }
-            case 2: { action=SVC_ACT_BANDAGE; format(service,sizeof(service),"bandage"); }
-            default: return 1;
+            switch(listitem)
+            {
+                case 0: { action=SVC_ACT_HEALTH_CERT; format(service,sizeof(service),"health_certificate"); }
+                case 1: { action=SVC_ACT_MEDICINE; format(service,sizeof(service),"medicine"); }
+                case 2: { action=SVC_ACT_ANTIDEPRESSANT; format(service,sizeof(service),"antidepressant"); }
+                case 3: { action=SVC_ACT_BANDAGE; format(service,sizeof(service),"bandage"); }
+                default: return 1;
+            }
+        }
+        else
+        {
+            switch(listitem)
+            {
+                case 0: { action=SVC_ACT_MEDICINE; format(service,sizeof(service),"medicine"); }
+                case 1: { action=SVC_ACT_ANTIDEPRESSANT; format(service,sizeof(service),"antidepressant"); }
+                case 2: { action=SVC_ACT_BANDAGE; format(service,sizeof(service),"bandage"); }
+                default: return 1;
+            }
         }
     }
     else if(!strcmp(SVC_Type[playerid],"NEWS",true))
@@ -653,6 +678,19 @@ stock FactionServices_Select(playerid,listitem)
     }
     else return Error(playerid,"Layanan ini belum tersedia pada faction tersebut.");
 
+    if(action==SVC_ACT_HEALTH_CERT)
+    {
+        if(!SVC_StaffMode[playerid]||!pData[playerid][pOnDuty]||
+            strcmp(SVC_Type[playerid],"MD",true)!=0)
+            return Error(playerid,"Health Certificate hanya dapat diterbitkan petugas MD On Duty.");
+        if(pData[targetid][pDrugTestTime]<=0||
+            pData[targetid][pDrugTestValue]!=(pData[targetid][pUseDrug]+1))
+            return Error(playerid,"Target harus menjalani urine drug test terlebih dahulu, lalu tidak boleh menggunakan drugs lagi sebelum sertifikat.");
+        if(pData[targetid][pUseDrug]>0)
+            return Error(playerid,"Hasil urine drug test positif. Health Certificate tidak dapat diterbitkan.");
+        if(pData[targetid][pHealthCertTime]>0)
+            return Error(playerid,"Target sudah memiliki Health Certificate aktif.");
+    }
     if(action==SVC_ACT_PLATE)
     {
         if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");

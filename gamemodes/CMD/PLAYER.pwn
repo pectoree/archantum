@@ -1783,6 +1783,9 @@ CMD:give(playerid, params[])
 				ApplyAnimation(playerid, "DEALER", "shop_pay", 4.0, 0, 0, 0, 0, 0, 1);
 				ApplyAnimation(otherid, "DEALER", "shop_pay", 4.0, 0, 0, 0, 0, 0, 1);
 
+				pData[otherid][pDrugTestValue]=pData[otherid][pUseDrug]+1;
+				pData[otherid][pDrugTestTime]=gettime();
+				UpdatePlayerData(otherid);
 				new str[128], leveldrug[128];
 				if(pData[otherid][pUseDrug] >= 1 && pData[otherid][pUseDrug] <= 10)
 				{

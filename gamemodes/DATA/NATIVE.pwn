@@ -131,6 +131,10 @@ UpdatePlayerData(playerid)
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`jail_time` = '%d', ", cQuery, pData[playerid][pJailTime]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`rehab` = '%d', ", cQuery, pData[playerid][pRehab]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`rehab_time` = '%d', ", cQuery, pData[playerid][pRehabTime]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`drug_use_count` = '%d', ", cQuery, pData[playerid][pUseDrug]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`drug_test_value` = '%d', ", cQuery, pData[playerid][pDrugTestValue]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`drug_test_time` = '%d', ", cQuery, pData[playerid][pDrugTestTime]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`health_cert_time` = '%d', ", cQuery, pData[playerid][pHealthCertTime]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`robbing` = '%d', ", cQuery, pData[playerid][pRobbing]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`robbing_time` = '%d', ", cQuery, pData[playerid][pRobbingTime]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`arrest` = '%d', ", cQuery, pData[playerid][pArrest]);
