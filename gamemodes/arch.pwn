@@ -3274,6 +3274,8 @@ public PDialog_OnPlayerDisconnect(playerid, reason)
 
 public OnPlayerSpawn(playerid)
 {
+    if(pData[playerid][pInjured] && GetPVarInt(playerid,"MD_INJURY_START")<=0)
+        SetPVarInt(playerid,"MD_INJURY_START",gettime());
 	//SetSpawnInfo(playerid, 0, pData[playerid][pSkin], pData[playerid][pPosX], pData[playerid][pPosY], pData[playerid][pPosZ], pData[playerid][pPosA], 0, 0, 0, 0, 0, 0);
 	//SpawnPlayer(playerid);
 	StopAudioStreamForPlayer(playerid);
@@ -5988,6 +5990,10 @@ public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
                 Inventory_GetItemID(playerid, "Tas") != -1)
                 Backpack_RequestAutoDrop(playerid);
             pData[playerid][pInjured] = 1;
+            pData[playerid][pHospital] = 0;
+            pData[playerid][pHospitalTime] = 0;
+            SetPVarInt(playerid,"MD_INJURY_START",gettime());
+            DeletePVar(playerid,"MD_SALVE_ARRIVED");
             SetPlayerHealthEx(playerid, 100);
 
             pData[playerid][pInt] = GetPlayerInterior(playerid);
@@ -5998,7 +6004,8 @@ public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
         }
         else
         {
-            pData[playerid][pHospital] = 1;
+            // Stay injured. Hospital transport must be requested with /callambulance.
+            pData[playerid][pHospital] = 0;
         }
 	}
 	//Spec Player
@@ -7113,7 +7120,7 @@ ptask PlayerUpdate[999](playerid)
 	if(pData[playerid][pInjured] == 1 && pData[playerid][pHospital] != 1)
     {
 		new mstr[64];
-        format(mstr, sizeof(mstr), "/death for spawn to hospital");
+        format(mstr, sizeof(mstr), "/callambulance to request Public Salve transport");
 		InfoTD_MSG(playerid, 1000, mstr);
 		
 		if(GetPVarInt(playerid, "GiveUptime") == -1)
@@ -7125,7 +7132,7 @@ ptask PlayerUpdate[999](playerid)
         {
             if((gettime()-GetPVarInt(playerid, "GiveUptime")) > 100)
             {
-                Info(playerid, "Now you can spawn, type '/death' for spawn to hospital.");
+                Info(playerid, "You can now use '/callambulance' to request Public Salve transport.");
                 SetPVarInt(playerid, "GiveUptime", 0);
             }
         }

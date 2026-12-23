@@ -6,11 +6,14 @@
 #define MD_DLG_TAKE 61704
 #define MD_DLG_IMPORT 61705
 #define MD_DLG_IMPORT_AMOUNT 61706
+#define MD_DLG_SALVE_CONFIRM 61707
 
 new MD_RecipeIndex[MAX_PLAYERS][3], MD_LockerIndex[MAX_PLAYERS][3];
 new MD_RecipeCount[MAX_PLAYERS];
 new MD_SelectedMedicine[MAX_PLAYERS];
 new MD_ImportPrice[MAX_PLAYERS];
+new MD_SalvePrice[MAX_PLAYERS];
+new MD_SalveFaction[MAX_PLAYERS];
 
 stock MD_MedicineName(index,name[],len)
 {
@@ -341,8 +344,249 @@ public MD_OnImportResult(playerid,dbid,grams,total)
     return 1;
 }
 
+
+// Public Salve: injured players must request an ambulance and wait at the configured point.
+stock MD_SalveSetPoint(playerid,factionid)
+{
+    new query[512],Float:x,Float:y,Float:z,Float:a;
+    GetPlayerPos(playerid,x,y,z);
+    GetPlayerFacingAngle(playerid,a);
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT id,'salve',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions f WHERE f.id=%d AND f.type='MD' AND f.is_active=1 AND NOT EXISTS(SELECT 1 FROM faction_points WHERE faction_id=f.id AND point_type='salve')",
+        x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid);
+    mysql_tquery(g_SQL,query,"MD_OnSalvePointEdit","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+CMD:setsalve(playerid,params[])
+{
+    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
+    new factionid;
+    if(sscanf(params,"d",factionid)) return Usage(playerid,"/setsalve [idfaction MD]");
+    return MD_SalveSetPoint(playerid,factionid);
+}
+CMD:editsalve(playerid,params[])
+{
+    new factionid,action[16],query[512],value[32];
+    if(sscanf(params,"ds[16]S()[32]",factionid,action,value))
+        return Usage(playerid,"/editsalve [idfaction] [location/price]");
+    if(factionid!=pData[playerid][pFaction]||pData[playerid][pFactionRank]<5)
+        return Error(playerid,"Kamu harus High Rank pada faction MD tersebut.");
+    if(!strcmp(action,"location",true))
+    {
+        new Float:x,Float:y,Float:z,Float:a;
+        GetPlayerPos(playerid,x,y,z);
+        GetPlayerFacingAngle(playerid,a);
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_points p JOIN factions f ON f.id=p.faction_id SET p.posx=%f,p.posy=%f,p.posz=%f,p.posa=%f,p.world=%d,p.interior=%d WHERE p.faction_id=%d AND p.point_type='salve' AND f.type='MD' AND f.is_active=1",
+            x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid);
+        mysql_tquery(g_SQL,query,"MD_OnSalvePointEdit","dd",playerid,pData[playerid][pID]);
+        return 1;
+    }
+    if(!strcmp(action,"price",true))
+        return Error(playerid,"Harga semua layanan publik, termasuk Public Salve, hanya dapat diatur melalui GOV Management Locker.");
+    return Usage(playerid,"/editsalve [idfaction] [location/price]");
+}
+CMD:deletesalve(playerid,params[])
+{
+    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
+    new factionid,query[256];
+    if(sscanf(params,"d",factionid)) return Usage(playerid,"/deletesalve [idfaction]");
+    mysql_format(g_SQL,query,sizeof(query),
+        "DELETE p FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type='salve' AND f.type='MD'",
+        factionid);
+    mysql_tquery(g_SQL,query,"MD_OnSalvePointEdit","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward MD_OnSalvePointEdit(playerid,dbid);
+public MD_OnSalvePointEdit(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(cache_affected_rows()>0) Info(playerid,"Public Salve point berhasil diperbarui.");
+    else Error(playerid,"Faction MD atau Salve point tidak ditemukan, atau point sudah ada.");
+    return 1;
+}
+
+stock MD_CallAmbulance(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return 0;
+    if(pData[playerid][pInjured]!=1||pData[playerid][pHospital]==1)
+        return Error(playerid,"Kamu harus dalam kondisi injured untuk memanggil ambulance.");
+    if(pData[playerid][pJail]>0||pData[playerid][pArrest]>0)
+        return Error(playerid,"Kamu tidak dapat memanggil ambulance saat ditahan.");
+    if(GetPVarInt(playerid,"MD_INJURY_START")<=0)
+        SetPVarInt(playerid,"MD_INJURY_START",gettime());
+    new query[1024],Float:x,Float:y,Float:z;
+    GetPlayerPos(playerid,x,y,z);
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT (SELECT COUNT(*) FROM players pl JOIN factions fm ON fm.id=pl.faction WHERE fm.type='MD' AND fm.is_active=1 AND pl.duty=1) AS duty_count,p.faction_id,p.posx,p.posy,p.posz,p.posa,p.world,p.interior FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.point_type='salve' AND f.type='MD' AND f.is_active=1 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2) LIMIT 1",
+        x,y,z);
+    mysql_tquery(g_SQL,query,"MD_OnCallAmbulance","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+CMD:callambulance(playerid,params[])
+{
+    #pragma unused params
+    return MD_CallAmbulance(playerid);
+}
+forward MD_OnCallAmbulance(playerid,dbid);
+public MD_OnCallAmbulance(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(pData[playerid][pInjured]!=1||pData[playerid][pHospital]==1)
+        return Error(playerid,"Status injured berubah. Ambulance dibatalkan.");
+    if(!cache_num_rows()) return Error(playerid,"Belum ada point Public Salve milik MD.");
+    new dutyCount,factionid,world,interior,required,elapsed,injuryAt;
+    new Float:x,Float:y,Float:z,Float:a;
+    cache_get_value_name_int(0,"duty_count",dutyCount);
+    cache_get_value_name_int(0,"faction_id",factionid);
+    cache_get_value_name_float(0,"posx",x);
+    cache_get_value_name_float(0,"posy",y);
+    cache_get_value_name_float(0,"posz",z);
+    cache_get_value_name_float(0,"posa",a);
+    cache_get_value_name_int(0,"world",world);
+    cache_get_value_name_int(0,"interior",interior);
+    injuryAt=GetPVarInt(playerid,"MD_INJURY_START");
+    if(injuryAt<=0)
+    {
+        injuryAt=gettime();
+        SetPVarInt(playerid,"MD_INJURY_START",injuryAt);
+    }
+    required=(dutyCount>0)?600:30;
+    elapsed=gettime()-injuryAt;
+    if(elapsed<required)
+    {
+        if(dutyCount>0) return Error(playerid,"Petugas MD masih On Duty. Ambulance dapat dipanggil setelah 10 menit sejak injured.");
+        return Error(playerid,"Kamu dapat memanggil ambulance setelah 30 detik sejak injured.");
+    }
+    SetPlayerInterior(playerid,interior);
+    SetPlayerVirtualWorld(playerid,world);
+    SetPlayerPos(playerid,x,y,z+0.5);
+    SetPlayerFacingAngle(playerid,a);
+    pData[playerid][pInt]=interior;
+    pData[playerid][pWorld]=world;
+    pData[playerid][pPosX]=x;
+    pData[playerid][pPosY]=y;
+    pData[playerid][pPosZ]=z+0.5;
+    pData[playerid][pPosA]=a;
+    SetPVarInt(playerid,"MD_SALVE_POINT_FACTION",factionid);
+    SetPVarInt(playerid,"MD_SALVE_ARRIVED",gettime());
+    SetPVarFloat(playerid,"MD_SALVE_X",x);
+    SetPVarFloat(playerid,"MD_SALVE_Y",y);
+    SetPVarFloat(playerid,"MD_SALVE_Z",z+0.5);
+    SetPVarInt(playerid,"MD_SALVE_WORLD",world);
+    SetPVarInt(playerid,"MD_SALVE_INTERIOR",interior);
+    TogglePlayerControllable(playerid,0);
+    UpdatePlayerData(playerid);
+    Info(playerid,"Ambulance telah mengantarkanmu ke Public Salve. Tunggu 5 menit di point sebelum memakai /publicsalve.");
+    InfoTD_MSG(playerid,5000,"~y~PUBLIC SALVE - WAIT 5 MINUTES");
+    return 1;
+}
+
+stock MD_PublicSalve(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return 0;
+    if(pData[playerid][pInjured]!=1||pData[playerid][pHospital]==1)
+        return Error(playerid,"Kamu belum dalam kondisi injured.");
+    new arrived=GetPVarInt(playerid,"MD_SALVE_ARRIVED");
+    if(arrived<=0) return Error(playerid,"Gunakan /callambulance terlebih dahulu.");
+    if(gettime()-arrived<300)
+        return Error(playerid,"Kamu harus menunggu 5 menit sejak tiba di Public Salve.");
+    if(GetPlayerVirtualWorld(playerid)!=GetPVarInt(playerid,"MD_SALVE_WORLD")||
+       GetPlayerInterior(playerid)!=GetPVarInt(playerid,"MD_SALVE_INTERIOR")||
+       !IsPlayerInRangeOfPoint(playerid,3.5,GetPVarFloat(playerid,"MD_SALVE_X"),GetPVarFloat(playerid,"MD_SALVE_Y"),GetPVarFloat(playerid,"MD_SALVE_Z")))
+        return Error(playerid,"Kamu harus tetap berada di point Public Salve.");
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT (SELECT COUNT(*) FROM players pl JOIN factions fm ON fm.id=pl.faction WHERE fm.type='MD' AND fm.is_active=1 AND pl.duty=1) AS duty_count,COALESCE((SELECT MAX(price) FROM faction_services WHERE faction_id=(SELECT MIN(id) FROM factions WHERE type='GOV' AND is_active=1) AND service_code='public_salve' AND enabled=1),-1) AS price");
+    mysql_tquery(g_SQL,query,"MD_OnPublicSalveReady","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+CMD:publicsalve(playerid,params[])
+{
+    #pragma unused params
+    return MD_PublicSalve(playerid);
+}
+forward MD_OnPublicSalveReady(playerid,dbid);
+public MD_OnPublicSalveReady(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(pData[playerid][pInjured]!=1||gettime()-GetPVarInt(playerid,"MD_SALVE_ARRIVED")<300)
+        return Error(playerid,"Syarat Public Salve tidak lagi terpenuhi.");
+    new dutyCount,price,message[192];
+    if(!cache_num_rows()) return Error(playerid,"Data harga Public Salve tidak ditemukan.");
+    cache_get_value_name_int(0,"duty_count",dutyCount);
+    cache_get_value_name_int(0,"price",price);
+    if(dutyCount>0) return Error(playerid,"Petugas MD sedang On Duty. Minta layanan langsung kepada petugas.");
+    if(price<0) return Error(playerid,"Harga Public Salve belum diatur melalui GOV Management Locker.");
+    MD_SalvePrice[playerid]=price;
+    format(message,sizeof(message),"Biaya Public Salve: %s\n\nLayanan akan menyembuhkan karaktermu dan mengakhiri status injured.",FormatMoney(price));
+    ShowPlayerDialog(playerid,MD_DLG_SALVE_CONFIRM,DIALOG_STYLE_MSGBOX,"Public Salve",message,"Bayar","Batal");
+    return 1;
+}
+stock MD_BeginPublicSalvePayment(playerid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pInjured]!=1) return 0;
+    if(gettime()-GetPVarInt(playerid,"MD_SALVE_ARRIVED")<300) return Error(playerid,"Waktu tunggu 5 menit belum selesai.");
+    if(GetPlayerVirtualWorld(playerid)!=GetPVarInt(playerid,"MD_SALVE_WORLD")||
+       GetPlayerInterior(playerid)!=GetPVarInt(playerid,"MD_SALVE_INTERIOR")||
+       !IsPlayerInRangeOfPoint(playerid,3.5,GetPVarFloat(playerid,"MD_SALVE_X"),GetPVarFloat(playerid,"MD_SALVE_Y"),GetPVarFloat(playerid,"MD_SALVE_Z")))
+        return Error(playerid,"Kamu harus tetap berada di point Public Salve.");
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_PayPublicService(%d,%d,'public_salve')",pData[playerid][pID],pData[playerid][pID]);
+    mysql_tquery(g_SQL,query,"MD_OnPublicSalvePaid","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward MD_OnPublicSalvePaid(playerid,dbid);
+public MD_OnPublicSalvePaid(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Transaksi Public Salve tidak mendapat jawaban database.");
+    new success,reason,price,money;
+    cache_get_value_name_int(0,"success",success);
+    cache_get_value_name_int(0,"reason",reason);
+    cache_get_value_name_int(0,"price",price);
+    cache_get_value_name_int(0,"money",money);
+    if(!success)
+    {
+        if(reason==5) return Error(playerid,"Petugas MD sedang On Duty. Gunakan layanan petugas.");
+        if(reason==4) return Error(playerid,"Uang cash tidak mencukupi.");
+        if(reason==3) return Error(playerid,"Harga Public Salve belum diatur oleh GOV.");
+        return Error(playerid,"Pembayaran Public Salve gagal.");
+    }
+    if(pData[playerid][pInjured]!=1)
+        return Error(playerid,"Status injured berubah. Hubungi staff untuk pemeriksaan transaksi.");
+    ResetPlayerMoneyEx(playerid);
+    GivePlayerMoneyEx(playerid,money);
+    pData[playerid][pInjured]=0;
+    pData[playerid][pHospital]=0;
+    pData[playerid][pHospitalTime]=0;
+    pData[playerid][pHunger]=50;
+    pData[playerid][pEnergy]=50;
+    pData[playerid][pSpawned]=1;
+    SetPlayerHealthEx(playerid,70.0);
+    ClearAnimations(playerid);
+    SetPlayerSpecialAction(playerid,SPECIAL_ACTION_NONE);
+    TogglePlayerControllable(playerid,1);
+    SetCameraBehindPlayer(playerid);
+    SetPVarInt(playerid,"GiveUptime",-1);
+    DeletePVar(playerid,"MD_INJURY_START");
+    DeletePVar(playerid,"MD_SALVE_POINT_FACTION");
+    DeletePVar(playerid,"MD_SALVE_ARRIVED");
+    DeletePVar(playerid,"MD_SALVE_WORLD");
+    DeletePVar(playerid,"MD_SALVE_INTERIOR");
+    FactionCore_Log(GetPVarInt(playerid,"MD_SALVE_POINT_FACTION"),dbid,"PUBLIC_SALVE","Public Salve completed");
+    UpdatePlayerData(playerid);
+    Info(playerid,"Public Salve berhasil. Biaya %s telah dibayarkan ke Government.",FormatMoney(price));
+    return 1;
+}
+
 stock FactionMD_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    if(dialogid==MD_DLG_SALVE_CONFIRM)
+    {
+        if(!response) return 1;
+        return MD_BeginPublicSalvePayment(playerid);
+    }
     if(dialogid==MD_DLG_RECIPES)
     {
         if(!response) return 1;

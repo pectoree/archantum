@@ -1504,50 +1504,8 @@ CMD:revive(playerid, params[])
 
 CMD:salve(playerid, params[])
 {
-	new Float:health;
-	health = GetPlayerHealth(playerid, health);
-
-	if(pData[playerid][pFaction] != 3)
-        return ShowNotifError(playerid, "Kamu harus menjadi samd officer.", 10000);
-	
-	//if(pData[playerid][pMedicine] < 1) return Error(playerid, "Kamu butuh Medicine.");
-
-	if(Inventory_Count(playerid, "Medicine") < 1)
-		return ShowNotifError(playerid, "Tidak dapat Revive karena anda tidak memiliki Medicine", 10000);
-
-	new otherid;
-	if(sscanf(params, "u", otherid))
-        return Usage(playerid, "/salve [playerid/PartOfName]");
-
-    if(otherid == INVALID_PLAYER_ID || !NearPlayer(playerid, otherid, 5.0))
-        return ShowNotifError(playerid, "Player tersebut tidak berada didekat mu.", 10000);
-
-    if(otherid == playerid)
-        return ShowNotifError(playerid, "Kamu tidak bisa mensalve dirimu sendiri.", 10000);
-
-    if(pData[otherid][pSick] == 0)
-        return ShowNotifError(playerid, "Player itu tidak sakit.", 10000);
-	
-	pData[playerid][pMedicine]--;
-	
-	SetPlayerHealthEx(playerid, health+50);
-	pData[otherid][pHunger] += 20;
-	pData[otherid][pEnergy] += 20;
-	pData[otherid][pBladder] += 20;
-	pData[otherid][pSick] = 0;
-	pData[otherid][pSickTime] = 0;
-	PlayerTextDrawHide(otherid, HospitalSickIcon[otherid]);
-	pData[otherid][pSickIconShown] = false;
-	PlayerTextDrawHide(otherid, StressRedScreen[otherid]);
-	Stress_SetValue(otherid, 70);
-	ShowNotifStress(otherid, "Perawatan SAMD menurunkan Stress menjadi 70.", 6000);
-    ClearAnimations(otherid);
-	SetPlayerDrunkLevel(otherid, 0);
-	ApplyAnimation(otherid, "CARRY", "crry_prtial", 4.1, 0, 0, 0, 0, 0, 1);
-	Inventory_Remove(playerid, "Medicine", 1);
-	SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s has given medicine to %s with the right hand.", ReturnName(playerid), ReturnName(otherid));
-    Info(otherid, "Officer %s has resalve your sick character.", ReturnName(playerid));
-	return 1;
+    #pragma unused params
+    return MD_PublicSalve(playerid);
 }
 
 CMD:rehab(playerid, params[])

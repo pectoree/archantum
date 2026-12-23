@@ -569,6 +569,7 @@ BEGIN
  DECLARE v_price BIGINT DEFAULT -1;
  DECLARE v_cash BIGINT DEFAULT 0;
  DECLARE v_new_cash BIGINT DEFAULT 0;
+ DECLARE v_md_duty INT DEFAULT 0;
  DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found=0;
 
  START TRANSACTION;
@@ -581,10 +582,16 @@ BEGIN
    FROM factions WHERE type='GOV' AND is_active=1;
   SELECT COALESCE(MAX(price),-1) INTO v_price
    FROM faction_services WHERE faction_id=v_gov AND service_code=p_service AND enabled=1;
+  IF p_service='public_salve' THEN
+   SELECT COUNT(*) INTO v_md_duty FROM players pl JOIN factions fm ON fm.id=pl.faction
+    WHERE fm.type='MD' AND fm.is_active=1 AND pl.duty=1;
+  END IF;
   IF v_gov<1 THEN
    ROLLBACK; SELECT 0 AS success,2 AS reason,0 AS price,v_cash AS money;
   ELSEIF v_price<0 THEN
    ROLLBACK; SELECT 0 AS success,3 AS reason,0 AS price,v_cash AS money;
+  ELSEIF p_service='public_salve' AND v_md_duty>0 THEN
+   ROLLBACK; SELECT 0 AS success,5 AS reason,v_price AS price,v_cash AS money;
   ELSEIF v_cash<v_price THEN
    ROLLBACK; SELECT 0 AS success,4 AS reason,v_price AS price,v_cash AS money;
   ELSE

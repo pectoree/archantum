@@ -500,13 +500,7 @@ CMD:death(playerid, params[])
 	if(pData[playerid][pArrest] > 0)
 		return Error(playerid, "Kamu tidak bisa melakukan ini saat tertangkap polisi!");
 
-    if((gettime()-GetPVarInt(playerid, "GiveUptime")) < 100)
-        return Error(playerid, "Kamu harus menunggu 3 menit untuk kembali kerumah sakit");
-
-    Servers(playerid, "Kamu telah terbangun dari pingsan.");
-	pData[playerid][pHospitalTime] = 0;
-	pData[playerid][pHospital] = 1;
-    return 1;
+    return MD_CallAmbulance(playerid);
 }
 
 CMD:piss(playerid, params[])
