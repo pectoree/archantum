@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 22, 2026 at 12:26 PM
+-- Generation Time: Dec 23, 2026 at 05:16 PM
 -- Server version: 10.11.14-MariaDB-0ubuntu0.24.04.1
 -- PHP Version: 8.3.6
 
@@ -27,6 +27,77 @@ DELIMITER $$
 --
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `FactionBankTransfer` (IN `p_reg_id` INT UNSIGNED, IN `p_faction_id` TINYINT UNSIGNED, IN `p_amount` BIGINT UNSIGNED, IN `p_deposit` TINYINT UNSIGNED)   proc: BEGIN
     DECLARE v_money BIGINT DEFAULT NULL$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_AcceptInvoice` (IN `p_receiver` INT UNSIGNED, IN `p_invoice` BIGINT UNSIGNED)   BEGIN
+ UPDATE faction_invoices SET status=1,accepted_at=NOW() WHERE id=p_invoice AND receiver_id=p_receiver AND status=0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_BankTransfer` (IN `p_faction` INT UNSIGNED, IN `p_player` INT UNSIGNED, IN `p_amount` BIGINT UNSIGNED, IN `p_direction` TINYINT UNSIGNED)   BEGIN
+ DECLARE v_type VARCHAR(8) DEFAULT ''$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ClaimVehicle` (IN `p_faction` INT UNSIGNED, IN `p_asset` BIGINT UNSIGNED, IN `p_garage` BIGINT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_repair` TINYINT UNSIGNED)   BEGIN
+ DECLARE v_found TINYINT DEFAULT 1$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_CraftDrug` (IN `p_faction` INT UNSIGNED, IN `p_recipe` VARCHAR(48), IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_exists INT DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_CraftGun` (IN `p_faction` INT UNSIGNED, IN `p_recipe` VARCHAR(48), IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_exists INT DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_CreateInvoice` (IN `p_sender` INT UNSIGNED, IN `p_receiver` INT UNSIGNED, IN `p_faction` INT UNSIGNED, IN `p_amount` BIGINT UNSIGNED, IN `p_service` VARCHAR(64))   BEGIN
+ DECLARE v_slots INT DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_CreditGovTreasury` (IN `p_amount` BIGINT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_source` VARCHAR(48))   BEGIN
+ DECLARE v_faction INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_DepositComponent` (IN `p_faction` INT UNSIGNED, IN `p_player` INT UNSIGNED, IN `p_amount` INT UNSIGNED)   BEGIN
+ DECLARE v_found TINYINT DEFAULT 1$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_GovBuybackProperty` (IN `p_player` INT UNSIGNED, IN `p_type` TINYINT UNSIGNED, IN `p_asset` INT UNSIGNED, IN `p_business_name` VARCHAR(128))   BEGIN
+ DECLARE v_missing TINYINT DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ImportMarijuana` (IN `p_faction` INT UNSIGNED, IN `p_grams` INT UNSIGNED, IN `p_total` BIGINT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_gov INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_PayInvoice` (IN `p_receiver` INT UNSIGNED, IN `p_invoice` BIGINT UNSIGNED)   BEGIN
+ DECLARE v_faction INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_PayPublicService` (IN `p_player` INT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_service` VARCHAR(40))   BEGIN
+ DECLARE v_found TINYINT DEFAULT 1$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RefundPublicService` (IN `p_player` INT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_amount` BIGINT UNSIGNED, IN `p_service` VARCHAR(40))   BEGIN
+ DECLARE v_found TINYINT DEFAULT 1$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RepairVehicle` (IN `p_faction` INT UNSIGNED, IN `p_asset` BIGINT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_cost INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RestoCraft` (IN `p_faction` INT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_recipe` VARCHAR(32))   BEGIN
+ DECLARE v_missing TINYINT DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RestoDeposit` (IN `p_faction` INT UNSIGNED, IN `p_player` INT UNSIGNED, IN `p_item` VARCHAR(48), IN `p_amount` INT UNSIGNED)   BEGIN
+ DECLARE v_found TINYINT DEFAULT 1$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RestoPurchase` (IN `p_faction` INT UNSIGNED, IN `p_player` INT UNSIGNED, IN `p_recipe` VARCHAR(32), IN `p_actor` INT UNSIGNED, IN `p_staff` TINYINT UNSIGNED)   BEGIN
+ DECLARE v_missing TINYINT DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RestoRefundPurchase` (IN `p_player` INT UNSIGNED, IN `p_faction` INT UNSIGNED, IN `p_recipe` VARCHAR(32), IN `p_amount` BIGINT UNSIGNED, IN `p_quantity` INT UNSIGNED)   BEGIN
+ DECLARE v_gov INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ReturnArmor` (IN `p_faction` INT UNSIGNED, IN `p_amount` INT UNSIGNED, IN `p_issued` INT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_stock INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ReturnMedicine` (IN `p_faction` INT UNSIGNED, IN `p_item` VARCHAR(48), IN `p_amount` INT UNSIGNED)   BEGIN
+ INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
+  VALUES(p_faction,'MEDICINE',p_item,p_amount,5,NOW())
+  ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),updated_at=NOW()$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_TakeArmor` (IN `p_faction` INT UNSIGNED, IN `p_amount` INT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_stock INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_TakeMedicine` (IN `p_faction` INT UNSIGNED, IN `p_item` VARCHAR(48), IN `p_amount` INT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+ START TRANSACTION$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_TakeWeapon` (IN `p_faction` INT UNSIGNED, IN `p_weapon` VARCHAR(48), IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_ammo INT UNSIGNED DEFAULT 0$$
 
 DELIMITER ;
 
@@ -339,7 +410,7 @@ CREATE TABLE `bisnis` (
   `pointz` float DEFAULT 0,
   `visit` bigint(16) NOT NULL DEFAULT 0,
   `song_url` varchar(254) NOT NULL DEFAULT '-'
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
 -- Dumping data for table `bisnis`
@@ -511,6 +582,1346 @@ CREATE TABLE `doors` (
   `intposz` float DEFAULT 0,
   `intposa` float DEFAULT 0
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `factions`
+--
+
+CREATE TABLE `factions` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `type` enum('PD','MD','GOV','NEWS','RESTO') NOT NULL,
+  `name` varchar(48) NOT NULL,
+  `color` int(10) UNSIGNED NOT NULL DEFAULT 16777215,
+  `paycheck_interval` smallint(5) UNSIGNED NOT NULL DEFAULT 60,
+  `paycheck_amount` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `bank_balance` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `is_active` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
+  `created_by` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL,
+  `deleted_at` datetime DEFAULT NULL,
+  `storage_slots` tinyint(3) UNSIGNED NOT NULL DEFAULT 10,
+  `storage_max` int(10) UNSIGNED NOT NULL DEFAULT 100000
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `factions`
+--
+
+INSERT INTO `factions` (`id`, `type`, `name`, `color`, `paycheck_interval`, `paycheck_amount`, `bank_balance`, `is_active`, `created_by`, `created_at`, `deleted_at`, `storage_slots`, `storage_max`) VALUES
+(1, 'PD', 'San Andreas Police Department', 255, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
+(2, 'GOV', 'San Andreas Government', 16776960, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
+(3, 'MD', 'San Andreas Medical Department', 16711935, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
+(4, 'NEWS', 'San Andreas News Agency', 16753920, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
+(5, 'RESTO', 'San Andreas Restaurant', 65280, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_armor_stock`
+--
+
+CREATE TABLE `faction_armor_stock` (
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `last_regen` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_bank_points`
+--
+
+CREATE TABLE `faction_bank_points` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `point_type` enum('TREASURY','PUBLIC') NOT NULL,
+  `posx` float NOT NULL DEFAULT 0,
+  `posy` float NOT NULL DEFAULT 0,
+  `posz` float NOT NULL DEFAULT 0,
+  `posa` float NOT NULL DEFAULT 0,
+  `world` int(11) NOT NULL DEFAULT 0,
+  `interior` int(11) NOT NULL DEFAULT 0,
+  `active` tinyint(3) UNSIGNED NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_crafting`
+--
+
+CREATE TABLE `faction_crafting` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `recipe_key` varchar(48) NOT NULL,
+  `cooldown_until` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `stock` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `updated_at` datetime NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_finance`
+--
+
+CREATE TABLE `faction_finance` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `actor_id` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `direction` enum('IN','OUT') NOT NULL,
+  `amount` bigint(20) UNSIGNED NOT NULL,
+  `source` varchar(48) NOT NULL,
+  `reference_id` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_food_recipes`
+--
+
+CREATE TABLE `faction_food_recipes` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `recipe_key` varchar(32) NOT NULL,
+  `food_name` varchar(48) NOT NULL,
+  `output_item` varchar(32) NOT NULL,
+  `output_model` smallint(5) UNSIGNED NOT NULL,
+  `output_quantity` smallint(5) UNSIGNED NOT NULL DEFAULT 1,
+  `fish_cost` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `beef_cost` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `water_cost` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `milk_cost` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `bread_cost` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `price` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `output_weight` smallint(5) UNSIGNED NOT NULL DEFAULT 400,
+  `cooldown_seconds` smallint(5) UNSIGNED NOT NULL DEFAULT 5,
+  `active` tinyint(3) UNSIGNED NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_food_recipes`
+--
+
+INSERT INTO `faction_food_recipes` (`id`, `faction_id`, `recipe_key`, `food_name`, `output_item`, `output_model`, `output_quantity`, `fish_cost`, `beef_cost`, `water_cost`, `milk_cost`, `bread_cost`, `price`, `output_weight`, `cooldown_seconds`, `active`) VALUES
+(1, 5, 'BIG_BURGER', 'Big Burger', 'Big Burger', 2703, 1, 0, 1, 1, 0, 1, 500, 400, 5, 1),
+(2, 5, 'STEAK', 'Steak', 'Steak', 19882, 1, 0, 1, 1, 1, 0, 650, 450, 5, 1),
+(3, 5, 'PATTY_BURGER', 'Patty Burger', 'Patty Burger', 2703, 1, 1, 0, 1, 0, 1, 450, 300, 5, 1),
+(4, 5, 'PIZZA_STACK', 'Pizza Stack', 'Pizza Stack', 19580, 1, 1, 0, 0, 1, 1, 550, 500, 5, 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_garages`
+--
+
+CREATE TABLE `faction_garages` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `garage_type` enum('MAIN','BROKE') NOT NULL,
+  `name` varchar(48) NOT NULL DEFAULT '',
+  `posx` float NOT NULL DEFAULT 0,
+  `posy` float NOT NULL DEFAULT 0,
+  `posz` float NOT NULL DEFAULT 0,
+  `posa` float NOT NULL DEFAULT 0,
+  `world` int(11) NOT NULL DEFAULT 0,
+  `interior` int(11) NOT NULL DEFAULT 0,
+  `active` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
+  `spawnx` float NOT NULL DEFAULT 0,
+  `spawny` float NOT NULL DEFAULT 0,
+  `spawnz` float NOT NULL DEFAULT 0,
+  `spawna` float NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_invoices`
+--
+
+CREATE TABLE `faction_invoices` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `sender_id` int(10) UNSIGNED NOT NULL,
+  `receiver_id` int(10) UNSIGNED NOT NULL,
+  `amount` bigint(20) UNSIGNED NOT NULL,
+  `service` varchar(64) NOT NULL,
+  `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=pending acceptance,1=accepted,2=paid,3=cancelled',
+  `created_at` datetime NOT NULL,
+  `accepted_at` datetime DEFAULT NULL,
+  `paid_at` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_logs`
+--
+
+CREATE TABLE `faction_logs` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `actor_id` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `action` varchar(32) NOT NULL,
+  `detail` varchar(255) NOT NULL DEFAULT '',
+  `created_at` datetime NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_mdc_points`
+--
+
+CREATE TABLE `faction_mdc_points` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `posx` float NOT NULL DEFAULT 0,
+  `posy` float NOT NULL DEFAULT 0,
+  `posz` float NOT NULL DEFAULT 0,
+  `world` int(11) NOT NULL DEFAULT 0,
+  `interior` int(11) NOT NULL DEFAULT 0,
+  `active` tinyint(3) UNSIGNED NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_permissions`
+--
+
+CREATE TABLE `faction_permissions` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `rank_level` smallint(5) UNSIGNED NOT NULL,
+  `permission_key` varchar(48) NOT NULL,
+  `allowed` tinyint(3) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_permissions`
+--
+
+INSERT INTO `faction_permissions` (`id`, `faction_id`, `rank_level`, `permission_key`, `allowed`) VALUES
+(1, 1, 10, 'management.access', 1),
+(2, 2, 10, 'management.access', 1),
+(3, 3, 10, 'management.access', 1),
+(4, 4, 10, 'management.access', 1),
+(5, 5, 10, 'management.access', 1),
+(8, 1, 1, 'management.access', 0),
+(9, 1, 1, 'member.manage', 0),
+(10, 1, 1, 'finance.manage', 0),
+(11, 1, 1, 'rank.manage', 0),
+(12, 1, 1, 'logs.view', 0),
+(13, 1, 1, 'service.manage', 0),
+(14, 1, 1, 'locker.manage', 0),
+(15, 1, 1, 'vehicle.manage', 0),
+(16, 1, 2, 'management.access', 0),
+(17, 1, 2, 'member.manage', 0),
+(18, 1, 2, 'finance.manage', 0),
+(19, 1, 2, 'rank.manage', 0),
+(20, 1, 2, 'logs.view', 0),
+(21, 1, 2, 'service.manage', 0),
+(22, 1, 2, 'locker.manage', 0),
+(23, 1, 2, 'vehicle.manage', 0),
+(24, 1, 3, 'management.access', 0),
+(25, 1, 3, 'member.manage', 0),
+(26, 1, 3, 'finance.manage', 0),
+(27, 1, 3, 'rank.manage', 0),
+(28, 1, 3, 'logs.view', 0),
+(29, 1, 3, 'service.manage', 0),
+(30, 1, 3, 'locker.manage', 0),
+(31, 1, 3, 'vehicle.manage', 0),
+(32, 1, 4, 'management.access', 0),
+(33, 1, 4, 'member.manage', 0),
+(34, 1, 4, 'finance.manage', 0),
+(35, 1, 4, 'rank.manage', 0),
+(36, 1, 4, 'logs.view', 0),
+(37, 1, 4, 'service.manage', 0),
+(38, 1, 4, 'locker.manage', 0),
+(39, 1, 4, 'vehicle.manage', 0),
+(40, 1, 5, 'management.access', 0),
+(41, 1, 5, 'member.manage', 0),
+(42, 1, 5, 'finance.manage', 0),
+(43, 1, 5, 'rank.manage', 0),
+(44, 1, 5, 'logs.view', 0),
+(45, 1, 5, 'service.manage', 0),
+(46, 1, 5, 'locker.manage', 0),
+(47, 1, 5, 'vehicle.manage', 0),
+(48, 1, 6, 'management.access', 0),
+(49, 1, 6, 'member.manage', 0),
+(50, 1, 6, 'finance.manage', 0),
+(51, 1, 6, 'rank.manage', 0),
+(52, 1, 6, 'logs.view', 0),
+(53, 1, 6, 'service.manage', 0),
+(54, 1, 6, 'locker.manage', 0),
+(55, 1, 6, 'vehicle.manage', 0),
+(56, 1, 7, 'management.access', 0),
+(57, 1, 7, 'member.manage', 0),
+(58, 1, 7, 'finance.manage', 0),
+(59, 1, 7, 'rank.manage', 0),
+(60, 1, 7, 'logs.view', 0),
+(61, 1, 7, 'service.manage', 0),
+(62, 1, 7, 'locker.manage', 0),
+(63, 1, 7, 'vehicle.manage', 0),
+(64, 1, 8, 'management.access', 0),
+(65, 1, 8, 'member.manage', 0),
+(66, 1, 8, 'finance.manage', 0),
+(67, 1, 8, 'rank.manage', 0),
+(68, 1, 8, 'logs.view', 0),
+(69, 1, 8, 'service.manage', 0),
+(70, 1, 8, 'locker.manage', 0),
+(71, 1, 8, 'vehicle.manage', 0),
+(72, 1, 9, 'management.access', 0),
+(73, 1, 9, 'member.manage', 0),
+(74, 1, 9, 'finance.manage', 0),
+(75, 1, 9, 'rank.manage', 0),
+(76, 1, 9, 'logs.view', 0),
+(77, 1, 9, 'service.manage', 0),
+(78, 1, 9, 'locker.manage', 0),
+(79, 1, 9, 'vehicle.manage', 0),
+(80, 1, 10, 'member.manage', 1),
+(81, 1, 10, 'finance.manage', 1),
+(82, 1, 10, 'rank.manage', 1),
+(83, 1, 10, 'logs.view', 1),
+(84, 1, 10, 'service.manage', 1),
+(85, 1, 10, 'locker.manage', 1),
+(86, 1, 10, 'vehicle.manage', 1),
+(87, 2, 1, 'management.access', 0),
+(88, 2, 1, 'member.manage', 0),
+(89, 2, 1, 'finance.manage', 0),
+(90, 2, 1, 'rank.manage', 0),
+(91, 2, 1, 'logs.view', 0),
+(92, 2, 1, 'service.manage', 0),
+(93, 2, 1, 'locker.manage', 0),
+(94, 2, 1, 'vehicle.manage', 0),
+(95, 2, 2, 'management.access', 0),
+(96, 2, 2, 'member.manage', 0),
+(97, 2, 2, 'finance.manage', 0),
+(98, 2, 2, 'rank.manage', 0),
+(99, 2, 2, 'logs.view', 0),
+(100, 2, 2, 'service.manage', 0),
+(101, 2, 2, 'locker.manage', 0),
+(102, 2, 2, 'vehicle.manage', 0),
+(103, 2, 3, 'management.access', 0),
+(104, 2, 3, 'member.manage', 0),
+(105, 2, 3, 'finance.manage', 0),
+(106, 2, 3, 'rank.manage', 0),
+(107, 2, 3, 'logs.view', 0),
+(108, 2, 3, 'service.manage', 0),
+(109, 2, 3, 'locker.manage', 0),
+(110, 2, 3, 'vehicle.manage', 0),
+(111, 2, 4, 'management.access', 0),
+(112, 2, 4, 'member.manage', 0),
+(113, 2, 4, 'finance.manage', 0),
+(114, 2, 4, 'rank.manage', 0),
+(115, 2, 4, 'logs.view', 0),
+(116, 2, 4, 'service.manage', 0),
+(117, 2, 4, 'locker.manage', 0),
+(118, 2, 4, 'vehicle.manage', 0),
+(119, 2, 5, 'management.access', 0),
+(120, 2, 5, 'member.manage', 0),
+(121, 2, 5, 'finance.manage', 0),
+(122, 2, 5, 'rank.manage', 0),
+(123, 2, 5, 'logs.view', 0),
+(124, 2, 5, 'service.manage', 0),
+(125, 2, 5, 'locker.manage', 0),
+(126, 2, 5, 'vehicle.manage', 0),
+(127, 2, 6, 'management.access', 0),
+(128, 2, 6, 'member.manage', 0),
+(129, 2, 6, 'finance.manage', 0),
+(130, 2, 6, 'rank.manage', 0),
+(131, 2, 6, 'logs.view', 0),
+(132, 2, 6, 'service.manage', 0),
+(133, 2, 6, 'locker.manage', 0),
+(134, 2, 6, 'vehicle.manage', 0),
+(135, 2, 7, 'management.access', 0),
+(136, 2, 7, 'member.manage', 0),
+(137, 2, 7, 'finance.manage', 0),
+(138, 2, 7, 'rank.manage', 0),
+(139, 2, 7, 'logs.view', 0),
+(140, 2, 7, 'service.manage', 0),
+(141, 2, 7, 'locker.manage', 0),
+(142, 2, 7, 'vehicle.manage', 0),
+(143, 2, 8, 'management.access', 0),
+(144, 2, 8, 'member.manage', 0),
+(145, 2, 8, 'finance.manage', 0),
+(146, 2, 8, 'rank.manage', 0),
+(147, 2, 8, 'logs.view', 0),
+(148, 2, 8, 'service.manage', 0),
+(149, 2, 8, 'locker.manage', 0),
+(150, 2, 8, 'vehicle.manage', 0),
+(151, 2, 9, 'management.access', 0),
+(152, 2, 9, 'member.manage', 0),
+(153, 2, 9, 'finance.manage', 0),
+(154, 2, 9, 'rank.manage', 0),
+(155, 2, 9, 'logs.view', 0),
+(156, 2, 9, 'service.manage', 0),
+(157, 2, 9, 'locker.manage', 0),
+(158, 2, 9, 'vehicle.manage', 0),
+(159, 2, 10, 'member.manage', 1),
+(160, 2, 10, 'finance.manage', 1),
+(161, 2, 10, 'rank.manage', 1),
+(162, 2, 10, 'logs.view', 1),
+(163, 2, 10, 'service.manage', 1),
+(164, 2, 10, 'locker.manage', 1),
+(165, 2, 10, 'vehicle.manage', 1),
+(166, 3, 1, 'management.access', 0),
+(167, 3, 1, 'member.manage', 0),
+(168, 3, 1, 'finance.manage', 0),
+(169, 3, 1, 'rank.manage', 0),
+(170, 3, 1, 'logs.view', 0),
+(171, 3, 1, 'service.manage', 0),
+(172, 3, 1, 'locker.manage', 0),
+(173, 3, 1, 'vehicle.manage', 0),
+(174, 3, 2, 'management.access', 0),
+(175, 3, 2, 'member.manage', 0),
+(176, 3, 2, 'finance.manage', 0),
+(177, 3, 2, 'rank.manage', 0),
+(178, 3, 2, 'logs.view', 0),
+(179, 3, 2, 'service.manage', 0),
+(180, 3, 2, 'locker.manage', 0),
+(181, 3, 2, 'vehicle.manage', 0),
+(182, 3, 3, 'management.access', 0),
+(183, 3, 3, 'member.manage', 0),
+(184, 3, 3, 'finance.manage', 0),
+(185, 3, 3, 'rank.manage', 0),
+(186, 3, 3, 'logs.view', 0),
+(187, 3, 3, 'service.manage', 0),
+(188, 3, 3, 'locker.manage', 0),
+(189, 3, 3, 'vehicle.manage', 0),
+(190, 3, 4, 'management.access', 0),
+(191, 3, 4, 'member.manage', 0),
+(192, 3, 4, 'finance.manage', 0),
+(193, 3, 4, 'rank.manage', 0),
+(194, 3, 4, 'logs.view', 0),
+(195, 3, 4, 'service.manage', 0),
+(196, 3, 4, 'locker.manage', 0),
+(197, 3, 4, 'vehicle.manage', 0),
+(198, 3, 5, 'management.access', 0),
+(199, 3, 5, 'member.manage', 0),
+(200, 3, 5, 'finance.manage', 0),
+(201, 3, 5, 'rank.manage', 0),
+(202, 3, 5, 'logs.view', 0),
+(203, 3, 5, 'service.manage', 0),
+(204, 3, 5, 'locker.manage', 0),
+(205, 3, 5, 'vehicle.manage', 0),
+(206, 3, 6, 'management.access', 0),
+(207, 3, 6, 'member.manage', 0),
+(208, 3, 6, 'finance.manage', 0),
+(209, 3, 6, 'rank.manage', 0),
+(210, 3, 6, 'logs.view', 0),
+(211, 3, 6, 'service.manage', 0),
+(212, 3, 6, 'locker.manage', 0),
+(213, 3, 6, 'vehicle.manage', 0),
+(214, 3, 7, 'management.access', 0),
+(215, 3, 7, 'member.manage', 0),
+(216, 3, 7, 'finance.manage', 0),
+(217, 3, 7, 'rank.manage', 0),
+(218, 3, 7, 'logs.view', 0),
+(219, 3, 7, 'service.manage', 0),
+(220, 3, 7, 'locker.manage', 0),
+(221, 3, 7, 'vehicle.manage', 0),
+(222, 3, 8, 'management.access', 0),
+(223, 3, 8, 'member.manage', 0),
+(224, 3, 8, 'finance.manage', 0),
+(225, 3, 8, 'rank.manage', 0),
+(226, 3, 8, 'logs.view', 0),
+(227, 3, 8, 'service.manage', 0),
+(228, 3, 8, 'locker.manage', 0),
+(229, 3, 8, 'vehicle.manage', 0),
+(230, 3, 9, 'management.access', 0),
+(231, 3, 9, 'member.manage', 0),
+(232, 3, 9, 'finance.manage', 0),
+(233, 3, 9, 'rank.manage', 0),
+(234, 3, 9, 'logs.view', 0),
+(235, 3, 9, 'service.manage', 0),
+(236, 3, 9, 'locker.manage', 0),
+(237, 3, 9, 'vehicle.manage', 0),
+(238, 3, 10, 'member.manage', 1),
+(239, 3, 10, 'finance.manage', 1),
+(240, 3, 10, 'rank.manage', 1),
+(241, 3, 10, 'logs.view', 1),
+(242, 3, 10, 'service.manage', 1),
+(243, 3, 10, 'locker.manage', 1),
+(244, 3, 10, 'vehicle.manage', 1),
+(245, 4, 1, 'management.access', 0),
+(246, 4, 1, 'member.manage', 0),
+(247, 4, 1, 'finance.manage', 0),
+(248, 4, 1, 'rank.manage', 0),
+(249, 4, 1, 'logs.view', 0),
+(250, 4, 1, 'service.manage', 0),
+(251, 4, 1, 'locker.manage', 0),
+(252, 4, 1, 'vehicle.manage', 0),
+(253, 4, 2, 'management.access', 0),
+(254, 4, 2, 'member.manage', 0),
+(255, 4, 2, 'finance.manage', 0),
+(256, 4, 2, 'rank.manage', 0),
+(257, 4, 2, 'logs.view', 0),
+(258, 4, 2, 'service.manage', 0),
+(259, 4, 2, 'locker.manage', 0),
+(260, 4, 2, 'vehicle.manage', 0),
+(261, 4, 3, 'management.access', 0),
+(262, 4, 3, 'member.manage', 0),
+(263, 4, 3, 'finance.manage', 0),
+(264, 4, 3, 'rank.manage', 0),
+(265, 4, 3, 'logs.view', 0),
+(266, 4, 3, 'service.manage', 0),
+(267, 4, 3, 'locker.manage', 0),
+(268, 4, 3, 'vehicle.manage', 0),
+(269, 4, 4, 'management.access', 0),
+(270, 4, 4, 'member.manage', 0),
+(271, 4, 4, 'finance.manage', 0),
+(272, 4, 4, 'rank.manage', 0),
+(273, 4, 4, 'logs.view', 0),
+(274, 4, 4, 'service.manage', 0),
+(275, 4, 4, 'locker.manage', 0),
+(276, 4, 4, 'vehicle.manage', 0),
+(277, 4, 5, 'management.access', 0),
+(278, 4, 5, 'member.manage', 0),
+(279, 4, 5, 'finance.manage', 0),
+(280, 4, 5, 'rank.manage', 0),
+(281, 4, 5, 'logs.view', 0),
+(282, 4, 5, 'service.manage', 0),
+(283, 4, 5, 'locker.manage', 0),
+(284, 4, 5, 'vehicle.manage', 0),
+(285, 4, 6, 'management.access', 0),
+(286, 4, 6, 'member.manage', 0),
+(287, 4, 6, 'finance.manage', 0),
+(288, 4, 6, 'rank.manage', 0),
+(289, 4, 6, 'logs.view', 0),
+(290, 4, 6, 'service.manage', 0),
+(291, 4, 6, 'locker.manage', 0),
+(292, 4, 6, 'vehicle.manage', 0),
+(293, 4, 7, 'management.access', 0),
+(294, 4, 7, 'member.manage', 0),
+(295, 4, 7, 'finance.manage', 0),
+(296, 4, 7, 'rank.manage', 0),
+(297, 4, 7, 'logs.view', 0),
+(298, 4, 7, 'service.manage', 0),
+(299, 4, 7, 'locker.manage', 0),
+(300, 4, 7, 'vehicle.manage', 0),
+(301, 4, 8, 'management.access', 0),
+(302, 4, 8, 'member.manage', 0),
+(303, 4, 8, 'finance.manage', 0),
+(304, 4, 8, 'rank.manage', 0),
+(305, 4, 8, 'logs.view', 0),
+(306, 4, 8, 'service.manage', 0),
+(307, 4, 8, 'locker.manage', 0),
+(308, 4, 8, 'vehicle.manage', 0),
+(309, 4, 9, 'management.access', 0),
+(310, 4, 9, 'member.manage', 0),
+(311, 4, 9, 'finance.manage', 0),
+(312, 4, 9, 'rank.manage', 0),
+(313, 4, 9, 'logs.view', 0),
+(314, 4, 9, 'service.manage', 0),
+(315, 4, 9, 'locker.manage', 0),
+(316, 4, 9, 'vehicle.manage', 0),
+(317, 4, 10, 'member.manage', 1),
+(318, 4, 10, 'finance.manage', 1),
+(319, 4, 10, 'rank.manage', 1),
+(320, 4, 10, 'logs.view', 1),
+(321, 4, 10, 'service.manage', 1),
+(322, 4, 10, 'locker.manage', 1),
+(323, 4, 10, 'vehicle.manage', 1),
+(324, 5, 1, 'management.access', 0),
+(325, 5, 1, 'member.manage', 0),
+(326, 5, 1, 'finance.manage', 0),
+(327, 5, 1, 'rank.manage', 0),
+(328, 5, 1, 'logs.view', 0),
+(329, 5, 1, 'service.manage', 0),
+(330, 5, 1, 'locker.manage', 0),
+(331, 5, 1, 'vehicle.manage', 0),
+(332, 5, 2, 'management.access', 0),
+(333, 5, 2, 'member.manage', 0),
+(334, 5, 2, 'finance.manage', 0),
+(335, 5, 2, 'rank.manage', 0),
+(336, 5, 2, 'logs.view', 0),
+(337, 5, 2, 'service.manage', 0),
+(338, 5, 2, 'locker.manage', 0),
+(339, 5, 2, 'vehicle.manage', 0),
+(340, 5, 3, 'management.access', 0),
+(341, 5, 3, 'member.manage', 0),
+(342, 5, 3, 'finance.manage', 0),
+(343, 5, 3, 'rank.manage', 0),
+(344, 5, 3, 'logs.view', 0),
+(345, 5, 3, 'service.manage', 0),
+(346, 5, 3, 'locker.manage', 0),
+(347, 5, 3, 'vehicle.manage', 0),
+(348, 5, 4, 'management.access', 0),
+(349, 5, 4, 'member.manage', 0),
+(350, 5, 4, 'finance.manage', 0),
+(351, 5, 4, 'rank.manage', 0),
+(352, 5, 4, 'logs.view', 0),
+(353, 5, 4, 'service.manage', 0),
+(354, 5, 4, 'locker.manage', 0),
+(355, 5, 4, 'vehicle.manage', 0),
+(356, 5, 5, 'management.access', 0),
+(357, 5, 5, 'member.manage', 0),
+(358, 5, 5, 'finance.manage', 0),
+(359, 5, 5, 'rank.manage', 0),
+(360, 5, 5, 'logs.view', 0),
+(361, 5, 5, 'service.manage', 0),
+(362, 5, 5, 'locker.manage', 0),
+(363, 5, 5, 'vehicle.manage', 0),
+(364, 5, 6, 'management.access', 0),
+(365, 5, 6, 'member.manage', 0),
+(366, 5, 6, 'finance.manage', 0),
+(367, 5, 6, 'rank.manage', 0),
+(368, 5, 6, 'logs.view', 0),
+(369, 5, 6, 'service.manage', 0),
+(370, 5, 6, 'locker.manage', 0),
+(371, 5, 6, 'vehicle.manage', 0),
+(372, 5, 7, 'management.access', 0),
+(373, 5, 7, 'member.manage', 0),
+(374, 5, 7, 'finance.manage', 0),
+(375, 5, 7, 'rank.manage', 0),
+(376, 5, 7, 'logs.view', 0),
+(377, 5, 7, 'service.manage', 0),
+(378, 5, 7, 'locker.manage', 0),
+(379, 5, 7, 'vehicle.manage', 0),
+(380, 5, 8, 'management.access', 0),
+(381, 5, 8, 'member.manage', 0),
+(382, 5, 8, 'finance.manage', 0),
+(383, 5, 8, 'rank.manage', 0),
+(384, 5, 8, 'logs.view', 0),
+(385, 5, 8, 'service.manage', 0),
+(386, 5, 8, 'locker.manage', 0),
+(387, 5, 8, 'vehicle.manage', 0),
+(388, 5, 9, 'management.access', 0),
+(389, 5, 9, 'member.manage', 0),
+(390, 5, 9, 'finance.manage', 0),
+(391, 5, 9, 'rank.manage', 0),
+(392, 5, 9, 'logs.view', 0),
+(393, 5, 9, 'service.manage', 0),
+(394, 5, 9, 'locker.manage', 0),
+(395, 5, 9, 'vehicle.manage', 0),
+(396, 5, 10, 'member.manage', 1),
+(397, 5, 10, 'finance.manage', 1),
+(398, 5, 10, 'rank.manage', 1),
+(399, 5, 10, 'logs.view', 1),
+(400, 5, 10, 'service.manage', 1),
+(401, 5, 10, 'locker.manage', 1),
+(402, 5, 10, 'vehicle.manage', 1),
+(519, 1, 1, 'service.staff', 1),
+(520, 1, 1, 'locker.access', 1),
+(521, 1, 1, 'locker.duty', 1),
+(522, 1, 1, 'locker.uniform', 1),
+(523, 1, 1, 'locker.weapon', 1),
+(524, 1, 1, 'locker.armor', 1),
+(525, 1, 1, 'locker.medical', 1),
+(526, 1, 1, 'locker.items', 1),
+(527, 1, 1, 'vehicle.access', 1),
+(528, 1, 1, 'vehicle.repair', 1),
+(529, 1, 2, 'service.staff', 1),
+(530, 1, 2, 'locker.access', 1),
+(531, 1, 2, 'locker.duty', 1),
+(532, 1, 2, 'locker.uniform', 1),
+(533, 1, 2, 'locker.weapon', 1),
+(534, 1, 2, 'locker.armor', 1),
+(535, 1, 2, 'locker.medical', 1),
+(536, 1, 2, 'locker.items', 1),
+(537, 1, 2, 'vehicle.access', 1),
+(538, 1, 2, 'vehicle.repair', 1),
+(539, 1, 3, 'service.staff', 1),
+(540, 1, 3, 'locker.access', 1),
+(541, 1, 3, 'locker.duty', 1),
+(542, 1, 3, 'locker.uniform', 1),
+(543, 1, 3, 'locker.weapon', 1),
+(544, 1, 3, 'locker.armor', 1),
+(545, 1, 3, 'locker.medical', 1),
+(546, 1, 3, 'locker.items', 1),
+(547, 1, 3, 'vehicle.access', 1),
+(548, 1, 3, 'vehicle.repair', 1),
+(549, 1, 4, 'service.staff', 1),
+(550, 1, 4, 'locker.access', 1),
+(551, 1, 4, 'locker.duty', 1),
+(552, 1, 4, 'locker.uniform', 1),
+(553, 1, 4, 'locker.weapon', 1),
+(554, 1, 4, 'locker.armor', 1),
+(555, 1, 4, 'locker.medical', 1),
+(556, 1, 4, 'locker.items', 1),
+(557, 1, 4, 'vehicle.access', 1),
+(558, 1, 4, 'vehicle.repair', 1),
+(559, 1, 5, 'service.staff', 1),
+(560, 1, 5, 'locker.access', 1),
+(561, 1, 5, 'locker.duty', 1),
+(562, 1, 5, 'locker.uniform', 1),
+(563, 1, 5, 'locker.weapon', 1),
+(564, 1, 5, 'locker.armor', 1),
+(565, 1, 5, 'locker.medical', 1),
+(566, 1, 5, 'locker.items', 1),
+(567, 1, 5, 'vehicle.access', 1),
+(568, 1, 5, 'vehicle.repair', 1),
+(569, 1, 6, 'service.staff', 1),
+(570, 1, 6, 'locker.access', 1),
+(571, 1, 6, 'locker.duty', 1),
+(572, 1, 6, 'locker.uniform', 1),
+(573, 1, 6, 'locker.weapon', 1),
+(574, 1, 6, 'locker.armor', 1),
+(575, 1, 6, 'locker.medical', 1),
+(576, 1, 6, 'locker.items', 1),
+(577, 1, 6, 'vehicle.access', 1),
+(578, 1, 6, 'vehicle.repair', 1),
+(579, 1, 7, 'service.staff', 1),
+(580, 1, 7, 'locker.access', 1),
+(581, 1, 7, 'locker.duty', 1),
+(582, 1, 7, 'locker.uniform', 1),
+(583, 1, 7, 'locker.weapon', 1),
+(584, 1, 7, 'locker.armor', 1),
+(585, 1, 7, 'locker.medical', 1),
+(586, 1, 7, 'locker.items', 1),
+(587, 1, 7, 'vehicle.access', 1),
+(588, 1, 7, 'vehicle.repair', 1),
+(589, 1, 8, 'service.staff', 1),
+(590, 1, 8, 'locker.access', 1),
+(591, 1, 8, 'locker.duty', 1),
+(592, 1, 8, 'locker.uniform', 1),
+(593, 1, 8, 'locker.weapon', 1),
+(594, 1, 8, 'locker.armor', 1),
+(595, 1, 8, 'locker.medical', 1),
+(596, 1, 8, 'locker.items', 1),
+(597, 1, 8, 'vehicle.access', 1),
+(598, 1, 8, 'vehicle.repair', 1),
+(599, 1, 9, 'service.staff', 1),
+(600, 1, 9, 'locker.access', 1),
+(601, 1, 9, 'locker.duty', 1),
+(602, 1, 9, 'locker.uniform', 1),
+(603, 1, 9, 'locker.weapon', 1),
+(604, 1, 9, 'locker.armor', 1),
+(605, 1, 9, 'locker.medical', 1),
+(606, 1, 9, 'locker.items', 1),
+(607, 1, 9, 'vehicle.access', 1),
+(608, 1, 9, 'vehicle.repair', 1),
+(609, 1, 10, 'service.staff', 1),
+(610, 1, 10, 'locker.access', 1),
+(611, 1, 10, 'locker.duty', 1),
+(612, 1, 10, 'locker.uniform', 1),
+(613, 1, 10, 'locker.weapon', 1),
+(614, 1, 10, 'locker.armor', 1),
+(615, 1, 10, 'locker.medical', 1),
+(616, 1, 10, 'locker.items', 1),
+(617, 1, 10, 'vehicle.access', 1),
+(618, 1, 10, 'vehicle.repair', 1),
+(619, 2, 1, 'service.staff', 1),
+(620, 2, 1, 'locker.access', 1),
+(621, 2, 1, 'locker.duty', 1),
+(622, 2, 1, 'locker.uniform', 1),
+(623, 2, 1, 'locker.weapon', 1),
+(624, 2, 1, 'locker.armor', 1),
+(625, 2, 1, 'locker.medical', 1),
+(626, 2, 1, 'locker.items', 1),
+(627, 2, 1, 'vehicle.access', 1),
+(628, 2, 1, 'vehicle.repair', 1),
+(629, 2, 2, 'service.staff', 1),
+(630, 2, 2, 'locker.access', 1),
+(631, 2, 2, 'locker.duty', 1),
+(632, 2, 2, 'locker.uniform', 1),
+(633, 2, 2, 'locker.weapon', 1),
+(634, 2, 2, 'locker.armor', 1),
+(635, 2, 2, 'locker.medical', 1),
+(636, 2, 2, 'locker.items', 1),
+(637, 2, 2, 'vehicle.access', 1),
+(638, 2, 2, 'vehicle.repair', 1),
+(639, 2, 3, 'service.staff', 1),
+(640, 2, 3, 'locker.access', 1),
+(641, 2, 3, 'locker.duty', 1),
+(642, 2, 3, 'locker.uniform', 1),
+(643, 2, 3, 'locker.weapon', 1),
+(644, 2, 3, 'locker.armor', 1),
+(645, 2, 3, 'locker.medical', 1),
+(646, 2, 3, 'locker.items', 1),
+(647, 2, 3, 'vehicle.access', 1),
+(648, 2, 3, 'vehicle.repair', 1),
+(649, 2, 4, 'service.staff', 1),
+(650, 2, 4, 'locker.access', 1),
+(651, 2, 4, 'locker.duty', 1),
+(652, 2, 4, 'locker.uniform', 1),
+(653, 2, 4, 'locker.weapon', 1),
+(654, 2, 4, 'locker.armor', 1),
+(655, 2, 4, 'locker.medical', 1),
+(656, 2, 4, 'locker.items', 1),
+(657, 2, 4, 'vehicle.access', 1),
+(658, 2, 4, 'vehicle.repair', 1),
+(659, 2, 5, 'service.staff', 1),
+(660, 2, 5, 'locker.access', 1),
+(661, 2, 5, 'locker.duty', 1),
+(662, 2, 5, 'locker.uniform', 1),
+(663, 2, 5, 'locker.weapon', 1),
+(664, 2, 5, 'locker.armor', 1),
+(665, 2, 5, 'locker.medical', 1),
+(666, 2, 5, 'locker.items', 1),
+(667, 2, 5, 'vehicle.access', 1),
+(668, 2, 5, 'vehicle.repair', 1),
+(669, 2, 6, 'service.staff', 1),
+(670, 2, 6, 'locker.access', 1),
+(671, 2, 6, 'locker.duty', 1),
+(672, 2, 6, 'locker.uniform', 1),
+(673, 2, 6, 'locker.weapon', 1),
+(674, 2, 6, 'locker.armor', 1),
+(675, 2, 6, 'locker.medical', 1),
+(676, 2, 6, 'locker.items', 1),
+(677, 2, 6, 'vehicle.access', 1),
+(678, 2, 6, 'vehicle.repair', 1),
+(679, 2, 7, 'service.staff', 1),
+(680, 2, 7, 'locker.access', 1),
+(681, 2, 7, 'locker.duty', 1),
+(682, 2, 7, 'locker.uniform', 1),
+(683, 2, 7, 'locker.weapon', 1),
+(684, 2, 7, 'locker.armor', 1),
+(685, 2, 7, 'locker.medical', 1),
+(686, 2, 7, 'locker.items', 1),
+(687, 2, 7, 'vehicle.access', 1),
+(688, 2, 7, 'vehicle.repair', 1),
+(689, 2, 8, 'service.staff', 1),
+(690, 2, 8, 'locker.access', 1),
+(691, 2, 8, 'locker.duty', 1),
+(692, 2, 8, 'locker.uniform', 1),
+(693, 2, 8, 'locker.weapon', 1),
+(694, 2, 8, 'locker.armor', 1),
+(695, 2, 8, 'locker.medical', 1),
+(696, 2, 8, 'locker.items', 1),
+(697, 2, 8, 'vehicle.access', 1),
+(698, 2, 8, 'vehicle.repair', 1),
+(699, 2, 9, 'service.staff', 1),
+(700, 2, 9, 'locker.access', 1),
+(701, 2, 9, 'locker.duty', 1),
+(702, 2, 9, 'locker.uniform', 1),
+(703, 2, 9, 'locker.weapon', 1),
+(704, 2, 9, 'locker.armor', 1),
+(705, 2, 9, 'locker.medical', 1),
+(706, 2, 9, 'locker.items', 1),
+(707, 2, 9, 'vehicle.access', 1),
+(708, 2, 9, 'vehicle.repair', 1),
+(709, 2, 10, 'service.staff', 1),
+(710, 2, 10, 'locker.access', 1),
+(711, 2, 10, 'locker.duty', 1),
+(712, 2, 10, 'locker.uniform', 1),
+(713, 2, 10, 'locker.weapon', 1),
+(714, 2, 10, 'locker.armor', 1),
+(715, 2, 10, 'locker.medical', 1),
+(716, 2, 10, 'locker.items', 1),
+(717, 2, 10, 'vehicle.access', 1),
+(718, 2, 10, 'vehicle.repair', 1),
+(719, 3, 1, 'service.staff', 1),
+(720, 3, 1, 'locker.access', 1),
+(721, 3, 1, 'locker.duty', 1),
+(722, 3, 1, 'locker.uniform', 1),
+(723, 3, 1, 'locker.weapon', 1),
+(724, 3, 1, 'locker.armor', 1),
+(725, 3, 1, 'locker.medical', 1),
+(726, 3, 1, 'locker.items', 1),
+(727, 3, 1, 'vehicle.access', 1),
+(728, 3, 1, 'vehicle.repair', 1),
+(729, 3, 2, 'service.staff', 1),
+(730, 3, 2, 'locker.access', 1),
+(731, 3, 2, 'locker.duty', 1),
+(732, 3, 2, 'locker.uniform', 1),
+(733, 3, 2, 'locker.weapon', 1),
+(734, 3, 2, 'locker.armor', 1),
+(735, 3, 2, 'locker.medical', 1),
+(736, 3, 2, 'locker.items', 1),
+(737, 3, 2, 'vehicle.access', 1),
+(738, 3, 2, 'vehicle.repair', 1),
+(739, 3, 3, 'service.staff', 1),
+(740, 3, 3, 'locker.access', 1),
+(741, 3, 3, 'locker.duty', 1),
+(742, 3, 3, 'locker.uniform', 1),
+(743, 3, 3, 'locker.weapon', 1),
+(744, 3, 3, 'locker.armor', 1),
+(745, 3, 3, 'locker.medical', 1),
+(746, 3, 3, 'locker.items', 1),
+(747, 3, 3, 'vehicle.access', 1),
+(748, 3, 3, 'vehicle.repair', 1),
+(749, 3, 4, 'service.staff', 1),
+(750, 3, 4, 'locker.access', 1),
+(751, 3, 4, 'locker.duty', 1),
+(752, 3, 4, 'locker.uniform', 1),
+(753, 3, 4, 'locker.weapon', 1),
+(754, 3, 4, 'locker.armor', 1),
+(755, 3, 4, 'locker.medical', 1),
+(756, 3, 4, 'locker.items', 1),
+(757, 3, 4, 'vehicle.access', 1),
+(758, 3, 4, 'vehicle.repair', 1),
+(759, 3, 5, 'service.staff', 1),
+(760, 3, 5, 'locker.access', 1),
+(761, 3, 5, 'locker.duty', 1),
+(762, 3, 5, 'locker.uniform', 1),
+(763, 3, 5, 'locker.weapon', 1),
+(764, 3, 5, 'locker.armor', 1),
+(765, 3, 5, 'locker.medical', 1),
+(766, 3, 5, 'locker.items', 1),
+(767, 3, 5, 'vehicle.access', 1),
+(768, 3, 5, 'vehicle.repair', 1),
+(769, 3, 6, 'service.staff', 1),
+(770, 3, 6, 'locker.access', 1),
+(771, 3, 6, 'locker.duty', 1),
+(772, 3, 6, 'locker.uniform', 1),
+(773, 3, 6, 'locker.weapon', 1),
+(774, 3, 6, 'locker.armor', 1),
+(775, 3, 6, 'locker.medical', 1),
+(776, 3, 6, 'locker.items', 1),
+(777, 3, 6, 'vehicle.access', 1),
+(778, 3, 6, 'vehicle.repair', 1),
+(779, 3, 7, 'service.staff', 1),
+(780, 3, 7, 'locker.access', 1),
+(781, 3, 7, 'locker.duty', 1),
+(782, 3, 7, 'locker.uniform', 1),
+(783, 3, 7, 'locker.weapon', 1),
+(784, 3, 7, 'locker.armor', 1),
+(785, 3, 7, 'locker.medical', 1),
+(786, 3, 7, 'locker.items', 1),
+(787, 3, 7, 'vehicle.access', 1),
+(788, 3, 7, 'vehicle.repair', 1),
+(789, 3, 8, 'service.staff', 1),
+(790, 3, 8, 'locker.access', 1),
+(791, 3, 8, 'locker.duty', 1),
+(792, 3, 8, 'locker.uniform', 1),
+(793, 3, 8, 'locker.weapon', 1),
+(794, 3, 8, 'locker.armor', 1),
+(795, 3, 8, 'locker.medical', 1),
+(796, 3, 8, 'locker.items', 1),
+(797, 3, 8, 'vehicle.access', 1),
+(798, 3, 8, 'vehicle.repair', 1),
+(799, 3, 9, 'service.staff', 1),
+(800, 3, 9, 'locker.access', 1),
+(801, 3, 9, 'locker.duty', 1),
+(802, 3, 9, 'locker.uniform', 1),
+(803, 3, 9, 'locker.weapon', 1),
+(804, 3, 9, 'locker.armor', 1),
+(805, 3, 9, 'locker.medical', 1),
+(806, 3, 9, 'locker.items', 1),
+(807, 3, 9, 'vehicle.access', 1),
+(808, 3, 9, 'vehicle.repair', 1),
+(809, 3, 10, 'service.staff', 1),
+(810, 3, 10, 'locker.access', 1),
+(811, 3, 10, 'locker.duty', 1),
+(812, 3, 10, 'locker.uniform', 1),
+(813, 3, 10, 'locker.weapon', 1),
+(814, 3, 10, 'locker.armor', 1),
+(815, 3, 10, 'locker.medical', 1),
+(816, 3, 10, 'locker.items', 1),
+(817, 3, 10, 'vehicle.access', 1),
+(818, 3, 10, 'vehicle.repair', 1),
+(819, 4, 1, 'service.staff', 1),
+(820, 4, 1, 'locker.access', 1),
+(821, 4, 1, 'locker.duty', 1),
+(822, 4, 1, 'locker.uniform', 1),
+(823, 4, 1, 'locker.weapon', 1),
+(824, 4, 1, 'locker.armor', 1),
+(825, 4, 1, 'locker.medical', 1),
+(826, 4, 1, 'locker.items', 1),
+(827, 4, 1, 'vehicle.access', 1),
+(828, 4, 1, 'vehicle.repair', 1),
+(829, 4, 2, 'service.staff', 1),
+(830, 4, 2, 'locker.access', 1),
+(831, 4, 2, 'locker.duty', 1),
+(832, 4, 2, 'locker.uniform', 1),
+(833, 4, 2, 'locker.weapon', 1),
+(834, 4, 2, 'locker.armor', 1),
+(835, 4, 2, 'locker.medical', 1),
+(836, 4, 2, 'locker.items', 1),
+(837, 4, 2, 'vehicle.access', 1),
+(838, 4, 2, 'vehicle.repair', 1),
+(839, 4, 3, 'service.staff', 1),
+(840, 4, 3, 'locker.access', 1),
+(841, 4, 3, 'locker.duty', 1),
+(842, 4, 3, 'locker.uniform', 1),
+(843, 4, 3, 'locker.weapon', 1),
+(844, 4, 3, 'locker.armor', 1),
+(845, 4, 3, 'locker.medical', 1),
+(846, 4, 3, 'locker.items', 1),
+(847, 4, 3, 'vehicle.access', 1),
+(848, 4, 3, 'vehicle.repair', 1),
+(849, 4, 4, 'service.staff', 1),
+(850, 4, 4, 'locker.access', 1),
+(851, 4, 4, 'locker.duty', 1),
+(852, 4, 4, 'locker.uniform', 1),
+(853, 4, 4, 'locker.weapon', 1),
+(854, 4, 4, 'locker.armor', 1),
+(855, 4, 4, 'locker.medical', 1),
+(856, 4, 4, 'locker.items', 1),
+(857, 4, 4, 'vehicle.access', 1),
+(858, 4, 4, 'vehicle.repair', 1),
+(859, 4, 5, 'service.staff', 1),
+(860, 4, 5, 'locker.access', 1),
+(861, 4, 5, 'locker.duty', 1),
+(862, 4, 5, 'locker.uniform', 1),
+(863, 4, 5, 'locker.weapon', 1),
+(864, 4, 5, 'locker.armor', 1),
+(865, 4, 5, 'locker.medical', 1),
+(866, 4, 5, 'locker.items', 1),
+(867, 4, 5, 'vehicle.access', 1),
+(868, 4, 5, 'vehicle.repair', 1),
+(869, 4, 6, 'service.staff', 1),
+(870, 4, 6, 'locker.access', 1),
+(871, 4, 6, 'locker.duty', 1),
+(872, 4, 6, 'locker.uniform', 1),
+(873, 4, 6, 'locker.weapon', 1),
+(874, 4, 6, 'locker.armor', 1),
+(875, 4, 6, 'locker.medical', 1),
+(876, 4, 6, 'locker.items', 1),
+(877, 4, 6, 'vehicle.access', 1),
+(878, 4, 6, 'vehicle.repair', 1),
+(879, 4, 7, 'service.staff', 1),
+(880, 4, 7, 'locker.access', 1),
+(881, 4, 7, 'locker.duty', 1),
+(882, 4, 7, 'locker.uniform', 1),
+(883, 4, 7, 'locker.weapon', 1),
+(884, 4, 7, 'locker.armor', 1),
+(885, 4, 7, 'locker.medical', 1),
+(886, 4, 7, 'locker.items', 1),
+(887, 4, 7, 'vehicle.access', 1),
+(888, 4, 7, 'vehicle.repair', 1),
+(889, 4, 8, 'service.staff', 1),
+(890, 4, 8, 'locker.access', 1),
+(891, 4, 8, 'locker.duty', 1),
+(892, 4, 8, 'locker.uniform', 1),
+(893, 4, 8, 'locker.weapon', 1),
+(894, 4, 8, 'locker.armor', 1),
+(895, 4, 8, 'locker.medical', 1),
+(896, 4, 8, 'locker.items', 1),
+(897, 4, 8, 'vehicle.access', 1),
+(898, 4, 8, 'vehicle.repair', 1),
+(899, 4, 9, 'service.staff', 1),
+(900, 4, 9, 'locker.access', 1),
+(901, 4, 9, 'locker.duty', 1),
+(902, 4, 9, 'locker.uniform', 1),
+(903, 4, 9, 'locker.weapon', 1),
+(904, 4, 9, 'locker.armor', 1),
+(905, 4, 9, 'locker.medical', 1),
+(906, 4, 9, 'locker.items', 1),
+(907, 4, 9, 'vehicle.access', 1),
+(908, 4, 9, 'vehicle.repair', 1),
+(909, 4, 10, 'service.staff', 1),
+(910, 4, 10, 'locker.access', 1),
+(911, 4, 10, 'locker.duty', 1),
+(912, 4, 10, 'locker.uniform', 1),
+(913, 4, 10, 'locker.weapon', 1),
+(914, 4, 10, 'locker.armor', 1),
+(915, 4, 10, 'locker.medical', 1),
+(916, 4, 10, 'locker.items', 1),
+(917, 4, 10, 'vehicle.access', 1),
+(918, 4, 10, 'vehicle.repair', 1),
+(919, 5, 1, 'service.staff', 1),
+(920, 5, 1, 'locker.access', 1),
+(921, 5, 1, 'locker.duty', 1),
+(922, 5, 1, 'locker.uniform', 1),
+(923, 5, 1, 'locker.weapon', 1),
+(924, 5, 1, 'locker.armor', 1),
+(925, 5, 1, 'locker.medical', 1),
+(926, 5, 1, 'locker.items', 1),
+(927, 5, 1, 'vehicle.access', 1),
+(928, 5, 1, 'vehicle.repair', 1),
+(929, 5, 2, 'service.staff', 1),
+(930, 5, 2, 'locker.access', 1),
+(931, 5, 2, 'locker.duty', 1),
+(932, 5, 2, 'locker.uniform', 1),
+(933, 5, 2, 'locker.weapon', 1),
+(934, 5, 2, 'locker.armor', 1),
+(935, 5, 2, 'locker.medical', 1),
+(936, 5, 2, 'locker.items', 1),
+(937, 5, 2, 'vehicle.access', 1),
+(938, 5, 2, 'vehicle.repair', 1),
+(939, 5, 3, 'service.staff', 1),
+(940, 5, 3, 'locker.access', 1),
+(941, 5, 3, 'locker.duty', 1),
+(942, 5, 3, 'locker.uniform', 1),
+(943, 5, 3, 'locker.weapon', 1),
+(944, 5, 3, 'locker.armor', 1),
+(945, 5, 3, 'locker.medical', 1),
+(946, 5, 3, 'locker.items', 1),
+(947, 5, 3, 'vehicle.access', 1),
+(948, 5, 3, 'vehicle.repair', 1),
+(949, 5, 4, 'service.staff', 1),
+(950, 5, 4, 'locker.access', 1),
+(951, 5, 4, 'locker.duty', 1),
+(952, 5, 4, 'locker.uniform', 1),
+(953, 5, 4, 'locker.weapon', 1),
+(954, 5, 4, 'locker.armor', 1),
+(955, 5, 4, 'locker.medical', 1),
+(956, 5, 4, 'locker.items', 1),
+(957, 5, 4, 'vehicle.access', 1),
+(958, 5, 4, 'vehicle.repair', 1),
+(959, 5, 5, 'service.staff', 1),
+(960, 5, 5, 'locker.access', 1),
+(961, 5, 5, 'locker.duty', 1),
+(962, 5, 5, 'locker.uniform', 1),
+(963, 5, 5, 'locker.weapon', 1),
+(964, 5, 5, 'locker.armor', 1),
+(965, 5, 5, 'locker.medical', 1),
+(966, 5, 5, 'locker.items', 1),
+(967, 5, 5, 'vehicle.access', 1),
+(968, 5, 5, 'vehicle.repair', 1),
+(969, 5, 6, 'service.staff', 1),
+(970, 5, 6, 'locker.access', 1),
+(971, 5, 6, 'locker.duty', 1),
+(972, 5, 6, 'locker.uniform', 1),
+(973, 5, 6, 'locker.weapon', 1),
+(974, 5, 6, 'locker.armor', 1),
+(975, 5, 6, 'locker.medical', 1),
+(976, 5, 6, 'locker.items', 1),
+(977, 5, 6, 'vehicle.access', 1),
+(978, 5, 6, 'vehicle.repair', 1),
+(979, 5, 7, 'service.staff', 1),
+(980, 5, 7, 'locker.access', 1),
+(981, 5, 7, 'locker.duty', 1),
+(982, 5, 7, 'locker.uniform', 1),
+(983, 5, 7, 'locker.weapon', 1),
+(984, 5, 7, 'locker.armor', 1),
+(985, 5, 7, 'locker.medical', 1),
+(986, 5, 7, 'locker.items', 1),
+(987, 5, 7, 'vehicle.access', 1),
+(988, 5, 7, 'vehicle.repair', 1),
+(989, 5, 8, 'service.staff', 1),
+(990, 5, 8, 'locker.access', 1),
+(991, 5, 8, 'locker.duty', 1),
+(992, 5, 8, 'locker.uniform', 1),
+(993, 5, 8, 'locker.weapon', 1),
+(994, 5, 8, 'locker.armor', 1),
+(995, 5, 8, 'locker.medical', 1),
+(996, 5, 8, 'locker.items', 1),
+(997, 5, 8, 'vehicle.access', 1),
+(998, 5, 8, 'vehicle.repair', 1),
+(999, 5, 9, 'service.staff', 1),
+(1000, 5, 9, 'locker.access', 1),
+(1001, 5, 9, 'locker.duty', 1),
+(1002, 5, 9, 'locker.uniform', 1),
+(1003, 5, 9, 'locker.weapon', 1),
+(1004, 5, 9, 'locker.armor', 1),
+(1005, 5, 9, 'locker.medical', 1),
+(1006, 5, 9, 'locker.items', 1),
+(1007, 5, 9, 'vehicle.access', 1),
+(1008, 5, 9, 'vehicle.repair', 1),
+(1009, 5, 10, 'service.staff', 1),
+(1010, 5, 10, 'locker.access', 1),
+(1011, 5, 10, 'locker.duty', 1),
+(1012, 5, 10, 'locker.uniform', 1),
+(1013, 5, 10, 'locker.weapon', 1),
+(1014, 5, 10, 'locker.armor', 1),
+(1015, 5, 10, 'locker.medical', 1),
+(1016, 5, 10, 'locker.items', 1),
+(1017, 5, 10, 'vehicle.access', 1),
+(1018, 5, 10, 'vehicle.repair', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_points`
+--
+
+CREATE TABLE `faction_points` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `point_type` varchar(24) NOT NULL,
+  `point_code` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `posx` float NOT NULL DEFAULT 0,
+  `posy` float NOT NULL DEFAULT 0,
+  `posz` float NOT NULL DEFAULT 0,
+  `posa` float NOT NULL DEFAULT 0,
+  `world` int(11) NOT NULL DEFAULT 0,
+  `interior` int(11) NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_ranks`
+--
+
+CREATE TABLE `faction_ranks` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `rank_level` smallint(5) UNSIGNED NOT NULL,
+  `rank_name` varchar(32) NOT NULL,
+  `access_tier` tinyint(3) UNSIGNED NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_ranks`
+--
+
+INSERT INTO `faction_ranks` (`id`, `faction_id`, `rank_level`, `rank_name`, `access_tier`) VALUES
+(1, 1, 1, 'Trainee', 1),
+(2, 2, 1, 'Trainee', 1),
+(3, 3, 1, 'Trainee', 1),
+(4, 4, 1, 'Trainee', 1),
+(5, 5, 1, 'Trainee', 1),
+(8, 1, 2, 'Junior', 1),
+(9, 2, 2, 'Junior', 1),
+(10, 3, 2, 'Junior', 1),
+(11, 4, 2, 'Junior', 1),
+(12, 5, 2, 'Junior', 1),
+(15, 1, 3, 'Senior', 1),
+(16, 2, 3, 'Senior', 1),
+(17, 3, 3, 'Senior', 1),
+(18, 4, 3, 'Senior', 1),
+(19, 5, 3, 'Senior', 1),
+(22, 1, 4, 'Supervisor', 1),
+(23, 2, 4, 'Supervisor', 1),
+(24, 3, 4, 'Supervisor', 1),
+(25, 4, 4, 'Supervisor', 1),
+(26, 5, 4, 'Supervisor', 1),
+(29, 1, 5, 'Manager', 1),
+(30, 2, 5, 'Manager', 1),
+(31, 3, 5, 'Manager', 1),
+(32, 4, 5, 'Manager', 1),
+(33, 5, 5, 'Manager', 1),
+(36, 1, 6, 'Director', 1),
+(37, 2, 6, 'Director', 1),
+(38, 3, 6, 'Director', 1),
+(39, 4, 6, 'Director', 1),
+(40, 5, 6, 'Director', 1),
+(43, 1, 7, 'Deputy Manager', 2),
+(44, 2, 7, 'Deputy Manager', 2),
+(45, 3, 7, 'Deputy Manager', 2),
+(46, 4, 7, 'Deputy Manager', 2),
+(47, 5, 7, 'Deputy Manager', 2),
+(50, 1, 8, 'Assistant Director', 2),
+(51, 2, 8, 'Assistant Director', 2),
+(52, 3, 8, 'Assistant Director', 2),
+(53, 4, 8, 'Assistant Director', 2),
+(54, 5, 8, 'Assistant Director', 2),
+(57, 1, 9, 'Deputy Chief', 2),
+(58, 2, 9, 'Deputy Chief', 2),
+(59, 3, 9, 'Deputy Chief', 2),
+(60, 4, 9, 'Deputy Chief', 2),
+(61, 5, 9, 'Deputy Chief', 2),
+(64, 1, 10, 'Chief', 3),
+(65, 2, 10, 'Chief', 3),
+(66, 3, 10, 'Chief', 3),
+(67, 4, 10, 'Chief', 3),
+(68, 5, 10, 'Chief', 3);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_recipes`
+--
+
+CREATE TABLE `faction_recipes` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `recipe_key` varchar(48) NOT NULL,
+  `output_item` varchar(48) NOT NULL,
+  `component_cost` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `material_cost` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `marijuana_cost` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `batch_size` smallint(5) UNSIGNED NOT NULL DEFAULT 1,
+  `cooldown_seconds` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_recipes`
+--
+
+INSERT INTO `faction_recipes` (`id`, `faction_id`, `recipe_key`, `output_item`, `component_cost`, `material_cost`, `marijuana_cost`, `batch_size`, `cooldown_seconds`) VALUES
+(1, 1, '3', '3', 0, 0, 0, 1, 3600),
+(2, 1, '24', '24', 0, 0, 0, 1, 3600),
+(3, 1, '22', '22', 0, 0, 0, 1, 3600),
+(4, 1, '29', '29', 0, 0, 0, 1, 3600),
+(5, 1, '31', '31', 0, 0, 0, 1, 3600),
+(6, 1, '34', '34', 0, 0, 0, 1, 3600),
+(8, 3, 'MEDICINE', 'Medicine', 0, 0, 0, 5, 1),
+(9, 3, 'ANTIDEPRESSANT', 'Antidepressant', 0, 0, 0, 5, 1),
+(10, 3, 'BANDAGE', 'Bandage', 0, 0, 0, 5, 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_services`
+--
+
+CREATE TABLE `faction_services` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `service_code` varchar(40) NOT NULL,
+  `service_name` varchar(64) NOT NULL,
+  `price` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `enabled` tinyint(3) UNSIGNED NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_services`
+--
+
+INSERT INTO `faction_services` (`id`, `faction_id`, `service_code`, `service_name`, `price`, `enabled`) VALUES
+(1, 2, 'weapon_license', 'Weapon License', 0, 1),
+(2, 2, 'driver_license', 'Basic Driver License', 0, 1),
+(3, 2, 'truck_license', 'Commercial Driver License', 0, 1),
+(4, 2, 'lumber_license', 'Lumber License', 0, 1),
+(5, 2, 'criminal_clearance', 'Criminal Clearance Certificate', 0, 1),
+(6, 2, 'vehicle_plate', 'Vehicle Plate', 0, 1),
+(7, 2, 'health_certificate', 'Health Certificate', 0, 1),
+(8, 2, 'medicine', 'Medicine', 0, 1),
+(9, 2, 'antidepressant', 'Antidepressant', 0, 1),
+(10, 2, 'bandage', 'Bandage', 0, 1),
+(11, 2, 'public_salve', 'Public Salve', 0, 1),
+(12, 2, 'arch_id_card', 'Arch ID Card', 0, 1),
+(13, 2, 'property_purchase', 'Government Property Purchase', 0, 1),
+(14, 2, 'restaurant_food', 'Restaurant Food', 0, 1),
+(15, 2, 'news_advertisement', 'News Advertisement', 0, 1),
+(16, 3, 'import_marijuana', 'Import Marijuana', 0, 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_storage`
+--
+
+CREATE TABLE `faction_storage` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `item_type` varchar(32) NOT NULL,
+  `item_key` varchar(48) NOT NULL,
+  `quantity` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `unit_weight` decimal(12,3) NOT NULL DEFAULT 0.000,
+  `updated_at` datetime NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_storage_items`
+--
+
+CREATE TABLE `faction_storage_items` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `slot_id` tinyint(3) UNSIGNED NOT NULL,
+  `item_name` varchar(32) NOT NULL,
+  `item_model` int(11) NOT NULL DEFAULT 0,
+  `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_vehicles`
+--
+
+CREATE TABLE `faction_vehicles` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `model_id` smallint(5) UNSIGNED NOT NULL,
+  `color1` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `color2` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `home_garage_id` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `responsible_id` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `broke` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `vehicle_health` float NOT NULL DEFAULT 1000,
+  `component_cost` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `is_spawned` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `repairing` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `broke_at` datetime DEFAULT NULL,
+  `active` tinyint(3) UNSIGNED NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -758,8 +2169,8 @@ CREATE TABLE `fish_points` (
 --
 
 INSERT INTO `fish_points` (`id`, `max_fish_id`, `radius`, `fish_id_a`, `fish_id_b`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `created_by`, `created_at`, `updated_at`) VALUES
-(1, 6, 10, 5, 1, 381.662, -2087.86, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779386, 1797937233),
-(2, 5, 10, 3, 2, 386.93, -2088.1, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779038, 1797937233);
+(1, 6, 10, 2, 5, 381.662, -2087.86, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779386, 1798008297),
+(2, 5, 10, 3, 1, 386.93, -2088.1, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779038, 1798008297);
 
 -- --------------------------------------------------------
 
@@ -1027,7 +2438,7 @@ CREATE TABLE `houses` (
   `storage_a` float NOT NULL DEFAULT 0,
   `storage_int` int(11) NOT NULL DEFAULT 0,
   `storage_vw` int(11) NOT NULL DEFAULT 0
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
 -- Dumping data for table `houses`
@@ -1036,7 +2447,7 @@ CREATE TABLE `houses` (
 INSERT INTO `houses` (`ID`, `owner`, `owner2`, `address`, `price`, `type`, `locked`, `money`, `component`, `material`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `houseint`, `extposx`, `extposy`, `extposz`, `extposa`, `intposx`, `intposy`, `intposz`, `intposa`, `visit`, `houseWeapon1`, `houseAmmo1`, `houseWeapon2`, `houseAmmo2`, `houseWeapon3`, `houseAmmo3`, `houseWeapon4`, `houseAmmo4`, `houseWeapon5`, `houseAmmo5`, `houseWeapon6`, `houseAmmo6`, `houseWeapon7`, `houseAmmo7`, `houseWeapon8`, `houseAmmo8`, `houseWeapon9`, `houseAmmo9`, `houseWeapon10`, `houseAmmo10`, `storage_x`, `storage_y`, `storage_z`, `storage_a`, `storage_int`, `storage_vw`) VALUES
 (0, 'Thomas_Buscetta', '-', 'Santa Maria Beach', 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 9, 364.365, -2051.78, 8.01562, 168.785, 260.85, 1237.24, 1084.26, 85.69, 1800530668, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (1, 'Thomas_Buscetta', '-', 'Santa Maria Beach', 1, 2, 1, 0, 0, 0, 0, 0, 0, 0, 6, 360.966, -2051.58, 8.01562, 331.814, 2196.85, -1204.25, 1049.02, 84.7, 1800530685, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(2, 'Thomas_Buscetta', '-', 'Santa Maria Beach', 1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 12, 357.159, -2052.29, 8.01562, 153.069, 2324.53, -1149.54, 1050.71, 353.78, 1800530695, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+(2, 'Thomas_Buscetta', '-', 'Santa Maria Beach', 1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 12, 357.159, -2052.29, 8.01562, 153.069, 2324.53, -1149.54, 1050.71, 353.78, 1800530695, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2338.12, -1141.69, 1054.3, 112.453, 12, 2);
 
 -- --------------------------------------------------------
 
@@ -1405,7 +2816,8 @@ INSERT INTO `loglogin` (`no`, `username`, `reg_id`, `password`, `time`) VALUES
 (303, 'pectoree', 1, 'akunkecil', '2026-12-21 23:13:22'),
 (304, 'pectoree', 1, 'akunkecil', '2026-12-22 12:53:16'),
 (305, 'pectoree', 1, 'akunkecil', '2026-12-22 16:23:40'),
-(306, 'pectoree', 1, 'akunkecil', '2026-12-22 19:01:01');
+(306, 'pectoree', 1, 'akunkecil', '2026-12-22 19:01:01'),
+(307, 'pectoree', 1, 'akunkecil', '2026-12-22 20:46:41');
 
 -- --------------------------------------------------------
 
@@ -1726,6 +3138,8 @@ CREATE TABLE `players` (
   `money` int(11) NOT NULL DEFAULT 0,
   `bmoney` int(11) NOT NULL DEFAULT 0,
   `brek` mediumint(8) UNSIGNED NOT NULL DEFAULT 0,
+  `bankcard_expiry` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `invoice_count` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `phone` mediumint(11) UNSIGNED NOT NULL DEFAULT 0,
   `phonecredit` int(11) UNSIGNED NOT NULL DEFAULT 0,
   `phonebook` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
@@ -1762,8 +3176,8 @@ CREATE TABLE `players` (
   `injured` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `duty` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `dutytime` int(11) UNSIGNED NOT NULL DEFAULT 0,
-  `faction` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
-  `factionrank` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `faction` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `factionrank` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
   `factionlead` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
   `family` tinyint(3) NOT NULL DEFAULT -1,
   `familyrank` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
@@ -1866,15 +3280,23 @@ CREATE TABLE `players` (
   `togreport` tinyint(3) NOT NULL DEFAULT 0,
   `togask` tinyint(3) NOT NULL DEFAULT 0,
   `togadminchat` tinyint(3) NOT NULL DEFAULT 0,
-  `togspeedcam` tinyint(3) NOT NULL DEFAULT 0
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+  `togspeedcam` tinyint(3) NOT NULL DEFAULT 0,
+  `faction_duty_minutes` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `faction_armor` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `drug_use_count` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `drug_test_value` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `drug_test_time` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `health_cert_time` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `testdrug` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `criminal_cert_time` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
 -- Dumping data for table `players`
 --
 
-INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `radarin`, `radar_cooldown_until`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `stress`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `fish_sell_txn`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `helptype`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`) VALUES
-(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 10, 9, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-22 19:40:03', 9996, 500, 236852, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 10, 37, 57, 34677, 137, 0, 1, '22/04/1999', -1, -1, -1, 381.574, -2044.73, 8.13594, 51.7093, 0, 0, 95, 0, 19, 12, 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 13, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `bankcard_expiry`, `invoice_count`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `radarin`, `radar_cooldown_until`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `stress`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `fish_sell_txn`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `helptype`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`, `faction_duty_minutes`, `faction_armor`, `drug_use_count`, `drug_test_value`, `drug_test_time`, `health_cert_time`, `testdrug`, `criminal_cert_time`) VALUES
+(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 10, 9, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-22 20:48:56', 9996, 500, 236852, 0, 0, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 10, 40, 10, 34810, 137, 0, 1, '22/04/1999', -1, -1, 2, 2325.47, -1135.96, 1051.6, 0, 12, 2, 95, 0, 19, 11, 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 13, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -2137,7 +3559,7 @@ INSERT INTO `sigenal` (`id`, `status`, `posx`, `posy`, `posz`, `posrx`, `posry`,
 (16, 0, 1944.18, 781.054, 9.82031, 0, 0, 0, 0, 0),
 (17, 0, 2173.31, 1134.28, 21.3359, 0, 0, 0, 0, 0),
 (18, 0, 1695.36, 1187.46, 32.7891, 0, 0, 0, 0, 0),
-(19, 0, 1690.77, 1765.58, 9.82031, 0, 0, 0, 0, 0),
+(19, 1, 1690.77, 1765.58, 9.82031, 0, 0, 0, 0, 0),
 (20, 0, 1379.69, 1584.37, 8.8125, 0, 0, 0, 0, 0),
 (21, 0, -2240.24, 2465.28, 3.98317, 0, 0, 0, 0, 0),
 (22, 0, -2517.7, 1366.37, 6.40939, 0, 0, 0, 0, 0),
@@ -2618,7 +4040,7 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (46, 37, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 96, -529.694, -2217.25, 41.5867, 36.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059870, 0),
 (48, 39, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.796, -1347.27, 12.9561, 111.824, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684060439, 0),
 (49, 38, 515, 'Roadtrain', 1, 4, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 19000, 1915.82, 41, 1180.52, -1338.55, 15.2829, 122.774, 0, 0, 3145762, 131074, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 22.078, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 22.178, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (52, 41, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1882.56, 74, -775.782, -29.2794, 47.7677, 245.323, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071035, 0),
 (53, 42, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1965.42, 86, 1272.36, -1315.27, 13.1862, 77.9766, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071162, 0),
 (54, 40, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1954.77, 56, 1465.91, -1743.07, 13.1359, 265.606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071215, 0),
@@ -2649,7 +4071,7 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (79, 60, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 95, 1135.17, -2034.66, 68.7052, 266.719, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081127, 0),
 (80, 61, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 816.798, -1341.89, 13.2198, 78.8446, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081260, 0),
 (81, 16, 422, 'Bobcat', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10000, 2000, 99, 1124.02, -1385.57, 13.8427, 89.4088, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684082769, 0),
-(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 380.02, -2045.79, 7.7472, 170.787, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 380.02, -2045.79, 7.8472, 170.787, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -2764,7 +4186,7 @@ CREATE TABLE `workshop` (
   `extposa` float DEFAULT 0,
   `money` int(11) NOT NULL DEFAULT 0,
   `component` int(11) NOT NULL DEFAULT 0
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
 -- Indexes for dumped tables
@@ -2862,6 +4284,134 @@ ALTER TABLE `dealer`
 --
 ALTER TABLE `doors`
   ADD PRIMARY KEY (`ID`);
+
+--
+-- Indexes for table `factions`
+--
+ALTER TABLE `factions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_factions_type_active` (`type`,`is_active`);
+
+--
+-- Indexes for table `faction_armor_stock`
+--
+ALTER TABLE `faction_armor_stock`
+  ADD PRIMARY KEY (`faction_id`);
+
+--
+-- Indexes for table `faction_bank_points`
+--
+ALTER TABLE `faction_bank_points`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_faction_bank_point` (`faction_id`,`point_type`,`active`);
+
+--
+-- Indexes for table `faction_crafting`
+--
+ALTER TABLE `faction_crafting`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_recipe` (`faction_id`,`recipe_key`);
+
+--
+-- Indexes for table `faction_finance`
+--
+ALTER TABLE `faction_finance`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_faction_finance` (`faction_id`,`created_at`);
+
+--
+-- Indexes for table `faction_food_recipes`
+--
+ALTER TABLE `faction_food_recipes`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_food_recipe` (`faction_id`,`recipe_key`);
+
+--
+-- Indexes for table `faction_garages`
+--
+ALTER TABLE `faction_garages`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_faction_garage` (`faction_id`,`garage_type`,`active`);
+
+--
+-- Indexes for table `faction_invoices`
+--
+ALTER TABLE `faction_invoices`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_invoice_receiver_status` (`receiver_id`,`status`,`id`),
+  ADD KEY `idx_invoice_sender` (`sender_id`,`id`),
+  ADD KEY `fk_faction_invoice` (`faction_id`);
+
+--
+-- Indexes for table `faction_logs`
+--
+ALTER TABLE `faction_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_faction_logs` (`faction_id`,`created_at`);
+
+--
+-- Indexes for table `faction_mdc_points`
+--
+ALTER TABLE `faction_mdc_points`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_faction_mdc_point` (`faction_id`,`active`);
+
+--
+-- Indexes for table `faction_permissions`
+--
+ALTER TABLE `faction_permissions`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_permission` (`faction_id`,`rank_level`,`permission_key`);
+
+--
+-- Indexes for table `faction_points`
+--
+ALTER TABLE `faction_points`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_point` (`faction_id`,`point_type`,`point_code`);
+
+--
+-- Indexes for table `faction_ranks`
+--
+ALTER TABLE `faction_ranks`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_rank` (`faction_id`,`rank_level`);
+
+--
+-- Indexes for table `faction_recipes`
+--
+ALTER TABLE `faction_recipes`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_recipe_config` (`faction_id`,`recipe_key`);
+
+--
+-- Indexes for table `faction_services`
+--
+ALTER TABLE `faction_services`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_service` (`faction_id`,`service_code`);
+
+--
+-- Indexes for table `faction_storage`
+--
+ALTER TABLE `faction_storage`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_storage` (`faction_id`,`item_type`,`item_key`);
+
+--
+-- Indexes for table `faction_storage_items`
+--
+ALTER TABLE `faction_storage_items`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_storage_slot` (`faction_id`,`slot_id`),
+  ADD KEY `idx_faction_storage_item` (`faction_id`,`item_name`);
+
+--
+-- Indexes for table `faction_vehicles`
+--
+ALTER TABLE `faction_vehicles`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_faction_vehicles` (`faction_id`,`active`,`broke`);
 
 --
 -- Indexes for table `faction_vehpoint`
@@ -3246,6 +4796,108 @@ ALTER TABLE `carstorage`
   MODIFY `itemID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
+-- AUTO_INCREMENT for table `factions`
+--
+ALTER TABLE `factions`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+
+--
+-- AUTO_INCREMENT for table `faction_bank_points`
+--
+ALTER TABLE `faction_bank_points`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faction_crafting`
+--
+ALTER TABLE `faction_crafting`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faction_finance`
+--
+ALTER TABLE `faction_finance`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faction_food_recipes`
+--
+ALTER TABLE `faction_food_recipes`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `faction_garages`
+--
+ALTER TABLE `faction_garages`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faction_invoices`
+--
+ALTER TABLE `faction_invoices`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faction_logs`
+--
+ALTER TABLE `faction_logs`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faction_mdc_points`
+--
+ALTER TABLE `faction_mdc_points`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faction_permissions`
+--
+ALTER TABLE `faction_permissions`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1031;
+
+--
+-- AUTO_INCREMENT for table `faction_points`
+--
+ALTER TABLE `faction_points`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faction_ranks`
+--
+ALTER TABLE `faction_ranks`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=71;
+
+--
+-- AUTO_INCREMENT for table `faction_recipes`
+--
+ALTER TABLE `faction_recipes`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+
+--
+-- AUTO_INCREMENT for table `faction_services`
+--
+ALTER TABLE `faction_services`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18;
+
+--
+-- AUTO_INCREMENT for table `faction_storage`
+--
+ALTER TABLE `faction_storage`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faction_storage_items`
+--
+ALTER TABLE `faction_storage_items`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faction_vehicles`
+--
+ALTER TABLE `faction_vehicles`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `family_storage_items`
 --
 ALTER TABLE `family_storage_items`
@@ -3303,7 +4955,7 @@ ALTER TABLE `inventory`
 -- AUTO_INCREMENT for table `loglogin`
 --
 ALTER TABLE `loglogin`
-  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=307;
+  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=308;
 
 --
 -- AUTO_INCREMENT for table `phonebook`
@@ -3364,6 +5016,112 @@ ALTER TABLE `ucp`
 --
 ALTER TABLE `vehicle`
   MODIFY `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=93;
+
+--
+-- Constraints for dumped tables
+--
+
+--
+-- Constraints for table `faction_armor_stock`
+--
+ALTER TABLE `faction_armor_stock`
+  ADD CONSTRAINT `fk_faction_armor_stock` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_bank_points`
+--
+ALTER TABLE `faction_bank_points`
+  ADD CONSTRAINT `fk_faction_bank_point` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_crafting`
+--
+ALTER TABLE `faction_crafting`
+  ADD CONSTRAINT `fk_faction_crafting` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_finance`
+--
+ALTER TABLE `faction_finance`
+  ADD CONSTRAINT `fk_faction_finance` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_food_recipes`
+--
+ALTER TABLE `faction_food_recipes`
+  ADD CONSTRAINT `fk_faction_food_recipe` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_garages`
+--
+ALTER TABLE `faction_garages`
+  ADD CONSTRAINT `fk_faction_garage` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_invoices`
+--
+ALTER TABLE `faction_invoices`
+  ADD CONSTRAINT `fk_faction_invoice` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`);
+
+--
+-- Constraints for table `faction_logs`
+--
+ALTER TABLE `faction_logs`
+  ADD CONSTRAINT `fk_faction_logs` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_mdc_points`
+--
+ALTER TABLE `faction_mdc_points`
+  ADD CONSTRAINT `fk_faction_mdc_point` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_permissions`
+--
+ALTER TABLE `faction_permissions`
+  ADD CONSTRAINT `fk_faction_permissions` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_points`
+--
+ALTER TABLE `faction_points`
+  ADD CONSTRAINT `fk_faction_points` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_ranks`
+--
+ALTER TABLE `faction_ranks`
+  ADD CONSTRAINT `fk_faction_ranks` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_recipes`
+--
+ALTER TABLE `faction_recipes`
+  ADD CONSTRAINT `fk_faction_recipe_config` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_services`
+--
+ALTER TABLE `faction_services`
+  ADD CONSTRAINT `fk_faction_services` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_storage`
+--
+ALTER TABLE `faction_storage`
+  ADD CONSTRAINT `fk_faction_storage` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_storage_items`
+--
+ALTER TABLE `faction_storage_items`
+  ADD CONSTRAINT `fk_faction_storage_items` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_vehicles`
+--
+ALTER TABLE `faction_vehicles`
+  ADD CONSTRAINT `fk_faction_vehicles` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
