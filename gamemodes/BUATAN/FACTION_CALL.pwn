@@ -61,7 +61,7 @@ GetFactionCall(playerid)
 ReturnFactionCallID(playerid, slot)
 {
 	new tmpcount;
-	if(slot < 1 && slot > MAX_FACCALL) return -1;
+	if(slot < 1 || slot > MAX_FACCALL) return -1;
 	foreach(new id : FactionCall)
 	{
 		if(fcData[id][fcFaction] == pData[playerid][pFaction])
@@ -78,7 +78,7 @@ ReturnFactionCallID(playerid, slot)
 
 CMD:emergencylist(playerid, params[])
 {
-	if(pData[playerid][pFaction] == 1 || pData[playerid][pFaction] == 3)
+	if(Faction_IsType(playerid,"PD")||Faction_IsType(playerid,"MD"))
 	{
 		if(GetFactionCall(playerid) <= 0)
 			return Error(playerid, "Tidak ada yang melakukan panggilan emergency");

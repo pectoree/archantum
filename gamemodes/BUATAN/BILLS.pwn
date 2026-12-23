@@ -57,26 +57,11 @@ function LoadBill()
 
 stock ReturnFa(playerid)
 {
-    if(pData[playerid][pFaction] == 1)
-    {
-        return FA_POLICE;
-    }
-    else if(pData[playerid][pFaction] == 3)
-    {
-        return FA_MEDIC;
-    }
-    else if(pData[playerid][pFaction] == 2)
-    {
-        return FA_GOV;
-    }
-    else if(pData[playerid][pFaction] == 4)
-    {
-        return FA_NEWS;
-    }
-    else if(pData[playerid][pFaction] == 5)
-    {
-        return FA_CF;
-    }
+    if(Faction_IsType(playerid,"PD")) return FA_POLICE;
+    if(Faction_IsType(playerid,"MD")) return FA_MEDIC;
+    if(Faction_IsType(playerid,"GOV")) return FA_GOV;
+    if(Faction_IsType(playerid,"NEWS")) return FA_NEWS;
+    if(Faction_IsType(playerid,"RESTO")) return FA_CF;
     else 
     {
         return 0;

@@ -45,11 +45,11 @@ stock ShowEmergencyDetails(playerid, id)
 
 stock ReturnSector(playerid)
 {
-	if(pData[playerid][pFaction] == 1)
+	if(Faction_IsType(playerid,"PD"))
 	{
 		return SECTOR_POLICE;
 	}
-	else if(pData[playerid][pFaction] == 3)
+	else if(Faction_IsType(playerid,"MD"))
 	{
 		return SECTOR_MEDIC;
 	}
