@@ -200,7 +200,7 @@ public FactionGarage_OnRepairSlotCheck(playerid,playerdbid,assetid,home,Float:x,
     if(cache_num_rows()) return Error(playerid,"Masih ada satu kendaraan yang sedang aktif di Broke Garage.");
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),"SELECT faction_id,model_id,color1,color2,vehicle_health FROM faction_vehicles WHERE id=%d AND faction_id=%d AND is_spawned=0 AND broke=1 LIMIT 1",assetid,pData[playerid][pFaction]);
-    mysql_tquery(g_SQL,query,"FG_OnRepairData","dddffffii",playerid,playerdbid,assetid,home,x,y,z,a,world,interior);
+    mysql_tquery(g_SQL,query,"FG_OnRepairData","ddddffffii",playerid,playerdbid,assetid,home,x,y,z,a,world,interior);
     return 1;
 }
 forward FG_OnRepairData(playerid,playerdbid,assetid,home,Float:x,Float:y,Float:z,Float:a,world,interior);
