@@ -161,6 +161,7 @@ public FactionProperty_OnBuyback(playerid,buyerdbid,actorid,actordb,type,assetid
             if(reason==1) return Error(playerid,"Properti tidak ditemukan, bukan milikmu, atau sedang disegel.");
             if(reason==2) return Error(playerid,"Saldo Treasury GOV tidak mencukupi untuk membeli properti ini.");
             if(reason==3) return Error(playerid,"Government Treasury belum tersedia.");
+            if(reason==5) return Error(playerid,"Saldo cash kamu sudah mendekati batas maksimum.");
             return Error(playerid,"Penjualan properti gagal diproses.");
         }
         return 1;
