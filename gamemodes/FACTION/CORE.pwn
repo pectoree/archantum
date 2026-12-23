@@ -78,10 +78,10 @@ public FactionCore_OnLockerPoint(playerid,playerdbid)
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Locker faction.");
     cache_get_value_name(0,"type",FC_LockerType[playerid],12);
     format(pData[playerid][pFactionType],12,"%s",FC_LockerType[playerid]);
-    return FactionCore_RequestLockerPermission(playerid,"locker.access",FC_LACT_OPEN);
+    return FC_RequestLockerPerm(playerid,"locker.access",FC_LACT_OPEN);
 }
 
-stock FactionCore_RequestLockerPermission(playerid,const permission[],action)
+stock FC_RequestLockerPerm(playerid,const permission[],action)
 {
     FC_LockerAction[playerid]=action;
     new query[384];
@@ -96,7 +96,8 @@ forward FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action);
 public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
-       pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel) return 1;
+       pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel||
+       FC_LockerAction[playerid]!=action) return 1;
     new allowed;
     if(!cache_num_rows()) return Error(playerid,"Permission locker belum disetel untuk rank kamu.");
     cache_get_value_name_int(0,"allowed",allowed);
@@ -260,19 +261,19 @@ stock FactionCore_Log(factionid, actorid, action[], detail[])
 stock FactionCore_ParseColor(const value[],&color)
 {
     new len=strlen(value),start=0,digit;
-    new bool:ishex=false;
+    new bool:isHexColor=false;
     if(value[0]=='#')
     {
         start=1;
-        ishex=true;
+        isHexColor=true;
     }
     else if(len>=2&&value[0]=='0'&&(value[1]=='x'||value[1]=='X'))
     {
         start=2;
-        ishex=true;
+        isHexColor=true;
     }
     color=0;
-    if(ishex)
+    if(isHexColor)
     {
         if(len-start!=6) return 0;
         for(new i=start;i<len;i++)
@@ -771,17 +772,17 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==FC_LOCKER)
     {
         if(!response) return 1;
-        if(listitem==0) return FactionCore_RequestLockerPermission(playerid,"locker.duty",FC_LACT_DUTY);
-        if(listitem==1) return FactionCore_RequestLockerPermission(playerid,"locker.uniform",FC_LACT_UNIFORM);
+        if(listitem==0) return FC_RequestLockerPerm(playerid,"locker.duty",FC_LACT_DUTY);
+        if(listitem==1) return FC_RequestLockerPerm(playerid,"locker.uniform",FC_LACT_UNIFORM);
         if(listitem==2)
         {
             if(!strcmp(FC_LockerType[playerid],"PD",true))
-                return FactionCore_RequestLockerPermission(playerid,"locker.weapon",FC_LACT_WEAPON);
+                return FC_RequestLockerPerm(playerid,"locker.weapon",FC_LACT_WEAPON);
             if(!strcmp(FC_LockerType[playerid],"MD",true))
-                return FactionCore_RequestLockerPermission(playerid,"locker.medical",FC_LACT_MEDICAL);
+                return FC_RequestLockerPerm(playerid,"locker.medical",FC_LACT_MEDICAL);
         }
         if(listitem==3 && !strcmp(FC_LockerType[playerid],"PD",true))
-            return FactionCore_RequestLockerPermission(playerid,"locker.armor",FC_LACT_ARMOR);
+            return FC_RequestLockerPerm(playerid,"locker.armor",FC_LACT_ARMOR);
         return 1;
     }
     if(dialogid==FC_UNIFORM)
