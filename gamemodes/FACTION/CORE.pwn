@@ -161,7 +161,10 @@ CMD:finvoice(playerid,params[])
     ShowPlayerDialog(playerid,FC_INV_TARGET,DIALOG_STYLE_INPUT,"Buat Invoice","Masukkan ID atau nama pemain terdekat:","Next","Cancel");
     return 1;
 }
-CMD:myinvoice(playerid,params[]) return FactionCore_ShowInvoices(playerid);
+CMD:myinvoice(playerid,params[])
+{
+    return FactionCore_ShowInvoices(playerid);
+}
 CMD:bankcard(playerid,params[])
 {
     if(pData[playerid][pBankRek]<1) return Error(playerid,"Buat rekening bank terlebih dahulu dengan /newrek.");
@@ -184,7 +187,7 @@ forward FactionCore_OnInvoiceList(playerid,dbid);
 public FactionCore_OnInvoiceList(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    new rows=cache_num_rows(),list[2048],line[192],fac[48],employee[32],service[64],created[32],state[20];
+    new rows=cache_num_rows(),list[2048],line[192],fac[48],employee[32],service[64],created[32],stateText[20];
     if(!rows) return Error(playerid,"Belum ada invoice.");
     format(list,sizeof(list),"ID\tFaction\tEmployee\tAmount\n");
     for(new i;i<rows&&i<FC_MAX_LIST;i++)
@@ -193,10 +196,10 @@ public FactionCore_OnInvoiceList(playerid,dbid)
         cache_get_value_name_int(i,"id",id); cache_get_value_name_int(i,"amount",amount); cache_get_value_name_int(i,"status",status);
         cache_get_value_name(i,"faction_name",fac,sizeof(fac)); cache_get_value_name(i,"employee",employee,sizeof(employee));
         cache_get_value_name(i,"service",service,sizeof(service)); cache_get_value_name(i,"created_at",created,sizeof(created));
-        if(status==0) format(state,sizeof(state),"Waiting"); else if(status==1) format(state,sizeof(state),"Accepted");
-        else if(status==2) format(state,sizeof(state),"Paid"); else format(state,sizeof(state),"Cancelled");
+        if(status==0) format(stateText,sizeof(stateText),"Waiting"); else if(status==1) format(stateText,sizeof(stateText),"Accepted");
+        else if(status==2) format(stateText,sizeof(stateText),"Paid"); else format(stateText,sizeof(stateText),"Cancelled");
         format(line,sizeof(line),"%d\t%s\t%s\t%s\n",id,fac,employee,FormatMoney(amount)); strcat(list,line);
-        format(line,sizeof(line),"  %s | %s | %s\n",service,state,created); strcat(list,line);
+        format(line,sizeof(line),"  %s | %s | %s\n",service,stateText,created); strcat(list,line);
     }
     ShowPlayerDialog(playerid,FC_INV_LIST,DIALOG_STYLE_LIST,"MyInvoice",list,"Close",""); return 1;
 }
