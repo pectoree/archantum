@@ -93,6 +93,58 @@ stock FT_ReturnArmor(playerid)
     return 1;
 }
 
+stock FactionCore_HexDigit(character)
+{
+    if(character>='0'&&character<='9') return character-'0';
+    if(character>='a'&&character<='f') return character-'a'+10;
+    if(character>='A'&&character<='F') return character-'A'+10;
+    return -1;
+}
+
+stock FactionCore_ParseColor(value[],&color)
+{
+    new start=0,len=strlen(value),parsed=0;
+    if(value[0]=='#') start=1;
+    else if(value[0]=='0'&&(value[1]=='x'||value[1]=='X')) start=2;
+    if(len-start==6)
+    {
+        for(new i=start;i<len;i++)
+        {
+            new digit=FactionCore_HexDigit(value[i]);
+            if(digit<0) return 0;
+            parsed=(parsed<<4)|digit;
+        }
+        color=parsed;
+        return 1;
+    }
+    if(!len) return 0;
+    for(new i;i<len;i++)
+        if(value[i]<'0'||value[i]>'9') return 0;
+    parsed=strval(value);
+    if(parsed<0||parsed>16777215) return 0;
+    color=parsed;
+    return 1;
+}
+
+stock FactionCore_ApplyColor(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][pOnDuty]||pData[playerid][pFaction]<1) return 0;
+    new query[192];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT color FROM factions WHERE id=%d AND is_active=1 LIMIT 1",pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FactionCore_OnColor","ddd",playerid,pData[playerid][pID],pData[playerid][pFaction]);
+    return 1;
+}
+forward FactionCore_OnColor(playerid,playerdbid,factionid);
+public FactionCore_OnColor(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+       pData[playerid][pFaction]!=factionid||!pData[playerid][pOnDuty]||!cache_num_rows()) return 1;
+    new color;
+    cache_get_value_name_int(0,"color",color);
+    SetPlayerColor(playerid,color|0xFF000000);
+    return 1;
+}
+
 stock FactionCore_SetDuty(playerid,bool:enable)
 {
     if(enable)
@@ -101,6 +153,7 @@ stock FactionCore_SetDuty(playerid,bool:enable)
         pData[playerid][pOnDuty]=1;
         if(pData[playerid][pFacSkin]>0) SetPlayerSkin(playerid,pData[playerid][pFacSkin]);
         SetFactionColor(playerid);
+        FactionCore_ApplyColor(playerid);
         if(FactionDutyTimer[playerid]) KillTimer(FactionDutyTimer[playerid]);
         FactionDutyTimer[playerid]=SetTimerEx("FactionCore_DutyTick",60000,true,"d",playerid);
         FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"ON_DUTY","Member mulai duty");
@@ -256,8 +309,10 @@ CMD:editfaction(playerid,params[])
     }
     if(!strcmp(type,"color",true))
     {
-        if(!strlen(value)) return Usage(playerid,"/editfaction [id] color [angka warna]");
-        mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET color=%d WHERE id=%d AND is_active=1",strval(value),id);
+        new factionColor;
+        if(!FactionCore_ParseColor(value,factionColor))
+            return Usage(playerid,"/editfaction [id] color [#RRGGBB/0xRRGGBB/nilai warna]");
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET color=%d WHERE id=%d AND is_active=1",factionColor,id);
         mysql_tquery(g_SQL,query); FactionCore_Log(id,pData[playerid][pID],"FACTION_COLOR",value);
         return Info(playerid,"Warna faction diperbarui.");
     }
