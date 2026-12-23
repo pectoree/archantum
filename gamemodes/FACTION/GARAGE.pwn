@@ -150,12 +150,12 @@ public FactionGarage_OnVehicleList(playerid,playerdbid)
     FG_ChoiceCount[playerid]=cache_num_rows();
     if(!FG_ChoiceCount[playerid]) return Error(playerid,"Tidak ada kendaraan yang tersedia di garage ini.");
     new list[2048],line[128];
-    format(list,sizeof(list),"Model\\tStatus\\n");
+    format(list,sizeof(list),"Model\tStatus\n");
     for(new i;i<FG_ChoiceCount[playerid]&&i<FG_MAX_CHOICES;i++)
     {
         new model,health; cache_get_value_name_int(i,"id",FG_ChoiceIds[playerid][i]);
         cache_get_value_name_int(i,"model_id",model); cache_get_value_name_int(i,"vehicle_health",health);
-        format(line,sizeof(line),"%s\\tReady\\n",GetVehicleModelName(model)); strcat(list,line);
+        format(line,sizeof(line),"%s\tReady\n",GetVehicleModelName(model)); strcat(list,line);
     }
     ShowPlayerDialog(playerid,FG_DLG_MAIN,DIALOG_STYLE_TABLIST_HEADERS,"Faction Garage",list,"Spawn","Close");
     return 1;
@@ -163,12 +163,14 @@ public FactionGarage_OnVehicleList(playerid,playerdbid)
 
 stock FactionGarage_SpawnVehicle(playerid,assetid,garageid,repair)
 {
-    new query[768];
+    new query[768], filter[16];
+    if(repair) format(filter,sizeof(filter),"v.broke=1");
+    else format(filter,sizeof(filter),"v.broke=0");
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT v.id,v.faction_id,v.model_id,v.color1,v.color2,v.vehicle_health,v.home_garage_id,g.spawnx,g.spawny,g.spawnz,g.spawna,g.world,g.interior "
         "FROM faction_vehicles v JOIN faction_garages g ON g.id=%d AND g.active=1 "
         "WHERE v.id=%d AND v.faction_id=%d AND v.active=1 AND v.is_spawned=0 AND %s LIMIT 1",
-        garageid,assetid,pData[playerid][pFaction],repair?"v.broke=1":"v.broke=0");
+        garageid,assetid,pData[playerid][pFaction],filter);
     mysql_tquery(g_SQL,query,"FactionGarage_OnSpawnData","dddd",playerid,pData[playerid][pID],assetid,repair);
     return 1;
 }
@@ -283,12 +285,12 @@ public FactionGarage_OnBrokeList(playerid,playerdbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     FG_ChoiceCount[playerid]=cache_num_rows(); if(!FG_ChoiceCount[playerid]) return Error(playerid,"Tidak ada kendaraan di Broke Garage.");
     new list[2048],line[128];
-    format(list,sizeof(list),"Model\\tVehicle ID\\tStatus\\n");
+    format(list,sizeof(list),"Model\tVehicle ID\tStatus\n");
     for(new i;i<FG_ChoiceCount[playerid]&&i<FG_MAX_CHOICES;i++)
     {
         new model,responsible;
         cache_get_value_name_int(i,"id",FG_ChoiceIds[playerid][i]); cache_get_value_name_int(i,"model_id",model); cache_get_value_name_int(i,"responsible_id",responsible);
-        format(line,sizeof(line),"%s\\t%d\\tBroke\\n",GetVehicleModelName(model),responsible); strcat(list,line);
+        format(line,sizeof(line),"%s\t%d\tBroke\n",GetVehicleModelName(model),responsible); strcat(list,line);
     }
     ShowPlayerDialog(playerid,FG_DLG_BROKE,DIALOG_STYLE_TABLIST_HEADERS,"Broke Garage",list,"Take","Close");
     return 1;
