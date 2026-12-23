@@ -202,7 +202,7 @@ public MD_OnLockerStock(playerid,dbid)
         else if(!strcmp(item,"Antidepressant",true)) index=1;
         else index=2;
         MD_LockerIndex[playerid][i]=index;
-        format(line,sizeof(line),"%s\t%d\n",item,stock);
+        format(line,sizeof(line),"%s\t%d\n",item,stockCount);
         strcat(list,line);
     }
     ShowPlayerDialog(playerid,MD_DLG_LOCKER,DIALOG_STYLE_TABLIST_HEADERS,"MD Locker - Legal Medicine",list,"Take","Close");
