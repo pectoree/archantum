@@ -80,6 +80,8 @@ public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], 
 #include <ui_info_tombol>
 #include <ui_showbox.inc>
 
+forward FactionResto_ShowPublicMenu(playerid,factionid,targetid);
+
 //-----[ Modular ]-----
 // Forward declarations for module callbacks/functions implemented later in this translation unit.
 
@@ -1525,10 +1527,9 @@ public LoadLunarSystem(playerid)
 #include "FACTION\TABLES.pwn"
 #include "FACTION\MD.pwn"
 #include "FACTION\GARAGE.pwn"
+#include "FACTION\RESTO.pwn"
 #include "CMD\FACTION.pwn"
 #include "CMD\PLAYER.pwn"
-
-#include "FACTION\SACF.pwn"
 
 #include "DATA\REPORT.pwn"
 #include "DATA\ASK.pwn"
