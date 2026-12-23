@@ -518,5 +518,38 @@ BEGIN
  END IF;
 END$$
 
+
+DROP PROCEDURE IF EXISTS Faction_BankTransfer$$
+CREATE PROCEDURE Faction_BankTransfer(IN p_faction INT UNSIGNED,IN p_player INT UNSIGNED,IN p_amount BIGINT UNSIGNED,IN p_direction TINYINT UNSIGNED)
+BEGIN
+ DECLARE v_type VARCHAR(8) DEFAULT '';
+ DECLARE v_cash BIGINT DEFAULT 0;
+ DECLARE v_balance BIGINT DEFAULT 0;
+ START TRANSACTION;
+ SELECT type,bank_balance INTO v_type,v_balance FROM factions WHERE id=p_faction AND is_active=1 FOR UPDATE;
+ SELECT money INTO v_cash FROM players WHERE reg_id=p_player FOR UPDATE;
+ IF p_amount<1 OR v_type='' THEN
+  ROLLBACK; SELECT 0 AS success,3 AS reason,0 AS bank_balance;
+ ELSEIF p_direction=1 AND v_cash<p_amount THEN
+  ROLLBACK; SELECT 0 AS success,1 AS reason,v_balance AS bank_balance;
+ ELSEIF p_direction=2 AND v_balance<p_amount THEN
+  ROLLBACK; SELECT 0 AS success,2 AS reason,v_balance AS bank_balance;
+ ELSEIF p_direction=1 THEN
+  UPDATE players SET money=money-p_amount WHERE reg_id=p_player;
+  UPDATE factions SET bank_balance=bank_balance+p_amount WHERE id=p_faction;
+  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
+   VALUES(p_faction,p_player,'IN',p_amount,'MEMBER_DEPOSIT',0,NOW());
+  COMMIT;
+  SELECT 1 AS success,0 AS reason,bank_balance FROM factions WHERE id=p_faction;
+ ELSE
+  UPDATE factions SET bank_balance=bank_balance-p_amount WHERE id=p_faction;
+  UPDATE players SET money=money+p_amount WHERE reg_id=p_player;
+  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
+   VALUES(p_faction,p_player,'OUT',p_amount,'MEMBER_WITHDRAW',0,NOW());
+  COMMIT;
+  SELECT 1 AS success,0 AS reason,bank_balance FROM factions WHERE id=p_faction;
+ END IF;
+END$$
+
 DELIMITER ;
 COMMIT;

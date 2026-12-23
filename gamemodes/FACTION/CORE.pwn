@@ -18,6 +18,8 @@
 #define FC_ACCESS_LIST 61014
 #define FC_ACCESS_TOGGLE 61015
 #define FC_LOG_LIST 61016
+#define FC_MONEY_MENU 61017
+#define FC_MONEY_AMOUNT 61018
 #define FC_MAX_ACCESS 64
 #define FC_MAX_LIST 20
 #define FC_MAX_MEMBERS 50
@@ -29,6 +31,7 @@ new FC_ServiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_ServiceCount[MAX_PLAYERS], FC_Se
 new bool:FC_IsGovManage[MAX_PLAYERS];
 new FC_LockerType[MAX_PLAYERS][12];
 new FactionDutyTimer[MAX_PLAYERS];
+new FC_BankFaction[MAX_PLAYERS], FC_BankDirection[MAX_PLAYERS];
 new FC_AccessIds[MAX_PLAYERS][FC_MAX_ACCESS], FC_AccessCount[MAX_PLAYERS];
 
 
@@ -324,9 +327,9 @@ public FactionCore_OnManage(playerid,dbid)
         return Error(playerid,"Kamu harus berada di Management Locker faction.");
     format(title,sizeof(title),"Management Locker - %s",name);
     if(FC_IsGovManage[playerid])
-        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nTreasury Balance\nPublic Service Prices","Select","Close");
+        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nPublic Service Prices","Select","Close");
     else
-        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nFaction Balance","Select","Close");
+        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management","Select","Close");
     return 1;
 }
 
@@ -691,6 +694,28 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         Info(playerid,"Faction Uniform berhasil disimpan.");
         return 1;
     }
+    if(dialogid==FC_MONEY_MENU)
+    {
+        if(!response) return 1;
+        if(listitem==1 || listitem==2)
+        {
+            FC_BankDirection[playerid]=(listitem==1)?1:2;
+            ShowPlayerDialog(playerid,FC_MONEY_AMOUNT,DIALOG_STYLE_INPUT,
+                (FC_BankDirection[playerid]==1)?"Faction Deposit":"Faction Withdraw",
+                "Masukkan jumlah uang cash:", "Confirm","Cancel");
+        }
+        return 1;
+    }
+    if(dialogid==FC_MONEY_AMOUNT)
+    {
+        if(!response) return 1;
+        new amount=strval(inputtext),query[256];
+        if(amount<1) return Error(playerid,"Jumlah harus lebih dari 0.");
+        mysql_format(g_SQL,query,sizeof(query),"CALL Faction_BankTransfer(%d,%d,%d,%d)",
+            FC_BankFaction[playerid],pData[playerid][pID],amount,FC_BankDirection[playerid]);
+        mysql_tquery(g_SQL,query,"FC_OnBankTransfer","dddd",playerid,pData[playerid][pID],amount,FC_BankDirection[playerid]);
+        return 1;
+    }
     if(dialogid==FC_ACCESS_LIST)
     {
         if(!response) return 1;
@@ -782,7 +807,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         }
         else if(listitem==3) FactionCore_ShowAccess(playerid);
         else if(listitem==4) FactionCore_ShowLogs(playerid);
-        else if(listitem==5) FactionCore_ShowBalance(playerid);
+        else if(listitem==5) FactionCore_ShowMoneyMenu(playerid);
         else if(listitem==6 && FC_IsGovManage[playerid]) FactionCore_ShowGovPrices(playerid);
         return 1;
     }
@@ -927,6 +952,84 @@ public FC_OnLogs(playerid,playerdbid)
     ShowPlayerDialog(playerid,FC_LOG_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Faction Logs",list,"Close","");
     return 1;
 }
+
+stock FactionCore_ShowMoneyMenu(playerid)
+{
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT f.id,f.type FROM factions f JOIN faction_permissions p ON p.faction_id=f.id AND p.rank_level=%d AND p.permission_key='finance.manage' AND p.allowed=1 WHERE f.id=%d AND f.is_active=1 LIMIT 1",
+        pData[playerid][pFactionRank],pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FC_OnMoneyAccess","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FC_OnMoneyAccess(playerid,dbid);
+public FC_OnMoneyAccess(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Rank kamu tidak memiliki akses finance.manage.");
+    new factiontype[12],query[256];
+    cache_get_value_name(0,"type",factiontype,sizeof(factiontype));
+    if(!strcmp(factiontype,"GOV",true))
+    {
+        mysql_format(g_SQL,query,sizeof(query),"SELECT MIN(id) AS bank_id FROM factions WHERE type='GOV' AND is_active=1");
+        mysql_tquery(g_SQL,query,"FC_OnPrimaryGovBank","dd",playerid,dbid);
+        return 1;
+    }
+    FC_BankFaction[playerid]=pData[playerid][pFaction];
+    return FactionCore_ShowMoneyActions(playerid);
+}
+forward FC_OnPrimaryGovBank(playerid,dbid);
+public FC_OnPrimaryGovBank(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||!cache_num_rows()) return 1;
+    cache_get_value_name_int(0,"bank_id",FC_BankFaction[playerid]);
+    if(FC_BankFaction[playerid]<1) return Error(playerid,"Government Treasury belum tersedia.");
+    return FactionCore_ShowMoneyActions(playerid);
+}
+stock FactionCore_ShowMoneyActions(playerid)
+{
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT bank_balance FROM factions WHERE id=%d AND is_active=1",FC_BankFaction[playerid]);
+    mysql_tquery(g_SQL,query,"FC_OnMoneyBalance","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FC_OnMoneyBalance(playerid,dbid);
+public FC_OnMoneyBalance(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||!cache_num_rows()) return 1;
+    new balance,list[256];
+    cache_get_value_name_int(0,"bank_balance",balance);
+    format(list,sizeof(list),"Balance: %s\\nDeposit Cash\\nWithdraw Cash",FormatMoney(balance));
+    ShowPlayerDialog(playerid,FC_MONEY_MENU,DIALOG_STYLE_LIST,"Faction Money",list,"Select","Back");
+    return 1;
+}
+forward FC_OnBankTransfer(playerid,dbid,amount,direction);
+public FC_OnBankTransfer(playerid,dbid,amount,direction)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    new ok,reason,balance;
+    if(cache_num_rows())
+    {
+        cache_get_value_name_int(0,"success",ok);
+        cache_get_value_name_int(0,"reason",reason);
+        cache_get_value_name_int(0,"bank_balance",balance);
+    }
+    if(!ok)
+    {
+        if(reason==1) Error(playerid,"Uang cash kamu tidak mencukupi.");
+        else if(reason==2) Error(playerid,"Saldo faction tidak mencukupi.");
+        else Error(playerid,"Transaksi faction gagal.");
+        return FactionCore_ShowMoneyActions(playerid);
+    }
+    if(direction==1) pData[playerid][pMoney]-=amount;
+    else pData[playerid][pMoney]+=amount;
+    if(direction==1) Info(playerid,"Berhasil deposit %s ke faction.",FormatMoney(amount));
+    else Info(playerid,"Berhasil withdraw %s dari faction.",FormatMoney(amount));
+    Info(playerid,"Saldo faction sekarang: %s.",FormatMoney(balance));
+    FactionCore_Log(FC_BankFaction[playerid],dbid,(direction==1)?"BANK_DEPOSIT":"BANK_WITHDRAW","Money management");
+    return FactionCore_ShowMoneyActions(playerid);
+}
+
 stock FactionCore_ShowBalance(playerid)
 {
     new query[256];

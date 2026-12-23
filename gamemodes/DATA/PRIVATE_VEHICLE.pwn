@@ -2934,7 +2934,12 @@ public OnVehRenidPVHourly(playerid, ownerid, model, cost, Float:x, Float:y, Floa
         return 1;
     }
     if(!IsPlayerConnected(playerid) || pData[playerid][pID] != ownerid)
+    {
+        new govQuery[256];
+        mysql_format(g_SQL,govQuery,sizeof(govQuery),"CALL Faction_CreditGovTreasury(%d,%d,'RENTAL_HOURLY')",cost,ownerid);
+        mysql_tquery(g_SQL,govQuery);
         return 1; // The database row will be loaded normally on the owner's next login.
+    }
     new i = Iter_Free(PVehicles);
     if(i == -1)
     {
@@ -2999,6 +3004,9 @@ public OnVehRenidPVHourly(playerid, ownerid, model, cost, Float:x, Float:y, Floa
     }
     Iter_Add(PVehicles, i);
     OnPlayerVehicleRespawn(i);
+    new govQuery[256];
+    mysql_format(g_SQL,govQuery,sizeof(govQuery),"CALL Faction_CreditGovTreasury(%d,%d,'RENTAL_HOURLY')",cost,ownerid);
+    mysql_tquery(g_SQL,govQuery);
     if(IsPlayerConnected(playerid))
     {
         new message[160];

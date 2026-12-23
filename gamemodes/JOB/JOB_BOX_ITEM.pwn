@@ -618,6 +618,10 @@ stock BoxItem_CompleteClaim(playerid)
     if(BoxItemClaimPlayer == playerid) BoxItemClaimPlayer = INVALID_PLAYER_ID;
     if(!IsPlayerConnected(playerid)) return 1;
     GivePlayerMoneyEx(playerid, -BoxItemClaimFee[playerid]);
+    new govQuery[256];
+    mysql_format(g_SQL,govQuery,sizeof(govQuery),"CALL Faction_CreditGovTreasury(%d,%d,'BOX_ITEM_RETRIEVAL')",
+        BoxItemClaimFee[playerid],pData[playerid][pID]);
+    mysql_tquery(g_SQL,govQuery);
     Fish_LoadPlayerStock(playerid);
     SendClientMessageEx(playerid, COLOR_GREEN, "Barang berhasil diambil. Biaya $%s telah dibayarkan ke server.", FormatMoney(BoxItemClaimFee[playerid]));
     return 1;
