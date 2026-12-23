@@ -697,7 +697,7 @@ public FC_OnAccessList(playerid,playerdbid)
         cache_get_value_name(i,"rank_name",rankname,sizeof(rankname));
         cache_get_value_name(i,"permission_key",permission,sizeof(permission));
         if(allowed) format(statusText,sizeof(statusText),"ON"); else format(statusText,sizeof(statusText),"OFF");
-        format(line,sizeof(line),"%s\\t%s\\t%s\\n",rankname,permission,state);
+        format(line,sizeof(line),"%s\\t%s\\t%s\\n",rankname,permission,statusText);
         strcat(list,line);
     }
     ShowPlayerDialog(playerid,FC_ACCESS_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Faction Access Permission",list,"Toggle","Back");
