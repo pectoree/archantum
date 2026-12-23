@@ -105,15 +105,15 @@ public FT_OnGunList(playerid,dbid)
     format(list,sizeof(list),"Weapon\tStock\tCooldown\n");
     for(new i;i<FT_WeaponCount[playerid]&&i<FT_MAX_GUNS;i++)
     {
-        new id,stock,until;
+        new id,stockCount,cooldownEnd;
         cache_get_value_name_int(i,"recipe_key",id);
-        cache_get_value_name_int(i,"stock",stock);
-        cache_get_value_name_int(i,"cooldown_until",until);
+        cache_get_value_name_int(i,"stock",stockCount);
+        cache_get_value_name_int(i,"cooldown_until",cooldownEnd);
         cache_get_value_name_int(i,"armor_stock",armorStock);
         FT_Weapons[playerid][i]=id;
         FT_WeaponName(id,name,sizeof(name));
-        if(until>gettime()) format(line,sizeof(line),"%s\t%d\t%d min\n",name,stock,(until-gettime()+59)/60);
-        else format(line,sizeof(line),"%s\t%d\tReady\n",name,stock);
+        if(cooldownEnd>gettime()) format(line,sizeof(line),"%s\t%d\t%d min\n",name,stockCount,(cooldownEnd-gettime()+59)/60);
+        else format(line,sizeof(line),"%s\t%d\tReady\n",name,stockCount);
         strcat(list,line);
     }
     format(line,sizeof(line),"Armor Pool\t%d/200\t200/hour\n",armorStock);
@@ -169,11 +169,11 @@ public FT_OnLockerWeapons(playerid,dbid)
     format(list,sizeof(list),"Senjata\tStock\tAmmo\n");
     for(new i;i<FT_WeaponCount[playerid]&&i<FT_MAX_GUNS;i++)
     {
-        new id,stock,ammo;
+        new id,stockCount,ammoCount;
         cache_get_value_name(i,"item_key",key,sizeof(key)); id=strval(key);
-        cache_get_value_name_int(i,"quantity",stock); cache_get_value_name_int(i,"ammo",ammo);
+        cache_get_value_name_int(i,"quantity",stockCount); cache_get_value_name_int(i,"ammo",ammoCount);
         FT_Weapons[playerid][i]=id; FT_WeaponName(id,name,sizeof(name));
-        format(line,sizeof(line),"%s\t%d\t%d\n",name,stock,ammo); strcat(list,line);
+        format(line,sizeof(line),"%s\t%d\t%d\n",name,stockCount,ammoCount); strcat(list,line);
     }
     ShowPlayerDialog(playerid,FT_GUN_LIST,DIALOG_STYLE_TABLIST_HEADERS,"PD Locker - Weapon",list,"Take","Close");
     SetPVarInt(playerid,"FT_TAKE_FROM_LOCKER",1);
@@ -222,13 +222,13 @@ forward FT_OnArmorTaken(playerid,dbid,amount);
 public FT_OnArmorTaken(playerid,dbid,amount)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    new ok,stock;
-    if(cache_num_rows()){cache_get_value_name_int(0,"success",ok);cache_get_value_name_int(0,"stock",stock);}
+    new ok,stockCount;
+    if(cache_num_rows()){cache_get_value_name_int(0,"success",ok);cache_get_value_name_int(0,"stock",stockCount);}
     if(!ok) return Error(playerid,"Stok armor faction tidak mencukupi.");
     pData[playerid][pFactionArmor]=1;
     pData[playerid][pFactionArmorIssued]=amount;
     SetPlayerArmourEx(playerid,float(amount));
-    Info(playerid,"Armor faction %d diambil. Sisa stok: %d/200.",amount,stock);
+    Info(playerid,"Armor faction %d diambil. Sisa stok: %d/200.",amount,stockCount);
     FactionCore_Log(pData[playerid][pFaction],dbid,"ARMOR_TAKE","Armor diambil dari locker");
     return 1;
 }
@@ -306,8 +306,8 @@ forward FT_OnArmorStatus(playerid);
 public FT_OnArmorStatus(playerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
-    new stock,message[128];
-    if(cache_num_rows()) cache_get_value_name_int(0,"stock",stock); else stock=0;
+    new stockCount,message[128];
+    if(cache_num_rows()) cache_get_value_name_int(0,"stock",stockCount); else stockCount=0;
     format(message,sizeof(message),"Shared Armor Stock: %d/200\nRegenerasi: 200 poin per jam.",stock);
     ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"PD Armor Stock",message,"Close","");
     return 1;
