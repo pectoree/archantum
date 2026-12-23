@@ -7,7 +7,6 @@
 new FG_ChoiceIds[MAX_PLAYERS][FG_MAX_CHOICES];
 new FG_ChoiceCount[MAX_PLAYERS];
 new FG_SelectedGarage[MAX_PLAYERS];
-new FG_SelectedRepair[MAX_PLAYERS];
 new FG_RepairPoint[MAX_PLAYERS];
 new Float:FG_RepairX[MAX_PLAYERS], Float:FG_RepairY[MAX_PLAYERS], Float:FG_RepairZ[MAX_PLAYERS], Float:FG_RepairA[MAX_PLAYERS];
 new FG_RepairWorld[MAX_PLAYERS], FG_RepairInterior[MAX_PLAYERS];
@@ -204,8 +203,8 @@ public FactionGarage_OnRepairSlotCheck(playerid,playerdbid,assetid,home,Float:x,
     mysql_tquery(g_SQL,query,"FG_OnRepairData","dddffffii",playerid,playerdbid,assetid,home,x,y,z,a,world,interior);
     return 1;
 }
-forward FactionGarage_OnRepairVehicleData(playerid,playerdbid,assetid,home,Float:x,Float:y,Float:z,Float:a,world,interior);
-public FactionGarage_OnRepairVehicleData(playerid,playerdbid,assetid,home,Float:x,Float:y,Float:z,Float:a,world,interior)
+forward FG_OnRepairData(playerid,playerdbid,assetid,home,Float:x,Float:y,Float:z,Float:a,world,interior);
+public FG_OnRepairData(playerid,playerdbid,assetid,home,Float:x,Float:y,Float:z,Float:a,world,interior)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||!cache_num_rows()) return 1;
     new factionid,model,color1,color2; new Float:health;
@@ -332,6 +331,7 @@ public FactionGarage_OnBrokeList(playerid,playerdbid)
 
 stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    #pragma unused inputtext
     if(dialogid==FG_DLG_MAIN||dialogid==FG_DLG_BROKE)
     {
         if(!response) return 1;
