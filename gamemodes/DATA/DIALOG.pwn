@@ -18108,80 +18108,49 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == MDC_VEHICLE)
 	{
-		new str[254], count = 0;
 		if(response)
 		{
-			if(isnull(inputtext))
+			new str[1024],count=0;
+			if(isnull(inputtext)||strlen(inputtext)>20)
 			{
-				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nMasukan nomor plat kendaraan yang ingin kamu cari:");
-				ShowPlayerDialog(playerid, MDC_VEHICLE, DIALOG_STYLE_INPUT, "MDC Menu (Vehicle)", str, "Yes", "No");
+				ShowPlayerDialog(playerid,MDC_VEHICLE,DIALOG_STYLE_INPUT,"MDC Menu (Vehicle)","Masukkan plat kendaraan (maksimal 20 karakter):","Yes","No");
 				return 1;
 			}
-			if(strlen(inputtext) > 20)
+			format(pData[playerid][pTargetMDC],MAX_PLAYER_NAME,"%s",inputtext);
+			foreach(new i:PVehicles)
 			{
-				format(str, sizeof(str), "ERROR: Tidak boleh lebih dari 20 character!\n\nMasukan nomor plat kendaraan yang ingin kamu cari:");
-				ShowPlayerDialog(playerid, MDC_VEHICLE, DIALOG_STYLE_INPUT, "MDC Menu (Vehicle)", str, "Yes", "No");
-				return 1;
+				if(!IsValidVehicle(pvData[i][cVeh])||strcmp(pvData[i][cPlate],pData[playerid][pTargetMDC],true)) continue;
+				count++;
+				format(str,sizeof(str),"%s%s (Vehicle ID: %d)\n",str,GetVehicleModelName(pvData[i][cModel]),pvData[i][cVeh]);
 			}
-			format(pData[playerid][pTargetMDC], MAX_PLAYER_NAME, inputtext);
-			foreach(new i : PVehicles)
-			{
-				if(IsValidVehicle(pvData[i][cVeh]))
-				{
-					if(!strcmp(pvData[i][cPlate], pData[playerid][pTargetMDC]))
-					{
-						count++;
-						format(str, sizeof(str), "%s%s (ID: %d)\n", str, GetVehicleModelName(pvData[i][cModel]), pvData[i][cVeh]);
-					}
-					ShowPlayerDialog(playerid, MDC_VEHICLE_MENU, DIALOG_STYLE_LIST, "MDC Menu (Vehicle)", str, "Select", "Cancel");
-				}
-			}
-
-			if(count <= 0)
-			{
-				format(str, sizeof(str), "ERROR: Tidak dapat menemukan kendaraan dengan plat nomor (%s)\n\nMasukan nomor plat kendaraan yang ingin kamu cari:", pData[playerid][pTargetMDC]);
-				ShowPlayerDialog(playerid, MDC_VEHICLE_MENU, DIALOG_STYLE_INPUT, "MDC Menu (Vehicle)", str, "Yes", "No");
-			}
+			if(count>0)
+				ShowPlayerDialog(playerid,MDC_VEHICLE_MENU,DIALOG_STYLE_LIST,"MDC Menu (Vehicle)",str,"Select","Cancel");
+			else
+				ShowPlayerDialog(playerid,MDC_VEHICLE,DIALOG_STYLE_INPUT,"MDC Menu (Vehicle)","Kendaraan tidak ditemukan. Masukkan plat kembali:","Yes","No");
 		}
 		return 1;
 	}
 	if(dialogid == MDC_BISNIS)
 	{
-		new str[254], count = 0;
 		if(response)
 		{
-			if(isnull(inputtext))
+			new str[2048],count=0;
+			if(isnull(inputtext)||strlen(inputtext)>20)
 			{
-				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nMasukan nama pemilik bisnis:");
-				ShowPlayerDialog(playerid, MDC_BISNIS, DIALOG_STYLE_INPUT, "MDC Menu (Bisnis)", str, "Yes", "No");
+				ShowPlayerDialog(playerid,MDC_BISNIS,DIALOG_STYLE_INPUT,"MDC Menu (Bisnis)","Masukkan nama pemilik bisnis (maksimal 20 karakter):","Yes","No");
 				return 1;
 			}
-			if(strlen(inputtext) > 20)
+			format(pData[playerid][pTargetMDC],MAX_PLAYER_NAME,"%s",inputtext);
+			for(new i=0;i<MAX_BISNIS;i++)
 			{
-				format(str, sizeof(str), "ERROR: Tidak boleh lebih dari 20 character!\n\nMasukan nama pemilik bisnis:");
-				ShowPlayerDialog(playerid, MDC_BISNIS, DIALOG_STYLE_INPUT, "MDC Menu (Bisnis)", str, "Yes", "No");
-				return 1;
+				if(!Iter_Contains(Bisnis,i)||strcmp(bData[i][bOwner],pData[playerid][pTargetMDC],true)) continue;
+				count++;
+				format(str,sizeof(str),"%s%s (ID: %d)\n",str,bData[i][bName],i);
 			}
-
-			format(pData[playerid][pTargetMDC], MAX_PLAYER_NAME, inputtext);
-			for(new i = 0; i < MAX_BISNIS; i++)
-			{
-				if(Iter_Contains(Bisnis, i))
-				{
-					if(!strcmp(bData[i][bOwner], pData[playerid][pTargetMDC]))
-					{
-						count++;
-						format(str, sizeof(str), "%s%s (ID: %d)\n", str, bData[i][bName], i);
-					}
-					ShowPlayerDialog(playerid, MDC_BISNIS_MENU, DIALOG_STYLE_LIST, "MDC Menu (Bisnis)", str, "Select", "Cancel");
-				}
-			}
-
-			if(count <= 0)
-			{
-				format(str, sizeof(str), "ERROR: Tidak dapat menemukan bisnis dengan pemilik (%s)\n\nMasukan nama pemilik bisnis:", pData[playerid][pTargetMDC]);
-				ShowPlayerDialog(playerid, MDC_VEHICLE_MENU, DIALOG_STYLE_INPUT, "MDC Menu (Bisnis)", str, "Yes", "No");
-			}
+			if(count>0)
+				ShowPlayerDialog(playerid,MDC_BISNIS_MENU,DIALOG_STYLE_LIST,"MDC Menu (Bisnis)",str,"Select","Cancel");
+			else
+				ShowPlayerDialog(playerid,MDC_BISNIS,DIALOG_STYLE_INPUT,"MDC Menu (Bisnis)","Bisnis tidak ditemukan. Masukkan nama pemilik kembali:","Yes","No");
 		}
 		return 1;
 	}
@@ -18239,10 +18208,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
-			new str[128];
-			SetPVarInt(playerid, "MdcVehicleID", ReturnMdcVehicleID(playerid, (listitem+1)));
-			format(str, sizeof(str), "Show Information\nTrack Vehicle");
-			ShowPlayerDialog(playerid, MDC_VEHICLE_TRACK, DIALOG_STYLE_LIST, "MDC Menu (Vehicle)", str, "Select", "Cancel");
+			new str[128],vehicleIndex=ReturnMdcVehicleID(playerid,listitem+1);
+			if(vehicleIndex<0||!Iter_Contains(PVehicles,vehicleIndex)||!IsValidVehicle(pvData[vehicleIndex][cVeh]))
+				return Error(playerid,"Data kendaraan sudah tidak tersedia.");
+			SetPVarInt(playerid,"MdcVehicleID",vehicleIndex);
+			format(str,sizeof(str),"Show Information\nTrack Vehicle");
+			ShowPlayerDialog(playerid,MDC_VEHICLE_TRACK,DIALOG_STYLE_LIST,"MDC Menu (Vehicle)",str,"Select","Cancel");
 		}
 		return 1;
 	}
@@ -18250,10 +18221,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
-			new str[254];
-			SetPVarInt(playerid, "MdcBisnisID", ReturnMdcBisnisID(playerid, (listitem+1)));
-			format(str, sizeof(str), "Show Information\nTrack Bisnis");
-			ShowPlayerDialog(playerid, MDC_BISNIS_TRACK, DIALOG_STYLE_LIST, "MDC Menu (Bisnis)", str, "Select", "Cancel");
+			new str[128],businessid=ReturnMdcBisnisID(playerid,listitem+1);
+			if(businessid<0||!Iter_Contains(Bisnis,businessid))
+				return Error(playerid,"Data bisnis sudah tidak tersedia.");
+			SetPVarInt(playerid,"MdcBisnisID",businessid);
+			format(str,sizeof(str),"Show Information\nTrack Bisnis");
+			ShowPlayerDialog(playerid,MDC_BISNIS_TRACK,DIALOG_STYLE_LIST,"MDC Menu (Bisnis)",str,"Select","Cancel");
 		}
 		return 1;
 	}
@@ -18261,10 +18234,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
-			new str[128];
-			SetPVarInt(playerid, "MdcHouseID", ReturnMdcHouseID(playerid, (listitem+1)));
-			format(str, sizeof(str), "Show Information\nTrack House");
-			ShowPlayerDialog(playerid, MDC_HOUSE_TRACK, DIALOG_STYLE_LIST, "MDC Menu (House)", str, "Select", "Cancel");
+			new str[128],houseid=ReturnMdcHouseID(playerid,listitem+1);
+			if(houseid<0||!Iter_Contains(Houses,houseid))
+				return Error(playerid,"Data rumah sudah tidak tersedia.");
+			SetPVarInt(playerid,"MdcHouseID",houseid);
+			format(str,sizeof(str),"Show Information\nTrack House");
+			ShowPlayerDialog(playerid,MDC_HOUSE_TRACK,DIALOG_STYLE_LIST,"MDC Menu (House)",str,"Select","Cancel");
 		}
 		return 1;
 	}
