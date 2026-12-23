@@ -145,7 +145,8 @@ stock FactionProperty_StartBuyback(playerid)
 forward FactionProperty_OnBuyback(playerid,buyerdbid,actorid,actordb,type,assetid);
 public FactionProperty_OnBuyback(playerid,buyerdbid,actorid,actordb,type,assetid)
 {
-    if(playerid>=0&&playerid<MAX_PLAYERS) FP_Pending[playerid]=false;
+    if(IsPlayerConnected(playerid)&&pData[playerid][pID]==buyerdbid)
+        FP_Pending[playerid]=false;
     new success,reason,payout,newmoney;
     if(cache_num_rows())
     {
@@ -199,8 +200,11 @@ public FactionProperty_OnBuyback(playerid,buyerdbid,actorid,actordb,type,assetid
         SendClientMessageEx(actorid,COLOR_WHITEP,
             "Layanan buyback properti berhasil diselesaikan untuk %s.",buyerName);
     }
-    FP_Type[playerid]=0;
-    FP_Count[playerid]=0;
+    if(IsPlayerConnected(playerid)&&pData[playerid][pID]==buyerdbid)
+    {
+        FP_Type[playerid]=0;
+        FP_Count[playerid]=0;
+    }
     return 1;
 }
 
