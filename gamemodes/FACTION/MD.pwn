@@ -45,8 +45,11 @@ CMD:setfdrugtable(playerid,params[])
     if(sscanf(params,"d",factionid)) return Usage(playerid,"/setfdrugtable [idfaction]");
     GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
     mysql_format(g_SQL,query,sizeof(query),
-        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT id,'drug_table',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions f WHERE id=%d AND type='MD' AND is_active=1 AND NOT EXISTS(SELECT 1 FROM faction_points WHERE faction_id=%d AND point_type='drug_table')",
-        x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid,factionid);
+        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT id,'drug_table',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions WHERE id=%d AND type='MD' AND is_active=1",
+        x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid);
+    strcat(query," AND NOT EXISTS(SELECT 1 FROM faction_points WHERE faction_id=");
+    format(query,sizeof(query),"%s%d",query,factionid);
+    strcat(query," AND point_type='drug_table')");
     mysql_tquery(g_SQL,query,"MD_OnPointCreated","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -106,9 +109,10 @@ public MD_OnDrugPoint(playerid,dbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di MD Drug Table.");
     new query[768];
-    mysql_format(g_SQL,query,sizeof(query),
-        "SELECT r.recipe_key,r.marijuana_cost,COALESCE(s.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until FROM faction_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type='MEDICINE' AND s.item_key=r.output_item LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=r.recipe_key WHERE r.faction_id=%d AND r.recipe_key IN ('MEDICINE','ANTIDEPRESSANT','BANDAGE') ORDER BY r.recipe_key",
-        pData[playerid][pFaction]);
+    format(query,sizeof(query),"SELECT r.recipe_key,r.marijuana_cost,COALESCE(s.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until FROM faction_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type='MEDICINE' AND s.item_key=r.output_item ");
+    strcat(query,"LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=r.recipe_key WHERE r.faction_id=");
+    format(query,sizeof(query),"%s%d",query,pData[playerid][pFaction]);
+    strcat(query," AND r.recipe_key IN ('MEDICINE','ANTIDEPRESSANT','BANDAGE') ORDER BY r.recipe_key");
     mysql_tquery(g_SQL,query,"MD_OnRecipeList","dd",playerid,dbid);
     return 1;
 }
@@ -238,8 +242,11 @@ CMD:setimportmj(playerid,params[])
     if(sscanf(params,"d",factionid)) return Usage(playerid,"/setimportmj [idfaction]");
     GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
     mysql_format(g_SQL,query,sizeof(query),
-        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT id,'import_mj',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions f WHERE id=%d AND type='MD' AND is_active=1 AND NOT EXISTS(SELECT 1 FROM faction_points WHERE faction_id=%d AND point_type='import_mj')",
-        x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid,factionid);
+        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT id,'import_mj',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions WHERE id=%d AND type='MD' AND is_active=1",
+        x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid);
+    strcat(query," AND NOT EXISTS(SELECT 1 FROM faction_points WHERE faction_id=");
+    format(query,sizeof(query),"%s%d",query,factionid);
+    strcat(query," AND point_type='import_mj')");
     mysql_tquery(g_SQL,query,"MD_OnImportPointSet","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -273,7 +280,7 @@ CMD:editimportmj(playerid,params[])
         new price=strval(value);
         if(price<0) return Error(playerid,"Harga per 10 gram tidak boleh negatif.");
         mysql_format(g_SQL,query,sizeof(query),
-            "INSERT INTO faction_services(faction_id,service_code,service_name,price,enabled) VALUES(%d,'import_marijuana','Import Marijuana',%d,1) ON DUPLICATE KEY UPDATE price=VALUES(price),enabled=1",id,price);
+            "INSERT INTO faction_services(faction_id,service_code,service_name,price,enabled) SELECT id,'import_marijuana','Import Marijuana',%d,1 FROM factions WHERE id=%d AND type='MD' ON DUPLICATE KEY UPDATE price=VALUES(price),enabled=1",price,id);
         mysql_tquery(g_SQL,query);
         Info(playerid,"Harga Import Marijuana per 10 gram diperbarui.");
         return 1;
@@ -293,9 +300,9 @@ CMD:importmj(playerid,params[])
     if(!MD_IsMember(playerid)||!pData[playerid][pOnDuty]) return Error(playerid,"Hanya petugas MD yang sedang On Duty.");
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
-    mysql_format(g_SQL,query,sizeof(query),
-        "SELECT s.price FROM faction_points p JOIN faction_services s ON s.faction_id=p.faction_id AND s.service_code='import_marijuana' WHERE p.faction_id=%d AND p.point_type='import_mj' AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=9 LIMIT 1",
-        pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
+    format(query,sizeof(query),"SELECT s.price FROM faction_points p JOIN faction_services s ON s.faction_id=p.faction_id AND s.service_code='import_marijuana' WHERE p.faction_id=%d AND p.point_type='import_mj' AND p.world=%d AND p.interior=%d ",
+        pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
+    format(query,sizeof(query),"%sAND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=9 LIMIT 1",query,x,y,z);
     mysql_tquery(g_SQL,query,"MD_OnImportNear","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -365,9 +372,11 @@ stock FactionMD_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(MD_SelectedMedicine[playerid]==0) format(key,sizeof(key),"MEDICINE");
         else if(MD_SelectedMedicine[playerid]==1) format(key,sizeof(key),"ANTIDEPRESSANT");
         else format(key,sizeof(key),"BANDAGE");
-        mysql_format(g_SQL,query,sizeof(query),
-            "INSERT INTO faction_recipes(faction_id,recipe_key,output_item,marijuana_cost,batch_size,cooldown_seconds) SELECT %d,'%e','%e',%d,5,1 FROM factions WHERE id=%d AND type='MD' ON DUPLICATE KEY UPDATE marijuana_cost=VALUES(marijuana_cost),batch_size=5",
-            GetPVarInt(playerid,"MD_EDIT_FACTION"),key,name,grams,GetPVarInt(playerid,"MD_EDIT_FACTION"));
+        format(query,sizeof(query),"INSERT INTO faction_recipes(faction_id,recipe_key,output_item,marijuana_cost,batch_size,cooldown_seconds) ");
+        strcat(query,"SELECT ");
+        format(query,sizeof(query),"%s%d",query,GetPVarInt(playerid,"MD_EDIT_FACTION"));
+        mysql_format(g_SQL,query,sizeof(query),"%s,'%e','%e',%d,5,1 FROM factions WHERE id=%d AND type='MD' ON DUPLICATE KEY UPDATE marijuana_cost=VALUES(marijuana_cost),batch_size=5",
+            query,key,name,grams,GetPVarInt(playerid,"MD_EDIT_FACTION"));
         mysql_tquery(g_SQL,query);
         Info(playerid,"Kebutuhan Marijuana per batch disimpan.");
         return 1;
