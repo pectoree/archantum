@@ -41,7 +41,7 @@ public FactionGarage_OnCreated(playerid,playerdbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     new id=cache_insert_id();
     if(id<1) return Error(playerid,"Garage gagal dibuat. Pastikan ID faction aktif.");
-    Info(playerid,"Garage berhasil dibuat. ID Garage: %d",id);
+    SendClientMessageEx(playerid,COLOR_WHITEP,"Garage berhasil dibuat. ID Garage: %d",id);
     return 1;
 }
 
@@ -243,6 +243,7 @@ public FactionGarage_OnVehicleClaimed(playerid,playerdbid,assetid,garageid,repai
         if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid)
         {
             if(reason==2) return Error(playerid,"Masih ada satu kendaraan yang sedang aktif di Broke Garage.");
+            if(reason==4) return Error(playerid,"Rank kamu tidak memiliki permission vehicle.access.");
             return Error(playerid,"Kendaraan tidak tersedia, sudah digunakan, atau bukan milik garage ini.");
         }
         return 1;
@@ -356,6 +357,7 @@ public FactionGarage_OnRepaired(playerid,playerdbid,vehicleid)
     {
         if(reason==1) Error(playerid,"Kendaraan tidak sedang dalam status Broke.");
         else if(reason==2) Error(playerid,"Component faction tidak mencukupi.");
+        else if(reason==3) Error(playerid,"Rank kamu tidak memiliki permission vehicle.repair.");
         else Error(playerid,"Perbaikan gagal diproses.");
         return 1;
     }
@@ -450,7 +452,7 @@ public FG_OnCompDeposited(playerid,playerdbid,amount)
         else InventoryData[playerid][slot][invQuantity]=remaining;
     }
     FactionGarage_Log(pData[playerid][pFaction],playerdbid,"COMPONENT_DEPOSIT","Component faction storage");
-    Info(playerid,"%d Component berhasil disimpan ke faction storage.",amount);
+    SendClientMessageEx(playerid,COLOR_WHITEP,"%d Component berhasil disimpan ke faction storage.",amount);
     return 1;
 }
 
