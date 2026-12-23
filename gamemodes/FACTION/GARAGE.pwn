@@ -379,7 +379,7 @@ stock FactionGarage_IsOccupied(vehicleid)
     return 0;
 }
 
-public EVF_OnPlayerKeyStateChange(playerid,newkeys,oldkeys)
+stock FactionGarage_HandleKey(playerid,newkeys)
 {
     if((newkeys & KEY_CROUCH) && GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
     {

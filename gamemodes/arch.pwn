@@ -5485,6 +5485,7 @@ public Sick_HideRedScreen(playerid)
 
 public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
+    FactionGarage_HandleKey(playerid, newkeys);
     if((newkeys & KEY_SECONDARY_ATTACK) && pData[playerid][pInjured] == 0)
     {
         if(Backpack_TryInteractDropped(playerid))
