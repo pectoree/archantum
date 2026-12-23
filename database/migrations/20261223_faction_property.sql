@@ -95,7 +95,7 @@ BEGIN
        UPDATE players SET money=money+v_payout WHERE reg_id=p_player;
        SELECT money INTO v_new_money FROM players WHERE reg_id=p_player;
        INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
-        VALUES(v_gov,p_player,'OUT','PROPERTY_BUYBACK',p_asset,NOW());
+        VALUES(v_gov,p_player,'OUT',v_payout,'PROPERTY_BUYBACK',p_asset,NOW());
        INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
         VALUES(v_gov,p_player,'PROPERTY_BUYBACK',CONCAT(IF(p_type=1,'HOUSE','BUSINESS'),' #',p_asset,' payout ',v_payout),NOW());
        COMMIT;
