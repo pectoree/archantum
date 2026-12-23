@@ -1081,48 +1081,48 @@ CMD:accept(playerid, params[])
             return 1;
         }
 		if(strcmp(params,"invoice",true) == 0) return FactionCore_ShowPendingInvoices(playerid);
-		if(strcmp(params,"faction",true) == 0) 
+		if(strcmp(params,"faction",true) == 0)
 		{
-            if(IsPlayerConnected(pData[playerid][pFacOffer])) 
+			if(IsPlayerConnected(pData[playerid][pFacOffer]))
 			{
-                if(pData[playerid][pFacInvite] > 0) 
+				if(pData[playerid][pFacInvite] > 0)
 				{
-            pData[playerid][pFaction] = pData[playerid][pFacInvite];
-            pData[playerid][pFactionRank] = 1;
-            format(pData[playerid][pFactionType],12,"%s",pData[pData[playerid][pFacOffer]][pFactionType]);
- if(!pData[playerid][pFactionType][0])
- {
-     switch(pData[playerid][pFaction])
-     {
-         case 1: format(pData[playerid][pFactionType],12,"PD");
-         case 2: format(pData[playerid][pFactionType],12,"GOV");
-         case 3: format(pData[playerid][pFactionType],12,"MD");
-         case 4: format(pData[playerid][pFactionType],12,"NEWS");
-         case 5: format(pData[playerid][pFactionType],12,"RESTO");
-     }
- }
-                    new factionQuery[256];
-                    mysql_format(g_SQL,factionQuery,sizeof(factionQuery),
-                        "UPDATE players SET faction=%d,factionrank=1,factionlead=0 WHERE reg_id=%d",
-                        pData[playerid][pFaction],pData[playerid][pID]);
-                    mysql_tquery(g_SQL,factionQuery);
-                    Info(playerid, "Anda telah menerima invite faction dari %s", pData[pData[playerid][pFacOffer]][pName]);
-                    Info(pData[playerid][pFacOffer], "%s telah menerima invite faction yang anda tawari", pData[playerid][pName]);
-                    pData[playerid][pFacInvite] = 0;
-                    pData[playerid][pFacOffer] = -1;
+					pData[playerid][pFaction] = pData[playerid][pFacInvite];
+					pData[playerid][pFactionRank] = 1;
+					format(pData[playerid][pFactionType],12,"%s",pData[pData[playerid][pFacOffer]][pFactionType]);
+					if(!pData[playerid][pFactionType][0])
+					{
+						switch(pData[playerid][pFaction])
+						{
+							case 1: format(pData[playerid][pFactionType],12,"PD");
+							case 2: format(pData[playerid][pFactionType],12,"GOV");
+							case 3: format(pData[playerid][pFactionType],12,"MD");
+							case 4: format(pData[playerid][pFactionType],12,"NEWS");
+							case 5: format(pData[playerid][pFactionType],12,"RESTO");
+						}
+					}
+					new factionQuery[256];
+					mysql_format(g_SQL,factionQuery,sizeof(factionQuery),
+						"UPDATE players SET faction=%d,factionrank=1,factionlead=0 WHERE reg_id=%d",
+						pData[playerid][pFaction],pData[playerid][pID]);
+					mysql_tquery(g_SQL,factionQuery);
+					Info(playerid, "Anda telah menerima invite faction dari %s", pData[pData[playerid][pFacOffer]][pName]);
+					Info(pData[playerid][pFacOffer], "%s telah menerima invite faction yang anda tawari", pData[playerid][pName]);
+					pData[playerid][pFacInvite] = 0;
+					pData[playerid][pFacOffer] = -1;
 				}
 				else
 				{
 					Error(playerid, "Invalid faction id!");
 					return 1;
 				}
-            }
-            else 
+			}
+			else
 			{
-                Error(playerid, "Tidak ada player yang menawari anda!");
-                return 1;
-            }
-        }
+				Error(playerid, "Tidak ada player yang menawari anda!");
+				return 1;
+			}
+		}
 		if(strcmp(params,"family",true) == 0) 
 		{
             if(IsPlayerConnected(pData[playerid][pFamOffer])) 
