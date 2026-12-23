@@ -13,6 +13,7 @@ CROSS JOIN (
  UNION ALL SELECT 'locker.weapon'
  UNION ALL SELECT 'locker.armor'
  UNION ALL SELECT 'locker.medical'
+ UNION ALL SELECT 'locker.items'
  UNION ALL SELECT 'vehicle.access'
  UNION ALL SELECT 'vehicle.repair'
 ) p;
