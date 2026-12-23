@@ -82,6 +82,8 @@ public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], 
 
 forward FactionResto_ShowPublicMenu(playerid,factionid,targetid);
 forward News_Request(playerid,action,const text[],targetid);
+forward FactionProperty_OpenSale(actorid,targetid,propertytype,bool:staffmode);
+forward FactionProperty_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
 
 //-----[ Modular ]-----
 // Forward declarations for module callbacks/functions implemented later in this translation unit.
@@ -1529,6 +1531,7 @@ public LoadLunarSystem(playerid)
 #include "FACTION\MD.pwn"
 #include "FACTION\GARAGE.pwn"
 #include "FACTION\RESTO.pwn"
+#include "FACTION\PROPERTY.pwn"
 #include "CMD\FACTION.pwn"
 #include "CMD\PLAYER.pwn"
 #include "FACTION\SACF.pwn"
