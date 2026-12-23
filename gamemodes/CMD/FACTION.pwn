@@ -745,42 +745,20 @@ CMD:invite(playerid, params[])
 
 CMD:locker(playerid, params[])
 {
-	if(pData[playerid][pFaction] < 1)
-		if(pData[playerid][pVip] < 1)
-			return Error(playerid, "You cant use this commands!");
-		
-	foreach(new lid : Lockers)
-	{
-		if(IsPlayerInRangeOfPoint(playerid, 2.5, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]))
-		{
-			if(pData[playerid][pVip] > 0 && lData[lid][lType] == 6)
-			{
-				ShowPlayerDialog(playerid, DIALOG_LOCKERVIP, DIALOG_STYLE_LIST, "VIP Locker", "Health\nWeapons\nClothing\nVip Toys", "Okay", "Cancel");
-			}
-			else if(pData[playerid][pFaction] == 1 && pData[playerid][pFaction] == lData[lid][lType])
-			{
-				ShowPlayerDialog(playerid, DIALOG_LOCKERSAPD, DIALOG_STYLE_LIST, "SAPD Lockers", "Toggle Duty\nHealth\nArmour\nWeapons/Items\nClothing\nClothing War", "Proceed", "Cancel");
-			}
-			else if(pData[playerid][pFaction] == 2 && pData[playerid][pFaction] == lData[lid][lType])
-			{
-				ShowPlayerDialog(playerid, DIALOG_LOCKERSAGS, DIALOG_STYLE_LIST, "SAGS Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing", "Proceed", "Cancel");
-			}
-			else if(pData[playerid][pFaction] == 3 && pData[playerid][pFaction] == lData[lid][lType])
-			{
-				ShowPlayerDialog(playerid, DIALOG_LOCKERSAMD, DIALOG_STYLE_LIST, "SAMD Lockers", "Toggle Duty\nHealth\nArmour\nWeapons/Items\nClothing", "Proceed", "Cancel");
-			}
-			else if(pData[playerid][pFaction] == 4 && pData[playerid][pFaction] == lData[lid][lType])
-			{
-				ShowPlayerDialog(playerid, DIALOG_LOCKERSANEW, DIALOG_STYLE_LIST, "SANA Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing", "Proceed", "Cancel");
-			}
-			else if(pData[playerid][pFaction] == 5 && pData[playerid][pFaction] == lData[lid][lType])
-			{
-				ShowPlayerDialog(playerid, DIALOG_LOCKERSACF, DIALOG_STYLE_LIST, "SACF Lockers", "Toggle Duty\nHealth\nArmour\nWeapons\nClothing", "Proceed", "Cancel");
-			}
-			else return Error(playerid, "You are not in this faction type!");
-		}
-	}
-	return 1;
+    if(pData[playerid][pFaction]>0)
+        return FactionCore_OpenLocker(playerid);
+    if(pData[playerid][pVip]<1)
+        return Error(playerid,"You cant use this commands!");
+    foreach(new lid : Lockers)
+    {
+        if(IsPlayerInRangeOfPoint(playerid,2.5,lData[lid][lPosX],lData[lid][lPosY],lData[lid][lPosZ])
+            && pData[playerid][pVip]>0 && lData[lid][lType]==6)
+        {
+            ShowPlayerDialog(playerid,DIALOG_LOCKERVIP,DIALOG_STYLE_LIST,"VIP Locker","Health\nWeapons\nClothing\nVip Toys","Okay","Cancel");
+            return 1;
+        }
+    }
+    return Error(playerid,"Locker tidak ditemukan di dekatmu.");
 }
 
 //SAPD Commands

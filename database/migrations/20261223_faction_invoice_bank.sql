@@ -1,6 +1,7 @@
 -- Dynamic faction, invoice, and Arch Bank Card migration. Legacy faction IDs are kept.
 -- Player money and invoice-slot updates must participate in the same ACID transaction.
 ALTER TABLE players ENGINE=InnoDB;
+ALTER TABLE players ADD COLUMN IF NOT EXISTS faction_duty_minutes SMALLINT UNSIGNED NOT NULL DEFAULT 0;
 START TRANSACTION;
 ALTER TABLE players MODIFY COLUMN faction INT UNSIGNED NOT NULL DEFAULT 0,
  MODIFY COLUMN factionrank SMALLINT UNSIGNED NOT NULL DEFAULT 0,

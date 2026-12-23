@@ -774,6 +774,7 @@ enum E_PLAYERS
 	pInjured,
 	pOnDuty,
 	pOnDutyTime,
+	pFactionDutyMinutes,
 	pFaction,
 	pFactionRank,
 	pFactionLead,
@@ -3124,6 +3125,7 @@ public PDialog_OnPlayerConnect(playerid)
 
 public PDialog_OnPlayerDisconnect(playerid, reason)
 {
+	FactionCore_StopDuty(playerid,true);
 	Stress_StopTimer(playerid);
 	pemainic--;
 

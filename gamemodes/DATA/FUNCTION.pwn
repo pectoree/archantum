@@ -192,7 +192,8 @@ function AssignPlayerData(playerid)
 	pData[playerid][pSickIconShown] = false;
 	cache_get_value_name_int(0, "hospital", pData[playerid][pHospital]);
 	cache_get_value_name_int(0, "injured", pData[playerid][pInjured]);
-	cache_get_value_name_int(0, "duty", pData[playerid][pOnDuty]);
+	pData[playerid][pOnDuty] = 0;
+	cache_get_value_name_int(0, "faction_duty_minutes", pData[playerid][pFactionDutyMinutes]);
 	cache_get_value_name_int(0, "dutytime", pData[playerid][pOnDutyTime]);
 	cache_get_value_name_int(0, "faction", pData[playerid][pFaction]);
 	cache_get_value_name_int(0, "factionrank", pData[playerid][pFactionRank]);
