@@ -1530,6 +1530,7 @@ public LoadLunarSystem(playerid)
 #include "FACTION\RESTO.pwn"
 #include "CMD\FACTION.pwn"
 #include "CMD\PLAYER.pwn"
+#include "FACTION\SACF.pwn"
 
 #include "DATA\REPORT.pwn"
 #include "DATA\ASK.pwn"
