@@ -720,8 +720,8 @@ stock FactionServices_Select(playerid,listitem)
                 action=SVC_ACT_IDCARD;
                 format(service,sizeof(service),"arch_id_card");
             }
-            case 1: return FactionProperty_OpenSale(playerid,targetid,1,SVC_StaffMode[playerid]);
-            case 2: return FactionProperty_OpenSale(playerid,targetid,2,SVC_StaffMode[playerid]);
+            case 1: return FactionProperty_OpenSale(playerid,targetid,1,(SVC_StaffMode[playerid]!=0));
+            case 2: return FactionProperty_OpenSale(playerid,targetid,2,(SVC_StaffMode[playerid]!=0));
             default: return 1;
         }
     }
