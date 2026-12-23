@@ -433,7 +433,7 @@ function BankRek(playerid, brek)
 		new query[128], rand = RandomEx(11111, 99999);
 		new rek = rand+pData[playerid][pID];
 		mysql_format(g_SQL, query, sizeof(query), "SELECT brek FROM players WHERE brek='%d'", rek);
-		mysql_tquery(g_SQL, query, "BankRek", "is", playerid, rek);
+		mysql_tquery(g_SQL, query, "BankRek", "dd", playerid, rek);
 		Info(playerid, "Your Bank rekening number is same with someone. We will research new.");
 	}
 	else
