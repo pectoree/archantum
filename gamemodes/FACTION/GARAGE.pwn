@@ -52,9 +52,13 @@ CMD:editgarage(playerid,params[])
         return Usage(playerid,"/editgarage [idgarage] [add/spawnveh/brokeveh/save]");
     if(!strcmp(action,"add",true))
     {
-        new model,color1,color2,component;
-        if(sscanf(rest,"dddd",model,color1,color2,component)) return Usage(playerid,"/editgarage [idgarage] add [modelid] [color1] [color2] [component]");
-        if(model<400||model>611||color1<0||color1>255||color2<0||color2>255||component<1) return Error(playerid,"Model, warna, atau biaya Component tidak valid.");
+        new modelText[32],model,color1,color2,component;
+        if(sscanf(rest,"s[32]ddd",modelText,color1,color2,component))
+            return Usage(playerid,"/editgarage [idgarage] add [modelid/nama] [color1] [color2] [component]");
+        if(modelText[0]>='0'&&modelText[0]<='9') model=strval(modelText);
+        else model=GetVehicleModelByName(modelText);
+        if(model<400||model>611||color1<0||color1>255||color2<0||color2>255||component<1)
+            return Error(playerid,"Model ID/nama, warna, atau biaya Component tidak valid.");
         mysql_format(g_SQL,query,sizeof(query),
             "INSERT INTO faction_vehicles(faction_id,model_id,color1,color2,home_garage_id,component_cost,active,broke,is_spawned,vehicle_health) SELECT faction_id,%d,%d,%d,id,%d,1,0,0,1000 FROM faction_garages WHERE id=%d AND garage_type='MAIN' AND active=1",
             model,color1,color2,component,id);
