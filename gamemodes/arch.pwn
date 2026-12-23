@@ -775,6 +775,7 @@ enum E_PLAYERS
 	pOnDuty,
 	pOnDutyTime,
 	pFactionDutyMinutes,
+	pFactionArmor,
 	pFaction,
 	pFactionRank,
 	pFactionLead,
