@@ -673,7 +673,7 @@ CMD:myvending(playerid)
 			}
 
 			GivePlayerMoneyEx(playerid, -vmData[venid][venPrice]);
-			Server_AddMoney(vmData[venid][venPrice]);
+			Government_Credit(vmData[venid][venPrice],pData[playerid][pID],"VENDING_MACHINE_PURCHASE");
 			GetPlayerName(playerid, vmData[venid][venOwner], MAX_PLAYER_NAME);
 			vmData[venid][venStatus] = 1;
 			

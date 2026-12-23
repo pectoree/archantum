@@ -947,7 +947,7 @@ function ShowWorkshopMember(playerid)
 				return Error(playerid, "Kamu harus keluar dari anggota workshop lain!");
 
 			GivePlayerMoneyEx(playerid, -wData[wid][wPrice]);
-			Server_AddMoney(wData[wid][wPrice]);
+			Government_Credit(wData[wid][wPrice],pData[playerid][pID],"WORKSHOP_REGISTRATION");
 			GetPlayerName(playerid, wData[wid][wLeader], MAX_PLAYER_NAME);
 			Workshop_Save(wid);
 			Workshop_Refresh(wid);

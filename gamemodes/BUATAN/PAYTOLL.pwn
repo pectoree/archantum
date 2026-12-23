@@ -33,7 +33,7 @@ OpenPaytoll(playerid)
 		GivePlayerMoneyEx(playerid, -5);
 		Info(playerid, "Kamu telah membuka gerbang Tol Las Venturas 1 dengan biaya "RED_E"$5,00");
 
-		Server_AddMoney(5);
+		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
 	}
 	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 1801.70, 816.45, 10.80)) //GERBANG TOL LV2
 	{
@@ -43,7 +43,7 @@ OpenPaytoll(playerid)
 		GivePlayerMoneyEx(playerid, -5);
 		Info(playerid, "Kamu telah membuka gerbang Tol Las Venturas 2 dengan biaya "RED_E"$5,00");
 
-		Server_AddMoney(5);
+		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
 	}
 	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 1792.55, 807.30, 10.99)) //GERBANG TOL LV3
 	{
@@ -53,7 +53,7 @@ OpenPaytoll(playerid)
 		GivePlayerMoneyEx(playerid, -5);
 		Info(playerid, "Kamu telah membuka gerbang Tol Las Venturas 3 dengan biaya "RED_E"$5,00"); 
 
-		Server_AddMoney(5);
+		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
 	}
 	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 1784.32, 807.17, 10.99)) //GERBANG TOL LV4
 	{
@@ -63,7 +63,7 @@ OpenPaytoll(playerid)
 		GivePlayerMoneyEx(playerid, -5);
 		Info(playerid, "Kamu telah membuka gerbang Tol Las Venturas 4 dengan biaya "RED_E"$5,00");
 
-		Server_AddMoney(5);
+		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
 	}
 	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 47.19, -1523.98, 5.10)) //GERBANG FLINT1
 	{
@@ -73,7 +73,7 @@ OpenPaytoll(playerid)
 		GivePlayerMoneyEx(playerid, -5);
 		Info(playerid, "Kamu telah membuka gerbang Tol Flint 1 dengan biaya "RED_E"$5,00");
 
-		Server_AddMoney(5);
+		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
 	}
 	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 59.95, -1539.47, 5.08)) //GERBANG FLINT2
 	{
@@ -83,7 +83,7 @@ OpenPaytoll(playerid)
 		GivePlayerMoneyEx(playerid, -5);
 		Info(playerid, "Kamu telah membuka gerbang Tol Flint 2 dengan biaya "RED_E"$5,00");
 
-		Server_AddMoney(5);
+		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
 	}
 	else if(IsPlayerInRangeOfPoint(playerid, 5.5, -163.65, 369.43, 12.07)) //GERBANG RED BRIDGE1
 	{
@@ -93,7 +93,7 @@ OpenPaytoll(playerid)
 		GivePlayerMoneyEx(playerid, -5);
 		Info(playerid, "Kamu telah membuka gerbang Tol Red Bridge 1 dengan biaya "RED_E"$5,00");
 
-		Server_AddMoney(5);
+		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
 	}
 	else if(IsPlayerInRangeOfPoint(playerid, 5.5, -175.23, 354.51, 12.07)) //GERBANG RED BRIDGE2
 	{
@@ -103,7 +103,7 @@ OpenPaytoll(playerid)
 		GivePlayerMoneyEx(playerid, -5);
 		Info(playerid, "Kamu telah membuka gerbang Tol Red Bridge 2 dengan biaya "RED_E"$5,00");
 
-		Server_AddMoney(5);
+		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
 	}
 	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 514.60, 486.95, 18.92)) //GERBANG GREY BRIDGE1
 	{
@@ -113,7 +113,7 @@ OpenPaytoll(playerid)
 		GivePlayerMoneyEx(playerid, -5);
 		Info(playerid, "Kamu telah membuka gerbang Tol Grey Bridge 1 dengan biaya "RED_E"$5,00");
 
-		Server_AddMoney(5);
+		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
 	}
 	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 519.32, 468.13, 18.92)) //GERBANG GREY BRIDGE2
 	{
@@ -123,7 +123,7 @@ OpenPaytoll(playerid)
 		GivePlayerMoneyEx(playerid, -5);
 		Info(playerid, "Kamu telah membuka gerbang Tol Grey Bridge 2 dengan biaya "RED_E"$5,00");
 
-		Server_AddMoney(5);
+		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
 	}
 	else
 	{
