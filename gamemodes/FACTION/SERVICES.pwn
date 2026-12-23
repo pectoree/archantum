@@ -1,0 +1,458 @@
+// Dynamic faction public services. All fees are routed to the primary GOV treasury.
+#define SVC_MENU 62000
+#define SVC_NEARBY 62001
+#define SVC_QUIZ 62002
+#define SVC_MAX_NEAR 20
+#define SVC_QUIZ_COUNT 10
+
+#define SVC_ACT_WEAPON 1
+#define SVC_ACT_DRIVER 2
+#define SVC_ACT_LUMBER 3
+#define SVC_ACT_IDCARD 4
+
+new SVC_Faction[MAX_PLAYERS];
+new SVC_Type[MAX_PLAYERS][12];
+new SVC_Name[MAX_PLAYERS][48];
+new SVC_StaffMode[MAX_PLAYERS];
+new SVC_TargetId[MAX_PLAYERS];
+new SVC_TargetIds[MAX_PLAYERS][SVC_MAX_NEAR];
+new SVC_TargetCount[MAX_PLAYERS];
+new SVC_PendingAction[MAX_PLAYERS];
+new SVC_PendingCode[MAX_PLAYERS][40];
+new SVC_PendingActor[MAX_PLAYERS];
+new SVC_PendingActorDb[MAX_PLAYERS];
+new SVC_QuizActor[MAX_PLAYERS];
+new SVC_QuizActorDb[MAX_PLAYERS];
+new SVC_QuizStep[MAX_PLAYERS];
+new SVC_QuizScore[MAX_PLAYERS];
+new SVC_QuizIds[MAX_PLAYERS][SVC_QUIZ_COUNT];
+
+stock FactionServices_HasIDCard(playerid)
+{
+    return (pData[playerid][pIDCard] > 0 && pData[playerid][pIDCardTime] > gettime());
+}
+
+stock FactionServices_OpenPoint(playerid)
+{
+    if(!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn])
+        return 0;
+    new query[640], Float:x, Float:y, Float:z;
+    GetPlayerPos(playerid,x,y,z);
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT p.faction_id,f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.point_type='services' AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=12.25 LIMIT 1",
+        GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
+    mysql_tquery(g_SQL,query,"FactionServices_OnPoint","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+CMD:services(playerid,params[])
+{
+    #pragma unused params
+    return FactionServices_OpenPoint(playerid);
+}
+forward FactionServices_OnPoint(playerid,playerdbid);
+public FactionServices_OnPoint(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Kamu tidak berada di Services faction.");
+    new Float:x,Float:y,Float:z,world,interior;
+    cache_get_value_name_int(0,"faction_id",SVC_Faction[playerid]);
+    cache_get_value_name(0,"type",SVC_Type[playerid],sizeof(SVC_Type[]));
+    cache_get_value_name(0,"name",SVC_Name[playerid],sizeof(SVC_Name[]));
+    cache_get_value_name_float(0,"posx",x);
+    cache_get_value_name_float(0,"posy",y);
+    cache_get_value_name_float(0,"posz",z);
+    cache_get_value_name_int(0,"world",world);
+    cache_get_value_name_int(0,"interior",interior);
+    if(GetPlayerVirtualWorld(playerid)!=world||GetPlayerInterior(playerid)!=interior||
+       !IsPlayerInRangeOfPoint(playerid,3.5,x,y,z))
+        return Error(playerid,"Kamu harus berada tepat di point Services faction.");
+    foreach(new i:Player)
+    {
+        if(pData[i][IsLoggedIn]&&pData[i][pFaction]==SVC_Faction[playerid]&&pData[i][pOnDuty])
+            return Error(playerid,"Ada petugas faction yang sedang On Duty. Silakan minta layanan langsung kepada petugas.");
+    }
+    SVC_StaffMode[playerid]=0;
+    SVC_TargetId[playerid]=playerid;
+    return FactionServices_ShowMenu(playerid);
+}
+
+stock FactionServices_ShowMenu(playerid)
+{
+    new list[256],title[96];
+    format(title,sizeof(title),"Services - %s",SVC_Name[playerid]);
+    if(!strcmp(SVC_Type[playerid],"PD",true))
+        format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License");
+    else if(!strcmp(SVC_Type[playerid],"GOV",true))
+        format(list,sizeof(list),"Arch ID Card");
+    else
+        return Error(playerid,"Layanan mandiri untuk faction ini belum diaktifkan.");
+    ShowPlayerDialog(playerid,SVC_MENU,DIALOG_STYLE_LIST,title,list,"Select","Close");
+    return 1;
+}
+
+stock FactionServices_OpenStaff(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return 0;
+    if(!pData[playerid][pOnDuty]||pData[playerid][pFaction]<1)
+        return 0;
+    new query[192];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT type,name FROM factions WHERE id=%d AND is_active=1 LIMIT 1",pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FactionServices_OnStaff","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionServices_OnStaff(playerid,playerdbid);
+public FactionServices_OnStaff(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||!pData[playerid][pOnDuty]) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Faction kamu tidak aktif.");
+    cache_get_value_name(0,"type",SVC_Type[playerid],sizeof(SVC_Type[]));
+    cache_get_value_name(0,"name",SVC_Name[playerid],sizeof(SVC_Name[]));
+    SVC_Faction[playerid]=pData[playerid][pFaction];
+    SVC_TargetCount[playerid]=0;
+    new Float:x,Float:y,Float:z,list[2048],line[96];
+    GetPlayerPos(playerid,x,y,z);
+    format(list,sizeof(list),"Player\tID\n");
+    foreach(new i:Player)
+    {
+        if(i==playerid||!pData[i][IsLoggedIn]) continue;
+        if(GetPlayerVirtualWorld(i)!=GetPlayerVirtualWorld(playerid)||
+           GetPlayerInterior(i)!=GetPlayerInterior(playerid)) continue;
+        if(!IsPlayerInRangeOfPoint(playerid,5.0,x,y,z)) continue;
+        if(SVC_TargetCount[playerid]>=SVC_MAX_NEAR) break;
+        SVC_TargetIds[playerid][SVC_TargetCount[playerid]]=i;
+        format(line,sizeof(line),"%s\t%d\n",pData[i][pName],i);
+        strcat(list,line);
+        SVC_TargetCount[playerid]++;
+    }
+    if(!SVC_TargetCount[playerid]) return Error(playerid,"Tidak ada player di dekatmu.");
+    SVC_StaffMode[playerid]=1;
+    ShowPlayerDialog(playerid,SVC_NEARBY,DIALOG_STYLE_TABLIST_HEADERS,"Faction Service - Nearby Player",list,"Select","Close");
+    return 1;
+}
+
+stock FactionServices_TargetNear(actorid,targetid)
+{
+    if(!IsPlayerConnected(actorid)||!IsPlayerConnected(targetid)) return 0;
+    if(GetPlayerVirtualWorld(actorid)!=GetPlayerVirtualWorld(targetid)||
+       GetPlayerInterior(actorid)!=GetPlayerInterior(targetid)) return 0;
+    new Float:x,Float:y,Float:z;
+    GetPlayerPos(targetid,x,y,z);
+    return IsPlayerInRangeOfPoint(actorid,5.0,x,y,z);
+}
+
+stock FactionServices_StartQuiz(actorid,targetid)
+{
+    if(!IsPlayerConnected(targetid)) return 0;
+    SVC_QuizActor[targetid]=actorid;
+    SVC_QuizActorDb[targetid]=IsPlayerConnected(actorid)?pData[actorid][pID]:0;
+    SVC_QuizStep[targetid]=0;
+    SVC_QuizScore[targetid]=0;
+    for(new i;i<SVC_QUIZ_COUNT;i++)
+    {
+        new pick,duplicate;
+        do
+        {
+            pick=random(15);
+            duplicate=0;
+            for(new j;j<i;j++) if(SVC_QuizIds[targetid][j]==pick) duplicate=1;
+        }
+        while(duplicate);
+        SVC_QuizIds[targetid][i]=pick;
+    }
+    Info(targetid,"Jawab 10 soal teori keselamatan berkendara. Minimal 7 jawaban benar untuk lanjut ke ujian praktik.");
+    return FactionServices_ShowQuiz(targetid);
+}
+
+stock FactionServices_GetQuestion(questionid,question[],questionlen,options[][64],&correct)
+{
+    switch(questionid)
+    {
+        case 0:
+        {
+            format(question,questionlen,"Apa yang harus dilakukan saat lampu lalu lintas merah?");
+            format(options[0],64,"Tetap jalan jika sepi"); format(options[1],64,"Berhenti sebelum garis"); format(options[2],64,"Mempercepat kendaraan"); format(options[3],64,"Membunyikan klakson");
+            correct=1;
+        }
+        case 1:
+        {
+            format(question,questionlen,"Apa arti rambu STOP?");
+            format(options[0],64,"Wajib berhenti penuh"); format(options[1],64,"Dilarang parkir"); format(options[2],64,"Jalan satu arah"); format(options[3],64,"Kecepatan minimum");
+            correct=0;
+        }
+        case 2:
+        {
+            format(question,questionlen,"Saat ambulans dengan sirene mendekat, pengemudi harus...");
+            format(options[0],64,"Menghalangi jalurnya"); format(options[1],64,"Mengikuti dari belakang"); format(options[2],64,"Memberi jalan dengan aman"); format(options[3],64,"Berhenti di tengah jalan");
+            correct=2;
+        }
+        case 3:
+        {
+            format(question,questionlen,"Kapan sabuk pengaman digunakan?");
+            format(options[0],64,"Hanya saat hujan"); format(options[1],64,"Hanya di jalan tol"); format(options[2],64,"Hanya pengemudi baru"); format(options[3],64,"Setiap kali berkendara");
+            correct=3;
+        }
+        case 4:
+        {
+            format(question,questionlen,"Jika marka jalan berupa garis utuh, pengemudi sebaiknya...");
+            format(options[0],64,"Tidak melintasi atau menyalip"); format(options[1],64,"Menyalip dengan cepat"); format(options[2],64,"Berputar balik"); format(options[3],64,"Berhenti di atas garis");
+            correct=0;
+        }
+        case 5:
+        {
+            format(question,questionlen,"Apa tindakan aman saat hujan deras?");
+            format(options[0],64,"Mempercepat kendaraan"); format(options[1],64,"Mengurangi kecepatan"); format(options[2],64,"Menutup lampu"); format(options[3],64,"Menjaga jarak lebih dekat");
+            correct=1;
+        }
+        case 6:
+        {
+            format(question,questionlen,"Sebelum berbelok, pengemudi harus...");
+            format(options[0],64,"Langsung memutar setir"); format(options[1],64,"Menutup kaca"); format(options[2],64,"Menyalakan lampu sein"); format(options[3],64,"Mengerem mendadak");
+            correct=2;
+        }
+        case 7:
+        {
+            format(question,questionlen,"Mengapa jarak aman dengan kendaraan depan penting?");
+            format(options[0],64,"Agar bisa menyalip terus"); format(options[1],64,"Agar kendaraan cepat panas"); format(options[2],64,"Agar tidak perlu mengerem"); format(options[3],64,"Memberi ruang untuk berhenti");
+            correct=3;
+        }
+        case 8:
+        {
+            format(question,questionlen,"Saat palang perlintasan kereta mulai turun, pengemudi harus...");
+            format(options[0],64,"Berhenti dan menunggu"); format(options[1],64,"Menerobos sebelum kereta"); format(options[2],64,"Berhenti di rel"); format(options[3],64,"Mendahului kendaraan lain");
+            correct=0;
+        }
+        case 9:
+        {
+            format(question,questionlen,"Apa yang harus dilakukan jika kendaraan mengalami gangguan?");
+            format(options[0],64,"Terus melaju secepatnya"); format(options[1],64,"Menepi di tempat aman"); format(options[2],64,"Berhenti di tikungan"); format(options[3],64,"Menutup semua lampu");
+            correct=1;
+        }
+        case 10:
+        {
+            format(question,questionlen,"Penggunaan ponsel saat mengemudi dapat...");
+            format(options[0],64,"Meningkatkan fokus"); format(options[1],64,"Mengurangi jarak pengereman"); format(options[2],64,"Mengalihkan perhatian"); format(options[3],64,"Membuat kendaraan stabil");
+            correct=2;
+        }
+        case 11:
+        {
+            format(question,questionlen,"Di mana kendaraan sebaiknya tidak diparkir?");
+            format(options[0],64,"Di tempat parkir resmi"); format(options[1],64,"Di garasi sendiri"); format(options[2],64,"Di area parkir khusus"); format(options[3],64,"Di depan akses darurat");
+            correct=3;
+        }
+        case 12:
+        {
+            format(question,questionlen,"Apa yang dilakukan sebelum berpindah jalur?");
+            format(options[0],64,"Periksa spion dan titik buta"); format(options[1],64,"Langsung berpindah"); format(options[2],64,"Matikan lampu"); format(options[3],64,"Berhenti mendadak");
+            correct=0;
+        }
+        case 13:
+        {
+            format(question,questionlen,"Jika pejalan kaki sedang menyeberang di tempatnya, pengemudi harus...");
+            format(options[0],64,"Membunyikan klakson terus"); format(options[1],64,"Memberi kesempatan menyeberang"); format(options[2],64,"Mempercepat kendaraan"); format(options[3],64,"Menghalangi penyeberangan");
+            correct=1;
+        }
+        default:
+        {
+            format(question,questionlen,"Apa yang harus dilakukan sebelum mulai berkendara?");
+            format(options[0],64,"Memeriksa kondisi kendaraan"); format(options[1],64,"Melepas sabuk pengaman"); format(options[2],64,"Mengabaikan lampu indikator"); format(options[3],64,"Menutup kaca depan");
+            correct=0;
+        }
+    }
+    return 1;
+}
+
+stock FactionServices_ShowQuiz(playerid)
+{
+    if(SVC_QuizStep[playerid]>=SVC_QUIZ_COUNT) return 0;
+    new question[144],options[4][64],correct,list[320],title[64];
+    FactionServices_GetQuestion(SVC_QuizIds[playerid][SVC_QuizStep[playerid]],question,sizeof(question),options,correct);
+    format(list,sizeof(list),"%s\n%s\n%s\n%s",options[0],options[1],options[2],options[3]);
+    format(title,sizeof(title),"SIM Theory - %d/%d: %s",SVC_QuizStep[playerid]+1,SVC_QUIZ_COUNT,question);
+    ShowPlayerDialog(playerid,SVC_QUIZ,DIALOG_STYLE_LIST,title,list,"Jawab","Keluar");
+    return 1;
+}
+
+stock FactionServices_Pay(actorid,targetid,service[],action,actorDbOverride=0)
+{
+    if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]) return Error(actorid,"Player layanan tidak ditemukan.");
+    if(actorid!=targetid&&!FactionServices_TargetNear(actorid,targetid))
+        return Error(actorid,"Player harus tetap berada di dekat petugas.");
+    if(SVC_PendingAction[targetid]) return Error(actorid,"Transaksi layanan player tersebut sedang diproses.");
+    new actorDb=(actorDbOverride>0)?actorDbOverride:pData[actorid][pID];
+    SVC_PendingAction[targetid]=action;
+    SVC_PendingActor[targetid]=actorid;
+    SVC_PendingActorDb[targetid]=actorDb;
+    format(SVC_PendingCode[targetid],sizeof(SVC_PendingCode[]),"%s",service);
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_PayPublicService(%d,%d,'%e')",pData[targetid][pID],actorDb,service);
+    mysql_tquery(g_SQL,query,"FactionServices_OnPaid","dddd",targetid,pData[targetid][pID],actorid,actorDb);
+    return 1;
+}
+forward FactionServices_OnPaid(targetid,targetdbid,actorid,actordb);
+public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
+{
+    if(!cache_num_rows()) return 1;
+    new success,reason,price,money;
+    cache_get_value_name_int(0,"success",success);
+    cache_get_value_name_int(0,"reason",reason);
+    cache_get_value_name_int(0,"price",price);
+    cache_get_value_name_int(0,"money",money);
+    if(!success)
+    {
+        if(IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+        {
+            switch(reason)
+            {
+                case 1: Error(actorid,"Akun player tidak ditemukan.");
+                case 2: Error(actorid,"Government Treasury belum tersedia.");
+                case 3: Error(actorid,"Harga layanan belum diatur oleh GOV.");
+                case 4: Error(actorid,"Uang cash player tidak mencukupi.");
+                default: Error(actorid,"Pembayaran layanan gagal.");
+            }
+        }
+        if(IsPlayerConnected(targetid)&&pData[targetid][pID]==targetdbid) SVC_PendingAction[targetid]=0;
+        return 1;
+    }
+    if(!IsPlayerConnected(targetid)||pData[targetid][pID]!=targetdbid)
+    {
+        if(price>0)
+        {
+            new refund[256];
+            mysql_format(g_SQL,refund,sizeof(refund),"CALL Faction_RefundPublicService(%d,%d,%d,'%e')",targetdbid,actordb,price,SVC_PendingCode[targetid]);
+            mysql_tquery(g_SQL,refund);
+        }
+        return 1;
+    }
+    ResetPlayerMoneyEx(targetid);
+    GivePlayerMoneyEx(targetid,money);
+    switch(SVC_PendingAction[targetid])
+    {
+        case SVC_ACT_WEAPON:
+        {
+            pData[targetid][pWeapLic]=1;
+            pData[targetid][pWeapLicTime]=gettime()+(86400*8);
+            Info(targetid,"Weapon License berhasil diterbitkan.");
+        }
+        case SVC_ACT_DRIVER:
+        {
+            pData[targetid][pGetSIM]=1;
+            SetPlayerCheckpoint(targetid,getsimpoint1,3.0);
+            Info(targetid,"Teori SIM lulus. Gunakan kendaraan ujian model 445 dan ikuti checkpoint praktik.");
+        }
+        case SVC_ACT_LUMBER:
+        {
+            pData[targetid][pLumberLic]=1;
+            pData[targetid][pLumberLicTime]=gettime()+(86400*15);
+            Info(targetid,"Lumber License berhasil diterbitkan.");
+        }
+        case SVC_ACT_IDCARD:
+        {
+            pData[targetid][pIDCard]=1;
+            pData[targetid][pIDCardTime]=gettime()+(86400*15);
+            Info(targetid,"Arch ID Card berhasil diterbitkan.");
+        }
+    }
+    UpdatePlayerData(targetid);
+    SVC_PendingAction[targetid]=0;
+    if(actorid!=targetid&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+        Info(actorid,"Layanan berhasil diberikan kepada %s.",pData[targetid][pName]);
+    return 1;
+}
+
+stock FactionServices_Select(playerid,listitem)
+{
+    new targetid=SVC_StaffMode[playerid]?SVC_TargetId[playerid]:playerid;
+    if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]) return Error(playerid,"Player layanan tidak valid.");
+    if(SVC_StaffMode[playerid]&&!FactionServices_TargetNear(playerid,targetid))
+        return Error(playerid,"Player sudah tidak berada di dekatmu.");
+    new action=0,service[40];
+    if(!strcmp(SVC_Type[playerid],"PD",true))
+    {
+        switch(listitem)
+        {
+            case 0: { action=SVC_ACT_WEAPON; format(service,sizeof(service),"weapon_license"); }
+            case 1: { action=SVC_ACT_DRIVER; format(service,sizeof(service),"driver_license"); }
+            case 2: { action=SVC_ACT_LUMBER; format(service,sizeof(service),"lumber_license"); }
+            default: return 1;
+        }
+    }
+    else if(!strcmp(SVC_Type[playerid],"GOV",true))
+    {
+        if(listitem!=0) return 1;
+        action=SVC_ACT_IDCARD;
+        format(service,sizeof(service),"arch_id_card");
+    }
+    else return Error(playerid,"Layanan ini belum tersedia pada faction tersebut.");
+
+    if(action==SVC_ACT_WEAPON)
+    {
+        if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");
+        if(pData[targetid][pLevel]<=5) return Error(playerid,"Weapon License hanya tersedia untuk player di atas level 5.");
+        if(pData[targetid][pWeapLic]) return Error(playerid,"Player sudah memiliki Weapon License.");
+    }
+    else if(action==SVC_ACT_DRIVER)
+    {
+        if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");
+        if(pData[targetid][pDriveLic]) return Error(playerid,"Player sudah memiliki Basic Driver License.");
+        if(pData[targetid][pGetSIM]) return Error(playerid,"Player sedang menjalani ujian SIM.");
+        return FactionServices_StartQuiz(playerid,targetid);
+    }
+    else if(action==SVC_ACT_LUMBER)
+    {
+        if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");
+        if(pData[targetid][pLumberLic]) return Error(playerid,"Player sudah memiliki Lumber License.");
+    }
+    else if(action==SVC_ACT_IDCARD)
+    {
+        if(pData[targetid][pIDCard]) return Error(playerid,"Player sudah memiliki Arch ID Card.");
+    }
+    return FactionServices_Pay(playerid,targetid,service,action);
+}
+
+stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
+{
+    #pragma unused inputtext
+    if(dialogid==SVC_NEARBY)
+    {
+        if(!response) return 1;
+        if(!pData[playerid][pOnDuty]||pData[playerid][pFaction]!=SVC_Faction[playerid])
+            return Error(playerid,"Status On Duty berubah. Buka kembali /service.");
+        if(listitem<0||listitem>=SVC_TargetCount[playerid]) return Error(playerid,"Target layanan tidak valid.");
+        SVC_TargetId[playerid]=SVC_TargetIds[playerid][listitem];
+        return FactionServices_ShowMenu(playerid);
+    }
+    if(dialogid==SVC_MENU)
+    {
+        if(!response) return 1;
+        return FactionServices_Select(playerid,listitem);
+    }
+    if(dialogid==SVC_QUIZ)
+    {
+        if(!response)
+        {
+            SVC_QuizStep[playerid]=0;
+            SVC_QuizScore[playerid]=0;
+            SVC_QuizActor[playerid]=INVALID_PLAYER_ID;
+            return 1;
+        }
+        if(listitem<0||listitem>3) return Error(playerid,"Jawaban tidak valid.");
+        new question[144],options[4][64],correct;
+        FactionServices_GetQuestion(SVC_QuizIds[playerid][SVC_QuizStep[playerid]],question,sizeof(question),options,correct);
+        if(listitem==correct) SVC_QuizScore[playerid]++;
+        SVC_QuizStep[playerid]++;
+        if(SVC_QuizStep[playerid]<SVC_QUIZ_COUNT) return FactionServices_ShowQuiz(playerid);
+        new actorid=SVC_QuizActor[playerid],actordb=SVC_QuizActorDb[playerid];
+        SVC_QuizStep[playerid]=0;
+        if(SVC_QuizScore[playerid]<7)
+        {
+            Info(playerid,"Ujian teori belum lulus. Nilai kamu %d/10; minimal 7 jawaban benar.",SVC_QuizScore[playerid]);
+            SVC_QuizScore[playerid]=0;
+            SVC_QuizActor[playerid]=INVALID_PLAYER_ID;
+            return 1;
+        }
+        SVC_QuizScore[playerid]=0;
+        SVC_QuizActor[playerid]=INVALID_PLAYER_ID;
+        return FactionServices_Pay(actorid,playerid,"driver_license",SVC_ACT_DRIVER,actordb);
+    }
+    return 0;
+}
