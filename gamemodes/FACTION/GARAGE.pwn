@@ -257,8 +257,10 @@ CMD:frepair(playerid,params[])
     if(GetPlayerState(playerid)!=PLAYER_STATE_DRIVER) return Error(playerid,"Kamu harus mengemudikan kendaraan yang sedang diperbaiki.");
     new vehicleid=GetPlayerVehicleID(playerid),assetid=FG_VehicleDbId[vehicleid],query[256];
     if(assetid<1||FG_VehicleFaction[vehicleid]!=pData[playerid][pFaction]) return Error(playerid,"Kendaraan ini bukan kendaraan faction kamu.");
-    if(!IsPlayerInRangeOfPoint(playerid,6.0,FG_RepairX[playerid],FG_RepairY[playerid],FG_RepairZ[playerid]))
-        return Error(playerid,"Perbaikan hanya dapat dilakukan di Broke Garage.");
+    if(GetPlayerVirtualWorld(playerid)!=FG_RepairWorld[playerid]||
+       GetPlayerInterior(playerid)!=FG_RepairInterior[playerid]||
+       !IsPlayerInRangeOfPoint(playerid,6.0,FG_RepairX[playerid],FG_RepairY[playerid],FG_RepairZ[playerid]))
+        return Error(playerid,"Perbaikan hanya dapat dilakukan di Broke Garage faction pada world dan interior yang benar.");
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RepairVehicle(%d,%d,%d)",pData[playerid][pFaction],assetid,pData[playerid][pID]);
     mysql_tquery(g_SQL,query,"FactionGarage_OnRepaired","ddd",playerid,pData[playerid][pID],vehicleid);
     return 1;
