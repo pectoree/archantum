@@ -654,5 +654,61 @@ BEGIN
  END IF;
 END$$
 
+DROP PROCEDURE IF EXISTS Faction_ClaimVehicle$
+CREATE PROCEDURE Faction_ClaimVehicle(
+ IN p_faction INT UNSIGNED,
+ IN p_asset BIGINT UNSIGNED,
+ IN p_garage BIGINT UNSIGNED,
+ IN p_actor INT UNSIGNED,
+ IN p_repair TINYINT UNSIGNED
+)
+BEGIN
+ DECLARE v_found TINYINT DEFAULT 1;
+ DECLARE v_lock INT UNSIGNED DEFAULT 0;
+ DECLARE v_type VARCHAR(8) DEFAULT '';
+ DECLARE v_home BIGINT UNSIGNED DEFAULT 0;
+ DECLARE v_broke TINYINT UNSIGNED DEFAULT 0;
+ DECLARE v_spawned TINYINT UNSIGNED DEFAULT 0;
+ DECLARE v_other INT UNSIGNED DEFAULT 0;
+ DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found=0;
+ START TRANSACTION;
+ SELECT id INTO v_lock FROM factions WHERE id=p_faction AND is_active=1 FOR UPDATE;
+ IF v_found=0 THEN
+  ROLLBACK; SELECT 0 AS success,3 AS reason;
+ ELSE
+  SET v_found=1;
+  SELECT garage_type INTO v_type FROM faction_garages
+   WHERE id=p_garage AND faction_id=p_faction AND active=1 FOR UPDATE;
+  IF v_found=0 THEN
+   ROLLBACK; SELECT 0 AS success,3 AS reason;
+  ELSE
+   SET v_found=1;
+   SELECT home_garage_id,broke,is_spawned INTO v_home,v_broke,v_spawned
+    FROM faction_vehicles WHERE id=p_asset AND faction_id=p_faction AND active=1 FOR UPDATE;
+   IF v_found=0 OR v_spawned<>0 THEN
+    ROLLBACK; SELECT 0 AS success,1 AS reason;
+   ELSEIF p_repair=1 AND (v_type<>'BROKE' OR v_broke<>1) THEN
+    ROLLBACK; SELECT 0 AS success,3 AS reason;
+   ELSEIF p_repair=0 AND (v_type<>'MAIN' OR v_home<>p_garage OR v_broke<>0) THEN
+    ROLLBACK; SELECT 0 AS success,3 AS reason;
+   ELSEIF p_repair=1 THEN
+    SELECT COUNT(*) INTO v_other FROM faction_vehicles
+     WHERE faction_id=p_faction AND broke=1 AND is_spawned=1 AND active=1 AND id<>p_asset;
+    IF v_other>0 THEN
+     ROLLBACK; SELECT 0 AS success,2 AS reason;
+    ELSE
+     UPDATE faction_vehicles SET is_spawned=1,responsible_id=p_actor
+      WHERE id=p_asset AND faction_id=p_faction AND is_spawned=0;
+     COMMIT; SELECT 1 AS success,0 AS reason;
+    END IF;
+   ELSE
+    UPDATE faction_vehicles SET is_spawned=1,responsible_id=p_actor
+     WHERE id=p_asset AND faction_id=p_faction AND is_spawned=0;
+    COMMIT; SELECT 1 AS success,0 AS reason;
+   END IF;
+  END IF;
+ END IF;
+END$
+
 DELIMITER ;
 COMMIT;
