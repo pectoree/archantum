@@ -10,7 +10,9 @@ new NEWS_Text[MAX_PLAYERS][128];
 
 stock News_Request(playerid,action,const text[],targetid)
 {
-    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1)
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn])
+        return Error(playerid,"Player tidak valid.");
+    if(action!=NEWS_ACT_LIVE&&pData[playerid][pFaction]<1)
         return Error(playerid,"Kamu bukan anggota faction aktif.");
     if(action==NEWS_ACT_LIVE)
     {
@@ -106,7 +108,7 @@ public News_OnFaction(playerid,dbid)
         }
         case NEWS_ACT_ONLINE:
         {
-            new list[2048],line[128],duty[16];
+            new list[4096],line[128],duty[16];
             format(list,sizeof(list),"Name\tRank\tStatus\tDuty Time\n");
             foreach(new i:Player)
             {
@@ -114,7 +116,7 @@ public News_OnFaction(playerid,dbid)
                 format(duty,sizeof(duty),pData[i][pOnDuty]?"On Duty":"Off Duty");
                 format(line,sizeof(line),"%s(%d)\t%s(%d)\t%s\t%d min\n",
                     pData[i][pName],i,GetFactionRank(i),pData[i][pFactionRank],duty,pData[i][pFactionDutyMinutes]);
-                strcat(list,line);
+                strcat(list,line,sizeof(list));
             }
             ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_TABLIST_HEADERS,factionname,list,"Close","");
         }
