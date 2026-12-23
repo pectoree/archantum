@@ -687,7 +687,7 @@ public FC_OnAccessList(playerid,playerdbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     FC_AccessCount[playerid]=cache_num_rows();
     if(!FC_AccessCount[playerid]) return Error(playerid,"Permission faction belum dibuat. Jalankan migrasi terbaru.");
-    new list[4096],line[160],rankname[32],permission[48],state[8];
+    new list[4096],line[160],rankname[32],permission[48],statusText[8];
     format(list,sizeof(list),"Rank\\tPermission\\tAccess\\n");
     for(new i;i<FC_AccessCount[playerid]&&i<FC_MAX_ACCESS;i++)
     {
@@ -696,7 +696,7 @@ public FC_OnAccessList(playerid,playerdbid)
         cache_get_value_name_int(i,"allowed",allowed);
         cache_get_value_name(i,"rank_name",rankname,sizeof(rankname));
         cache_get_value_name(i,"permission_key",permission,sizeof(permission));
-        if(allowed) format(state,sizeof(state),"ON"); else format(state,sizeof(state),"OFF");
+        if(allowed) format(statusText,sizeof(statusText),"ON"); else format(statusText,sizeof(statusText),"OFF");
         format(line,sizeof(line),"%s\\t%s\\t%s\\n",rankname,permission,state);
         strcat(list,line);
     }
