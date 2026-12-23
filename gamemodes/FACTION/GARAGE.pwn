@@ -201,17 +201,17 @@ public FactionGarage_OnRepairSlotCheck(playerid,playerdbid,assetid,home,Float:x,
     if(cache_num_rows()) return Error(playerid,"Masih ada satu kendaraan yang sedang aktif di Broke Garage.");
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),"SELECT faction_id,model_id,color1,color2,vehicle_health FROM faction_vehicles WHERE id=%d AND faction_id=%d AND is_spawned=0 AND broke=1 LIMIT 1",assetid,pData[playerid][pFaction]);
-    mysql_tquery(g_SQL,query,"FactionGarage_OnRepairVehicleData","ddffffii",playerid,playerdbid,assetid,x,y,z,a,world,interior);
+    mysql_tquery(g_SQL,query,"FactionGarage_OnRepairVehicleData","dddffffii",playerid,playerdbid,assetid,home,x,y,z,a,world,interior);
     return 1;
 }
-forward FactionGarage_OnRepairVehicleData(playerid,playerdbid,assetid,Float:x,Float:y,Float:z,Float:a,world,interior);
-public FactionGarage_OnRepairVehicleData(playerid,playerdbid,assetid,Float:x,Float:y,Float:z,Float:a,world,interior)
+forward FactionGarage_OnRepairVehicleData(playerid,playerdbid,assetid,home,Float:x,Float:y,Float:z,Float:a,world,interior);
+public FactionGarage_OnRepairVehicleData(playerid,playerdbid,assetid,home,Float:x,Float:y,Float:z,Float:a,world,interior)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||!cache_num_rows()) return 1;
     new factionid,model,color1,color2; new Float:health;
     cache_get_value_name_int(0,"faction_id",factionid); cache_get_value_name_int(0,"model_id",model);
     cache_get_value_name_int(0,"color1",color1); cache_get_value_name_int(0,"color2",color2); cache_get_value_name_float(0,"vehicle_health",health);
-    FactionGarage_CreateVehicle(playerid,playerdbid,assetid,factionid,0,model,color1,color2,health,x,y,z,a,world,interior,1);
+    FactionGarage_CreateVehicle(playerid,playerdbid,assetid,factionid,home,model,color1,color2,health,x,y,z,a,world,interior,1);
     return 1;
 }
 stock FactionGarage_CreateVehicle(playerid,playerdbid,assetid,factionid,home,model,color1,color2,Float:health,Float:x,Float:y,Float:z,Float:a,world,interior,repair)
@@ -268,7 +268,7 @@ public FactionGarage_OnBrokeNear(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     if(!cache_num_rows()) return Error(playerid,"Kamu tidak berada di point Broke Garage faction.");
-    FG_RepairPoint[playerid]=cache_get_value_name_int(0,"id",FG_RepairPoint[playerid]);
+    cache_get_value_name_int(0,"id",FG_RepairPoint[playerid]);
     cache_get_value_name_float(0,"spawnx",FG_RepairX[playerid]); cache_get_value_name_float(0,"spawny",FG_RepairY[playerid]);
     cache_get_value_name_float(0,"spawnz",FG_RepairZ[playerid]); cache_get_value_name_float(0,"spawna",FG_RepairA[playerid]);
     cache_get_value_name_int(0,"world",FG_RepairWorld[playerid]); cache_get_value_name_int(0,"interior",FG_RepairInterior[playerid]);
