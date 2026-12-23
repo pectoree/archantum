@@ -18187,70 +18187,53 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == MDC_HOUSE)
 	{
-		new str[254], count = 0;
 		if(response)
 		{
-			if(isnull(inputtext))
+			new str[1024],count=0;
+			if(isnull(inputtext)||strlen(inputtext)>25)
 			{
-				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nMasukan nama pemilik rumah:");
-				ShowPlayerDialog(playerid, MDC_HOUSE, DIALOG_STYLE_INPUT, "MDC Menu (House)", str, "Yes", "No");
+				format(str,sizeof(str),"Masukkan nama pemilik rumah (maksimal 25 karakter):");
+				ShowPlayerDialog(playerid,MDC_HOUSE,DIALOG_STYLE_INPUT,"MDC Menu (House)",str,"Yes","No");
 				return 1;
 			}
-			if(strlen(inputtext) > 25)
+			format(pData[playerid][pTargetMDC],MAX_PLAYER_NAME,"%s",inputtext);
+			for(new i=0;i<MAX_HOUSES;i++)
 			{
-				format(str, sizeof(str), "ERROR: Tidak boleh lebih dari 25 character!\n\nMasukan nama pemilik rumah:");
-				ShowPlayerDialog(playerid, MDC_HOUSE, DIALOG_STYLE_INPUT, "MDC Menu (House)", str, "Yes", "No");
-				return 1;
+				if(!Iter_Contains(Houses,i)) continue;
+				if(strcmp(hData[i][hOwner],pData[playerid][pTargetMDC],true)) continue;
+				count++;
+				format(str,sizeof(str),"%sHouse (ID: %d)\n",str,i);
 			}
-
-			format(pData[playerid][pTargetMDC], MAX_PLAYER_NAME, inputtext);
-			for(new i = 0; i < MAX_HOUSES; i++)
+			if(count>0)
+				ShowPlayerDialog(playerid,MDC_HOUSE_MENU,DIALOG_STYLE_LIST,"MDC Menu (House)",str,"Select","Cancel");
+			else
 			{
-				if(Iter_Contains(Houses, i))
-				{
-					if(!strcmp(hData[i][hOwner], pData[playerid][pTargetMDC]))
-					{
-						count++;
-						format(str, sizeof(str), "%sHouse (ID: %d)\n", str, i);
-					}
-					ShowPlayerDialog(playerid, MDC_HOUSE_MENU, DIALOG_STYLE_LIST, "MDC Menu (House)", str, "Select", "Cancel");
-				}
-			}
-
-			if(count <= 0)
-			{
-				format(str, sizeof(str), "ERROR:\nTidak dapat menemukan rumah dengan pemilik (%s)\n\nMasukan nama pemilik rumah:", pData[playerid][pTargetMDC]);
-				ShowPlayerDialog(playerid, MDC_HOUSE, DIALOG_STYLE_INPUT, "MDC Menu (House)", str, "Yes", "No");
+				format(str,sizeof(str),"Tidak ditemukan rumah milik %s. Masukkan nama pemilik rumah:",pData[playerid][pTargetMDC]);
+				ShowPlayerDialog(playerid,MDC_HOUSE,DIALOG_STYLE_INPUT,"MDC Menu (House)",str,"Yes","No");
 			}
 		}
-		if(dialogid == MDC_PHONE)
+		return 1;
+	}
+	if(dialogid == MDC_PHONE)
+	{
+		if(!response) return 1;
+		new phone,targetid=INVALID_PLAYER_ID;
+		if(sscanf(inputtext,"d",phone)||phone<1)
 		{
-			new ph = floatround(strval(inputtext));
-			if(response)
-			{
-				if(isnull(inputtext))
-				{
-					format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nMasukan Nomor Handphone:");
-					ShowPlayerDialog(playerid, MDC_HOUSE, DIALOG_STYLE_INPUT, "MDC Menu (Phone Track)", str, "Yes", "No");
-					return 1;
-				}
-				foreach(new ii : Player)
-				{
-					if(pData[ii][pPhone] == ph)
-					{
-						if(pData[ii][pUsePhone] == 0) return Error(playerid, "Ponsel tersebut yang dituju sedang Offline");
-						if(IsPlayerInRangeOfPoint(ii, 20, 2179.9531,-1009.7586,1021.6880)) return Error(playerid, "Anda tidak dapat melakukan ini, orang yang dituju sedang berada di OOC Zone");
-						if(ii == INVALID_PLAYER_ID || !IsPlayerConnected(ii)) return Error(playerid, "This number is not actived!");
-
-						Info(playerid, "Kamu mencoba Mencari pemilik Handphone.", 8000);
-						pData[playerid][pLoading] = true;
-						pData[playerid][pActivityTime] = SetTimerEx("TrackPh", 1000, true, "id", playerid);
-						Showbar(playerid, 20, "SEARCHING", "TrackPh");
-					}
-				}
-			}
+			ShowPlayerDialog(playerid,MDC_PHONE,DIALOG_STYLE_INPUT,"MDC Menu (Phone Track)","Nomor telepon tidak valid. Masukkan nomor telepon target:","Yes","No");
 			return 1;
 		}
+		foreach(new ii:Player)
+		{
+			if(pData[ii][pPhone]==phone)
+			{
+				targetid=ii;
+				break;
+			}
+		}
+		if(targetid==INVALID_PLAYER_ID)
+			return Error(playerid,"Nomor telepon tidak aktif atau pemiliknya sedang offline.");
+		return FactionMDC_StartPhoneTrack(playerid,targetid,phone);
 	}
 	if(dialogid == MDC_VEHICLE_MENU)
 	{

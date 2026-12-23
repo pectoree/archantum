@@ -150,46 +150,113 @@ ReturnMdcHouseID(playerid, hslot)
 }
 
 
-forward trackph(playerid, to_player);
-public trackph(playerid, to_player)
-{
 
-	{
-	   	if(pData[playerid][pActivityTime] >= 100)
-	   	{
-	    	InfoTD_MSG(playerid, 8000, "Searching done!");
-			KillTimer(pData[playerid][pActivityTime]);
-			pData[playerid][pLoading] = false;
-			pData[playerid][pActivityTime] = 0;
-			ShowPhone(playerid);
-		}
- 		else if(pData[playerid][pActivityTime] < 100)
-		{
-  			pData[playerid][pActivityTime] += 5;
- 			PlayerPlaySound(playerid, 1053, 0.0, 0.0, 0.0);
-	   	}
-	}
-	return 1;
+new MDCPhoneTimer[MAX_PLAYERS], MDCPhoneProgress[MAX_PLAYERS];
+new MDCPhoneTarget[MAX_PLAYERS], MDCPhoneTargetDb[MAX_PLAYERS], MDCPhoneNumber[MAX_PLAYERS];
+
+stock FactionMDC_StartPhoneTrack(playerid,targetid,phone)
+{
+    new type[8];
+    GetPVarString(playerid,"MDC_TYPE",type,sizeof(type));
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        !pData[playerid][pOnDuty]||strcmp(type,"PD",true)!=0)
+        return Error(playerid,"Phone Track hanya dapat digunakan petugas PD yang sedang On Duty.");
+    if(playerid==targetid||!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]||
+        pData[targetid][pPhone]!=phone)
+        return Error(playerid,"Nomor telepon tidak valid atau pemiliknya sudah offline.");
+    if(pData[targetid][pUsePhone]==0)
+        return Error(playerid,"Ponsel tersebut sedang tidak aktif.");
+    if(IsPlayerInRangeOfPoint(targetid,20.0,2179.9531,-1009.7586,1021.6880))
+        return Error(playerid,"Pelacakan tidak dapat dilakukan saat target berada di OOC Zone.");
+    if(pData[playerid][pLoading])
+        return Error(playerid,"Kamu sedang menjalankan aktivitas lain.");
+    if(MDCPhoneTimer[playerid]) KillTimer(MDCPhoneTimer[playerid]);
+    MDCPhoneProgress[playerid]=0;
+    MDCPhoneTarget[playerid]=targetid;
+    MDCPhoneTargetDb[playerid]=pData[targetid][pID];
+    MDCPhoneNumber[playerid]=phone;
+    pData[playerid][pLoading]=true;
+    MDCPhoneTimer[playerid]=SetTimerEx("MDC_PhoneTrackTick",1000,true,"ddd",
+        playerid,pData[playerid][pID],pData[targetid][pID]);
+    if(!MDCPhoneTimer[playerid])
+    {
+        pData[playerid][pLoading]=false;
+        MDCPhoneTarget[playerid]=INVALID_PLAYER_ID;
+        return Error(playerid,"Timer pelacakan gagal dimulai.");
+    }
+    Info(playerid,"Pelacakan nomor %d dimulai. Proses membutuhkan 20 detik.",phone);
+    return 1;
 }
 
-forward ShowPhone(playerid);
-public ShowPhone(playerid)
+stock FactionMDC_CancelPhoneTrack(playerid,bool:notify=false)
 {
-	new number;
-	new str[648];
-	new otherid;
-	new zone[MAX_ZONE_NAME];
-	new sext[40];
-	new Float:sX, Float:sY, Float:sZ;
-	GetPlayerPos(otherid, sX, sY, sZ);
-	SetPlayerCheckpoint(playerid, sX, sY, sZ, 5.0);
-	pData[playerid][pSuspectTimer] = 120;
-	Info(playerid, "You Has Succesfull Track Ph Number %d", number);
-	if(pData[otherid][pGender] == 1) { sext = "Male"; } else { sext = "Female"; }
+    if(MDCPhoneTimer[playerid])
+    {
+        KillTimer(MDCPhoneTimer[playerid]);
+        MDCPhoneTimer[playerid]=0;
+    }
+    MDCPhoneProgress[playerid]=0;
+    MDCPhoneTarget[playerid]=INVALID_PLAYER_ID;
+    MDCPhoneTargetDb[playerid]=0;
+    MDCPhoneNumber[playerid]=0;
+    if(IsPlayerConnected(playerid)) pData[playerid][pLoading]=false;
+    if(notify&&IsPlayerConnected(playerid))
+        Error(playerid,"Pelacakan nomor telepon dibatalkan karena target tidak tersedia.");
+    return 1;
+}
 
-	GetPlayer3DZone(otherid, zone, sizeof(zone));
+forward MDC_PhoneTrackTick(playerid,playerdbid,targetdbid);
+public MDC_PhoneTrackTick(playerid,playerdbid,targetdbid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid)
+    {
+        if(playerid>=0&&playerid<MAX_PLAYERS&&MDCPhoneTimer[playerid])
+            KillTimer(MDCPhoneTimer[playerid]);
+        MDCPhoneTimer[playerid]=0;
+        MDCPhoneProgress[playerid]=0;
+        MDCPhoneTarget[playerid]=INVALID_PLAYER_ID;
+        return 1;
+    }
+    new targetid=MDCPhoneTarget[playerid];
+    if(targetid==INVALID_PLAYER_ID||!IsPlayerConnected(targetid)||
+        !pData[targetid][IsLoggedIn]||pData[targetid][pID]!=targetdbid||
+        pData[targetid][pPhone]!=MDCPhoneNumber[playerid]||pData[targetid][pUsePhone]==0)
+    {
+        FactionMDC_CancelPhoneTrack(playerid,true);
+        return 1;
+    }
+    MDCPhoneProgress[playerid]++;
+    if(MDCPhoneProgress[playerid]<20) return 1;
+    if(MDCPhoneTimer[playerid]) KillTimer(MDCPhoneTimer[playerid]);
+    MDCPhoneTimer[playerid]=0;
+    MDCPhoneProgress[playerid]=0;
+    pData[playerid][pLoading]=false;
+    InfoTD_MSG(playerid,8000,"~g~SEARCHING DONE");
+    return MDC_ShowPhoneInfo(playerid,targetid,MDCPhoneNumber[playerid]);
+}
 
-	format(str, sizeof(str), "{037bfc}Name: {ffffff}%s\n{037bfc}Gender: {ffffff}%s\n{037bfc}Brithday Date: {ffffff}%s\n\n{ffffff}Last Location At {037bfc}%s", ReturnName(otherid), sext, pData[otherid][pAge], zone);
-	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "{ffffff}Phone Info", str, "Close","");
-	return 1;
+stock MDC_ShowPhoneInfo(playerid,targetid,number)
+{
+    if(!IsPlayerConnected(playerid)||!IsPlayerConnected(targetid)) return 0;
+    new str[648],zone[MAX_ZONE_NAME],sext[16];
+    new Float:x,Float:y,Float:z;
+    GetPlayerPos(targetid,x,y,z);
+    SetPlayerCheckpoint(playerid,x,y,z,5.0);
+    pData[playerid][pSuspectTimer]=120;
+    if(pData[targetid][pGender]==1) format(sext,sizeof(sext),"Male");
+    else format(sext,sizeof(sext),"Female");
+    GetPlayer3DZone(targetid,zone,sizeof(zone));
+    format(str,sizeof(str),
+        "{037bfc}Phone: {ffffff}%d\n{037bfc}Name: {ffffff}%s\n{037bfc}Gender: {ffffff}%s\n{037bfc}Birthday: {ffffff}%s\n\n{ffffff}Last Location: {037bfc}%s",
+        number,ReturnName(targetid),sext,pData[targetid][pAge],zone);
+    ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Phone Track Result",str,"Close","");
+    return 1;
+}
+
+hook OnPlayerDisconnect(playerid,reason)
+{
+    #pragma unused reason
+    FactionMDC_CancelPhoneTrack(playerid,false);
+    return 1;
 }
