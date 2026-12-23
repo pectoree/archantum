@@ -136,6 +136,18 @@ FROM factions f
 CROSS JOIN (SELECT '3' AS weapon_id UNION ALL SELECT '24' UNION ALL SELECT '22' UNION ALL SELECT '29' UNION ALL SELECT '31' UNION ALL SELECT '34') r
 WHERE f.type='PD' AND f.is_active=1;
 
+
+INSERT IGNORE INTO faction_recipes(faction_id,recipe_key,output_item,marijuana_cost,batch_size,cooldown_seconds)
+SELECT f.id,r.key_name,r.output_name,0,5,1 FROM factions f
+CROSS JOIN (
+ SELECT 'MEDICINE' AS key_name,'Medicine' AS output_name UNION ALL
+ SELECT 'ANTIDEPRESSANT','Antidepressant' UNION ALL SELECT 'BANDAGE','Bandage'
+) r
+WHERE f.type='MD' AND f.is_active=1;
+
+INSERT IGNORE INTO faction_services(faction_id,service_code,service_name,price,enabled)
+SELECT id,'import_marijuana','Import Marijuana',0,1 FROM factions WHERE type='MD' AND is_active=1;
+
 CREATE TABLE IF NOT EXISTS faction_garages(
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,faction_id INT UNSIGNED NOT NULL,garage_type ENUM('MAIN','BROKE') NOT NULL,
  name VARCHAR(48) NOT NULL DEFAULT '',posx FLOAT NOT NULL DEFAULT 0,posy FLOAT NOT NULL DEFAULT 0,posz FLOAT NOT NULL DEFAULT 0,
@@ -416,6 +428,94 @@ BEGIN
  INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
   VALUES(p_faction,p_actor,'ARMOR_RETURN',CONCAT('Returned ',p_amount,' of ',p_issued),NOW());
  COMMIT; SELECT 1 AS success;
+END$$
+
+
+DROP PROCEDURE IF EXISTS Faction_CraftDrug$$
+CREATE PROCEDURE Faction_CraftDrug(IN p_faction INT UNSIGNED,IN p_recipe VARCHAR(48),IN p_actor INT UNSIGNED)
+BEGIN
+ DECLARE v_exists INT DEFAULT 0;
+ DECLARE v_output VARCHAR(48) DEFAULT '';
+ DECLARE v_cost INT UNSIGNED DEFAULT 0;
+ DECLARE v_batch INT UNSIGNED DEFAULT 5;
+ DECLARE v_cooldown INT UNSIGNED DEFAULT 1;
+ DECLARE v_until INT UNSIGNED DEFAULT 0;
+ DECLARE v_stock BIGINT UNSIGNED DEFAULT 0;
+ START TRANSACTION;
+ SELECT COUNT(*) INTO v_exists FROM factions WHERE id=p_faction AND type='MD' AND is_active=1 FOR UPDATE;
+ SELECT COALESCE(MAX(output_item),''),COALESCE(MAX(marijuana_cost),0),COALESCE(MAX(batch_size),5),COALESCE(MAX(cooldown_seconds),1)
+ INTO v_output,v_cost,v_batch,v_cooldown FROM faction_recipes WHERE faction_id=p_faction AND recipe_key=p_recipe;
+ INSERT IGNORE INTO faction_crafting(faction_id,recipe_key,cooldown_until,stock,updated_at)
+ VALUES(p_faction,p_recipe,0,0,NOW());
+ SELECT cooldown_until INTO v_until FROM faction_crafting WHERE faction_id=p_faction AND recipe_key=p_recipe FOR UPDATE;
+ SELECT COALESCE(SUM(quantity),0) INTO v_stock FROM faction_storage
+  WHERE faction_id=p_faction AND item_type='DRUG_RAW' AND item_key='Marijuana' FOR UPDATE;
+ IF v_exists=0 OR v_output='' OR v_cost<1 THEN
+  ROLLBACK; SELECT 0 AS success,3 AS reason;
+ ELSEIF v_until>UNIX_TIMESTAMP() THEN
+  ROLLBACK; SELECT 0 AS success,1 AS reason;
+ ELSEIF v_stock<v_cost THEN
+  ROLLBACK; SELECT 0 AS success,2 AS reason;
+ ELSE
+  UPDATE faction_storage SET quantity=quantity-v_cost,updated_at=NOW()
+   WHERE faction_id=p_faction AND item_type='DRUG_RAW' AND item_key='Marijuana' AND quantity>=v_cost;
+  INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
+   VALUES(p_faction,'MEDICINE',v_output,v_batch,5,NOW())
+   ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),unit_weight=VALUES(unit_weight),updated_at=NOW();
+  UPDATE faction_crafting SET cooldown_until=UNIX_TIMESTAMP()+GREATEST(v_cooldown,1),updated_at=NOW()
+   WHERE faction_id=p_faction AND recipe_key=p_recipe;
+  INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
+   VALUES(p_faction,p_actor,'DRUG_CRAFT',CONCAT(v_output,' x',v_batch),NOW());
+  COMMIT; SELECT 1 AS success,0 AS reason;
+ END IF;
+END$$
+
+DROP PROCEDURE IF EXISTS Faction_TakeMedicine$$
+CREATE PROCEDURE Faction_TakeMedicine(IN p_faction INT UNSIGNED,IN p_item VARCHAR(48),IN p_amount INT UNSIGNED,IN p_actor INT UNSIGNED)
+BEGIN
+ START TRANSACTION;
+ UPDATE faction_storage SET quantity=quantity-p_amount,updated_at=NOW()
+  WHERE faction_id=p_faction AND item_type='MEDICINE' AND item_key=p_item AND quantity>=p_amount AND p_amount>0;
+ IF ROW_COUNT()=0 THEN
+  ROLLBACK; SELECT 0 AS success;
+ ELSE
+  INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
+   VALUES(p_faction,p_actor,'MEDICINE_TAKE',CONCAT(p_item,' x',p_amount),NOW());
+  COMMIT; SELECT 1 AS success;
+ END IF;
+END$$
+
+DROP PROCEDURE IF EXISTS Faction_ReturnMedicine$$
+CREATE PROCEDURE Faction_ReturnMedicine(IN p_faction INT UNSIGNED,IN p_item VARCHAR(48),IN p_amount INT UNSIGNED)
+BEGIN
+ INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
+  VALUES(p_faction,'MEDICINE',p_item,p_amount,5,NOW())
+  ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),updated_at=NOW();
+ SELECT 1 AS success;
+END$$
+
+DROP PROCEDURE IF EXISTS Faction_ImportMarijuana$$
+CREATE PROCEDURE Faction_ImportMarijuana(IN p_faction INT UNSIGNED,IN p_grams INT UNSIGNED,IN p_total BIGINT UNSIGNED,IN p_actor INT UNSIGNED)
+BEGIN
+ DECLARE v_gov INT UNSIGNED DEFAULT 0;
+ START TRANSACTION;
+ SELECT MIN(id) INTO v_gov FROM factions WHERE type='GOV' AND is_active=1;
+ UPDATE factions SET bank_balance=bank_balance-p_total WHERE id=p_faction AND type='MD' AND bank_balance>=p_total AND p_grams>=10 AND MOD(p_grams,10)=0;
+ IF ROW_COUNT()=0 OR v_gov=0 THEN
+  ROLLBACK; SELECT 0 AS success,1 AS reason;
+ ELSE
+  UPDATE factions SET bank_balance=bank_balance+p_total WHERE id=v_gov;
+  INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
+   VALUES(p_faction,'DRUG_RAW','Marijuana',p_grams,1,NOW())
+   ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),unit_weight=1,updated_at=NOW();
+  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
+   VALUES(p_faction,p_actor,'OUT',p_total,'MARIJUANA_IMPORT',0,NOW());
+  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
+   VALUES(v_gov,p_actor,'IN',p_total,'MARIJUANA_IMPORT',0,NOW());
+  INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
+   VALUES(p_faction,p_actor,'MARIJUANA_IMPORT',CONCAT(p_grams,' grams'),NOW());
+  COMMIT; SELECT 1 AS success,0 AS reason;
+ END IF;
 END$$
 
 DELIMITER ;

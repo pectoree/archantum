@@ -225,6 +225,10 @@ public FactionCore_OnCreate(playerid)
     mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_recipes(faction_id,recipe_key,output_item,component_cost,material_cost,batch_size,cooldown_seconds) SELECT %d,r.weapon_id,r.weapon_id,0,0,1,3600 FROM factions f CROSS JOIN (SELECT '3' AS weapon_id UNION ALL SELECT '24' UNION ALL SELECT '22' UNION ALL SELECT '29' UNION ALL SELECT '31' UNION ALL SELECT '34') r WHERE f.id=%d AND f.type='PD'",factionid,factionid);
     mysql_tquery(g_SQL,query);
+    format(query,sizeof(query),"INSERT IGNORE INTO faction_recipes(faction_id,recipe_key,output_item,component_cost,material_cost,batch_size,cooldown_seconds) SELECT %d,r.key_name,r.key_name,0,0,1,3600 FROM factions f CROSS JOIN (SELECT '3' AS key_name UNION ALL SELECT '24' UNION ALL SELECT '22' UNION ALL SELECT '29' UNION ALL SELECT '31' UNION ALL SELECT '34') r WHERE f.id=%d AND f.type='PD'",factionid,factionid);
+    mysql_tquery(g_SQL,query);
+    format(query,sizeof(query),"INSERT IGNORE INTO faction_recipes(faction_id,recipe_key,output_item,marijuana_cost,batch_size,cooldown_seconds) SELECT %d,r.key_name,r.output_name,0,5,1 FROM factions f CROSS JOIN (SELECT 'MEDICINE' AS key_name,'Medicine' AS output_name UNION ALL SELECT 'ANTIDEPRESSANT','Antidepressant' UNION ALL SELECT 'BANDAGE','Bandage') r WHERE f.id=%d AND f.type='MD'",factionid,factionid);
+    mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT %d,r.rank_level,p.permission_key,IF(r.rank_level>=5,1,0) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'vehicle.manage') p WHERE r.faction_id=%d",factionid,factionid);
     mysql_tquery(g_SQL,query); FactionCore_Log(factionid,pData[playerid][pID],"FACTION_CREATE","Faction baru dibuat");
     Info(playerid,"Faction baru berhasil dibuat dengan ID %d.",factionid);
@@ -664,7 +668,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         {
             if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil perlengkapan.");
             if(!strcmp(FC_LockerType[playerid],"PD",true)) return FT_ShowLockerWeapons(playerid);
-            if(!strcmp(FC_LockerType[playerid],"MD",true)) return Info(playerid,"Stok obat MD belum dikonfigurasi.");
+            if(!strcmp(FC_LockerType[playerid],"MD",true)) return MD_ShowLocker(playerid);
         }
         if(listitem==3 && !strcmp(FC_LockerType[playerid],"PD",true))
         {
