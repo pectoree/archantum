@@ -206,7 +206,7 @@ public FactionGarage_OnVehicleClaimed(playerid,playerdbid,assetid,garageid,repai
     }
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT v.id,v.faction_id,v.model_id,v.color1,v.color2,v.vehicle_health,v.home_garage_id,g.spawnx,g.spawny,g.spawnz,g.spawna,g.world,g.interior FROM faction_vehicles v JOIN faction_garages g ON g.id=%d AND g.active=1 WHERE v.id=%d AND v.faction_id=%d AND v.active=1 AND v.is_spawned=1 AND v.responsible_id=%d LIMIT 1",
+        "SELECT v.id,v.faction_id,v.model_id,v.color1,v.color2,v.vehicle_health,v.home_garage_id,g.spawnx,g.spawny,g.spawnz,g.spawna,g.world,g.interior,g.posx,g.posy,g.posz FROM faction_vehicles v JOIN faction_garages g ON g.id=%d AND g.active=1 WHERE v.id=%d AND v.faction_id=%d AND v.active=1 AND v.is_spawned=1 AND v.responsible_id=%d LIMIT 1",
         garageid,assetid,pData[playerid][pFaction],playerdbid);
     mysql_tquery(g_SQL,query,"FactionGarage_OnSpawnData","dddd",playerid,playerdbid,assetid,repair);
     return 1;
@@ -225,12 +225,19 @@ public FactionGarage_OnSpawnData(playerid,playerdbid,assetid,repair)
         return Error(playerid,"Data kendaraan gagal dimuat. Klaim kendaraan dibatalkan.");
     }
     new factionid,model,color1,color2,home,world,interior;
-    new Float:health,Float:x,Float:y,Float:z,Float:a;
+    new Float:health,Float:x,Float:y,Float:z,Float:a,Float:px,Float:py,Float:pz;
     cache_get_value_name_int(0,"faction_id",factionid);
     cache_get_value_name_int(0,"model_id",model); cache_get_value_name_int(0,"color1",color1); cache_get_value_name_int(0,"color2",color2);
     cache_get_value_name_int(0,"home_garage_id",home); cache_get_value_name_float(0,"vehicle_health",health);
     cache_get_value_name_float(0,"spawnx",x); cache_get_value_name_float(0,"spawny",y); cache_get_value_name_float(0,"spawnz",z); cache_get_value_name_float(0,"spawna",a);
     cache_get_value_name_int(0,"world",world); cache_get_value_name_int(0,"interior",interior);
+    cache_get_value_name_float(0,"posx",px); cache_get_value_name_float(0,"posy",py); cache_get_value_name_float(0,"posz",pz);
+    if(GetPlayerVirtualWorld(playerid)!=world||GetPlayerInterior(playerid)!=interior||
+       !IsPlayerInRangeOfPoint(playerid,4.5,px,py,pz))
+    {
+        FactionGarage_ReleaseClaim(assetid,playerdbid);
+        return Error(playerid,"Kamu harus tetap berada di point garage saat mengambil kendaraan.");
+    }
     return FactionGarage_CreateVehicle(playerid,playerdbid,assetid,factionid,home,model,color1,color2,health,x,y,z,a,world,interior,repair);
 }
 stock FactionGarage_CreateVehicle(playerid,playerdbid,assetid,factionid,home,model,color1,color2,Float:health,Float:x,Float:y,Float:z,Float:a,world,interior,repair)
