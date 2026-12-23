@@ -662,7 +662,7 @@ BEGIN
  END IF;
 END$$
 
-DROP PROCEDURE IF EXISTS Faction_ClaimVehicle$
+DROP PROCEDURE IF EXISTS Faction_ClaimVehicle$$
 CREATE PROCEDURE Faction_ClaimVehicle(
  IN p_faction INT UNSIGNED,
  IN p_asset BIGINT UNSIGNED,
@@ -716,7 +716,7 @@ BEGIN
    END IF;
   END IF;
  END IF;
-END$
+END$$
 
 DELIMITER ;
 COMMIT;
