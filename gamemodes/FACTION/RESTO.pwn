@@ -257,12 +257,12 @@ public FactionResto_OnPublicMenu(playerid,actorDbId,targetid)
     return 1;
 }
 
-stock FactionResto_StartRefund(playerid,buyer,buyerDbId,factionid,const recipe[],amount,quantity)
+stock FactionResto_StartRefund(playerid,actorDbId,buyer,buyerDbId,factionid,const recipe[],amount,quantity)
 {
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RestoRefundPurchase(%d,%d,'%e',%d,%d)",
         buyerDbId,factionid,recipe,amount,quantity);
-    mysql_tquery(g_SQL,query,"FactionResto_OnRefunded","dddd",playerid,buyer,buyerDbId,FR_ActorDbId[playerid]);
+    mysql_tquery(g_SQL,query,"FactionResto_OnRefunded","dddd",playerid,buyer,buyerDbId,actorDbId);
     return 1;
 }
 forward FactionResto_OnRefunded(playerid,buyer,buyerDbId,actorDbId);
@@ -339,13 +339,13 @@ public FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid,staff,
         return 1;
     }
     if(!IsPlayerConnected(buyer)||pData[buyer][pID]!=buyerDbId)
-        return FactionResto_StartRefund(playerid,buyer,buyerDbId,factionid,recipe,price,quantity);
+        return FactionResto_StartRefund(playerid,actorDbId,buyer,buyerDbId,factionid,recipe,price,quantity);
     if(staff && (!IsPlayerConnected(playerid)||pData[playerid][pID]!=actorDbId||
         !pData[playerid][pOnDuty]||pData[playerid][pFaction]!=factionid||
         !FactionServices_TargetNear(playerid,buyer)))
-        return FactionResto_StartRefund(playerid,buyer,buyerDbId,factionid,recipe,price,quantity);
+        return FactionResto_StartRefund(playerid,actorDbId,buyer,buyerDbId,factionid,recipe,price,quantity);
     if(Inventory_Add(buyer,item,model,quantity)==-1)
-        return FactionResto_StartRefund(playerid,buyer,buyerDbId,factionid,recipe,price,quantity);
+        return FactionResto_StartRefund(playerid,actorDbId,buyer,buyerDbId,factionid,recipe,price,quantity);
     pData[buyer][pMoney]=money;
     UpdatePlayerData(buyer);
     Info(buyer,"Pembelian %s berhasil. Total: %s.",item,FormatMoney(price));
