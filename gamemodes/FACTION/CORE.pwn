@@ -11,6 +11,8 @@
 #define FC_INV_PAY 61009
 #define FC_INV_CONFIRM 61010
 #define FC_INV_LIST 61011
+#define FC_LOCKER 61030
+#define FC_UNIFORM 61031
 #define FC_GOV_PRICES 61012
 #define FC_GOV_PRICE_EDIT 61013
 #define FC_ACCESS_LIST 61014
@@ -25,6 +27,8 @@ new FC_PayId[MAX_PLAYERS], FC_PayAmount[MAX_PLAYERS];
 new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_MemberTarget[MAX_PLAYERS];
 new FC_ServiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_ServiceCount[MAX_PLAYERS], FC_ServiceSelected[MAX_PLAYERS];
 new bool:FC_IsGovManage[MAX_PLAYERS];
+new FC_LockerType[MAX_PLAYERS][12];
+new FactionDutyTimer[MAX_PLAYERS];
 new FC_AccessIds[MAX_PLAYERS][FC_MAX_ACCESS], FC_AccessCount[MAX_PLAYERS];
 
 
@@ -34,6 +38,129 @@ stock FactionCore_CreditGovTreasury(amount,actorid,source[])
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CreditGovTreasury(%d,%d,'%e')",amount,actorid,source);
     mysql_tquery(g_SQL,query);
+    return 1;
+}
+
+
+stock FactionCore_OpenLocker(playerid)
+{
+    if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
+    new query[512],Float:x,Float:y,Float:z;
+    GetPlayerPos(playerid,x,y,z);
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT f.type FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type='locker' AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=6.25 LIMIT 1",
+        pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
+    mysql_tquery(g_SQL,query,"FactionCore_OnLockerPoint","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionCore_OnLockerPoint(playerid,playerdbid);
+public FactionCore_OnLockerPoint(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Locker faction.");
+    cache_get_value_name(0,"type",FC_LockerType[playerid],12);
+    new title[64],list[192];
+    format(title,sizeof(title),"Faction Locker - %s",FC_LockerType[playerid]);
+    if(pData[playerid][pOnDuty]) format(list,sizeof(list),"Off Duty\nSelect Uniform");
+    else format(list,sizeof(list),"On Duty\nSelect Uniform");
+    if(!strcmp(FC_LockerType[playerid],"PD",true)) strcat(list,"\nPolice Equipment");
+    else if(!strcmp(FC_LockerType[playerid],"MD",true)) strcat(list,"\nMedical Supplies");
+    ShowPlayerDialog(playerid,FC_LOCKER,DIALOG_STYLE_LIST,title,list,"Select","Close");
+    return 1;
+}
+stock FactionCore_SetDuty(playerid,bool:enable)
+{
+    if(enable)
+    {
+        if(pData[playerid][pOnDuty]) return Error(playerid,"Kamu sudah On Duty.");
+        pData[playerid][pOnDuty]=1;
+        if(pData[playerid][pFacSkin]>0) SetPlayerSkin(playerid,pData[playerid][pFacSkin]);
+        SetFactionColor(playerid);
+        if(FactionDutyTimer[playerid]) KillTimer(FactionDutyTimer[playerid]);
+        FactionDutyTimer[playerid]=SetTimerEx("FactionCore_DutyTick",60000,true,"d",playerid);
+        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"ON_DUTY","Member mulai duty");
+        Info(playerid,"Kamu sekarang On Duty.");
+        InfoTD_MSG(playerid,3000,"~g~ON DUTY");
+    }
+    else
+    {
+        if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu belum On Duty.");
+        pData[playerid][pOnDuty]=0;
+        if(FactionDutyTimer[playerid]) KillTimer(FactionDutyTimer[playerid]);
+        FactionDutyTimer[playerid]=0;
+        SetPlayerColor(playerid,COLOR_WHITE);
+        SetPlayerSkin(playerid,pData[playerid][pSkin]);
+        new Float:armour; GetPlayerArmour(playerid,armour);
+        if(armour>0.0) SetPlayerArmourEx(playerid,0.0);
+        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"OFF_DUTY","Member mengakhiri duty");
+        Info(playerid,"Kamu sekarang Off Duty. Armor faction telah dikembalikan.");
+        InfoTD_MSG(playerid,3000,"~r~OFF DUTY");
+    }
+    UpdatePlayerData(playerid);
+    return 1;
+}
+forward FactionCore_DutyTick(playerid);
+public FactionCore_DutyTick(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||!pData[playerid][pOnDuty]||pData[playerid][pFaction]<1)
+    {
+        if(playerid>=0&&playerid<MAX_PLAYERS&&FactionDutyTimer[playerid])
+        {
+            KillTimer(FactionDutyTimer[playerid]);
+            FactionDutyTimer[playerid]=0;
+        }
+        return 1;
+    }
+    pData[playerid][pFactionDutyMinutes]++;
+    pData[playerid][pOnDutyTime]+=60;
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT paycheck_interval,paycheck_amount FROM factions WHERE id=%d AND is_active=1 LIMIT 1",pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FactionCore_OnDutyPaycheck","ddd",playerid,pData[playerid][pID],pData[playerid][pFaction]);
+    return 1;
+}
+forward FactionCore_OnDutyPaycheck(playerid,playerdbid,factionid);
+public FactionCore_OnDutyPaycheck(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid||!pData[playerid][pOnDuty]) return 1;
+    new interval,amount,query[256];
+    if(!cache_num_rows()) return 1;
+    cache_get_value_name_int(0,"paycheck_interval",interval);
+    cache_get_value_name_int(0,"paycheck_amount",amount);
+    if(interval<1) interval=60;
+    if(pData[playerid][pFactionDutyMinutes]>=interval)
+    {
+        if(amount>0) AddPlayerSalary(playerid,"Faction Duty",amount);
+        pData[playerid][pFactionDutyMinutes]-=interval;
+        Info(playerid,"Paycheck duty masuk ke Salary: %s.",FormatMoney(amount));
+        FactionCore_Log(factionid,playerdbid,"DUTY_PAYCHECK","Paycheck duty ditambahkan");
+    }
+    mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET faction_duty_minutes=%d,dutytime=%d,duty=%d WHERE reg_id=%d",
+        pData[playerid][pFactionDutyMinutes],pData[playerid][pOnDutyTime],pData[playerid][pOnDuty],playerdbid);
+    mysql_tquery(g_SQL,query);
+    return 1;
+}
+stock FactionCore_StopDuty(playerid,bool:disconnect=false)
+{
+    if(FactionDutyTimer[playerid])
+    {
+        KillTimer(FactionDutyTimer[playerid]);
+        FactionDutyTimer[playerid]=0;
+    }
+    if(pData[playerid][pOnDuty])
+    {
+        pData[playerid][pOnDuty]=0;
+        if(!disconnect)
+        {
+            SetPlayerColor(playerid,COLOR_WHITE);
+            SetPlayerSkin(playerid,pData[playerid][pSkin]);
+            new Float:armour; GetPlayerArmour(playerid,armour);
+            if(armour>0.0) SetPlayerArmourEx(playerid,0.0);
+        }
+        new query[160];
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET duty=0 WHERE reg_id=%d",pData[playerid][pID]);
+        mysql_tquery(g_SQL,query);
+        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"OFF_DUTY","Duty ditutup otomatis");
+    }
     return 1;
 }
 
@@ -506,6 +633,37 @@ stock FactionCore_StartInvoice(playerid,targetid)
 
 stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    if(dialogid==FC_LOCKER)
+    {
+        if(!response) return 1;
+        if(listitem==0) return FactionCore_SetDuty(playerid,!pData[playerid][pOnDuty]);
+        if(listitem==1)
+        {
+            ShowPlayerDialog(playerid,FC_UNIFORM,DIALOG_STYLE_INPUT,"Select Faction Uniform","Masukkan Skin ID 0-311 untuk uniform On Duty:","Save","Cancel");
+            return 1;
+        }
+        if(listitem==2)
+        {
+            if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil perlengkapan.");
+            if(!strcmp(FC_LockerType[playerid],"PD",true))
+                return Info(playerid,"Senjata dan armor PD dikelola melalui Gun Table dan Faction Storage.");
+            if(!strcmp(FC_LockerType[playerid],"MD",true))
+                return Info(playerid,"Obat hanya dapat diambil dari MD Locker setelah stok tersedia.");
+        }
+        return 1;
+    }
+    if(dialogid==FC_UNIFORM)
+    {
+        if(!response) return 1;
+        new skin=strval(inputtext);
+        if(skin<0||skin>311) return Error(playerid,"Skin ID harus 0 sampai 311.");
+        pData[playerid][pFacSkin]=skin;
+        if(pData[playerid][pOnDuty]) SetPlayerSkin(playerid,skin);
+        UpdatePlayerData(playerid);
+        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"UNIFORM_SET",inputtext);
+        Info(playerid,"Faction Uniform berhasil disimpan.");
+        return 1;
+    }
     if(dialogid==FC_ACCESS_LIST)
     {
         if(!response) return 1;
