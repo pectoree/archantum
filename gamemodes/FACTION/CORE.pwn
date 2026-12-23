@@ -353,7 +353,7 @@ public FactionCore_OnCreate(playerid)
     mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_services(faction_id,service_code,service_name,price,enabled) SELECT %d,'import_marijuana','Import Marijuana',0,1 FROM factions WHERE id=%d AND type='MD'",factionid,factionid);
     mysql_tquery(g_SQL,query);
-    format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT %d,r.rank_level,p.permission_key,IF(p.permission_key IN ('service.staff','locker.access','locker.duty','locker.uniform','locker.weapon','locker.armor','locker.medical','vehicle.access','vehicle.repair'),1,IF(r.rank_level>=10,1,0)) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'service.staff' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'locker.access' UNION ALL SELECT 'locker.duty' UNION ALL SELECT 'locker.uniform' UNION ALL SELECT 'locker.weapon' UNION ALL SELECT 'locker.armor' UNION ALL SELECT 'locker.medical' UNION ALL SELECT 'vehicle.manage' UNION ALL SELECT 'vehicle.access' UNION ALL SELECT 'vehicle.repair') p WHERE r.faction_id=%d",factionid,factionid);
+    format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT %d,r.rank_level,p.permission_key,IF(p.permission_key IN ('service.staff','locker.access','locker.duty','locker.uniform','locker.weapon','locker.armor','locker.medical','locker.items','vehicle.access','vehicle.repair'),1,IF(r.rank_level>=10,1,0)) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'service.staff' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'locker.access' UNION ALL SELECT 'locker.duty' UNION ALL SELECT 'locker.uniform' UNION ALL SELECT 'locker.weapon' UNION ALL SELECT 'locker.armor' UNION ALL SELECT 'locker.medical' UNION ALL SELECT 'locker.items' UNION ALL SELECT 'vehicle.manage' UNION ALL SELECT 'vehicle.access' UNION ALL SELECT 'vehicle.repair') p WHERE r.faction_id=%d",factionid,factionid);
     mysql_tquery(g_SQL,query); FactionCore_Log(factionid,pData[playerid][pID],"FACTION_CREATE","Faction baru dibuat");
     Info(playerid,"Faction baru berhasil dibuat dengan ID %d.",factionid);
     return 1;
@@ -388,6 +388,20 @@ CMD:editfaction(playerid,params[])
         mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET paycheck_interval=%d,paycheck_amount=%d WHERE id=%d AND is_active=1",minutes,amount,id);
         mysql_tquery(g_SQL,query); FactionCore_Log(id,pData[playerid][pID],"PAYCHECK_EDIT",value);
         return Info(playerid,"Konfigurasi paycheck diperbarui.");
+    }
+    if(!strcmp(type,"storage",true))
+    {
+        new slots,kg;
+        if(sscanf(value,"dd",slots,kg))
+            return Usage(playerid,"/editfaction [id] storage [slot 1-30] [kapasitas kg]");
+        if(slots<1||slots>30||kg<1||kg>1000)
+            return Error(playerid,"Slot harus 1-30 dan kapasitas 1-1000 kg.");
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE factions SET storage_slots=%d,storage_max=%d WHERE id=%d AND is_active=1",
+            slots,kg*1000,id);
+        mysql_tquery(g_SQL,query);
+        FactionCore_Log(id,pData[playerid][pID],"FACTION_STORAGE",value);
+        return Info(playerid,"Kapasitas Item Storage faction diperbarui: %d slot / %d kg.",slots,kg);
     }
     if(!strcmp(type,"management",true)) return FactionCore_SavePoint(playerid,id,"management");
     if(!strcmp(type,"locker",true)) return FactionCore_SavePoint(playerid,id,"locker");
@@ -1514,7 +1528,7 @@ public FC_OnRankSaved(playerid,playerdbid)
     {
         new query[1024],factionid=GetPVarInt(playerid,"FC_EDIT_FACTION");
         mysql_format(g_SQL,query,sizeof(query),
-            "INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT r.faction_id,r.rank_level,p.permission_key,IF(p.permission_key IN ('service.staff','locker.access','locker.duty','locker.uniform','locker.weapon','locker.armor','locker.medical','vehicle.access','vehicle.repair'),1,IF(r.access_tier=3,1,0)) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'service.staff' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'locker.access' UNION ALL SELECT 'locker.duty' UNION ALL SELECT 'locker.uniform' UNION ALL SELECT 'locker.weapon' UNION ALL SELECT 'locker.armor' UNION ALL SELECT 'locker.medical' UNION ALL SELECT 'vehicle.manage' UNION ALL SELECT 'vehicle.access' UNION ALL SELECT 'vehicle.repair') p WHERE r.faction_id=%d AND r.rank_level=%d",
+            "INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT r.faction_id,r.rank_level,p.permission_key,IF(p.permission_key IN ('service.staff','locker.access','locker.duty','locker.uniform','locker.weapon','locker.armor','locker.medical','locker.items','vehicle.access','vehicle.repair'),1,IF(r.access_tier=3,1,0)) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'service.staff' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'locker.access' UNION ALL SELECT 'locker.duty' UNION ALL SELECT 'locker.uniform' UNION ALL SELECT 'locker.weapon' UNION ALL SELECT 'locker.armor' UNION ALL SELECT 'locker.medical' UNION ALL SELECT 'locker.items' UNION ALL SELECT 'vehicle.manage' UNION ALL SELECT 'vehicle.access' UNION ALL SELECT 'vehicle.repair') p WHERE r.faction_id=%d AND r.rank_level=%d",
             factionid,added);
         mysql_tquery(g_SQL,query,"FC_OnRankPermSeed","dd",playerid,playerdbid);
         return 1;
