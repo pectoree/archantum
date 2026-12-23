@@ -81,6 +81,7 @@ public OnDiscordCommandPerformed(DCC_User:user, DCC_Channel:channel, cmdtext[], 
 #include <ui_showbox.inc>
 
 forward FactionResto_ShowPublicMenu(playerid,factionid,targetid);
+forward News_Request(playerid,action,const text[],targetid);
 
 //-----[ Modular ]-----
 // Forward declarations for module callbacks/functions implemented later in this translation unit.
