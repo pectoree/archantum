@@ -1106,10 +1106,10 @@ CMD:accept(playerid, params[])
                         "UPDATE players SET faction=%d,factionrank=1,factionlead=0 WHERE reg_id=%d",
                         pData[playerid][pFaction],pData[playerid][pID]);
                     mysql_tquery(g_SQL,factionQuery);
-					Info(playerid, "Anda telah menerima invite faction dari %s", pData[pData[playerid][pFacOffer]][pName]);
-					Info(pData[playerid][pFacOffer], "%s telah menerima invite faction yang anda tawari", pData[playerid][pName]);
-					pData[playerid][pFacInvite] = 0;
-					pData[playerid][pFacOffer] = -1;
+                    Info(playerid, "Anda telah menerima invite faction dari %s", pData[pData[playerid][pFacOffer]][pName]);
+                    Info(pData[playerid][pFacOffer], "%s telah menerima invite faction yang anda tawari", pData[playerid][pName]);
+                    pData[playerid][pFacInvite] = 0;
+                    pData[playerid][pFacOffer] = -1;
 				}
 				else
 				{
