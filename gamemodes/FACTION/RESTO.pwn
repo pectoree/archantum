@@ -20,6 +20,7 @@ new FR_RecipeQty[MAX_PLAYERS][FR_MAX_RECIPES];
 new FR_RecipePrice[MAX_PLAYERS][FR_MAX_RECIPES];
 new FR_DepositItem[MAX_PLAYERS][32];
 new FR_EditFaction[MAX_PLAYERS], FR_SelectedRecipe[MAX_PLAYERS][32];
+new bool:FR_BuyPending[MAX_PLAYERS];
 
 stock FactionResto_IsMember(playerid)
 {
@@ -212,6 +213,7 @@ stock FactionResto_ShowPublicMenu(playerid,factionid,targetid)
     FR_Target[playerid]=targetid;
     FR_TargetDbId[playerid]=pData[targetid][pID];
     FR_ActorDbId[playerid]=pData[playerid][pID];
+    FR_BuyPending[playerid]=false;
     if(SVC_StaffMode[playerid]&&!FactionServices_TargetNear(playerid,targetid))
         return Error(playerid,"Player layanan harus tetap berada di dekat petugas.");
     new query[1024];
@@ -255,10 +257,42 @@ public FactionResto_OnPublicMenu(playerid,actorDbId,targetid)
     return 1;
 }
 
+stock FactionResto_StartRefund(playerid,buyer,buyerDbId,factionid,const recipe[],amount,quantity)
+{
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RestoRefundPurchase(%d,%d,'%e',%d,%d)",
+        buyerDbId,factionid,recipe,amount,quantity);
+    mysql_tquery(g_SQL,query,"FactionResto_OnRefunded","dddd",playerid,buyer,buyerDbId,FR_ActorDbId[playerid]);
+    return 1;
+}
+forward FactionResto_OnRefunded(playerid,buyer,buyerDbId,actorDbId);
+public FactionResto_OnRefunded(playerid,buyer,buyerDbId,actorDbId)
+{
+    if(!cache_num_rows()) return 1;
+    new success,money;
+    cache_get_value_name_int(0,"success",success);
+    cache_get_value_name_int(0,"money",money);
+    if(!success)
+    {
+        printf("[FACTION RESTO] Refund gagal untuk player dbid=%d.",buyerDbId);
+        return 1;
+    }
+    if(IsPlayerConnected(buyer)&&pData[buyer][pID]==buyerDbId)
+    {
+        pData[buyer][pMoney]=money;
+        UpdatePlayerData(buyer);
+        Error(buyer,"Pembelian makanan dibatalkan. Uang dan stok berhasil dikembalikan.");
+    }
+    if(IsPlayerConnected(playerid)&&pData[playerid][pID]==actorDbId)
+        Error(playerid,"Transaksi RESTO dibatalkan dan refund selesai.");
+    return 1;
+}
+
 stock FactionResto_BuySelected(playerid,listitem)
 {
     if(listitem<0||listitem>=FR_RecipeCount[playerid]||listitem>=FR_MAX_RECIPES)
         return Error(playerid,"Menu makanan tidak valid.");
+    if(FR_BuyPending[playerid]) return Error(playerid,"Transaksi RESTO sedang diproses.");
     new buyer=FR_Target[playerid],item[32],key[32],model=FR_RecipeModels[playerid][listitem],quantity=FR_RecipeQty[playerid][listitem];
     if(!IsPlayerConnected(buyer)||pData[buyer][pID]!=FR_TargetDbId[playerid])
         return Error(playerid,"Player pembeli tidak lagi tersedia.");
@@ -270,16 +304,18 @@ stock FactionResto_BuySelected(playerid,listitem)
        (Inventory_Count(buyer,item)<1&&Inventory_GetFreeID(buyer)<0))
         return Error(playerid,"Inventory pembeli tidak memiliki ruang atau kapasitas berat.");
     format(FR_SelectedRecipe[playerid],32,"%s",key);
-    new query[256];
-    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RestoPurchase(%d,%d,'%e')",
-        FR_Faction[playerid],FR_TargetDbId[playerid],key);
-    mysql_tquery(g_SQL,query,"FactionResto_OnBought","ddddd",playerid,FR_ActorDbId[playerid],buyer,FR_TargetDbId[playerid],FR_Faction[playerid]);
+    FR_BuyPending[playerid]=true;
+    new query[256],staff=SVC_StaffMode[playerid]?1:0;
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RestoPurchase(%d,%d,'%e',%d,%d)",
+        FR_Faction[playerid],FR_TargetDbId[playerid],key,FR_ActorDbId[playerid],staff);
+    mysql_tquery(g_SQL,query,"FactionResto_OnBought","dddddds[32]",
+        playerid,FR_ActorDbId[playerid],buyer,FR_TargetDbId[playerid],FR_Faction[playerid],staff,key);
     return 1;
 }
-forward FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid);
-public FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid)
+forward FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid,staff,const recipe[]);
+public FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid,staff,const recipe[])
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=actorDbId) return 1;
+    if(playerid>=0&&playerid<MAX_PLAYERS) FR_BuyPending[playerid]=false;
     new success,reason,model,quantity,price,money,item[32];
     if(cache_num_rows())
     {
@@ -293,29 +329,28 @@ public FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid)
     }
     if(!success)
     {
-        if(reason==1) return Error(playerid,"Stok makanan RESTO tidak mencukupi.");
-        if(reason==2) return Error(playerid,"Uang pembeli tidak mencukupi.");
-        if(reason==3) return Error(playerid,"Petugas RESTO sedang On Duty. Layanan publik ditutup.");
-        return Error(playerid,"Transaksi RESTO gagal.");
-    }
-    if(!IsPlayerConnected(buyer)||pData[buyer][pID]!=buyerDbId)
-    {
-        new refund[256];
-        mysql_format(g_SQL,refund,sizeof(refund),"CALL Faction_RestoRefundPurchase(%d,%d,'%e')",buyerDbId,factionid,FR_SelectedRecipe[playerid]);
-        mysql_tquery(g_SQL,refund);
+        if(IsPlayerConnected(playerid)&&pData[playerid][pID]==actorDbId)
+        {
+            if(reason==1) return Error(playerid,"Stok makanan RESTO tidak mencukupi.");
+            if(reason==2) return Error(playerid,"Uang pembeli tidak mencukupi.");
+            if(reason==3) return Error(playerid,"Petugas RESTO sedang On Duty atau status petugas tidak valid.");
+            Error(playerid,"Transaksi RESTO gagal.");
+        }
         return 1;
     }
+    if(!IsPlayerConnected(buyer)||pData[buyer][pID]!=buyerDbId)
+        return FactionResto_StartRefund(playerid,buyer,buyerDbId,factionid,recipe,price,quantity);
+    if(staff && (!IsPlayerConnected(playerid)||pData[playerid][pID]!=actorDbId||
+        !pData[playerid][pOnDuty]||pData[playerid][pFaction]!=factionid||
+        !FactionServices_TargetNear(playerid,buyer)))
+        return FactionResto_StartRefund(playerid,buyer,buyerDbId,factionid,recipe,price,quantity);
     if(Inventory_Add(buyer,item,model,quantity)==-1)
-    {
-        new refund[256];
-        mysql_format(g_SQL,refund,sizeof(refund),"CALL Faction_RestoRefundPurchase(%d,%d,'%e')",buyerDbId,factionid,FR_SelectedRecipe[playerid]);
-        mysql_tquery(g_SQL,refund);
-        return Error(buyer,"Inventory gagal menerima makanan. Pembayaran dan stok sedang dikembalikan.");
-    }
+        return FactionResto_StartRefund(playerid,buyer,buyerDbId,factionid,recipe,price,quantity);
     pData[buyer][pMoney]=money;
     UpdatePlayerData(buyer);
     Info(buyer,"Pembelian %s berhasil. Total: %s.",item,FormatMoney(price));
-    if(playerid!=buyer&&IsPlayerConnected(playerid)) Info(playerid,"Layanan RESTO berhasil diberikan kepada %s.",pData[buyer][pName]);
+    if(playerid!=buyer&&IsPlayerConnected(playerid)&&pData[playerid][pID]==actorDbId)
+        Info(playerid,"Layanan RESTO berhasil diberikan kepada %s.",pData[buyer][pName]);
     FactionCore_Log(factionid,buyerDbId,"RESTO_SALE",item);
     return 1;
 }
