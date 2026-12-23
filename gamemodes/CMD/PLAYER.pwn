@@ -666,18 +666,8 @@ CMD:drivelic(playerid, params[])
 
 CMD:newidcard(playerid, params[])
 {
-	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 910.90, 256.46, 1289.98)) return Error(playerid, "Anda harus berada di City Hall!");
-	if(pData[playerid][pIDCard] != 0) return Error(playerid, "Anda sudah memiliki ID Card!");
-	if(pData[playerid][pMoney] < 500) return Error(playerid, "Anda butuh $500 untuk membuat ID Card");
-	new sext[40], mstr[128];
-	if(pData[playerid][pGender] == 1) { sext = "Laki-Laki"; } else { sext = "Perempuan"; }
-	format(mstr, sizeof(mstr), "{FFFFFF}Nama: %s\nNegara: San Andreas\nTgl Lahir: %s\nJenis Kelamin: %s\nBerlaku hingga 14 hari!", pData[playerid][pName], pData[playerid][pAge], sext);
-	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "ID-Card", mstr, "Tutup", "");
-	pData[playerid][pIDCard] = 1;
-	pData[playerid][pIDCardTime] = gettime() + (15 * 86400);
-	GivePlayerMoneyEx(playerid, -500);
-	FactionCore_CreditGovTreasury(500,pData[playerid][pID],"ID_CARD");
-	return 1;
+    #pragma unused params
+    return FactionServices_OpenPoint(playerid);
 }
 
 CMD:newage(playerid, params[])
@@ -692,46 +682,20 @@ CMD:newage(playerid, params[])
 
 CMD:newdrivelic(playerid, params[])
 {
-    if(!IsPlayerInRangeOfPoint(playerid, 3.0, -2033.43, -117.49, 1035.17)) return Error(playerid, "Anda harus berada di Driving School!");
-    if(pData[playerid][pDriveLic] != 0) return Error(playerid, "Anda sudah memiliki Driving License!");
-    if(pData[playerid][pMoney] < 500) return Error(playerid, "Anda butuh $500 untuk membuat Driving License.");
-    Info(playerid, "Pergi keluar gedung dan kendarai mobil berwarna putih");
-    pData[playerid][pGetSIM] = 1;
-    GivePlayerMoneyEx(playerid, -500);
-    FactionCore_CreditGovTreasury(500,pData[playerid][pID],"DRIVER_LICENSE");
-    return 1;
+    #pragma unused params
+    return FactionServices_OpenPoint(playerid);
 }
 
 CMD:newlumberlic(playerid, params[])
 {
-	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 242.1874,118.5328,1003.2188)) return Error(playerid, "Anda harus berada di SFPD!");
-	if(pData[playerid][pLumberLic] != 0) return Error(playerid, "Anda sudah memiliki Lumber Jack License!");
-	if(pData[playerid][pMoney] < 5000) return Error(playerid, "Anda butuh $5.000 untuk membuat Lumber Jack License.");
-	new sext[40], mstr[128];
-	if(pData[playerid][pGender] == 1) { sext = "Laki-Laki"; } else { sext = "Perempuan"; }
-	format(mstr, sizeof(mstr), "{FFFFFF}Nama: %s\nNegara: San Fiero\nTgl Lahir: %s\nJenis Kelamin: %s\nBerlaku hingga 14 hari!", pData[playerid][pName], pData[playerid][pAge], sext);
-	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Lumber Jack License", mstr, "Tutup", "");
-	pData[playerid][pLumberLic] = 1;
-	pData[playerid][pLumberLicTime] = gettime() + (15 * 86400);
-	GivePlayerMoneyEx(playerid, -5000);
-	FactionCore_CreditGovTreasury(5000,pData[playerid][pID],"LUMBER_LICENSE");
-	return 1;
+    #pragma unused params
+    return FactionServices_OpenPoint(playerid);
 }
 
 CMD:newtrucklic(playerid, params[])
 {
-	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 250.3115,118.5369,1003.2188)) return Error(playerid, "Anda harus berada di SFPD!");
-	if(pData[playerid][pTruckLic] != 0) return Error(playerid, "Anda sudah memiliki Truck License!");
-	if(pData[playerid][pMoney] < 5000) return Error(playerid, "Anda butuh $5.000 untuk membuat Truck License.");
-	new sext[40], mstr[128];
-	if(pData[playerid][pGender] == 1) { sext = "Laki-Laki"; } else { sext = "Perempuan"; }
-	format(mstr, sizeof(mstr), "{FFFFFF}Nama: %s\nNegara: San Fiero\nTgl Lahir: %s\nJenis Kelamin: %s\nBerlaku hingga 14 hari!", pData[playerid][pName], pData[playerid][pAge], sext);
-	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Truck License", mstr, "Tutup", "");
-	pData[playerid][pTruckLic] = 1;
-	pData[playerid][pTruckLicTime] = gettime() + (15 * 86400);
-	GivePlayerMoneyEx(playerid, -5000);
-	FactionCore_CreditGovTreasury(5000,pData[playerid][pID],"TRUCK_LICENSE");
-	return 1;
+    #pragma unused params
+    return FactionServices_OpenPoint(playerid);
 }
 
 /*CMD:newdrivelic(playerid, params[])

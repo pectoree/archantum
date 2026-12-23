@@ -1445,6 +1445,7 @@ public LoadLunarSystem(playerid)
 //ini adalah buatan
 #include "BUATAN\GUDANG_PEDAGANG.pwn"
 #include "BUATAN\GET_SIM.pwn"
+#include "FACTION\SERVICES.pwn"
 #include "BUATAN\ACCENT.pwn"
 #include "BUATAN\MAPPING.pwn"
 #include "BUATAN\VENDING_MACHINE.pwn"
@@ -1933,7 +1934,7 @@ public PDialog_OnGameModeInit()
 	CreateTextDraw();
 	CreateGetPizza();
 	CreateServerPoint();
-	CreateGetSimPoint();
+	// Driving School office pickup replaced by faction Services.
 	CreateReflenishPickup();
 	CreatePaytollAreaid();
 	LoadDiscordDCC();
@@ -4880,7 +4881,7 @@ public OnPlayerEnterCheckpoint(playerid)
 	if(pData[playerid][pGetSIM] == 1)
     {
         new vehicleid = GetPlayerVehicleID(playerid);
-        if(GetVehicleModel(vehicleid) == 445)
+        if(GetVehicleModel(vehicleid) == 445 && IsDRIVESIMCar(vehicleid))
         {
             if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint1))
             {
@@ -4936,6 +4937,7 @@ public OnPlayerEnterCheckpoint(playerid)
                 pData[playerid][pGetSIM] = 0;
                 pData[playerid][pDriveLic] = 1;
                 pData[playerid][pDriveLicTime] = gettime() + (15 * 86400);
+                UpdatePlayerData(playerid);
                 DisablePlayerCheckpoint(playerid);
                 RemovePlayerFromVehicle(playerid);
                 SetTimerEx("RespawnPV", 3000, false, "d", vehicleid);

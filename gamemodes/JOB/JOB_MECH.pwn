@@ -271,6 +271,8 @@ CMD:mechduty(playerid, params[])
 
 CMD:service(playerid, params[])
 {
+	if(pData[playerid][pOnDuty] && pData[playerid][pFaction] > 0)
+		return FactionServices_OpenStaff(playerid);
 	if(pData[playerid][pJob] == 2 || pData[playerid][pJob2] == 2)
 	{
 		if(pData[playerid][pMechVeh] == INVALID_VEHICLE_ID)

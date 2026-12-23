@@ -275,7 +275,7 @@ stock FactionServices_ShowQuiz(playerid)
 stock FactionServices_Pay(actorid,targetid,service[],action,actorDbOverride=0)
 {
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]) return Error(actorid,"Player layanan tidak ditemukan.");
-    if(actorid!=targetid&&!FactionServices_TargetNear(actorid,targetid))
+    if(actorid!=targetid&&actorDbOverride==0&&!FactionServices_TargetNear(actorid,targetid))
         return Error(actorid,"Player harus tetap berada di dekat petugas.");
     if(SVC_PendingAction[targetid]) return Error(actorid,"Transaksi layanan player tersebut sedang diproses.");
     new actorDb=(actorDbOverride>0)?actorDbOverride:pData[actorid][pID];
