@@ -554,5 +554,98 @@ BEGIN
  END IF;
 END$$
 
+
+DROP PROCEDURE IF EXISTS Faction_PayPublicService$$
+CREATE PROCEDURE Faction_PayPublicService(
+ IN p_player INT UNSIGNED,
+ IN p_actor INT UNSIGNED,
+ IN p_service VARCHAR(40)
+)
+BEGIN
+ DECLARE v_found TINYINT DEFAULT 1;
+ DECLARE v_player INT UNSIGNED DEFAULT 0;
+ DECLARE v_gov INT UNSIGNED DEFAULT 0;
+ DECLARE v_gov_lock INT UNSIGNED DEFAULT 0;
+ DECLARE v_price BIGINT DEFAULT -1;
+ DECLARE v_cash BIGINT DEFAULT 0;
+ DECLARE v_new_cash BIGINT DEFAULT 0;
+ DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found=0;
+
+ START TRANSACTION;
+ SELECT reg_id,money INTO v_player,v_cash
+  FROM players WHERE reg_id=p_player FOR UPDATE;
+ IF v_found=0 THEN
+  ROLLBACK; SELECT 0 AS success,1 AS reason,0 AS price,0 AS money;
+ ELSE
+  SELECT COALESCE(MIN(id),0) INTO v_gov
+   FROM factions WHERE type='GOV' AND is_active=1;
+  SELECT COALESCE(MAX(price),-1) INTO v_price
+   FROM faction_services WHERE faction_id=v_gov AND service_code=p_service AND enabled=1;
+  IF v_gov<1 THEN
+   ROLLBACK; SELECT 0 AS success,2 AS reason,0 AS price,v_cash AS money;
+  ELSEIF v_price<0 THEN
+   ROLLBACK; SELECT 0 AS success,3 AS reason,0 AS price,v_cash AS money;
+  ELSEIF v_cash<v_price THEN
+   ROLLBACK; SELECT 0 AS success,4 AS reason,v_price AS price,v_cash AS money;
+  ELSE
+   IF v_price>0 THEN
+    UPDATE players SET money=money-v_price WHERE reg_id=p_player AND money>=v_price;
+    IF ROW_COUNT()=0 THEN
+     ROLLBACK; SELECT 0 AS success,4 AS reason,v_price AS price,v_cash AS money;
+    ELSE
+     UPDATE factions SET bank_balance=bank_balance+v_price WHERE id=v_gov AND is_active=1;
+     IF ROW_COUNT()=0 THEN
+      ROLLBACK; SELECT 0 AS success,2 AS reason,v_price AS price,v_cash AS money;
+     ELSE
+      INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
+       VALUES(v_gov,p_actor,'IN',v_price,'PUBLIC_SERVICE',0,NOW());
+     END IF;
+    END IF;
+   END IF;
+   SELECT money INTO v_new_cash FROM players WHERE reg_id=p_player;
+   COMMIT;
+   SELECT 1 AS success,0 AS reason,v_price AS price,v_new_cash AS money;
+  END IF;
+ END IF;
+END$$
+
+DROP PROCEDURE IF EXISTS Faction_RefundPublicService$$
+CREATE PROCEDURE Faction_RefundPublicService(
+ IN p_player INT UNSIGNED,
+ IN p_actor INT UNSIGNED,
+ IN p_amount BIGINT UNSIGNED,
+ IN p_service VARCHAR(40)
+)
+BEGIN
+ DECLARE v_found TINYINT DEFAULT 1;
+ DECLARE v_player INT UNSIGNED DEFAULT 0;
+ DECLARE v_gov INT UNSIGNED DEFAULT 0;
+ DECLARE v_lock INT UNSIGNED DEFAULT 0;
+ DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found=0;
+
+ START TRANSACTION;
+ SELECT reg_id INTO v_player FROM players WHERE reg_id=p_player FOR UPDATE;
+ IF v_found=0 THEN
+  ROLLBACK; SELECT 0 AS success;
+ ELSE
+  SELECT COALESCE(MIN(id),0) INTO v_gov FROM factions WHERE type='GOV' AND is_active=1;
+  SET v_found=1;
+  SELECT id INTO v_lock FROM factions WHERE id=v_gov AND is_active=1 FOR UPDATE;
+  IF v_found=0 OR p_amount=0 THEN
+   ROLLBACK; SELECT 0 AS success;
+  ELSE
+   UPDATE factions SET bank_balance=bank_balance-p_amount WHERE id=v_gov AND bank_balance>=p_amount;
+   IF ROW_COUNT()=0 THEN
+    ROLLBACK; SELECT 0 AS success;
+   ELSE
+    UPDATE players SET money=money+p_amount WHERE reg_id=p_player;
+    INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
+     VALUES(v_gov,p_actor,'OUT',p_amount,'PUBLIC_SERVICE_REFUND',0,NOW());
+    COMMIT; SELECT 1 AS success;
+   END IF;
+  END IF;
+ END IF;
+END$$
+
 DELIMITER ;
 COMMIT;
