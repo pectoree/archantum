@@ -304,8 +304,10 @@ CMD:importmj(playerid,params[])
     if(!MD_IsMember(playerid)||!pData[playerid][pOnDuty]) return Error(playerid,"Hanya petugas MD yang sedang On Duty.");
     new query[768],suffix[192],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
-    mysql_format(g_SQL,query,sizeof(query),"SELECT s.price FROM faction_points p JOIN faction_services s ON s.faction_id=p.faction_id AND s.service_code='import_marijuana' WHERE p.faction_id=%d AND p.point_type='import_mj' AND p.world=%d AND p.interior=%d",
+    format(query,sizeof(query),"SELECT s.price FROM faction_points p JOIN faction_services s ON s.faction_id=p.faction_id AND s.service_code='import_marijuana' ");
+    format(suffix,sizeof(suffix),"WHERE p.faction_id=%d AND p.point_type='import_mj' AND p.world=%d AND p.interior=%d",
         pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
+    strcat(query,suffix);
     format(suffix,sizeof(suffix)," AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=9 LIMIT 1",x,y,z);
     strcat(query,suffix);
     mysql_tquery(g_SQL,query,"MD_OnImportNear","dd",playerid,pData[playerid][pID]);
@@ -378,8 +380,9 @@ stock FactionMD_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         else if(MD_SelectedMedicine[playerid]==1) format(key,sizeof(key),"ANTIDEPRESSANT");
         else format(key,sizeof(key),"BANDAGE");
         mysql_format(g_SQL,query,sizeof(query),
-            "INSERT INTO faction_recipes(faction_id,recipe_key,output_item,marijuana_cost,batch_size,cooldown_seconds) SELECT %d,'%e','%e',%d,5,1 FROM factions WHERE id=%d AND type='MD' ON DUPLICATE KEY UPDATE marijuana_cost=VALUES(marijuana_cost),batch_size=5",
+            "INSERT INTO faction_recipes(faction_id,recipe_key,output_item,marijuana_cost,batch_size,cooldown_seconds) SELECT %d,'%e','%e',%d,5,1 FROM factions WHERE id=%d",
             GetPVarInt(playerid,"MD_EDIT_FACTION"),key,name,grams,GetPVarInt(playerid,"MD_EDIT_FACTION"));
+        strcat(query," AND type='MD' ON DUPLICATE KEY UPDATE marijuana_cost=VALUES(marijuana_cost),batch_size=5");
         mysql_tquery(g_SQL,query);
         Info(playerid,"Kebutuhan Marijuana per batch disimpan.");
         return 1;
