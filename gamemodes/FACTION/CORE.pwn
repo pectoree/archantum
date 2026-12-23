@@ -1068,12 +1068,14 @@ public FC_OnBankTransfer(playerid,dbid,amount,direction)
 stock FactionCore_OpenInvite(playerid)
 {
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
-    new query[512];
+    new query[512],tail[160];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p "
-        "JOIN faction_permissions a ON a.faction_id=p.faction_id AND a.rank_level=%d AND a.permission_key='member.manage' AND a.allowed=1 "
-        "WHERE p.faction_id=%d AND p.point_type='management' LIMIT 1",
-        pData[playerid][pFactionRank],pData[playerid][pFaction]);
+        "SELECT p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p JOIN faction_permissions a ON a.faction_id=p.faction_id AND a.rank_level=%d AND a.permission_key='member.manage' AND a.allowed=1",
+        pData[playerid][pFactionRank]);
+    mysql_format(g_SQL,tail,sizeof(tail),
+        " WHERE p.faction_id=%d AND p.point_type='management' LIMIT 1",
+        pData[playerid][pFaction]);
+    strcat(query,tail);
     mysql_tquery(g_SQL,query,"FC_OnInvitePoint","dd",playerid,pData[playerid][pID]);
     return 1;
 }
