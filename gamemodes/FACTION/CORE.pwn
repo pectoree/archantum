@@ -22,6 +22,16 @@ new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_M
 new FC_ServiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_ServiceCount[MAX_PLAYERS], FC_ServiceSelected[MAX_PLAYERS];
 new bool:FC_IsGovManage[MAX_PLAYERS];
 
+
+stock FactionCore_CreditGovTreasury(amount,actorid,source[])
+{
+    if(amount<1) return 0;
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CreditGovTreasury(%d,%d,'%e')",amount,actorid,source);
+    mysql_tquery(g_SQL,query);
+    return 1;
+}
+
 stock FactionCore_HasCard(playerid) return pData[playerid][pBankCardExpiry] > gettime();
 
 stock FactionCore_Log(factionid, actorid, action[], detail[])

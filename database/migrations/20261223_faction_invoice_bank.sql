@@ -1,4 +1,6 @@
 -- Dynamic faction, invoice, and Arch Bank Card migration. Legacy faction IDs are kept.
+-- Player money and invoice-slot updates must participate in the same ACID transaction.
+ALTER TABLE players ENGINE=InnoDB;
 START TRANSACTION;
 ALTER TABLE players MODIFY COLUMN faction INT UNSIGNED NOT NULL DEFAULT 0,
  MODIFY COLUMN factionrank SMALLINT UNSIGNED NOT NULL DEFAULT 0,
@@ -218,6 +220,23 @@ BEGIN
     COMMIT; SELECT 1 AS success,0 AS reason;
    END IF;
   END IF;
+ END IF;
+END$$
+
+
+DROP PROCEDURE IF EXISTS Faction_CreditGovTreasury$$
+CREATE PROCEDURE Faction_CreditGovTreasury(IN p_amount BIGINT UNSIGNED,IN p_actor INT UNSIGNED,IN p_source VARCHAR(48))
+BEGIN
+ DECLARE v_faction INT UNSIGNED DEFAULT 0;
+ START TRANSACTION;
+ SELECT MIN(id) INTO v_faction FROM factions WHERE type='GOV' AND is_active=1;
+ IF v_faction=0 OR p_amount=0 THEN
+  ROLLBACK; SELECT 0 AS success,0 AS faction_id;
+ ELSE
+  UPDATE factions SET bank_balance=bank_balance+p_amount WHERE id=v_faction;
+  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
+    VALUES(v_faction,p_actor,'IN',p_amount,p_source,0,NOW());
+  COMMIT; SELECT 1 AS success,v_faction AS faction_id;
  END IF;
 END$$
 

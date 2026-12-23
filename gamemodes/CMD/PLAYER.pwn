@@ -676,7 +676,7 @@ CMD:newidcard(playerid, params[])
 	pData[playerid][pIDCard] = 1;
 	pData[playerid][pIDCardTime] = gettime() + (15 * 86400);
 	GivePlayerMoneyEx(playerid, -500);
-	Server_AddMoney(500);
+	FactionCore_CreditGovTreasury(500,pData[playerid][pID],"ID_CARD");
 	return 1;
 }
 
@@ -698,7 +698,7 @@ CMD:newdrivelic(playerid, params[])
     Info(playerid, "Pergi keluar gedung dan kendarai mobil berwarna putih");
     pData[playerid][pGetSIM] = 1;
     GivePlayerMoneyEx(playerid, -500);
-    Server_AddMoney(500);
+    FactionCore_CreditGovTreasury(500,pData[playerid][pID],"DRIVER_LICENSE");
     return 1;
 }
 
@@ -706,7 +706,7 @@ CMD:newlumberlic(playerid, params[])
 {
 	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 242.1874,118.5328,1003.2188)) return Error(playerid, "Anda harus berada di SFPD!");
 	if(pData[playerid][pLumberLic] != 0) return Error(playerid, "Anda sudah memiliki Lumber Jack License!");
-	if(pData[playerid][pMoney] < 100) return Error(playerid, "Anda butuh $100 untuk membuat Lumber Jack License.");
+	if(pData[playerid][pMoney] < 5000) return Error(playerid, "Anda butuh $5.000 untuk membuat Lumber Jack License.");
 	new sext[40], mstr[128];
 	if(pData[playerid][pGender] == 1) { sext = "Laki-Laki"; } else { sext = "Perempuan"; }
 	format(mstr, sizeof(mstr), "{FFFFFF}Nama: %s\nNegara: San Fiero\nTgl Lahir: %s\nJenis Kelamin: %s\nBerlaku hingga 14 hari!", pData[playerid][pName], pData[playerid][pAge], sext);
@@ -714,7 +714,7 @@ CMD:newlumberlic(playerid, params[])
 	pData[playerid][pLumberLic] = 1;
 	pData[playerid][pLumberLicTime] = gettime() + (15 * 86400);
 	GivePlayerMoneyEx(playerid, -5000);
-	Server_AddMoney(5000);
+	FactionCore_CreditGovTreasury(5000,pData[playerid][pID],"LUMBER_LICENSE");
 	return 1;
 }
 
@@ -722,7 +722,7 @@ CMD:newtrucklic(playerid, params[])
 {
 	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 250.3115,118.5369,1003.2188)) return Error(playerid, "Anda harus berada di SFPD!");
 	if(pData[playerid][pTruckLic] != 0) return Error(playerid, "Anda sudah memiliki Truck License!");
-	if(pData[playerid][pMoney] < 5000) return Error(playerid, "Anda butuh $50.00 untuk membuat Truck License.");
+	if(pData[playerid][pMoney] < 5000) return Error(playerid, "Anda butuh $5.000 untuk membuat Truck License.");
 	new sext[40], mstr[128];
 	if(pData[playerid][pGender] == 1) { sext = "Laki-Laki"; } else { sext = "Perempuan"; }
 	format(mstr, sizeof(mstr), "{FFFFFF}Nama: %s\nNegara: San Fiero\nTgl Lahir: %s\nJenis Kelamin: %s\nBerlaku hingga 14 hari!", pData[playerid][pName], pData[playerid][pAge], sext);
@@ -730,7 +730,7 @@ CMD:newtrucklic(playerid, params[])
 	pData[playerid][pTruckLic] = 1;
 	pData[playerid][pTruckLicTime] = gettime() + (15 * 86400);
 	GivePlayerMoneyEx(playerid, -5000);
-	Server_AddMoney(5000);
+	FactionCore_CreditGovTreasury(5000,pData[playerid][pID],"TRUCK_LICENSE");
 	return 1;
 }
 
