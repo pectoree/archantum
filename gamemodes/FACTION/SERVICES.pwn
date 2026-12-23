@@ -11,6 +11,9 @@
 #define SVC_ACT_IDCARD 4
 #define SVC_ACT_TRUCK 5
 #define SVC_ACT_PLATE 6
+#define SVC_ACT_MEDICINE 7
+#define SVC_ACT_ANTIDEPRESSANT 8
+#define SVC_ACT_BANDAGE 9
 
 new SVC_Faction[MAX_PLAYERS];
 new SVC_Type[MAX_PLAYERS][12];
@@ -88,6 +91,8 @@ stock FactionServices_ShowMenu(playerid)
         format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate");
     else if(!strcmp(SVC_Type[playerid],"GOV",true))
         format(list,sizeof(list),"Arch ID Card");
+    else if(!strcmp(SVC_Type[playerid],"MD",true))
+        format(list,sizeof(list),"Medicine\nAntidepressant\nBandage");
     else
         return Error(playerid,"Layanan mandiri untuk faction ini belum diaktifkan.");
     ShowPlayerDialog(playerid,SVC_MENU,DIALOG_STYLE_LIST,title,list,"Select","Close");
@@ -121,7 +126,9 @@ public FactionServices_OnStaff(playerid,playerdbid)
         if(i==playerid||!pData[i][IsLoggedIn]) continue;
         if(GetPlayerVirtualWorld(i)!=GetPlayerVirtualWorld(playerid)||
            GetPlayerInterior(i)!=GetPlayerInterior(playerid)) continue;
-        if(!IsPlayerInRangeOfPoint(playerid,5.0,x,y,z)) continue;
+        new Float:px,Float:py,Float:pz;
+        GetPlayerPos(i,px,py,pz);
+        if(!IsPlayerInRangeOfPoint(playerid,5.0,px,py,pz)) continue;
         if(SVC_TargetCount[playerid]>=SVC_MAX_NEAR) break;
         SVC_TargetIds[playerid][SVC_TargetCount[playerid]]=i;
         format(line,sizeof(line),"%s\t%d\n",pData[i][pName],i);
@@ -296,7 +303,14 @@ stock FactionServices_Pay(actorid,targetid,service[],action,actorDbOverride=0)
 forward FactionServices_OnPaid(targetid,targetdbid,actorid,actordb);
 public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
 {
-    if(!cache_num_rows()) return 1;
+    if(!cache_num_rows())
+    {
+        if(IsPlayerConnected(targetid)&&pData[targetid][pID]==targetdbid)
+            SVC_PendingAction[targetid]=0;
+        if(IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+            Error(actorid,"Transaksi layanan gagal diproses oleh database.");
+        return 1;
+    }
     new success,reason,price,money;
     cache_get_value_name_int(0,"success",success);
     cache_get_value_name_int(0,"reason",reason);
@@ -350,6 +364,24 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
         SVC_PendingAction[targetid]=0;
         return Error(targetid,"Kendaraan ujian tidak dapat dibuat. Biaya telah dikembalikan.");
     }
+    if(SVC_PendingAction[targetid]>=SVC_ACT_MEDICINE&&SVC_PendingAction[targetid]<=SVC_ACT_BANDAGE)
+    {
+        new item[32],model;
+        switch(SVC_PendingAction[targetid])
+        {
+            case SVC_ACT_MEDICINE: { format(item,sizeof(item),"Medicine"); model=1575; }
+            case SVC_ACT_ANTIDEPRESSANT: { format(item,sizeof(item),"Antidepressant"); model=1575; }
+            case SVC_ACT_BANDAGE: { format(item,sizeof(item),"Bandage"); model=11747; }
+        }
+        if(Inventory_Add(targetid,item,model,1)==-1)
+        {
+            new refund[256];
+            mysql_format(g_SQL,refund,sizeof(refund),"CALL Faction_RefundPublicService(%d,%d,%d,'%e')",targetdbid,actordb,price,SVC_PendingCode[targetid]);
+            mysql_tquery(g_SQL,refund,"FactionServices_OnMedicalRefund","dddd",targetid,targetdbid,actorid,actordb);
+            return Error(targetid,"Inventory tidak dapat menerima obat. Pengembalian pembayaran sedang diproses.");
+        }
+        Info(targetid,"%s berhasil dibeli dari MD Services.",item);
+    }
     ResetPlayerMoneyEx(targetid);
     GivePlayerMoneyEx(targetid,money);
     switch(SVC_PendingAction[targetid])
@@ -390,6 +422,43 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
     SVC_PendingAction[targetid]=0;
     if(actorid!=targetid&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
         Info(actorid,"Layanan berhasil diberikan kepada %s.",pData[targetid][pName]);
+    return 1;
+}
+
+
+forward FactionServices_OnMedicalRefund(playerid,targetdbid,actorid,actordb);
+public FactionServices_OnMedicalRefund(playerid,targetdbid,actorid,actordb)
+{
+    new success;
+    if(cache_num_rows()) cache_get_value_name_int(0,"success",success);
+    if(!success)
+    {
+        if(IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+            Error(actorid,"Refund layanan gagal. Kas GOV perlu diperiksa.");
+        if(IsPlayerConnected(playerid)&&pData[playerid][pID]==targetdbid)
+            Error(playerid,"Refund belum berhasil. Hubungi administrator.");
+        return 1;
+    }
+    new query[160];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT money FROM players WHERE reg_id=%d LIMIT 1",targetdbid);
+    mysql_tquery(g_SQL,query,"FactionServices_OnMedicalRefundBalance","dddd",playerid,targetdbid,actorid,actordb);
+    return 1;
+}
+forward FactionServices_OnMedicalRefundBalance(playerid,targetdbid,actorid,actordb);
+public FactionServices_OnMedicalRefundBalance(playerid,targetdbid,actorid,actordb)
+{
+    if(!cache_num_rows()) return 1;
+    new money;
+    cache_get_value_name_int(0,"money",money);
+    if(IsPlayerConnected(playerid)&&pData[playerid][pID]==targetdbid)
+    {
+        ResetPlayerMoneyEx(playerid);
+        GivePlayerMoneyEx(playerid,money);
+        SVC_PendingAction[playerid]=0;
+        Info(playerid,"Pembayaran obat dikembalikan penuh.");
+    }
+    if(IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+        Info(actorid,"Pembelian obat gagal dan pembayaran target telah dikembalikan.");
     return 1;
 }
 
@@ -530,6 +599,28 @@ stock FactionServices_Select(playerid,listitem)
         if(listitem!=0) return 1;
         action=SVC_ACT_IDCARD;
         format(service,sizeof(service),"arch_id_card");
+    }
+    else if(!strcmp(SVC_Type[playerid],"MD",true))
+    {
+        switch(listitem)
+        {
+            case 0: { action=SVC_ACT_MEDICINE; format(service,sizeof(service),"medicine"); }
+            case 1: { action=SVC_ACT_ANTIDEPRESSANT; format(service,sizeof(service),"antidepressant"); }
+            case 2: { action=SVC_ACT_BANDAGE; format(service,sizeof(service),"bandage"); }
+            default: return 1;
+        }
+        new item[32],model;
+        switch(action)
+        {
+            case SVC_ACT_MEDICINE: { format(item,sizeof(item),"Medicine"); model=1575; }
+            case SVC_ACT_ANTIDEPRESSANT: { format(item,sizeof(item),"Antidepressant"); model=1575; }
+            case SVC_ACT_BANDAGE: { format(item,sizeof(item),"Bandage"); model=11747; }
+        }
+        if(InventoryTransferBusy[targetid]) return Error(playerid,"Inventory sedang memproses transaksi lain.");
+        if(Inventory_GetItemID(targetid,item)==-1&&Inventory_GetFreeID(targetid)==-1)
+            return Error(playerid,"Slot inventory penuh.");
+        if(!Inventory_CanAddWeight(targetid,item,1))
+            return Error(playerid,"Berat inventory sudah mencapai batas.");
     }
     else return Error(playerid,"Layanan ini belum tersedia pada faction tersebut.");
 
