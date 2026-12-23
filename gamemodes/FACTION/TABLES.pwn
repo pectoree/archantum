@@ -29,9 +29,7 @@ CMD:setfguntable(playerid,params[])
     if(sscanf(params,"d",factionid)) return Usage(playerid,"/setfguntable [idfaction]");
     GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
     mysql_format(g_SQL,query,sizeof(query),
-        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) "
-        "SELECT id,'gun_table',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions f WHERE id=%d AND type='PD' AND is_active=1 "
-        "AND NOT EXISTS(SELECT 1 FROM faction_points WHERE faction_id=%d AND point_type='gun_table')",
+        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT id,'gun_table',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions f WHERE id=%d AND type='PD' AND is_active=1 AND NOT EXISTS(SELECT 1 FROM faction_points WHERE faction_id=%d AND point_type='gun_table')",
         x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid,factionid);
     mysql_tquery(g_SQL,query,"FT_OnPointSaved","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -80,8 +78,7 @@ CMD:fguntable(playerid,params[])
     new query[512],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id FROM faction_points WHERE faction_id=%d AND point_type='gun_table' AND world=%d AND interior=%d "
-        "AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=9 LIMIT 1",
+        "SELECT id FROM faction_points WHERE faction_id=%d AND point_type='gun_table' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=9 LIMIT 1",
         pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
     mysql_tquery(g_SQL,query,"FT_OnGunPoint","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -93,11 +90,7 @@ public FT_OnGunPoint(playerid,dbid)
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Gun Table faction.");
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT r.recipe_key,COALESCE(w.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until,"
-        "LEAST(200,COALESCE(a.quantity,0)+FLOOR((UNIX_TIMESTAMP()-COALESCE(a.last_regen,UNIX_TIMESTAMP()))/3600)*200) AS armor_stock "
-        "FROM faction_recipes r LEFT JOIN faction_storage w ON w.faction_id=r.faction_id AND w.item_type='WEAPON' AND w.item_key=r.output_item "
-        "LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=r.recipe_key "
-        "LEFT JOIN faction_armor_stock a ON a.faction_id=r.faction_id WHERE r.faction_id=%d ORDER BY CAST(r.recipe_key AS UNSIGNED)",
+        "SELECT r.recipe_key,COALESCE(w.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until,LEAST(200,COALESCE(a.quantity,0)+FLOOR((UNIX_TIMESTAMP()-COALESCE(a.last_regen,UNIX_TIMESTAMP()))/3600)*200) AS armor_stock FROM faction_recipes r LEFT JOIN faction_storage w ON w.faction_id=r.faction_id AND w.item_type='WEAPON' AND w.item_key=r.output_item LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=r.recipe_key LEFT JOIN faction_armor_stock a ON a.faction_id=r.faction_id WHERE r.faction_id=%d ORDER BY CAST(r.recipe_key AS UNSIGNED)",
         pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FT_OnGunList","dd",playerid,dbid);
     return 1;
@@ -161,9 +154,7 @@ stock FT_ShowLockerWeapons(playerid)
 {
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT w.item_key,w.quantity,COALESCE(a.quantity,0) AS ammo FROM faction_storage w "
-        "LEFT JOIN faction_storage a ON a.faction_id=w.faction_id AND a.item_type='AMMO' AND a.item_key=w.item_key "
-        "WHERE w.faction_id=%d AND w.item_type='WEAPON' AND w.quantity>0 ORDER BY CAST(w.item_key AS UNSIGNED)",
+        "SELECT w.item_key,w.quantity,COALESCE(a.quantity,0) AS ammo FROM faction_storage w LEFT JOIN faction_storage a ON a.faction_id=w.faction_id AND a.item_type='AMMO' AND a.item_key=w.item_key WHERE w.faction_id=%d AND w.item_type='WEAPON' AND w.quantity>0 ORDER BY CAST(w.item_key AS UNSIGNED)",
         pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FT_OnLockerWeapons","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -297,9 +288,7 @@ stock FactionTable_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             return Error(playerid,"Format salah. Contoh: 5 10");
         format(key,sizeof(key),"%d",FT_SelectedWeapon[playerid]);
         mysql_format(g_SQL,query,sizeof(query),
-            "INSERT INTO faction_recipes(faction_id,recipe_key,output_item,component_cost,material_cost,batch_size,cooldown_seconds) "
-            "SELECT %d,'%e','%e',%d,%d,1,3600 FROM factions WHERE id=%d AND type='PD' "
-            "ON DUPLICATE KEY UPDATE component_cost=VALUES(component_cost),material_cost=VALUES(material_cost),cooldown_seconds=3600",
+            "INSERT INTO faction_recipes(faction_id,recipe_key,output_item,component_cost,material_cost,batch_size,cooldown_seconds) SELECT %d,'%e','%e',%d,%d,1,3600 FROM factions WHERE id=%d AND type='PD' ON DUPLICATE KEY UPDATE component_cost=VALUES(component_cost),material_cost=VALUES(material_cost),cooldown_seconds=3600",
             factionid,key,key,component,material,factionid);
         mysql_tquery(g_SQL,query);
         Info(playerid,"Recipe disimpan. Cooldown satu jam berlaku untuk jenis senjata ini pada seluruh faction.");
