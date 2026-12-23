@@ -24,6 +24,12 @@
 #define FC_RANK_LIST 61020
 #define FC_ACCESS_RANKS 61021
 #define FC_MEMBER_CARD 61022
+#define FC_LACT_OPEN 0
+#define FC_LACT_DUTY 1
+#define FC_LACT_UNIFORM 2
+#define FC_LACT_WEAPON 3
+#define FC_LACT_ARMOR 4
+#define FC_LACT_MEDICAL 5
 #define FC_MAX_RANKS 20
 #define FC_MAX_ACCESS 64
 #define FC_MAX_LIST 20
@@ -35,6 +41,7 @@ new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_M
 new FC_ServiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_ServiceCount[MAX_PLAYERS], FC_ServiceSelected[MAX_PLAYERS];
 new bool:FC_IsGovManage[MAX_PLAYERS];
 new FC_LockerType[MAX_PLAYERS][12];
+new FC_LockerAction[MAX_PLAYERS];
 new FactionDutyTimer[MAX_PLAYERS];
 new FC_BankFaction[MAX_PLAYERS], FC_BankDirection[MAX_PLAYERS];
 new FC_InviteTargets[MAX_PLAYERS][FC_MAX_LIST], FC_InviteCount[MAX_PLAYERS];
@@ -71,13 +78,62 @@ public FactionCore_OnLockerPoint(playerid,playerdbid)
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Locker faction.");
     cache_get_value_name(0,"type",FC_LockerType[playerid],12);
     format(pData[playerid][pFactionType],12,"%s",FC_LockerType[playerid]);
-    new title[64],list[192];
-    format(title,sizeof(title),"Faction Locker - %s",FC_LockerType[playerid]);
-    if(pData[playerid][pOnDuty]) format(list,sizeof(list),"Off Duty\nSelect Uniform");
-    else format(list,sizeof(list),"On Duty\nSelect Uniform");
-    if(!strcmp(FC_LockerType[playerid],"PD",true)) strcat(list,"\nWeapons\nArmor");
-    else if(!strcmp(FC_LockerType[playerid],"MD",true)) strcat(list,"\nMedical Supplies");
-    ShowPlayerDialog(playerid,FC_LOCKER,DIALOG_STYLE_LIST,title,list,"Select","Close");
+    return FactionCore_RequestLockerPermission(playerid,"locker.access",FC_LACT_OPEN);
+}
+
+stock FactionCore_RequestLockerPermission(playerid,const permission[],action)
+{
+    FC_LockerAction[playerid]=action;
+    new query[384];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT allowed FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='%e' LIMIT 1",
+        pData[playerid][pFaction],pData[playerid][pFactionRank],permission);
+    mysql_tquery(g_SQL,query,"FC_OnLockerPermission","ddddd",
+        playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],action);
+    return 1;
+}
+forward FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action);
+public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+       pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel) return 1;
+    new allowed;
+    if(!cache_num_rows()) return Error(playerid,"Permission locker belum disetel untuk rank kamu.");
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Rank kamu tidak memiliki akses ke fitur locker ini.");
+    switch(action)
+    {
+        case FC_LACT_OPEN:
+        {
+            new title[64],list[192];
+            format(title,sizeof(title),"Faction Locker - %s",FC_LockerType[playerid]);
+            if(pData[playerid][pOnDuty]) format(list,sizeof(list),"Off Duty\nSelect Uniform");
+            else format(list,sizeof(list),"On Duty\nSelect Uniform");
+            if(!strcmp(FC_LockerType[playerid],"PD",true)) strcat(list,"\nWeapons\nArmor");
+            else if(!strcmp(FC_LockerType[playerid],"MD",true)) strcat(list,"\nMedical Supplies");
+            ShowPlayerDialog(playerid,FC_LOCKER,DIALOG_STYLE_LIST,title,list,"Select","Close");
+        }
+        case FC_LACT_DUTY:
+            return FactionCore_SetDuty(playerid,!pData[playerid][pOnDuty]);
+        case FC_LACT_UNIFORM:
+            return ShowPlayerDialog(playerid,FC_UNIFORM,DIALOG_STYLE_INPUT,"Select Faction Uniform",
+                "Masukkan Skin ID 0-311 untuk uniform On Duty:","Save","Cancel");
+        case FC_LACT_WEAPON:
+        {
+            if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil perlengkapan.");
+            return FT_ShowLockerWeapons(playerid);
+        }
+        case FC_LACT_ARMOR:
+        {
+            if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil armor.");
+            return FT_AskArmor(playerid);
+        }
+        case FC_LACT_MEDICAL:
+        {
+            if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil obat MD.");
+            return MD_ShowLocker(playerid);
+        }
+    }
     return 1;
 }
 stock FT_ReturnArmor(playerid)
@@ -715,23 +771,17 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==FC_LOCKER)
     {
         if(!response) return 1;
-        if(listitem==0) return FactionCore_SetDuty(playerid,!pData[playerid][pOnDuty]);
-        if(listitem==1)
-        {
-            ShowPlayerDialog(playerid,FC_UNIFORM,DIALOG_STYLE_INPUT,"Select Faction Uniform","Masukkan Skin ID 0-311 untuk uniform On Duty:","Save","Cancel");
-            return 1;
-        }
+        if(listitem==0) return FactionCore_RequestLockerPermission(playerid,"locker.duty",FC_LACT_DUTY);
+        if(listitem==1) return FactionCore_RequestLockerPermission(playerid,"locker.uniform",FC_LACT_UNIFORM);
         if(listitem==2)
         {
-            if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil perlengkapan.");
-            if(!strcmp(FC_LockerType[playerid],"PD",true)) return FT_ShowLockerWeapons(playerid);
-            if(!strcmp(FC_LockerType[playerid],"MD",true)) return MD_ShowLocker(playerid);
+            if(!strcmp(FC_LockerType[playerid],"PD",true))
+                return FactionCore_RequestLockerPermission(playerid,"locker.weapon",FC_LACT_WEAPON);
+            if(!strcmp(FC_LockerType[playerid],"MD",true))
+                return FactionCore_RequestLockerPermission(playerid,"locker.medical",FC_LACT_MEDICAL);
         }
         if(listitem==3 && !strcmp(FC_LockerType[playerid],"PD",true))
-        {
-            if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil armor.");
-            return FT_AskArmor(playerid);
-        }
+            return FactionCore_RequestLockerPermission(playerid,"locker.armor",FC_LACT_ARMOR);
         return 1;
     }
     if(dialogid==FC_UNIFORM)
