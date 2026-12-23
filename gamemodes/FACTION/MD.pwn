@@ -12,8 +12,6 @@ new MD_RecipeIndex[MAX_PLAYERS][3], MD_LockerIndex[MAX_PLAYERS][3];
 new MD_RecipeCount[MAX_PLAYERS];
 new MD_SelectedMedicine[MAX_PLAYERS];
 new MD_ImportPrice[MAX_PLAYERS];
-new MD_SalvePrice[MAX_PLAYERS];
-new MD_SalveFaction[MAX_PLAYERS];
 
 stock MD_MedicineName(index,name[],len)
 {
@@ -555,6 +553,7 @@ public MD_OnPublicSalvePaid(playerid,dbid)
     }
     if(pData[playerid][pInjured]!=1)
         return Error(playerid,"Status injured berubah. Hubungi staff untuk pemeriksaan transaksi.");
+    new salveFaction=GetPVarInt(playerid,"MD_SALVE_POINT_FACTION");
     ResetPlayerMoneyEx(playerid);
     GivePlayerMoneyEx(playerid,money);
     pData[playerid][pInjured]=0;
@@ -574,7 +573,7 @@ public MD_OnPublicSalvePaid(playerid,dbid)
     DeletePVar(playerid,"MD_SALVE_ARRIVED");
     DeletePVar(playerid,"MD_SALVE_WORLD");
     DeletePVar(playerid,"MD_SALVE_INTERIOR");
-    FactionCore_Log(GetPVarInt(playerid,"MD_SALVE_POINT_FACTION"),dbid,"PUBLIC_SALVE","Public Salve completed");
+    FactionCore_Log(salveFaction,dbid,"PUBLIC_SALVE","Public Salve completed");
     UpdatePlayerData(playerid);
     Info(playerid,"Public Salve berhasil. Biaya %s telah dibayarkan ke Government.",FormatMoney(price));
     return 1;
