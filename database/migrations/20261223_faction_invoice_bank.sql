@@ -129,6 +129,13 @@ CREATE TABLE IF NOT EXISTS faction_armor_stock(
  CONSTRAINT fk_faction_armor_stock FOREIGN KEY(faction_id) REFERENCES factions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+
+INSERT IGNORE INTO faction_recipes(faction_id,recipe_key,output_item,component_cost,material_cost,batch_size,cooldown_seconds)
+SELECT f.id,r.weapon_id,r.weapon_id,0,0,1,3600
+FROM factions f
+CROSS JOIN (SELECT '3' AS weapon_id UNION ALL SELECT '24' UNION ALL SELECT '22' UNION ALL SELECT '29' UNION ALL SELECT '31' UNION ALL SELECT '34') r
+WHERE f.type='PD' AND f.is_active=1;
+
 CREATE TABLE IF NOT EXISTS faction_garages(
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,faction_id INT UNSIGNED NOT NULL,garage_type ENUM('MAIN','BROKE') NOT NULL,
  name VARCHAR(48) NOT NULL DEFAULT '',posx FLOAT NOT NULL DEFAULT 0,posy FLOAT NOT NULL DEFAULT 0,posz FLOAT NOT NULL DEFAULT 0,
@@ -283,6 +290,7 @@ END$$
 DROP PROCEDURE IF EXISTS Faction_CraftGun$$
 CREATE PROCEDURE Faction_CraftGun(IN p_faction INT UNSIGNED,IN p_recipe VARCHAR(48),IN p_actor INT UNSIGNED)
 BEGIN
+ DECLARE v_exists INT DEFAULT 0;
  DECLARE v_component INT UNSIGNED DEFAULT 0;
  DECLARE v_material INT UNSIGNED DEFAULT 0;
  DECLARE v_cooldown INT UNSIGNED DEFAULT 0;
@@ -290,31 +298,74 @@ BEGIN
  DECLARE v_comp_stock BIGINT UNSIGNED DEFAULT 0;
  DECLARE v_mat_stock BIGINT UNSIGNED DEFAULT 0;
  DECLARE v_output VARCHAR(48) DEFAULT '';
+ DECLARE v_ammo INT UNSIGNED DEFAULT 0;
+ DECLARE v_weight DECIMAL(12,3) DEFAULT 0;
  START TRANSACTION;
- SELECT id FROM factions WHERE id=p_faction AND type='PD' AND is_active=1 FOR UPDATE;
- SELECT output_item,component_cost,material_cost,cooldown_seconds
-  INTO v_output,v_component,v_material,v_cooldown
-  FROM faction_recipes WHERE faction_id=p_faction AND recipe_key=p_recipe FOR UPDATE;
+ SELECT COUNT(*) INTO v_exists FROM factions WHERE id=p_faction AND type='PD' AND is_active=1 FOR UPDATE;
+ SELECT COALESCE(MAX(output_item),''),COALESCE(MAX(component_cost),0),COALESCE(MAX(material_cost),0),COALESCE(MAX(cooldown_seconds),3600)
+ INTO v_output,v_component,v_material,v_cooldown
+ FROM faction_recipes WHERE faction_id=p_faction AND recipe_key=p_recipe;
+ INSERT IGNORE INTO faction_crafting(faction_id,recipe_key,cooldown_until,stock,updated_at)
+ VALUES(p_faction,p_recipe,0,0,NOW());
  SELECT cooldown_until INTO v_until FROM faction_crafting WHERE faction_id=p_faction AND recipe_key=p_recipe FOR UPDATE;
- IF v_until>UNIX_TIMESTAMP() THEN
-  ROLLBACK; SELECT 0 AS success,1 AS reason,0 AS remaining;
+ SELECT COALESCE(SUM(quantity),0) INTO v_comp_stock FROM faction_storage WHERE faction_id=p_faction AND item_type='COMPONENT' AND item_key='COMPONENT' FOR UPDATE;
+ SELECT COALESCE(SUM(quantity),0) INTO v_mat_stock FROM faction_storage WHERE faction_id=p_faction AND item_type='MATERIAL' AND item_key='MATERIAL' FOR UPDATE;
+ IF v_exists=0 OR v_output='' THEN
+  ROLLBACK; SELECT 0 AS success,3 AS reason;
+ ELSEIF v_until>UNIX_TIMESTAMP() THEN
+  ROLLBACK; SELECT 0 AS success,1 AS reason;
+ ELSEIF v_comp_stock<v_component OR v_mat_stock<v_material THEN
+  ROLLBACK; SELECT 0 AS success,2 AS reason;
  ELSE
-  SELECT COALESCE(SUM(quantity),0) INTO v_comp_stock FROM faction_storage WHERE faction_id=p_faction AND item_type='COMPONENT' AND item_key='COMPONENT' FOR UPDATE;
-  SELECT COALESCE(SUM(quantity),0) INTO v_mat_stock FROM faction_storage WHERE faction_id=p_faction AND item_type='MATERIAL' AND item_key='MATERIAL' FOR UPDATE;
-  IF v_comp_stock<v_component OR v_mat_stock<v_material THEN
-   ROLLBACK; SELECT 0 AS success,2 AS reason,0 AS remaining;
-  ELSE
-   UPDATE faction_storage SET quantity=quantity-v_component,updated_at=NOW() WHERE faction_id=p_faction AND item_type='COMPONENT' AND item_key='COMPONENT';
-   UPDATE faction_storage SET quantity=quantity-v_material,updated_at=NOW() WHERE faction_id=p_faction AND item_type='MATERIAL' AND item_key='MATERIAL';
+  UPDATE faction_storage SET quantity=quantity-v_component,updated_at=NOW()
+   WHERE faction_id=p_faction AND item_type='COMPONENT' AND item_key='COMPONENT' AND v_component>0;
+  UPDATE faction_storage SET quantity=quantity-v_material,updated_at=NOW()
+   WHERE faction_id=p_faction AND item_type='MATERIAL' AND item_key='MATERIAL' AND v_material>0;
+  SET v_ammo=CASE p_recipe WHEN '24' THEN 100 WHEN '22' THEN 100 WHEN '29' THEN 120 WHEN '31' THEN 120 WHEN '34' THEN 30 ELSE 0 END;
+  SET v_weight=CASE p_recipe WHEN '3' THEN 500 WHEN '24' THEN 1000 WHEN '22' THEN 900 WHEN '29' THEN 3000 WHEN '31' THEN 3500 WHEN '34' THEN 6000 ELSE 0 END;
+  INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
+   VALUES(p_faction,'WEAPON',v_output,1,v_weight,NOW())
+   ON DUPLICATE KEY UPDATE quantity=quantity+1,unit_weight=VALUES(unit_weight),updated_at=NOW();
+  IF v_ammo>0 THEN
    INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
-    VALUES(p_faction,'WEAPON',v_output,1,0,NOW())
-    ON DUPLICATE KEY UPDATE quantity=quantity+1,updated_at=NOW();
-   INSERT INTO faction_crafting(faction_id,recipe_key,cooldown_until,stock,updated_at)
-    VALUES(p_faction,p_recipe,UNIX_TIMESTAMP()+v_cooldown,0,NOW())
-    ON DUPLICATE KEY UPDATE cooldown_until=VALUES(cooldown_until),updated_at=NOW();
+    VALUES(p_faction,'AMMO',p_recipe,v_ammo,10,NOW())
+    ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),unit_weight=VALUES(unit_weight),updated_at=NOW();
+  END IF;
+  UPDATE faction_crafting SET cooldown_until=UNIX_TIMESTAMP()+v_cooldown,updated_at=NOW()
+   WHERE faction_id=p_faction AND recipe_key=p_recipe;
+  INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
+   VALUES(p_faction,p_actor,'GUN_CRAFT',CONCAT('Crafted weapon ',v_output),NOW());
+  COMMIT; SELECT 1 AS success,0 AS reason;
+ END IF;
+END$$
+
+DROP PROCEDURE IF EXISTS Faction_TakeWeapon$$
+CREATE PROCEDURE Faction_TakeWeapon(IN p_faction INT UNSIGNED,IN p_weapon VARCHAR(48),IN p_actor INT UNSIGNED)
+BEGIN
+ DECLARE v_ammo INT UNSIGNED DEFAULT 0;
+ DECLARE v_exists INT DEFAULT 0;
+ START TRANSACTION;
+ SET v_ammo=CASE p_weapon WHEN '24' THEN 100 WHEN '22' THEN 100 WHEN '29' THEN 120 WHEN '31' THEN 120 WHEN '34' THEN 30 ELSE 0 END;
+ UPDATE faction_storage SET quantity=quantity-1,updated_at=NOW()
+  WHERE faction_id=p_faction AND item_type='WEAPON' AND item_key=p_weapon AND quantity>0;
+ IF ROW_COUNT()=0 THEN
+  ROLLBACK; SELECT 0 AS success,0 AS ammo;
+ ELSE
+  IF v_ammo>0 THEN
+   UPDATE faction_storage SET quantity=quantity-v_ammo,updated_at=NOW()
+    WHERE faction_id=p_faction AND item_type='AMMO' AND item_key=p_weapon AND quantity>=v_ammo;
+   SET v_exists=ROW_COUNT();
+   IF v_exists=0 THEN
+    ROLLBACK; SELECT 0 AS success,0 AS ammo;
+   ELSE
+    INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
+     VALUES(p_faction,p_actor,'WEAPON_TAKE',CONCAT('Weapon ',p_weapon),NOW());
+    COMMIT; SELECT 1 AS success,v_ammo AS ammo;
+   END IF;
+  ELSE
    INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-    VALUES(p_faction,p_actor,'GUN_CRAFT',CONCAT('Crafted ',v_output),NOW());
-   COMMIT; SELECT 1 AS success,0 AS reason,v_cooldown AS remaining;
+    VALUES(p_faction,p_actor,'WEAPON_TAKE',CONCAT('Weapon ',p_weapon),NOW());
+   COMMIT; SELECT 1 AS success,1 AS ammo;
   END IF;
  END IF;
 END$$
@@ -330,33 +381,41 @@ BEGIN
  INSERT IGNORE INTO faction_armor_stock(faction_id,quantity,last_regen) VALUES(p_faction,0,v_now);
  SELECT quantity,last_regen INTO v_stock,v_last FROM faction_armor_stock WHERE faction_id=p_faction FOR UPDATE;
  SET v_added=FLOOR((v_now-v_last)/3600)*200;
- SET v_stock=v_stock+v_added;
- IF p_amount<1 OR p_amount>80 OR v_stock<p_amount THEN
+ SET v_stock=LEAST(200,v_stock+v_added);
+ IF p_amount<1 OR p_amount>80 THEN
+  ROLLBACK; SELECT 0 AS success,0 AS stock;
+ ELSEIF v_stock<p_amount THEN
   UPDATE faction_armor_stock SET quantity=v_stock,last_regen=v_last+FLOOR((v_now-v_last)/3600)*3600 WHERE faction_id=p_faction;
-  ROLLBACK; SELECT 0 AS success,1 AS reason,0 AS stock;
+  COMMIT; SELECT 0 AS success,v_stock AS stock;
  ELSE
   UPDATE faction_armor_stock SET quantity=v_stock-p_amount,last_regen=v_last+FLOOR((v_now-v_last)/3600)*3600 WHERE faction_id=p_faction;
   INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
-   VALUES(p_faction,'ARMOR','ARMOR',p_amount,0,NOW())
-   ON DUPLICATE KEY UPDATE quantity=quantity+p_amount,updated_at=NOW();
+   VALUES(p_faction,'ARMOR','ARMOR',p_amount,10,NOW())
+   ON DUPLICATE KEY UPDATE quantity=quantity+p_amount,unit_weight=10,updated_at=NOW();
   INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-   VALUES(p_faction,p_actor,'ARMOR_TAKE',CONCAT('Taken ',p_amount),NOW());
-  COMMIT; SELECT 1 AS success,0 AS reason,v_stock-p_amount AS stock;
+   VALUES(p_faction,p_actor,'ARMOR_TAKE',CONCAT('Armor ',p_amount),NOW());
+  COMMIT; SELECT 1 AS success,v_stock-p_amount AS stock;
  END IF;
 END$$
 
 DROP PROCEDURE IF EXISTS Faction_ReturnArmor$$
-CREATE PROCEDURE Faction_ReturnArmor(IN p_faction INT UNSIGNED,IN p_amount INT UNSIGNED,IN p_actor INT UNSIGNED)
+CREATE PROCEDURE Faction_ReturnArmor(IN p_faction INT UNSIGNED,IN p_amount INT UNSIGNED,IN p_issued INT UNSIGNED,IN p_actor INT UNSIGNED)
 BEGIN
+ DECLARE v_stock INT UNSIGNED DEFAULT 0;
+ DECLARE v_last INT UNSIGNED DEFAULT 0;
  DECLARE v_now INT UNSIGNED DEFAULT UNIX_TIMESTAMP();
+ DECLARE v_added INT UNSIGNED DEFAULT 0;
+ START TRANSACTION;
  INSERT IGNORE INTO faction_armor_stock(faction_id,quantity,last_regen) VALUES(p_faction,0,v_now);
- UPDATE faction_armor_stock SET
-  quantity=quantity+FLOOR((v_now-last_regen)/3600)*200+p_amount,
-  last_regen=last_regen+FLOOR((v_now-last_regen)/3600)*3600
- WHERE faction_id=p_faction;
+ SELECT quantity,last_regen INTO v_stock,v_last FROM faction_armor_stock WHERE faction_id=p_faction FOR UPDATE;
+ SET v_added=FLOOR((v_now-v_last)/3600)*200;
+ SET v_stock=LEAST(200,v_stock+v_added+p_amount);
+ UPDATE faction_armor_stock SET quantity=v_stock,last_regen=v_last+FLOOR((v_now-v_last)/3600)*3600 WHERE faction_id=p_faction;
+ UPDATE faction_storage SET quantity=GREATEST(0,quantity-p_issued),updated_at=NOW()
+  WHERE faction_id=p_faction AND item_type='ARMOR' AND item_key='ARMOR';
  INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-  VALUES(p_faction,p_actor,'ARMOR_RETURN',CONCAT('Returned ',p_amount),NOW());
- SELECT 1 AS success;
+  VALUES(p_faction,p_actor,'ARMOR_RETURN',CONCAT('Returned ',p_amount,' of ',p_issued),NOW());
+ COMMIT; SELECT 1 AS success;
 END$$
 
 DELIMITER ;

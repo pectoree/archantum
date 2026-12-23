@@ -63,7 +63,7 @@ public FactionCore_OnLockerPoint(playerid,playerdbid)
     format(title,sizeof(title),"Faction Locker - %s",FC_LockerType[playerid]);
     if(pData[playerid][pOnDuty]) format(list,sizeof(list),"Off Duty\nSelect Uniform");
     else format(list,sizeof(list),"On Duty\nSelect Uniform");
-    if(!strcmp(FC_LockerType[playerid],"PD",true)) strcat(list,"\nPolice Equipment");
+    if(!strcmp(FC_LockerType[playerid],"PD",true)) strcat(list,"\nWeapons\nArmor");
     else if(!strcmp(FC_LockerType[playerid],"MD",true)) strcat(list,"\nMedical Supplies");
     ShowPlayerDialog(playerid,FC_LOCKER,DIALOG_STYLE_LIST,title,list,"Select","Close");
     return 1;
@@ -71,16 +71,18 @@ public FactionCore_OnLockerPoint(playerid,playerdbid)
 stock FT_ReturnArmor(playerid)
 {
     if(!pData[playerid][pFactionArmor]) return 0;
-    new Float:armor,amount,query[256];
+    new Float:armor,amount,issued,query[256];
     GetPlayerArmour(playerid,armor);
     amount=floatround(armor);
+    issued=pData[playerid][pFactionArmorIssued];
     pData[playerid][pFactionArmor]=0;
+    pData[playerid][pFactionArmorIssued]=0;
     SetPlayerArmourEx(playerid,0.0);
-    if(amount>0 && pData[playerid][pFaction]>0)
+    if(pData[playerid][pFaction]>0)
     {
         mysql_format(g_SQL,query,sizeof(query),
-            "CALL Faction_ReturnArmor(%d,%d,%d)",
-            pData[playerid][pFaction],amount,pData[playerid][pID]);
+            "CALL Faction_ReturnArmor(%d,%d,%d,%d)",
+            pData[playerid][pFaction],amount,issued,pData[playerid][pID]);
         mysql_tquery(g_SQL,query);
     }
     return 1;
@@ -220,6 +222,8 @@ public FactionCore_OnCreate(playerid)
     new factionid=cache_insert_id(),query[2048];
     if(factionid<1) return Error(playerid,"Faction gagal dibuat. Periksa database.");
     format(query,sizeof(query),"INSERT INTO faction_ranks (faction_id,rank_level,rank_name,access_tier) VALUES (%d,1,'Trainee',1),(%d,2,'Junior',1),(%d,3,'Senior',2),(%d,4,'Supervisor',2),(%d,5,'Manager',3),(%d,6,'Director',3)",factionid,factionid,factionid,factionid,factionid,factionid);
+    mysql_tquery(g_SQL,query);
+    format(query,sizeof(query),"INSERT IGNORE INTO faction_recipes(faction_id,recipe_key,output_item,component_cost,material_cost,batch_size,cooldown_seconds) SELECT %d,r.weapon_id,r.weapon_id,0,0,1,3600 FROM factions f CROSS JOIN (SELECT '3' AS weapon_id UNION ALL SELECT '24' UNION ALL SELECT '22' UNION ALL SELECT '29' UNION ALL SELECT '31' UNION ALL SELECT '34') r WHERE f.id=%d AND f.type='PD'",factionid,factionid);
     mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT %d,r.rank_level,p.permission_key,IF(r.rank_level>=5,1,0) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'vehicle.manage') p WHERE r.faction_id=%d",factionid,factionid);
     mysql_tquery(g_SQL,query); FactionCore_Log(factionid,pData[playerid][pID],"FACTION_CREATE","Faction baru dibuat");
@@ -659,10 +663,13 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==2)
         {
             if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil perlengkapan.");
-            if(!strcmp(FC_LockerType[playerid],"PD",true))
-                return Info(playerid,"Senjata dan armor PD dikelola melalui Gun Table dan Faction Storage.");
-            if(!strcmp(FC_LockerType[playerid],"MD",true))
-                return Info(playerid,"Obat hanya dapat diambil dari MD Locker setelah stok tersedia.");
+            if(!strcmp(FC_LockerType[playerid],"PD",true)) return FT_ShowLockerWeapons(playerid);
+            if(!strcmp(FC_LockerType[playerid],"MD",true)) return Info(playerid,"Stok obat MD belum dikonfigurasi.");
+        }
+        if(listitem==3 && !strcmp(FC_LockerType[playerid],"PD",true))
+        {
+            if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil armor.");
+            return FT_AskArmor(playerid);
         }
         return 1;
     }

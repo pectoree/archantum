@@ -776,6 +776,7 @@ enum E_PLAYERS
 	pOnDutyTime,
 	pFactionDutyMinutes,
 	pFactionArmor,
+	pFactionArmorIssued,
 	pFaction,
 	pFactionRank,
 	pFactionLead,
@@ -1500,6 +1501,7 @@ public LoadLunarSystem(playerid)
 #include "DISCORD\DCOMMANDS.pwn"
 #include "CMD\ADMIN.pwn"
 #include "FACTION\CORE.pwn"
+#include "FACTION\TABLES.pwn"
 #include "FACTION\GARAGE.pwn"
 #include "CMD\FACTION.pwn"
 #include "CMD\PLAYER.pwn"
