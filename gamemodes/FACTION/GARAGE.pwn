@@ -235,7 +235,7 @@ stock FactionGarage_DespawnVehicle(playerid,vehicleid)
     new Float:health,query[512],assetid=FG_VehicleDbId[vehicleid],factionid=FG_VehicleFaction[vehicleid];
     GetVehicleHealth(vehicleid,health);
     new broke=(health<=350.0)?1:0;
-    mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_vehicles SET is_spawned=0,broke=%d,vehicle_health=%f,responsible_id=%d WHERE id=%d",broke,health,pData[playerid][pID],assetid);
+    mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_vehicles SET is_spawned=0,broke=%d,vehicle_health=%f,responsible_id=%d,broke_at=IF(%d=1,NOW(),NULL) WHERE id=%d",broke,health,pData[playerid][pID],broke,assetid);
     mysql_tquery(g_SQL,query);
     RemovePlayerFromVehicle(playerid);
     DestroyVehicle(vehicleid);
@@ -308,7 +308,7 @@ public FactionGarage_OnBrokeNear(playerid,playerdbid)
     cache_get_value_name_float(0,"spawnz",FG_RepairZ[playerid]); cache_get_value_name_float(0,"spawna",FG_RepairA[playerid]);
     cache_get_value_name_int(0,"world",FG_RepairWorld[playerid]); cache_get_value_name_int(0,"interior",FG_RepairInterior[playerid]);
     new query[512];
-    mysql_format(g_SQL,query,sizeof(query),"SELECT id,model_id,color1,color2,vehicle_health,responsible_id FROM faction_vehicles WHERE faction_id=%d AND broke=1 AND active=1 AND is_spawned=0 ORDER BY id LIMIT %d",pData[playerid][pFaction],FG_MAX_CHOICES);
+    mysql_format(g_SQL,query,sizeof(query),"SELECT v.id,v.model_id,v.color1,v.color2,v.vehicle_health,v.responsible_id,COALESCE(p.username,'Unknown') AS responsible_name,COALESCE(DATE_FORMAT(v.broke_at,'%%d-%%m-%%Y %%H:%%i'),'Unknown') AS broke_time FROM faction_vehicles v LEFT JOIN players p ON p.reg_id=v.responsible_id WHERE v.faction_id=%d AND v.broke=1 AND v.active=1 AND v.is_spawned=0 ORDER BY v.broke_at ASC,v.id ASC LIMIT %d",pData[playerid][pFaction],FG_MAX_CHOICES);
     mysql_tquery(g_SQL,query,"FactionGarage_OnBrokeList","dd",playerid,playerdbid);
     return 1;
 }
@@ -317,13 +317,17 @@ public FactionGarage_OnBrokeList(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     FG_ChoiceCount[playerid]=cache_num_rows(); if(!FG_ChoiceCount[playerid]) return Error(playerid,"Tidak ada kendaraan di Broke Garage.");
-    new list[2048],line[128];
-    format(list,sizeof(list),"Model\tVehicle ID\tStatus\n");
+    new list[4096],line[256],responsibleName[32],brokeTime[24];
+    format(list,sizeof(list),"Model\tVehicle ID\tResponsible\tBroke Time\n");
     for(new i;i<FG_ChoiceCount[playerid]&&i<FG_MAX_CHOICES;i++)
     {
-        new model,responsible;
-        cache_get_value_name_int(i,"id",FG_ChoiceIds[playerid][i]); cache_get_value_name_int(i,"model_id",model); cache_get_value_name_int(i,"responsible_id",responsible);
-        format(line,sizeof(line),"%s\t%d\tBroke\n",GetVehicleModelName(model),responsible); strcat(list,line);
+        new model;
+        cache_get_value_name_int(i,"id",FG_ChoiceIds[playerid][i]);
+        cache_get_value_name_int(i,"model_id",model);
+        cache_get_value_name(i,"responsible_name",responsibleName,sizeof(responsibleName));
+        cache_get_value_name(i,"broke_time",brokeTime,sizeof(brokeTime));
+        format(line,sizeof(line),"%s\t%d\t%s\t%s\n",GetVehicleModelName(model),FG_ChoiceIds[playerid][i],responsibleName,brokeTime);
+        strcat(list,line);
     }
     ShowPlayerDialog(playerid,FG_DLG_BROKE,DIALOG_STYLE_TABLIST_HEADERS,"Broke Garage",list,"Take","Close");
     return 1;
@@ -362,11 +366,16 @@ public FactionGarage_RefreshNow()
         if(FactionGarage_IsOccupied(vehicleid)) continue;
         new Float:health; GetVehicleHealth(vehicleid,health);
         new assetid=FG_VehicleDbId[vehicleid],factionid=FG_VehicleFaction[vehicleid],query[256];
-        mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_vehicles SET is_spawned=0,broke=1,vehicle_health=%f WHERE id=%d",health,assetid);
+        new broke=(health<=350.0)?1:0;
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_vehicles SET is_spawned=0,broke=%d,vehicle_health=%f,broke_at=IF(%d=1,NOW(),NULL) WHERE id=%d",broke,health,broke,assetid);
         mysql_tquery(g_SQL,query);
         DestroyVehicle(vehicleid);
         FG_VehicleDbId[vehicleid]=0; FG_VehicleFaction[vehicleid]=0; FG_VehicleHome[vehicleid]=0;
-        foreach(new playerid:Player) if(pData[playerid][pFaction]==factionid) Info(playerid,"Kendaraan faction yang tidak digunakan dipindahkan ke Broke Garage.");
+        foreach(new playerid:Player) if(pData[playerid][pFaction]==factionid)
+        {
+            if(broke) Info(playerid,"Kendaraan faction mogok dan dipindahkan ke Broke Garage.");
+            else Info(playerid,"Kendaraan faction dikembalikan ke daftar Main Garage.");
+        }
     }
     return 1;
 }

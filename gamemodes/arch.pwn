@@ -1918,8 +1918,8 @@ public PDialog_OnGameModeInit()
 	mysql_tquery(g_SQL, "SELECT * FROM `jobprice`", "LoadJobPrice");
 	mysql_tquery(g_SQL, "SELECT * FROM `npcfamily`", "LoadNpcfam");
 	mysql_tquery(g_SQL, "SELECT * FROM `faction_vehpoint`", "LoadSvpoint");
-	mysql_tquery(g_SQL, "UPDATE faction_vehicles SET is_spawned=0, broke=1 WHERE is_spawned=1");
-	SetTimer("FactionGarage_RefreshWarn", 7200000, true);
+	mysql_tquery(g_SQL, "UPDATE faction_vehicles SET is_spawned=0, broke=IF(vehicle_health<=350.0,1,0), broke_at=IF(vehicle_health<=350.0,COALESCE(broke_at,NOW()),NULL) WHERE is_spawned=1");
+	SetTimer("FactionGarage_RefreshWarn", 7170000, true);
 	mysql_tquery(g_SQL, "SELECT * FROM `payphone`", "LoadPayphone");
 	mysql_tquery(g_SQL, "SELECT * FROM `pedagang`", "LoadPedagang");
 	mysql_tquery(g_SQL, "SELECT * FROM `911calls`", "Emergency_Load", "");
