@@ -27,7 +27,7 @@ stock FactionResto_IsMember(playerid)
     return pData[playerid][pFaction]>0 && Faction_IsType(playerid,"RESTO");
 }
 
-stock FactionResto_InventoryConsume(playerid,const item[],amount)
+stock FactionResto_InventoryConsume(playerid,item[],amount)
 {
     new slot=Inventory_GetItemID(playerid,item);
     if(slot<0||amount<1||InventoryData[playerid][slot][invQuantity]<amount) return 0;
@@ -153,21 +153,21 @@ public FactionResto_OnCraftList(playerid,dbid)
     format(list,sizeof(list),"Food\tReady Stock\tCooldown\n");
     for(new i;i<FR_RecipeCount[playerid]&&i<FR_MAX_RECIPES;i++)
     {
-        new model,quantity,stock,cooldown;
+        new model,quantity,stockCount,cooldown;
         cache_get_value_name(i,"recipe_key",key,sizeof(key));
         cache_get_value_name(i,"food_name",name,sizeof(name));
         cache_get_value_name(i,"output_item",item,sizeof(item));
         cache_get_value_name_int(i,"output_model",model);
         cache_get_value_name_int(i,"output_quantity",quantity);
-        cache_get_value_name_int(i,"ready_stock",stock);
+        cache_get_value_name_int(i,"ready_stock",stockCount);
         cache_get_value_name_int(i,"cooldown_until",cooldown);
         format(FR_RecipeKeys[playerid][i],32,"%s",key);
         format(FR_RecipeNames[playerid][i],48,"%s",name);
         format(FR_RecipeItems[playerid][i],32,"%s",item);
         FR_RecipeModels[playerid][i]=model;
         FR_RecipeQty[playerid][i]=quantity;
-        if(cooldown>gettime()) format(line,sizeof(line),"%s x%d\t%d\t%d sec\n",name,quantity,stock,cooldown-gettime());
-        else format(line,sizeof(line),"%s x%d\t%d\tReady\n",name,quantity,stock);
+        if(cooldown>gettime()) format(line,sizeof(line),"%s x%d\t%d\t%d sec\n",name,quantity,stockCount,cooldown-gettime());
+        else format(line,sizeof(line),"%s x%d\t%d\tReady\n",name,quantity,stockCount);
         strcat(list,line);
     }
     ShowPlayerDialog(playerid,FR_DLG_CRAFT,DIALOG_STYLE_TABLIST_HEADERS,"Craft Food",list,"Craft","Close");
@@ -235,21 +235,21 @@ public FactionResto_OnPublicMenu(playerid,actorDbId,targetid)
     format(list,sizeof(list),"Menu\tPrice\tStock\n");
     for(new i;i<FR_RecipeCount[playerid]&&i<FR_MAX_RECIPES;i++)
     {
-        new model,quantity,price,stock;
+        new model,quantity,price,stockCount;
         cache_get_value_name(i,"recipe_key",key,sizeof(key));
         cache_get_value_name(i,"food_name",name,sizeof(name));
         cache_get_value_name(i,"output_item",item,sizeof(item));
         cache_get_value_name_int(i,"output_model",model);
         cache_get_value_name_int(i,"output_quantity",quantity);
         cache_get_value_name_int(i,"sale_price",price);
-        cache_get_value_name_int(i,"stock",stock);
+        cache_get_value_name_int(i,"stock",stockCount);
         format(FR_RecipeKeys[playerid][i],32,"%s",key);
         format(FR_RecipeNames[playerid][i],48,"%s",name);
         format(FR_RecipeItems[playerid][i],32,"%s",item);
         FR_RecipeModels[playerid][i]=model;
         FR_RecipeQty[playerid][i]=quantity;
         FR_RecipePrice[playerid][i]=price;
-        format(line,sizeof(line),"%s\t$%s\t%d\n",name,FormatMoney(price),stock);
+        format(line,sizeof(line),"%s\t$%s\t%d\n",name,FormatMoney(price),stockCount);
         strcat(list,line);
     }
     ShowPlayerDialog(playerid,FR_DLG_PUBLIC,DIALOG_STYLE_TABLIST_HEADERS,"RESTO Services",list,"Buy","Close");
@@ -354,7 +354,7 @@ public FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid,staff,
     return 1;
 }
 
-stock FactionResto_DepositSelected(playerid,const item[],amount)
+stock FactionResto_DepositSelected(playerid,item[],amount)
 {
     if(amount<1||Inventory_Count(playerid,item)<amount) return Error(playerid,"Jumlah item tidak tersedia di inventory.");
     if(InventoryTransferBusy[playerid]) return Error(playerid,"Inventory sedang diproses transaksi lain.");
