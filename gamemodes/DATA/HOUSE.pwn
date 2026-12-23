@@ -1029,38 +1029,9 @@ CMD:givehouse(playerid, params[])
 
 CMD:sellhouse(playerid, params[])
 {
-	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 910.90, 256.46, 1289.98)) return Error(playerid, "Anda harus berada di City Hall!");
-	if(GetOwnedHouses(playerid) == -1) return Error(playerid, "You don't have a houses.");
-	//if(!Player_OwnsBusiness(playerid, id)) return Error(playerid, "You don't own this business.");
-	new hid, _tmpstring[128], count = GetOwnedHouses(playerid), CMDSString[1024];
-	CMDSString = "";
-	new lock[128];
-	Loop(itt, (count + 1), 1)
-	{
-	    hid = ReturnPlayerHousesID(playerid, itt);
-		if(hData[hid][hLocked] == 0)
-		{
-			lock = ""GREEN_LIGHT"Unlocked"WHITE_E"";
-		}
-		else if(hData[hid][hLocked] == 1)
-		{
-			lock = ""RED_E"Locked"WHITE_E"";
-		}
-		else
-		{
-			lock = ""RED_E"Sealed"WHITE_E"";
-		}
-		if(itt == count)
-		{
-		    format(_tmpstring, sizeof(_tmpstring), ""LB_E"%d.\t{FFFF2A}%s   (%s{FFFF2A})\n", itt, hData[hid][hAddress], lock);
-		}
-		else format(_tmpstring, sizeof(_tmpstring), ""LB_E"%d.\t{FFFF2A}%s  (%s{FFFF2A})\n", itt, hData[hid][hAddress], lock);
-		strcat(CMDSString, _tmpstring);
-	}
-	ShowPlayerDialog(playerid, DIALOG_SELL_HOUSES, DIALOG_STYLE_LIST, "Sell Houses", CMDSString, "Sell", "Cancel");
-	return 1;
+    #pragma unused params
+    return Error(playerid,"Penjualan rumah sekarang tersedia melalui Services GOV di point publik.");
 }
-
 CMD:myhouse(playerid)
 {
 	if(GetOwnedHouses(playerid) == 0) return Error(playerid, "You don't have a houses.");
