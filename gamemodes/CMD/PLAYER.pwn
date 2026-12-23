@@ -830,21 +830,14 @@ CMD:sellpv(playerid, params[])
 
 CMD:newrek(playerid, params[])
 {
-	if(!IsPlayerInRangeOfPoint(playerid, 3.0, -982.49, 1448.46, 1340.62)) return Error(playerid, "Anda harus berada di Bank!");
-	if(pData[playerid][pMoney] < 500) return Error(playerid, "Not enough money!");
-	new query[128], rand = RandomEx(111111, 999999);
-	new rek = rand+pData[playerid][pID];
-	mysql_format(g_SQL, query, sizeof(query), "SELECT brek FROM players WHERE brek='%d'", rek);
-	mysql_tquery(g_SQL, query, "BankRek", "id", playerid, rek);
-	Info(playerid, "New rekening bank!");
-	GivePlayerMoneyEx(playerid, -500);
-	return 1;
+    #pragma unused params
+    return FactionCore_CheckPublicBank(playerid,3);
 }
 
 CMD:bank(playerid, params[])
 {
-	if(IsPlayerInRangeOfPoint(playerid,3.0,-983.95,1448.46,1340.62)) return FactionCore_OpenBankDialog(playerid);
-	return FactionCore_CheckPublicBank(playerid,1);
+    #pragma unused params
+    return FactionCore_CheckPublicBank(playerid,1);
 }
 
 CMD:pay(playerid, params[])
