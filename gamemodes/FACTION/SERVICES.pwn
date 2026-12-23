@@ -64,6 +64,11 @@ CMD:services(playerid,params[])
     #pragma unused params
     return FactionServices_OpenPoint(playerid);
 }
+CMD:fservice(playerid,params[])
+{
+    #pragma unused params
+    return FactionServices_OpenStaff(playerid);
+}
 forward FactionServices_OnPoint(playerid,playerdbid);
 public FactionServices_OnPoint(playerid,playerdbid)
 {
@@ -113,6 +118,8 @@ stock FactionServices_ShowMenu(playerid)
     }
     else if(!strcmp(SVC_Type[playerid],"NEWS",true))
         format(list,sizeof(list),"Advertisement");
+    else if(!strcmp(SVC_Type[playerid],"RESTO",true))
+        return FactionResto_ShowPublicMenu(playerid,SVC_Faction[playerid],SVC_TargetId[playerid]);
     else
         return Error(playerid,"Layanan mandiri untuk faction ini belum diaktifkan.");
     ShowPlayerDialog(playerid,SVC_MENU,DIALOG_STYLE_LIST,title,list,"Select","Close");
@@ -125,7 +132,9 @@ stock FactionServices_OpenStaff(playerid)
     if(!pData[playerid][pOnDuty]||pData[playerid][pFaction]<1)
         return 0;
     new query[192];
-    mysql_format(g_SQL,query,sizeof(query),"SELECT type,name FROM factions WHERE id=%d AND is_active=1 LIMIT 1",pData[playerid][pFaction]);
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_points p ON p.faction_id=f.id AND p.point_type='services' WHERE f.id=%d AND f.is_active=1 ORDER BY p.id LIMIT 1",
+        pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FactionServices_OnStaff","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -137,6 +146,15 @@ public FactionServices_OnStaff(playerid,playerdbid)
     cache_get_value_name(0,"type",SVC_Type[playerid],sizeof(SVC_Type[]));
     cache_get_value_name(0,"name",SVC_Name[playerid],sizeof(SVC_Name[]));
     SVC_Faction[playerid]=pData[playerid][pFaction];
+    new Float:pointX,Float:pointY,Float:pointZ,pointWorld,pointInterior;
+    cache_get_value_name_float(0,"posx",pointX);
+    cache_get_value_name_float(0,"posy",pointY);
+    cache_get_value_name_float(0,"posz",pointZ);
+    cache_get_value_name_int(0,"world",pointWorld);
+    cache_get_value_name_int(0,"interior",pointInterior);
+    if(GetPlayerVirtualWorld(playerid)!=pointWorld||GetPlayerInterior(playerid)!=pointInterior||
+       !IsPlayerInRangeOfPoint(playerid,3.5,pointX,pointY,pointZ))
+        return Error(playerid,"Petugas harus berada di point Services faction.");
     SVC_TargetCount[playerid]=0;
     new Float:x,Float:y,Float:z,list[2048],line[96];
     GetPlayerPos(playerid,x,y,z);
@@ -438,9 +456,15 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
         }
         case SVC_ACT_DRIVER:
         {
-            pData[targetid][pGetSIM]=1;
-            SetPlayerCheckpoint(targetid,getsimpoint1,3.0);
-            Info(targetid,"Teori SIM lulus. Gunakan kendaraan ujian model 445 dan ikuti checkpoint praktik.");
+            if(!FactionServices_StartDriverExam(targetid))
+            {
+                new refund[256];
+                mysql_format(g_SQL,refund,sizeof(refund),"CALL Faction_RefundPublicService(%d,%d,%d,'%e')",
+                    targetdbid,actordb,price,SVC_PendingCode[targetid]);
+                mysql_tquery(g_SQL,refund,"SVC_MedRefund","dddd",targetid,targetdbid,actorid,actordb);
+                SVC_PendingAction[targetid]=0;
+                return Error(targetid,"Kendaraan ujian sedang digunakan. Biaya dikembalikan, silakan daftar kembali.");
+            }
         }
         case SVC_ACT_TRUCK:
         {
@@ -541,6 +565,25 @@ stock FactionServices_ApplyPlate(playerid)
     return 0;
 }
 
+stock FactionServices_StartDriverExam(playerid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pGetSIM]) return 0;
+    new vehicleid=INVALID_VEHICLE_ID;
+    for(new i;i<3;i++)
+    {
+        new candidate=DRIVESIMVehicles[i],occupied=0;
+        if(!IsValidVehicle(candidate)) continue;
+        foreach(new p:Player) if(IsPlayerInVehicle(p,candidate)) { occupied=1; break; }
+        if(!occupied) { vehicleid=candidate; break; }
+    }
+    if(vehicleid==INVALID_VEHICLE_ID) return 0;
+    pData[playerid][pGetSIM]=1;
+    PutPlayerInVehicle(playerid,vehicleid,0);
+    SetPlayerCheckpoint(playerid,getsimpoint1,3.0);
+    Info(playerid,"Teori SIM lulus. Kamu otomatis ditempatkan di kendaraan ujian. Ikuti seluruh checkpoint praktik.");
+    return 1;
+}
+
 stock FactionServices_CreateTruckExam(playerid)
 {
     new vehicleid=CreateVehicle(515,1267.40,-1810.32,13.28,180.24,1,1,-1);
@@ -616,6 +659,13 @@ stock FactionServices_OnVehicleExit(playerid,vehicleid)
 {
     if(GetPVarInt(playerid,"SVC_TRUCK_TEST")&&vehicleid==SVC_TruckVehicle[playerid])
         return FactionServices_CancelTruckExam(playerid,true);
+    if(pData[playerid][pGetSIM]&&IsDRIVESIMCar(vehicleid))
+    {
+        pData[playerid][pGetSIM]=0;
+        DisablePlayerCheckpoint(playerid);
+        Error(playerid,"Ujian Basic Driver License dibatalkan karena kamu keluar dari kendaraan ujian.");
+        return 1;
+    }
     return 0;
 }
 stock FactionServices_OnDisconnect(playerid)
