@@ -1687,25 +1687,8 @@ ShowPedagangMenu(playerid, pid)
 
 CMD:cooking(playerid, params[])
 {
-	if(!Faction_IsType(playerid,"RESTO"))
-		return ShowNotifError(playerid, "Anda Bukan Faction SACF", 10000);
-	{
-		if(IsPlayerInRangeOfPoint(playerid, 1.5, 332.35, -1829.42, 4.49))
-		{
-			if(pData[playerid][pLoading] == true) return ShowNotifError(playerid, "Anda Masih Proses", 10000);
-			{
-				new Dstring[1280];
-				format(Dstring, sizeof(Dstring), "MENU MASAK\tBahan #1\tBahan #2\tBahan #3\n\
-				Burger\tDaging\tRoti\t-\n");
-				format(Dstring, sizeof(Dstring), "%sRoti\tGandum\t-\t-\n", Dstring);
-				format(Dstring, sizeof(Dstring), "%sSteak\tDaging\t-\t-\n", Dstring);
-				format(Dstring, sizeof(Dstring), "%sSusu\tSusu Olahan\t-\t-\n", Dstring);
-				ShowPlayerDialog(playerid, DIALOG_COOKING_SACF, DIALOG_STYLE_TABLIST_HEADERS, "Dapur Pedagang", Dstring, "Pilih", "Batal");
-			}
-		}
-		else return ShowNotifError(playerid, "Anda Tidak Ditempat Masak", 10000);
-	}
-	return 1;
+    #pragma unused params
+    return FactionResto_OpenTable(playerid);
 }
 
 CMD:invoiceinfo(playerid, params[])
