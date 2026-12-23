@@ -164,6 +164,177 @@ public FactionCore_OnManage(playerid,dbid)
     return 1;
 }
 
+
+stock FactionCore_IssueBankCard(playerid)
+{
+    if(pData[playerid][pBankRek]<1) return Error(playerid,"Buat rekening bank terlebih dahulu dengan /newrek.");
+    pData[playerid][pBankCardExpiry]=gettime()+2592000;
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET bankcard_expiry=%d WHERE reg_id=%d",pData[playerid][pBankCardExpiry],pData[playerid][pID]);
+    mysql_tquery(g_SQL,query);
+    Info(playerid,"Arch Bank Card aktif selama 1 bulan.");
+    InfoTD_MSG(playerid,3500,"~g~ARCH BANK CARD ACTIVE");
+    return 1;
+}
+stock FactionCore_OpenBankDialog(playerid)
+{
+    if(pData[playerid][pBankRek]<1) return Error(playerid,"Kamu belum memiliki rekening bank. Gunakan /newrek.");
+    new title[128];
+    format(title,sizeof(title),""ORANGE_E"No Rek: "LB_E"%d",pData[playerid][pBankRek]);
+    ShowPlayerDialog(playerid,DIALOG_BANK,DIALOG_STYLE_LIST,title,"Deposit Money\nWithdraw Money\nCheck Balance\nTransfer Money\nSign Paycheck\nPay Invoice","Select","Cancel");
+    return 1;
+}
+stock FactionCore_CheckPublicBank(playerid,action)
+{
+    if(!IsPlayerConnected(playerid)) return 0;
+    if(action==0 && GetPVarInt(playerid,"FC_BANK_KEY_CD")>gettime()) return 0;
+    if(action==0) SetPVarInt(playerid,"FC_BANK_KEY_CD",gettime()+1);
+    new query[512],Float:x,Float:y,Float:z;
+    GetPlayerPos(playerid,x,y,z);
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT id FROM faction_bank_points WHERE point_type='PUBLIC' AND active=1 AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=12.25 ORDER BY POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2) LIMIT 1",
+        GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
+    mysql_tquery(g_SQL,query,"FactionCore_OnPublicBankNear","ddd",playerid,pData[playerid][pID],action);
+    return 1;
+}
+forward FactionCore_OnPublicBankNear(playerid,playerdbid,action);
+public FactionCore_OnPublicBankNear(playerid,playerdbid,action)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(cache_num_rows())
+    {
+        if(action==2) return FactionCore_IssueBankCard(playerid);
+        return FactionCore_OpenBankDialog(playerid);
+    }
+    if(action==1) Error(playerid,"Kamu harus berada di point Bank publik.");
+    else if(action==2) Error(playerid,"Arch Bank Card hanya dapat dibuat di point Bank.");
+    return 1;
+}
+stock FactionCore_RequestGovAction(playerid,action,bankid=0)
+{
+    if(pData[playerid][pFaction]<1 || pData[playerid][pFactionRank]<5)
+        return Error(playerid,"Fitur Bank memerlukan High Rank faction GOV.");
+    SetPVarInt(playerid,"FC_BANK_ACTION",action);
+    SetPVarInt(playerid,"FC_BANK_ID",bankid);
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT type FROM factions WHERE id=%d AND is_active=1 LIMIT 1",pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FactionCore_OnGovActionCheck","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionCore_OnGovActionCheck(playerid,playerdbid);
+public FactionCore_OnGovActionCheck(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    new type[12];
+    if(!cache_num_rows()) return Error(playerid,"Faction GOV tidak ditemukan.");
+    cache_get_value_name(0,"type",type,sizeof(type));
+    if(strcmp(type,"GOV",true)) return Error(playerid,"Fitur ini hanya dapat digunakan faction GOV.");
+    new action=GetPVarInt(playerid,"FC_BANK_ACTION"),bankid=GetPVarInt(playerid,"FC_BANK_ID");
+    new query[768],Float:x,Float:y,Float:z,Float:a;
+    GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
+    if(action==1)
+    {
+        mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_bank_points(faction_id,point_type,posx,posy,posz,posa,world,interior,active) SELECT id,'TREASURY',%f,%f,%f,%f,%d,%d,1 FROM factions WHERE type='GOV' AND is_active=1 ORDER BY id LIMIT 1",x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
+        mysql_tquery(g_SQL,query,"FactionCore_OnBankPointCreated","dd",playerid,playerdbid);
+    }
+    else if(action==4)
+    {
+        mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_bank_points(faction_id,point_type,posx,posy,posz,posa,world,interior,active) SELECT id,'PUBLIC',%f,%f,%f,%f,%d,%d,1 FROM factions WHERE type='GOV' AND is_active=1 ORDER BY id LIMIT 1",x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
+        mysql_tquery(g_SQL,query,"FactionCore_OnBankPointCreated","dd",playerid,playerdbid);
+    }
+    else if(action==2)
+    {
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_bank_points SET posx=%f,posy=%f,posz=%f,posa=%f,world=%d,interior=%d WHERE id=%d AND point_type='TREASURY' AND faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q)",x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),bankid);
+        mysql_tquery(g_SQL,query,"FactionCore_OnBankPointEdited","ddd",playerid,playerdbid,bankid);
+    }
+    else if(action==5)
+    {
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_bank_points SET posx=%f,posy=%f,posz=%f,posa=%f,world=%d,interior=%d WHERE id=%d AND point_type='PUBLIC' AND faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q)",x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),bankid);
+        mysql_tquery(g_SQL,query,"FactionCore_OnBankPointEdited","ddd",playerid,playerdbid,bankid);
+    }
+    else if(action==3)
+    {
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_bank_points SET active=0 WHERE id=%d AND point_type='TREASURY' AND faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q)",bankid);
+        mysql_tquery(g_SQL,query,"FactionCore_OnBankPointEdited","ddd",playerid,playerdbid,bankid);
+    }
+    else if(action==6)
+    {
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_bank_points SET active=0 WHERE id=%d AND point_type='PUBLIC' AND faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q)",bankid);
+        mysql_tquery(g_SQL,query,"FactionCore_OnBankPointEdited","ddd",playerid,playerdbid,bankid);
+    }
+    else if(action==7)
+    {
+        mysql_format(g_SQL,query,sizeof(query),"SELECT bank_balance FROM factions WHERE type='GOV' AND is_active=1 ORDER BY id LIMIT 1");
+        mysql_tquery(g_SQL,query,"FactionCore_OnTreasuryBalance","dd",playerid,playerdbid);
+    }
+    return 1;
+}
+forward FactionCore_OnBankPointCreated(playerid,playerdbid);
+public FactionCore_OnBankPointCreated(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    new id=cache_insert_id();
+    if(id<1) return Error(playerid,"Point Bank gagal dibuat.");
+    Info(playerid,"Point Bank berhasil dibuat dengan ID %d.",id);
+    FactionCore_Log(pData[playerid][pFaction],playerdbid,"BANK_POINT_CREATE","Point Bank dibuat");
+    return 1;
+}
+forward FactionCore_OnBankPointEdited(playerid,playerdbid,bankid);
+public FactionCore_OnBankPointEdited(playerid,playerdbid,bankid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(cache_affected_rows()>0) Info(playerid,"Point Bank ID %d berhasil diperbarui.",bankid);
+    else Error(playerid,"Point Bank tidak ditemukan atau bukan milik Treasury GOV utama.");
+    FactionCore_Log(pData[playerid][pFaction],playerdbid,"BANK_POINT_EDIT","Point Bank diperbarui");
+    return 1;
+}
+forward FactionCore_OnTreasuryBalance(playerid,playerdbid);
+public FactionCore_OnTreasuryBalance(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Treasury GOV belum tersedia.");
+    new balance,message[128];
+    cache_get_value_name_int(0,"bank_balance",balance);
+    format(message,sizeof(message),"Government Treasury Balance: %s",FormatMoney(balance));
+    ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Government Treasury",message,"Close","");
+    return 1;
+}
+CMD:setbank(playerid,params[])
+{
+    return FactionCore_RequestGovAction(playerid,1);
+}
+CMD:editbank(playerid,params[])
+{
+    new id,type[16];
+    if(sscanf(params,"ds[16]",id,type)) return Usage(playerid,"/editbank [id] [location/isi]");
+    if(!strcmp(type,"location",true)) return FactionCore_RequestGovAction(playerid,2,id);
+    if(!strcmp(type,"isi",true)) return FactionCore_RequestGovAction(playerid,7,id);
+    return Usage(playerid,"/editbank [id] [location/isi]");
+}
+CMD:deletebank(playerid,params[])
+{
+    new id;
+    if(sscanf(params,"d",id)) return Usage(playerid,"/deletebank [id]");
+    return FactionCore_RequestGovAction(playerid,3,id);
+}
+CMD:createpbank(playerid,params[])
+{
+    return FactionCore_RequestGovAction(playerid,4);
+}
+CMD:editpbank(playerid,params[])
+{
+    new id,type[16];
+    if(sscanf(params,"ds[16]",id,type)) return Usage(playerid,"/editpbank [id] location");
+    if(!strcmp(type,"location",true)) return FactionCore_RequestGovAction(playerid,5,id);
+    return Usage(playerid,"/editpbank [id] location");
+}
+CMD:deletepbank(playerid,params[])
+{
+    new id;
+    if(sscanf(params,"d",id)) return Usage(playerid,"/deletepbank [id]");
+    return FactionCore_RequestGovAction(playerid,6,id);
+}
+
 CMD:finvoice(playerid,params[])
 {
     if(pData[playerid][pFaction]<1||!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus menjadi anggota faction dan sedang On Duty.");
@@ -177,12 +348,8 @@ CMD:myinvoice(playerid,params[])
 CMD:bankcard(playerid,params[])
 {
     if(pData[playerid][pBankRek]<1) return Error(playerid,"Buat rekening bank terlebih dahulu dengan /newrek.");
-    if(!IsPlayerInRangeOfPoint(playerid,5.0,-983.95,1448.46,1340.62)) return Error(playerid,"Pembuatan Arch Bank Card harus dilakukan di Bank.");
-    pData[playerid][pBankCardExpiry]=gettime()+2592000;
-    new query[256];
-    mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET bankcard_expiry=%d WHERE reg_id=%d",pData[playerid][pBankCardExpiry],pData[playerid][pID]);
-    mysql_tquery(g_SQL,query); Info(playerid,"Arch Bank Card aktif selama 1 bulan."); InfoTD_MSG(playerid,3500,"~g~ARCH BANK CARD ACTIVE");
-    return 1;
+    if(IsPlayerInRangeOfPoint(playerid,5.0,-983.95,1448.46,1340.62)) return FactionCore_IssueBankCard(playerid);
+    return FactionCore_CheckPublicBank(playerid,2);
 }
 
 stock FactionCore_ShowInvoices(playerid)

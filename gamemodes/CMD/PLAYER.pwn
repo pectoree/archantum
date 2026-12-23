@@ -886,11 +886,8 @@ CMD:newrek(playerid, params[])
 
 CMD:bank(playerid, params[])
 {
-	if(!IsPlayerInRangeOfPoint(playerid, 3.0, -983.95, 1448.46, 1340.62)) return Error(playerid, "Anda harus berada di bank point!");
-	new tstr[128];
-	format(tstr, sizeof(tstr), ""ORANGE_E"No Rek: "LB_E"%d", pData[playerid][pBankRek]);
-	ShowPlayerDialog(playerid, DIALOG_BANK, DIALOG_STYLE_LIST, tstr, "Deposit Money\nWithdraw Money\nCheck Balance\nTransfer Money\nSign Paycheck\nPay Invoice", "Select", "Cancel");
-	return 1;
+	if(IsPlayerInRangeOfPoint(playerid,3.0,-983.95,1448.46,1340.62)) return FactionCore_OpenBankDialog(playerid);
+	return FactionCore_CheckPublicBank(playerid,1);
 }
 
 CMD:pay(playerid, params[])

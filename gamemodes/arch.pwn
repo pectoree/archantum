@@ -5937,6 +5937,7 @@ public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
     }
     if(PRESSED(KEY_YES) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
 	{
+        FactionCore_CheckPublicBank(playerid,0);
         if(IsPlayerInRangeOfPoint(playerid, 2.0, 906.96, 256.46, 1289.98))
         {
         	return callcmd::jobcenter(playerid, "");
