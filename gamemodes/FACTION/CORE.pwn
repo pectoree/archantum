@@ -1015,7 +1015,7 @@ public FC_OnAccessRanks(playerid,playerdbid)
     FC_AccessRankCount[playerid]=cache_num_rows();
     if(!FC_AccessRankCount[playerid]) return Error(playerid,"Rank kamu tidak memiliki izin rank.manage.");
     new list[2048],line[128],rankname[32];
-    format(list,sizeof(list),"Level\\tRank\\tTier\\n");
+    format(list,sizeof(list),"Level\tRank\tTier\n");
     for(new i;i<FC_AccessRankCount[playerid]&&i<FC_MAX_RANKS;i++)
     {
         new level,tier;
@@ -1023,7 +1023,7 @@ public FC_OnAccessRanks(playerid,playerdbid)
         cache_get_value_name_int(i,"access_tier",tier);
         cache_get_value_name(i,"rank_name",rankname,sizeof(rankname));
         FC_AccessRankLevels[playerid][i]=level;
-        format(line,sizeof(line),"%d\\t%s\\t%s\\n",level,rankname,(tier==3)?"High":((tier==2)?"Medium":"Basic"));
+        format(line,sizeof(line),"%d\t%s\t%s\n",level,rankname,(tier==3)?"High":((tier==2)?"Medium":"Basic"));
         strcat(list,line);
     }
     ShowPlayerDialog(playerid,FC_ACCESS_RANKS,DIALOG_STYLE_TABLIST_HEADERS,"Select Rank Access",list,"Open","Back");
@@ -1045,7 +1045,7 @@ public FC_OnAccessList(playerid,playerdbid)
     FC_AccessCount[playerid]=cache_num_rows();
     if(!FC_AccessCount[playerid]) return Error(playerid,"Permission untuk rank ini belum dibuat.");
     new list[2048],line[128],rankname[32],permission[48],statusText[8],title[64];
-    format(list,sizeof(list),"Permission\\tAccess\\n");
+    format(list,sizeof(list),"Permission\tAccess\n");
     cache_get_value_name(0,"rank_name",rankname,sizeof(rankname));
     for(new i;i<FC_AccessCount[playerid]&&i<FC_MAX_ACCESS;i++)
     {
@@ -1054,7 +1054,7 @@ public FC_OnAccessList(playerid,playerdbid)
         cache_get_value_name_int(i,"allowed",allowed);
         cache_get_value_name(i,"permission_key",permission,sizeof(permission));
         if(allowed) format(statusText,sizeof(statusText),"ON"); else format(statusText,sizeof(statusText),"OFF");
-        format(line,sizeof(line),"%s\\t%s\\n",permission,statusText);
+        format(line,sizeof(line),"%s\t%s\n",permission,statusText);
         strcat(list,line);
     }
     format(title,sizeof(title),"Access - %s",rankname);
