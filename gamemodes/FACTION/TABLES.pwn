@@ -308,7 +308,7 @@ public FT_OnArmorStatus(playerid)
     if(!IsPlayerConnected(playerid)) return 1;
     new stockCount,message[128];
     if(cache_num_rows()) cache_get_value_name_int(0,"stock",stockCount); else stockCount=0;
-    format(message,sizeof(message),"Shared Armor Stock: %d/200\nRegenerasi: 200 poin per jam.",stock);
+    format(message,sizeof(message),"Shared Armor Stock: %d/200\nRegenerasi: 200 poin per jam.",stockCount);
     ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"PD Armor Stock",message,"Close","");
     return 1;
 }
