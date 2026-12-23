@@ -68,6 +68,24 @@ public FactionCore_OnLockerPoint(playerid,playerdbid)
     ShowPlayerDialog(playerid,FC_LOCKER,DIALOG_STYLE_LIST,title,list,"Select","Close");
     return 1;
 }
+stock FT_ReturnArmor(playerid)
+{
+    if(!pData[playerid][pFactionArmor]) return 0;
+    new Float:armor,amount,query[256];
+    GetPlayerArmour(playerid,armor);
+    amount=floatround(armor);
+    pData[playerid][pFactionArmor]=0;
+    SetPlayerArmourEx(playerid,0.0);
+    if(amount>0 && pData[playerid][pFaction]>0)
+    {
+        mysql_format(g_SQL,query,sizeof(query),
+            "CALL Faction_ReturnArmor(%d,%d,%d)",
+            pData[playerid][pFaction],amount,pData[playerid][pID]);
+        mysql_tquery(g_SQL,query);
+    }
+    return 1;
+}
+
 stock FactionCore_SetDuty(playerid,bool:enable)
 {
     if(enable)
@@ -90,8 +108,7 @@ stock FactionCore_SetDuty(playerid,bool:enable)
         FactionDutyTimer[playerid]=0;
         SetPlayerColor(playerid,COLOR_WHITE);
         SetPlayerSkin(playerid,pData[playerid][pSkin]);
-        new Float:armour; GetPlayerArmour(playerid,armour);
-        if(armour>0.0) SetPlayerArmourEx(playerid,0.0);
+        FT_ReturnArmor(playerid);
         FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"OFF_DUTY","Member mengakhiri duty");
         Info(playerid,"Kamu sekarang Off Duty. Armor faction telah dikembalikan.");
         InfoTD_MSG(playerid,3000,"~r~OFF DUTY");
