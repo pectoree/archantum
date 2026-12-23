@@ -11,12 +11,16 @@
 #define FC_INV_PAY 61009
 #define FC_INV_CONFIRM 61010
 #define FC_INV_LIST 61011
+#define FC_GOV_PRICES 61012
+#define FC_GOV_PRICE_EDIT 61013
 #define FC_MAX_LIST 20
 #define FC_MAX_MEMBERS 50
 new FC_Target[MAX_PLAYERS], FC_Amount[MAX_PLAYERS], FC_Service[MAX_PLAYERS][64];
 new FC_InvoiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_InvoiceCount[MAX_PLAYERS];
 new FC_PayId[MAX_PLAYERS], FC_PayAmount[MAX_PLAYERS];
 new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_MemberTarget[MAX_PLAYERS];
+new FC_ServiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_ServiceCount[MAX_PLAYERS], FC_ServiceSelected[MAX_PLAYERS];
+new bool:FC_IsGovManage[MAX_PLAYERS];
 
 stock FactionCore_HasCard(playerid) return pData[playerid][pBankCardExpiry] > gettime();
 
@@ -135,7 +139,7 @@ CMD:management(playerid,params[])
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu tidak tergabung dalam faction.");
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.id,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d JOIN faction_points p ON p.faction_id=f.id AND p.point_type='management' LEFT JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=r.rank_level AND a.permission_key='management.access' WHERE f.id=%d AND f.is_active=1 AND (r.access_tier>=3 OR a.allowed=1) LIMIT 1",
+        "SELECT f.id,f.name,f.type,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d JOIN faction_points p ON p.faction_id=f.id AND p.point_type='management' LEFT JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=r.rank_level AND a.permission_key='management.access' WHERE f.id=%d AND f.is_active=1 AND (r.access_tier>=3 OR a.allowed=1) LIMIT 1",
         pData[playerid][pFactionRank],pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FactionCore_OnManage","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -148,10 +152,15 @@ public FactionCore_OnManage(playerid,dbid)
     new Float:x,Float:y,Float:z,world,interior,name[48],title[96];
     cache_get_value_name_float(0,"posx",x); cache_get_value_name_float(0,"posy",y); cache_get_value_name_float(0,"posz",z);
     cache_get_value_name_int(0,"world",world); cache_get_value_name_int(0,"interior",interior); cache_get_value_name(0,"name",name,sizeof(name));
+    new factiontype[12]; cache_get_value_name(0,"type",factiontype,sizeof(factiontype));
+    FC_IsGovManage[playerid]=!strcmp(factiontype,"GOV",true);
     if(GetPlayerVirtualWorld(playerid)!=world||GetPlayerInterior(playerid)!=interior||!IsPlayerInRangeOfPoint(playerid,3.5,x,y,z))
         return Error(playerid,"Kamu harus berada di Management Locker faction.");
     format(title,sizeof(title),"Management Locker - %s",name);
-    ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank","Select","Close");
+    if(FC_IsGovManage[playerid])
+        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank\nPublic Service Prices","Select","Close");
+    else
+        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank","Select","Close");
     return 1;
 }
 
@@ -189,7 +198,7 @@ public FactionCore_OnInvoiceList(playerid,dbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     new rows=cache_num_rows(),list[2048],line[192],fac[48],employee[32],service[64],created[32],stateText[20];
     if(!rows) return Error(playerid,"Belum ada invoice.");
-    format(list,sizeof(list),"ID\tFaction\tEmployee\tAmount\n");
+    format(list,sizeof(list),"ID\tFaction\tEmployee\tService\tAmount\n");
     for(new i;i<rows&&i<FC_MAX_LIST;i++)
     {
         new id,amount,status;
@@ -216,15 +225,14 @@ public FactionCore_OnPending(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     FC_InvoiceCount[playerid]=cache_num_rows(); if(!FC_InvoiceCount[playerid]) return Error(playerid,"Tidak ada invoice menunggu persetujuan.");
-    new list[2048],line[160],fac[48],employee[32],service[64];
-    format(list,sizeof(list),"ID\tFaction\tEmployee\tAmount\n");
+    new list[4096],line[256],fac[48],employee[32],service[64];
+    format(list,sizeof(list),"ID\tFaction\tEmployee\tService\tAmount\n");
     for(new i;i<FC_InvoiceCount[playerid]&&i<FC_MAX_LIST;i++)
     {
         new amount;
         cache_get_value_name_int(i,"id",FC_InvoiceIds[playerid][i]); cache_get_value_name_int(i,"amount",amount);
         cache_get_value_name(i,"faction_name",fac,sizeof(fac)); cache_get_value_name(i,"employee",employee,sizeof(employee)); cache_get_value_name(i,"service",service,sizeof(service));
-        format(line,sizeof(line),"%d\t%s\t%s\t%s\n",FC_InvoiceIds[playerid][i],fac,employee,FormatMoney(amount)); strcat(list,line);
-        format(line,sizeof(line),"  %s\n",service); strcat(list,line);
+        format(line,sizeof(line),"%d\t%s\t%s\t%s\t%s\n",FC_InvoiceIds[playerid][i],fac,employee,service,FormatMoney(amount)); strcat(list,line);
     }
     ShowPlayerDialog(playerid,FC_INV_ACCEPT,DIALOG_STYLE_TABLIST_HEADERS,"Invoice Masuk",list,"Accept","Close"); return 1;
 }
@@ -241,15 +249,14 @@ public FactionCore_OnPayable(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     FC_InvoiceCount[playerid]=cache_num_rows(); if(!FC_InvoiceCount[playerid]) return Error(playerid,"Tidak ada invoice diterima yang perlu dibayar.");
-    new list[2048],line[160],fac[48],employee[32],service[64];
-    format(list,sizeof(list),"ID\tFaction\tEmployee\tAmount\n");
+    new list[4096],line[256],fac[48],employee[32],service[64];
+    format(list,sizeof(list),"ID\tFaction\tEmployee\tService\tAmount\n");
     for(new i;i<FC_InvoiceCount[playerid]&&i<FC_MAX_LIST;i++)
     {
         new amount;
         cache_get_value_name_int(i,"id",FC_InvoiceIds[playerid][i]); cache_get_value_name_int(i,"amount",amount);
         cache_get_value_name(i,"faction_name",fac,sizeof(fac)); cache_get_value_name(i,"employee",employee,sizeof(employee)); cache_get_value_name(i,"service",service,sizeof(service));
-        format(line,sizeof(line),"%d\t%s\t%s\t%s\n",FC_InvoiceIds[playerid][i],fac,employee,FormatMoney(amount)); strcat(list,line);
-        format(line,sizeof(line),"  %s\n",service); strcat(list,line);
+        format(line,sizeof(line),"%d\t%s\t%s\t%s\t%s\n",FC_InvoiceIds[playerid][i],fac,employee,service,FormatMoney(amount)); strcat(list,line);
     }
     ShowPlayerDialog(playerid,FC_INV_PAY,DIALOG_STYLE_TABLIST_HEADERS,"Bayar Invoice",list,"Pilih","Close"); return 1;
 }
@@ -317,6 +324,25 @@ stock FactionCore_StartInvoice(playerid,targetid)
 
 stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    if(dialogid==FC_GOV_PRICES)
+    {
+        if(!response) return 1;
+        if(listitem<0||listitem>=FC_ServiceCount[playerid]||listitem>=FC_MAX_LIST) return Error(playerid,"Layanan tidak valid.");
+        FC_ServiceSelected[playerid]=FC_ServiceIds[playerid][listitem];
+        ShowPlayerDialog(playerid,FC_GOV_PRICE_EDIT,DIALOG_STYLE_INPUT,"Harga Layanan Publik","Masukkan harga baru:","Save","Cancel");
+        return 1;
+    }
+    if(dialogid==FC_GOV_PRICE_EDIT)
+    {
+        if(!response) return 1;
+        new price=strval(inputtext),query[512];
+        if(price<0) return Error(playerid,"Harga tidak boleh negatif.");
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_services SET price=%d WHERE id=%d AND faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q)",price,FC_ServiceSelected[playerid]);
+        mysql_tquery(g_SQL,query);
+        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"PUBLIC_PRICE_EDIT",inputtext);
+        Info(playerid,"Harga layanan publik diperbarui.");
+        return 1;
+    }
     if(dialogid==FC_INV_TARGET)
     {
         if(!response) return 1;
@@ -378,6 +404,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             new query[256]; mysql_format(g_SQL,query,sizeof(query),"SELECT rank_level,rank_name,access_tier FROM faction_ranks WHERE faction_id=%d ORDER BY rank_level",pData[playerid][pFaction]);
             mysql_tquery(g_SQL,query,"FactionCore_OnRanks","d",playerid);
         }
+        else if(listitem==3 && FC_IsGovManage[playerid]) FactionCore_ShowGovPrices(playerid);
         return 1;
     }
     if(dialogid==FC_MEMBERS)
@@ -418,6 +445,36 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==DIALOG_BANK&&response&&listitem==5) return FactionCore_ShowPayableInvoices(playerid);
     if(dialogid==DIALOG_ATM&&response&&listitem==4) return FactionCore_ShowPayableInvoices(playerid);
     return 0;
+}
+
+
+stock FactionCore_ShowGovPrices(playerid)
+{
+    if(!FC_IsGovManage[playerid]) return Error(playerid,"Menu harga layanan hanya tersedia untuk GOV.");
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT id,service_name,price FROM faction_services WHERE faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) ORDER BY service_name ASC LIMIT %d",FC_MAX_LIST);
+    mysql_tquery(g_SQL,query,"FactionCore_OnGovPrices","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionCore_OnGovPrices(playerid,playerdbid);
+public FactionCore_OnGovPrices(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    FC_ServiceCount[playerid]=cache_num_rows();
+    if(!FC_ServiceCount[playerid]) return Error(playerid,"Daftar harga layanan GOV belum tersedia. Jalankan migrasi database terbaru.");
+    new list[2048],line[128],service[64];
+    format(list,sizeof(list),"Layanan\\tHarga\\n");
+    for(new i;i<FC_ServiceCount[playerid]&&i<FC_MAX_LIST;i++)
+    {
+        new price;
+        cache_get_value_name_int(i,"id",FC_ServiceIds[playerid][i]);
+        cache_get_value_name_int(i,"price",price);
+        cache_get_value_name(i,"service_name",service,sizeof(service));
+        format(line,sizeof(line),"%s\\t%s\\n",service,FormatMoney(price));
+        strcat(list,line);
+    }
+    ShowPlayerDialog(playerid,FC_GOV_PRICES,DIALOG_STYLE_TABLIST_HEADERS,"Public Service Prices",list,"Edit","Back");
+    return 1;
 }
 
 forward FactionCore_OnMembers(playerid,factionid);

@@ -55,6 +55,28 @@ CREATE TABLE IF NOT EXISTS faction_services(
  PRIMARY KEY(id),UNIQUE KEY uq_faction_service(faction_id,service_code),
  CONSTRAINT fk_faction_services FOREIGN KEY(faction_id) REFERENCES factions(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT IGNORE INTO faction_services(faction_id,service_code,service_name,price,enabled)
+SELECT f.id,s.service_code,s.service_name,0,1
+FROM factions f JOIN (
+ SELECT 'weapon_license' AS service_code,'Weapon License' AS service_name UNION ALL
+ SELECT 'driver_license','Basic Driver License' UNION ALL
+ SELECT 'truck_license','Commercial Driver License' UNION ALL
+ SELECT 'lumber_license','Lumber License' UNION ALL
+ SELECT 'criminal_clearance','Criminal Clearance Certificate' UNION ALL
+ SELECT 'vehicle_plate','Vehicle Plate' UNION ALL
+ SELECT 'health_certificate','Health Certificate' UNION ALL
+ SELECT 'medicine','Medicine' UNION ALL
+ SELECT 'antidepressant','Antidepressant' UNION ALL
+ SELECT 'bandage','Bandage' UNION ALL
+ SELECT 'public_salve','Public Salve' UNION ALL
+ SELECT 'arch_id_card','Arch ID Card' UNION ALL
+ SELECT 'property_purchase','Government Property Purchase' UNION ALL
+ SELECT 'restaurant_food','Restaurant Food'
+) s
+WHERE f.type='GOV' AND f.is_active=1
+AND f.id=(SELECT MIN(id) FROM factions WHERE type='GOV' AND is_active=1);
+
 CREATE TABLE IF NOT EXISTS faction_storage(
  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,faction_id INT UNSIGNED NOT NULL,item_type VARCHAR(32) NOT NULL,
  item_key VARCHAR(48) NOT NULL,quantity BIGINT UNSIGNED NOT NULL DEFAULT 0,unit_weight DECIMAL(12,3) NOT NULL DEFAULT 0,
