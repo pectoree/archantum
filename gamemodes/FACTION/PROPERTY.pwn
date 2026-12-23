@@ -189,8 +189,15 @@ public FactionProperty_OnBuyback(playerid,buyerdbid,actorid,actordb,type,assetid
             "Properti berhasil dijual ke Government. Buyback 50%%: %s.",FormatMoney(payout));
     }
     if(actorid!=playerid&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+    {
+        new buyerName[MAX_PLAYER_NAME];
+        if(IsPlayerConnected(playerid)&&pData[playerid][pID]==buyerdbid)
+            format(buyerName,sizeof(buyerName),"%s",pData[playerid][pName]);
+        else
+            format(buyerName,sizeof(buyerName),"pemain offline");
         SendClientMessageEx(actorid,COLOR_WHITEP,
-            "Layanan buyback properti berhasil diselesaikan untuk %s.",IsPlayerConnected(playerid)?pData[playerid][pName]:"pemain offline");
+            "Layanan buyback properti berhasil diselesaikan untuk %s.",buyerName);
+    }
     FP_Type[playerid]=0;
     FP_Count[playerid]=0;
     return 1;
