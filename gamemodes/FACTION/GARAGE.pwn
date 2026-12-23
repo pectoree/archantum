@@ -520,7 +520,11 @@ public FactionGarage_RefreshWarn()
 {
     foreach(new i:Player)
     {
-        if(pData[i][pFaction]>0) Info(i,"Pemberitahuan: refresh kendaraan faction dalam 30 detik. Kendaraan yang tidak sedang digunakan akan dipindahkan ke Broke Garage.");
+        if(pData[i][pFaction]>0)
+        {
+            Info(i,"Pemberitahuan: refresh kendaraan faction dalam 30 detik. Kendaraan yang tidak sedang digunakan akan dipindahkan ke Broke Garage.");
+            InfoTD_MSG(i,5000,"~y~FACTION VEHICLE REFRESH IN 30 SECONDS");
+        }
     }
     SetTimer("FactionGarage_RefreshNow",30000,false);
     return 1;
@@ -545,6 +549,8 @@ public FactionGarage_RefreshNow()
             else Info(playerid,"Kendaraan faction dikembalikan ke daftar Main Garage.");
         }
     }
+    // Schedule relative to the completed refresh: 119m30s + 30s warning = 2 hours.
+    SetTimer("FactionGarage_RefreshWarn",7170000,false);
     return 1;
 }
 stock FactionGarage_IsOccupied(vehicleid)
