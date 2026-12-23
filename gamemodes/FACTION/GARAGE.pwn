@@ -398,14 +398,14 @@ stock FactionGarage_ShowBrokeList(playerid)
     mysql_tquery(g_SQL,query,"FactionGarage_OnBrokeList","dd",playerid,pData[playerid][pID]);
     return 1;
 }
-stock FactionGarage_ShowComponentStock(playerid)
+stock FG_ShowCompStock(playerid)
 {
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),"SELECT COALESCE(MAX(quantity),0) AS quantity FROM faction_storage WHERE faction_id=%d AND item_type='COMPONENT' AND item_key='COMPONENT'",pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FactionGarage_OnComponentStock","dd",playerid,pData[playerid][pID]);
     return 1;
 }
-stock FactionGarage_AskComponentDeposit(playerid)
+stock FG_AskCompDeposit(playerid)
 {
     if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk deposit Component.");
     new amount=Inventory_Count(playerid,"Component"),prompt[160];
@@ -422,11 +422,11 @@ stock FactionGarage_DepositComponent(playerid,amount)
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_DepositComponent(%d,%d,%d)",
         pData[playerid][pFaction],pData[playerid][pID],amount);
-    mysql_tquery(g_SQL,query,"FactionGarage_OnComponentDeposited","ddd",playerid,pData[playerid][pID],amount);
+    mysql_tquery(g_SQL,query,"FG_OnCompDeposited","ddd",playerid,pData[playerid][pID],amount);
     return 1;
 }
-forward FactionGarage_OnComponentDeposited(playerid,playerdbid,amount);
-public FactionGarage_OnComponentDeposited(playerid,playerdbid,amount)
+forward FG_OnCompDeposited(playerid,playerdbid,amount);
+public FG_OnCompDeposited(playerid,playerdbid,amount)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     new success,remaining,slot;
@@ -492,8 +492,8 @@ stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     {
         if(!response) return 1;
         if(listitem==0) return FactionGarage_ShowBrokeList(playerid);
-        if(listitem==1) return FactionGarage_ShowComponentStock(playerid);
-        if(listitem==2) return FactionGarage_AskComponentDeposit(playerid);
+        if(listitem==1) return FG_ShowCompStock(playerid);
+        if(listitem==2) return FG_AskCompDeposit(playerid);
         return 1;
     }
     if(dialogid==FG_DLG_COMPONENT_AMOUNT)
