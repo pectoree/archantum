@@ -1,0 +1,455 @@
+// Dynamic faction and invoice core. Apply database/migrations before enabling.
+#define FC_MANAGE 61000
+#define FC_MEMBERS 61001
+#define FC_MEMBER_ACTION 61002
+#define FC_MEMBER_RANK 61003
+#define FC_RANK_EDIT 61004
+#define FC_INV_TARGET 61005
+#define FC_INV_AMOUNT 61006
+#define FC_INV_SERVICE 61007
+#define FC_INV_ACCEPT 61008
+#define FC_INV_PAY 61009
+#define FC_INV_CONFIRM 61010
+#define FC_INV_LIST 61011
+#define FC_MAX_LIST 20
+#define FC_MAX_MEMBERS 50
+new FC_Target[MAX_PLAYERS], FC_Amount[MAX_PLAYERS], FC_Service[MAX_PLAYERS][64];
+new FC_InvoiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_InvoiceCount[MAX_PLAYERS];
+new FC_PayId[MAX_PLAYERS], FC_PayAmount[MAX_PLAYERS];
+new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_MemberTarget[MAX_PLAYERS];
+
+stock FactionCore_HasCard(playerid) return pData[playerid][pBankCardExpiry] > gettime();
+
+stock FactionCore_Log(factionid, actorid, action[], detail[])
+{
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_logs (faction_id,actor_id,action,detail,created_at) VALUES (%d,%d,'%e','%e',NOW())",factionid,actorid,action,detail);
+    return mysql_tquery(g_SQL,query);
+}
+
+stock FactionCore_SavePoint(playerid,factionid,pointtype[])
+{
+    new query[768],Float:x,Float:y,Float:z,Float:a;
+    GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO faction_points (faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) VALUES (%d,'%e',0,%f,%f,%f,%f,%d,%d,NOW()) ON DUPLICATE KEY UPDATE posx=VALUES(posx),posy=VALUES(posy),posz=VALUES(posz),posa=VALUES(posa),world=VALUES(world),interior=VALUES(interior)",
+        factionid,pointtype,x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
+    mysql_tquery(g_SQL,query); FactionCore_Log(factionid,pData[playerid][pID],"POINT_EDIT",pointtype);
+    return 1;
+}
+
+CMD:createfaction(playerid,params[])
+{
+    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
+    new type[12],fname[48],query[512];
+    if(sscanf(params,"s[12]",type)) return Usage(playerid,"/createfaction [PD/MD/GOV/NEWS/RESTO]");
+    if(!strcmp(type,"PD",true)) format(fname,sizeof(fname),"San Andreas Police Department");
+    else if(!strcmp(type,"MD",true)) format(fname,sizeof(fname),"San Andreas Medical Department");
+    else if(!strcmp(type,"GOV",true)) format(fname,sizeof(fname),"San Andreas Government");
+    else if(!strcmp(type,"NEWS",true)) format(fname,sizeof(fname),"San Andreas News Agency");
+    else if(!strcmp(type,"RESTO",true)) format(fname,sizeof(fname),"San Andreas Restaurant");
+    else return Error(playerid,"Type faction tidak valid.");
+    mysql_format(g_SQL,query,sizeof(query),"INSERT INTO factions (type,name,color,paycheck_interval,paycheck_amount,bank_balance,is_active,created_by,created_at) VALUES ('%e','%e',16777215,60,0,0,1,%d,NOW())",type,fname,pData[playerid][pID]);
+    mysql_tquery(g_SQL,query,"FactionCore_OnCreate","d",playerid);
+    return 1;
+}
+forward FactionCore_OnCreate(playerid);
+public FactionCore_OnCreate(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new factionid=cache_insert_id(),query[2048];
+    if(factionid<1) return Error(playerid,"Faction gagal dibuat. Periksa database.");
+    format(query,sizeof(query),"INSERT INTO faction_ranks (faction_id,rank_level,rank_name,access_tier) VALUES (%d,1,'Trainee',1),(%d,2,'Junior',1),(%d,3,'Senior',2),(%d,4,'Supervisor',2),(%d,5,'Manager',3),(%d,6,'Director',3)",factionid,factionid,factionid,factionid,factionid,factionid);
+    mysql_tquery(g_SQL,query);
+    format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions (faction_id,rank_level,permission_key,allowed) VALUES (%d,5,'management.access',1),(%d,6,'management.access',1),(%d,5,'member.manage',1),(%d,6,'member.manage',1),(%d,5,'finance.manage',1),(%d,6,'finance.manage',1)",factionid,factionid,factionid,factionid,factionid,factionid);
+    mysql_tquery(g_SQL,query); FactionCore_Log(factionid,pData[playerid][pID],"FACTION_CREATE","Faction baru dibuat");
+    Info(playerid,"Faction baru berhasil dibuat dengan ID %d.",factionid);
+    return 1;
+}
+
+CMD:editfaction(playerid,params[])
+{
+    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
+    new id,type[24],value[128],query[1024];
+    if(sscanf(params,"ds[24]S()[128]",id,type,value)) return Usage(playerid,"/editfaction [id] [name/color/paycheck/management/locker/point/rank]");
+    if(!strcmp(type,"name",true))
+    {
+        if(!strlen(value)) return Usage(playerid,"/editfaction [id] name [nama]");
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET name='%e' WHERE id=%d AND is_active=1",value,id);
+        mysql_tquery(g_SQL,query); FactionCore_Log(id,pData[playerid][pID],"FACTION_NAME",value);
+        return Info(playerid,"Nama faction diperbarui.");
+    }
+    if(!strcmp(type,"color",true))
+    {
+        if(!strlen(value)) return Usage(playerid,"/editfaction [id] color [angka warna]");
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET color=%d WHERE id=%d AND is_active=1",strval(value),id);
+        mysql_tquery(g_SQL,query); FactionCore_Log(id,pData[playerid][pID],"FACTION_COLOR",value);
+        return Info(playerid,"Warna faction diperbarui.");
+    }
+    if(!strcmp(type,"paycheck",true))
+    {
+        new minutes,amount;
+        if(sscanf(value,"dd",minutes,amount)) return Usage(playerid,"/editfaction [id] paycheck [menit] [nominal]");
+        if(minutes<1||minutes>1440||amount<0) return Error(playerid,"Interval 1-1440 menit dan nominal tidak boleh negatif.");
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET paycheck_interval=%d,paycheck_amount=%d WHERE id=%d AND is_active=1",minutes,amount,id);
+        mysql_tquery(g_SQL,query); FactionCore_Log(id,pData[playerid][pID],"PAYCHECK_EDIT",value);
+        return Info(playerid,"Konfigurasi paycheck diperbarui.");
+    }
+    if(!strcmp(type,"management",true)) return FactionCore_SavePoint(playerid,id,"management");
+    if(!strcmp(type,"locker",true)) return FactionCore_SavePoint(playerid,id,"locker");
+    if(!strcmp(type,"point",true))
+    {
+        new subtype[24];
+        if(sscanf(value,"s[24]",subtype)) return Usage(playerid,"/editfaction [id] point [service/type]");
+        return FactionCore_SavePoint(playerid,id,subtype);
+    }
+    if(!strcmp(type,"rank",true))
+    {
+        SetPVarInt(playerid,"FC_EDIT_FACTION",id);
+        ShowPlayerDialog(playerid,FC_RANK_EDIT,DIALOG_STYLE_INPUT,"Faction Rank","Masukkan level dan nama rank, contoh: 7 Commissioner","Save","Cancel");
+        return 1;
+    }
+    return Error(playerid,"Pilihan edit faction tidak dikenal.");
+}
+
+CMD:deletefaction(playerid,params[])
+{
+    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
+    new id,query[512];
+    if(sscanf(params,"d",id)) return Usage(playerid,"/deletefaction [id]");
+    mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET is_active=0,deleted_at=NOW() WHERE id=%d AND is_active=1 AND NOT EXISTS (SELECT 1 FROM players WHERE faction=%d)",id,id);
+    mysql_tquery(g_SQL,query,"FactionCore_OnDelete","dd",playerid,id);
+    return 1;
+}
+forward FactionCore_OnDelete(playerid,id);
+public FactionCore_OnDelete(playerid,id)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    if(cache_affected_rows()>0) { FactionCore_Log(id,pData[playerid][pID],"FACTION_ARCHIVE","Faction diarsipkan"); Info(playerid,"Faction ID %d berhasil diarsipkan.",id); }
+    else Error(playerid,"Faction tidak ditemukan, nonaktif, atau masih memiliki anggota.");
+    return 1;
+}
+
+CMD:management(playerid,params[])
+{
+    if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu tidak tergabung dalam faction.");
+    new query[768];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT f.id,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d JOIN faction_points p ON p.faction_id=f.id AND p.point_type='management' LEFT JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=r.rank_level AND a.permission_key='management.access' WHERE f.id=%d AND f.is_active=1 AND (r.access_tier>=3 OR a.allowed=1) LIMIT 1",
+        pData[playerid][pFactionRank],pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FactionCore_OnManage","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionCore_OnManage(playerid,dbid);
+public FactionCore_OnManage(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Management Locker tidak tersedia untuk rank kamu.");
+    new Float:x,Float:y,Float:z,world,interior,name[48],title[96];
+    cache_get_value_name_float(0,"posx",x); cache_get_value_name_float(0,"posy",y); cache_get_value_name_float(0,"posz",z);
+    cache_get_value_name_int(0,"world",world); cache_get_value_name_int(0,"interior",interior); cache_get_value_name(0,"name",name,sizeof(name));
+    if(GetPlayerVirtualWorld(playerid)!=world||GetPlayerInterior(playerid)!=interior||!IsPlayerInRangeOfPoint(playerid,3.5,x,y,z))
+        return Error(playerid,"Kamu harus berada di Management Locker faction.");
+    format(title,sizeof(title),"Management Locker - %s",name);
+    ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank","Select","Close");
+    return 1;
+}
+
+CMD:finvoice(playerid,params[])
+{
+    if(pData[playerid][pFaction]<1||!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus menjadi anggota faction dan sedang On Duty.");
+    ShowPlayerDialog(playerid,FC_INV_TARGET,DIALOG_STYLE_INPUT,"Buat Invoice","Masukkan ID atau nama pemain terdekat:","Next","Cancel");
+    return 1;
+}
+CMD:myinvoice(playerid,params[]) return FactionCore_ShowInvoices(playerid);
+CMD:bankcard(playerid,params[])
+{
+    if(pData[playerid][pBankRek]<1) return Error(playerid,"Buat rekening bank terlebih dahulu dengan /newrek.");
+    if(!IsPlayerInRangeOfPoint(playerid,5.0,-983.95,1448.46,1340.62)) return Error(playerid,"Pembuatan Arch Bank Card harus dilakukan di Bank.");
+    pData[playerid][pBankCardExpiry]=gettime()+2592000;
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET bankcard_expiry=%d WHERE reg_id=%d",pData[playerid][pBankCardExpiry],pData[playerid][pID]);
+    mysql_tquery(g_SQL,query); Info(playerid,"Arch Bank Card aktif selama 1 bulan."); InfoTD_MSG(playerid,3500,"~g~ARCH BANK CARD ACTIVE");
+    return 1;
+}
+
+stock FactionCore_ShowInvoices(playerid)
+{
+    if(pData[playerid][pBankCardExpiry]<=gettime()) return Error(playerid,"Arch Bank Card belum aktif. Gunakan /bankcard.");
+    new query[768];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT i.id,i.amount,i.service,i.status,i.created_at,f.name AS faction_name,s.username AS employee FROM faction_invoices i JOIN factions f ON f.id=i.faction_id JOIN players s ON s.reg_id=i.sender_id WHERE i.receiver_id=%d ORDER BY i.id DESC LIMIT 20",pData[playerid][pID]);
+    mysql_tquery(g_SQL,query,"FactionCore_OnInvoiceList","dd",playerid,pData[playerid][pID]); return 1;
+}
+forward FactionCore_OnInvoiceList(playerid,dbid);
+public FactionCore_OnInvoiceList(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    new rows=cache_num_rows(),list[2048],line[192],fac[48],employee[32],service[64],created[32],state[20];
+    if(!rows) return Error(playerid,"Belum ada invoice.");
+    format(list,sizeof(list),"ID\tFaction\tEmployee\tAmount\n");
+    for(new i;i<rows&&i<FC_MAX_LIST;i++)
+    {
+        new id,amount,status;
+        cache_get_value_name_int(i,"id",id); cache_get_value_name_int(i,"amount",amount); cache_get_value_name_int(i,"status",status);
+        cache_get_value_name(i,"faction_name",fac,sizeof(fac)); cache_get_value_name(i,"employee",employee,sizeof(employee));
+        cache_get_value_name(i,"service",service,sizeof(service)); cache_get_value_name(i,"created_at",created,sizeof(created));
+        if(status==0) format(state,sizeof(state),"Waiting"); else if(status==1) format(state,sizeof(state),"Accepted");
+        else if(status==2) format(state,sizeof(state),"Paid"); else format(state,sizeof(state),"Cancelled");
+        format(line,sizeof(line),"%d\t%s\t%s\t%s\n",id,fac,employee,FormatMoney(amount)); strcat(list,line);
+        format(line,sizeof(line),"  %s | %s | %s\n",service,state,created); strcat(list,line);
+    }
+    ShowPlayerDialog(playerid,FC_INV_LIST,DIALOG_STYLE_LIST,"MyInvoice",list,"Close",""); return 1;
+}
+
+stock FactionCore_ShowPendingInvoices(playerid)
+{
+    if(pData[playerid][pBankCardExpiry]<=gettime()) return Error(playerid,"Arch Bank Card belum aktif. Gunakan /bankcard.");
+    new query[768];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT i.id,i.amount,i.service,f.name AS faction_name,s.username AS employee FROM faction_invoices i JOIN factions f ON f.id=i.faction_id JOIN players s ON s.reg_id=i.sender_id WHERE i.receiver_id=%d AND i.status=0 ORDER BY i.id ASC LIMIT 20",pData[playerid][pID]);
+    mysql_tquery(g_SQL,query,"FactionCore_OnPending","dd",playerid,pData[playerid][pID]); return 1;
+}
+forward FactionCore_OnPending(playerid,dbid);
+public FactionCore_OnPending(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    FC_InvoiceCount[playerid]=cache_num_rows(); if(!FC_InvoiceCount[playerid]) return Error(playerid,"Tidak ada invoice menunggu persetujuan.");
+    new list[2048],line[160],fac[48],employee[32],service[64];
+    format(list,sizeof(list),"ID\tFaction\tEmployee\tAmount\n");
+    for(new i;i<FC_InvoiceCount[playerid]&&i<FC_MAX_LIST;i++)
+    {
+        new amount;
+        cache_get_value_name_int(i,"id",FC_InvoiceIds[playerid][i]); cache_get_value_name_int(i,"amount",amount);
+        cache_get_value_name(i,"faction_name",fac,sizeof(fac)); cache_get_value_name(i,"employee",employee,sizeof(employee)); cache_get_value_name(i,"service",service,sizeof(service));
+        format(line,sizeof(line),"%d\t%s\t%s\t%s\n",FC_InvoiceIds[playerid][i],fac,employee,FormatMoney(amount)); strcat(list,line);
+        format(line,sizeof(line),"  %s\n",service); strcat(list,line);
+    }
+    ShowPlayerDialog(playerid,FC_INV_ACCEPT,DIALOG_STYLE_TABLIST_HEADERS,"Invoice Masuk",list,"Accept","Close"); return 1;
+}
+
+stock FactionCore_ShowPayableInvoices(playerid)
+{
+    if(pData[playerid][pBankCardExpiry]<=gettime()) return Error(playerid,"Arch Bank Card belum aktif.");
+    new query[768];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT i.id,i.amount,i.service,f.name AS faction_name,s.username AS employee FROM faction_invoices i JOIN factions f ON f.id=i.faction_id JOIN players s ON s.reg_id=i.sender_id WHERE i.receiver_id=%d AND i.status=1 ORDER BY i.id ASC LIMIT 20",pData[playerid][pID]);
+    mysql_tquery(g_SQL,query,"FactionCore_OnPayable","dd",playerid,pData[playerid][pID]); return 1;
+}
+forward FactionCore_OnPayable(playerid,dbid);
+public FactionCore_OnPayable(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    FC_InvoiceCount[playerid]=cache_num_rows(); if(!FC_InvoiceCount[playerid]) return Error(playerid,"Tidak ada invoice diterima yang perlu dibayar.");
+    new list[2048],line[160],fac[48],employee[32],service[64];
+    format(list,sizeof(list),"ID\tFaction\tEmployee\tAmount\n");
+    for(new i;i<FC_InvoiceCount[playerid]&&i<FC_MAX_LIST;i++)
+    {
+        new amount;
+        cache_get_value_name_int(i,"id",FC_InvoiceIds[playerid][i]); cache_get_value_name_int(i,"amount",amount);
+        cache_get_value_name(i,"faction_name",fac,sizeof(fac)); cache_get_value_name(i,"employee",employee,sizeof(employee)); cache_get_value_name(i,"service",service,sizeof(service));
+        format(line,sizeof(line),"%d\t%s\t%s\t%s\n",FC_InvoiceIds[playerid][i],fac,employee,FormatMoney(amount)); strcat(list,line);
+        format(line,sizeof(line),"  %s\n",service); strcat(list,line);
+    }
+    ShowPlayerDialog(playerid,FC_INV_PAY,DIALOG_STYLE_TABLIST_HEADERS,"Bayar Invoice",list,"Pilih","Close"); return 1;
+}
+
+forward FactionCore_OnCreateInvoice(playerid,targetid,senderdbid,targetdbid);
+public FactionCore_OnCreateInvoice(playerid,targetid,senderdbid,targetdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=senderdbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Gagal membuat invoice.");
+    new ok,reason,id;
+    cache_get_value_name_int(0,"success",ok); cache_get_value_name_int(0,"reason",reason); cache_get_value_name_int(0,"invoice_id",id);
+    if(!ok)
+    {
+        if(reason==1) Error(playerid,"Penerima belum mempunyai Arch Bank Card aktif.");
+        else if(reason==2) Error(playerid,"Invoice penerima sudah mencapai batas 3 yang belum dibayar.");
+        else Error(playerid,"Invoice tidak dapat dibuat.");
+        return 1;
+    }
+    Info(playerid,"Invoice #%d berhasil dikirim kepada %s.",id,ReturnName(targetid)); InfoTD_MSG(playerid,3500,"~g~INVOICE SENT");
+    if(IsPlayerConnected(targetid)&&pData[targetid][pID]==targetdbid) { Info(targetid,"%s mengirim invoice baru. Gunakan /accept invoice.",ReturnName(playerid)); InfoTD_MSG(targetid,3500,"~y~NEW INVOICE"); }
+    FactionCore_Log(pData[playerid][pFaction],senderdbid,"INVOICE_CREATE","Invoice baru dibuat"); return 1;
+}
+forward FactionCore_OnAcceptInvoice(playerid,invoiceid);
+public FactionCore_OnAcceptInvoice(playerid,invoiceid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new accepted; if(cache_num_rows()) cache_get_value_name_int(0,"accepted",accepted);
+    if(accepted) { Info(playerid,"Invoice #%d diterima. Bayar melalui Bank atau ATM.",invoiceid); InfoTD_MSG(playerid,3500,"~g~INVOICE ACCEPTED"); }
+    else Error(playerid,"Invoice sudah tidak tersedia atau bukan milikmu.");
+    return 1;
+}
+forward FactionCore_OnPayInvoice(playerid,invoiceid);
+public FactionCore_OnPayInvoice(playerid,invoiceid)
+{
+    if(!IsPlayerConnected(playerid)||!cache_num_rows()) return Error(playerid,"Pembayaran invoice gagal.");
+    new ok,reason,amount;
+    cache_get_value_name_int(0,"success",ok); cache_get_value_name_int(0,"reason",reason); cache_get_value_name_int(0,"amount",amount);
+    if(!ok)
+    {
+        if(reason==1) Error(playerid,"Invoice belum diterima atau sudah dibayar.");
+        else if(reason==2) Error(playerid,"Saldo rekening tidak mencukupi.");
+        else if(reason==3) Error(playerid,"Arch Bank Card sudah expired.");
+        else Error(playerid,"Pembayaran invoice gagal.");
+        return 1;
+    }
+    pData[playerid][pBankMoney]-=amount; Info(playerid,"Invoice #%d berhasil dibayar sebesar %s.",invoiceid,FormatMoney(amount)); InfoTD_MSG(playerid,3500,"~g~INVOICE PAID");
+    return 1;
+}
+forward FactionCore_OnPayConfirm(playerid,invoiceid);
+public FactionCore_OnPayConfirm(playerid,invoiceid)
+{
+    if(!IsPlayerConnected(playerid)||!cache_num_rows()) return Error(playerid,"Invoice tidak ditemukan.");
+    cache_get_value_name_int(0,"amount",FC_PayAmount[playerid]);
+    new msg[128]; format(msg,sizeof(msg),"Bayar invoice #%d sebesar %s?",invoiceid,FormatMoney(FC_PayAmount[playerid]));
+    ShowPlayerDialog(playerid,FC_INV_CONFIRM,DIALOG_STYLE_MSGBOX,"Konfirmasi Pembayaran",msg,"Bayar","Batal"); return 1;
+}
+
+stock FactionCore_StartInvoice(playerid,targetid)
+{
+    if(targetid==playerid||!IsPlayerConnected(targetid)||!NearPlayer(playerid,targetid,5.0)) return Error(playerid,"Pemain tidak valid atau berada di luar jangkauan.");
+    if(pData[targetid][pBankCardExpiry]<=gettime()) return Error(playerid,"Pemain tersebut belum memiliki Arch Bank Card aktif.");
+    FC_Target[playerid]=targetid;
+    ShowPlayerDialog(playerid,FC_INV_AMOUNT,DIALOG_STYLE_INPUT,"Invoice - Harga","Masukkan nominal invoice:","Next","Cancel"); return 1;
+}
+
+stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
+{
+    if(dialogid==FC_INV_TARGET)
+    {
+        if(!response) return 1;
+        new targetid; if(sscanf(inputtext,"u",targetid)) return Error(playerid,"Masukkan ID atau nama pemain yang valid.");
+        return FactionCore_StartInvoice(playerid,targetid);
+    }
+    if(dialogid==FC_INV_AMOUNT)
+    {
+        if(!response) return 1;
+        FC_Amount[playerid]=strval(inputtext); if(FC_Amount[playerid]<1) return Error(playerid,"Nominal invoice harus lebih dari 0.");
+        ShowPlayerDialog(playerid,FC_INV_SERVICE,DIALOG_STYLE_INPUT,"Invoice - Layanan","Masukkan nama layanan:","Send","Cancel"); return 1;
+    }
+    if(dialogid==FC_INV_SERVICE)
+    {
+        if(!response) return 1;
+        if(!strlen(inputtext)||strlen(inputtext)>60) return Error(playerid,"Nama layanan wajib diisi, maksimal 60 karakter.");
+        format(FC_Service[playerid],64,"%s",inputtext);
+        new query[1024],targetid=FC_Target[playerid];
+        mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CreateInvoice(%d,%d,%d,%d,'%e')",pData[playerid][pID],pData[targetid][pID],pData[playerid][pFaction],FC_Amount[playerid],FC_Service[playerid]);
+        mysql_tquery(g_SQL,query,"FactionCore_OnCreateInvoice","dddd",playerid,targetid,pData[playerid][pID],pData[targetid][pID]); return 1;
+    }
+    if(dialogid==FC_INV_ACCEPT)
+    {
+        if(!response) return 1;
+        if(listitem<0||listitem>=FC_InvoiceCount[playerid]||listitem>=FC_MAX_LIST) return Error(playerid,"Pilihan invoice tidak valid.");
+        new id=FC_InvoiceIds[playerid][listitem],query[256];
+        mysql_format(g_SQL,query,sizeof(query),"CALL Faction_AcceptInvoice(%d,%d)",pData[playerid][pID],id);
+        mysql_tquery(g_SQL,query,"FactionCore_OnAcceptInvoice","dd",playerid,id); return 1;
+    }
+    if(dialogid==FC_INV_PAY)
+    {
+        if(!response) return 1;
+        if(listitem<0||listitem>=FC_InvoiceCount[playerid]||listitem>=FC_MAX_LIST) return Error(playerid,"Pilihan invoice tidak valid.");
+        FC_PayId[playerid]=FC_InvoiceIds[playerid][listitem];
+        new query[256]; mysql_format(g_SQL,query,sizeof(query),"SELECT amount FROM faction_invoices WHERE id=%d AND receiver_id=%d AND status=1 LIMIT 1",FC_PayId[playerid],pData[playerid][pID]);
+        mysql_tquery(g_SQL,query,"FactionCore_OnPayConfirm","dd",playerid,FC_PayId[playerid]); return 1;
+    }
+    if(dialogid==FC_INV_CONFIRM)
+    {
+        if(!response) return 1;
+        new query[256]; mysql_format(g_SQL,query,sizeof(query),"CALL Faction_PayInvoice(%d,%d)",pData[playerid][pID],FC_PayId[playerid]);
+        mysql_tquery(g_SQL,query,"FactionCore_OnPayInvoice","dd",playerid,FC_PayId[playerid]); return 1;
+    }
+    if(dialogid==FC_MANAGE)
+    {
+        if(!response) return 1;
+        if(listitem==0)
+        {
+            new query[512]; mysql_format(g_SQL,query,sizeof(query),"SELECT reg_id,username,factionrank,dutytime FROM players WHERE faction=%d ORDER BY factionrank DESC,username ASC LIMIT %d",pData[playerid][pFaction],FC_MAX_MEMBERS);
+            mysql_tquery(g_SQL,query,"FactionCore_OnMembers","dd",playerid,pData[playerid][pFaction]);
+        }
+        else if(listitem==1)
+        {
+            new query[256]; mysql_format(g_SQL,query,sizeof(query),"SELECT paycheck_interval,paycheck_amount FROM factions WHERE id=%d",pData[playerid][pFaction]);
+            mysql_tquery(g_SQL,query,"FactionCore_OnPaycheck","d",playerid);
+        }
+        else if(listitem==2)
+        {
+            new query[256]; mysql_format(g_SQL,query,sizeof(query),"SELECT rank_level,rank_name,access_tier FROM faction_ranks WHERE faction_id=%d ORDER BY rank_level",pData[playerid][pFaction]);
+            mysql_tquery(g_SQL,query,"FactionCore_OnRanks","d",playerid);
+        }
+        return 1;
+    }
+    if(dialogid==FC_MEMBERS)
+    {
+        if(!response) return 1;
+        if(listitem<0||listitem>=FC_MemberCount[playerid]||listitem>=FC_MAX_MEMBERS) return Error(playerid,"Anggota tidak valid.");
+        FC_MemberTarget[playerid]=FC_MemberIds[playerid][listitem];
+        ShowPlayerDialog(playerid,FC_MEMBER_ACTION,DIALOG_STYLE_LIST,"Data Anggota","Set Rank\nUninvite","Select","Back"); return 1;
+    }
+    if(dialogid==FC_MEMBER_ACTION)
+    {
+        if(!response) return 1;
+        if(listitem==0) ShowPlayerDialog(playerid,FC_MEMBER_RANK,DIALOG_STYLE_INPUT,"Set Rank","Masukkan level rank:","Save","Cancel");
+        else if(listitem==1)
+        {
+            new query[256]; mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET faction=0,factionrank=0,factionlead=0,duty=0,dutytime=0 WHERE reg_id=%d AND faction=%d",FC_MemberTarget[playerid],pData[playerid][pFaction]); mysql_tquery(g_SQL,query);
+            foreach(new i:Player) if(pData[i][pID]==FC_MemberTarget[playerid]) { pData[i][pFaction]=0; pData[i][pFactionRank]=0; pData[i][pFactionLead]=0; pData[i][pOnDuty]=0; pData[i][pOnDutyTime]=0; Info(i,"Keanggotaan faction kamu telah dicabut."); }
+            FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_UNINVITE","Anggota dikeluarkan"); Info(playerid,"Anggota telah dikeluarkan dari faction.");
+        }
+        return 1;
+    }
+    if(dialogid==FC_MEMBER_RANK)
+    {
+        if(!response) return 1;
+        new rank=strval(inputtext),query[512]; if(rank<1||rank>20) return Error(playerid,"Rank tidak valid (1-20).");
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE players p JOIN faction_ranks r ON r.faction_id=%d AND r.rank_level=%d SET p.factionrank=%d WHERE p.reg_id=%d AND p.faction=%d",pData[playerid][pFaction],rank,rank,FC_MemberTarget[playerid],pData[playerid][pFaction]); mysql_tquery(g_SQL,query);
+        foreach(new i:Player) if(pData[i][pID]==FC_MemberTarget[playerid]) pData[i][pFactionRank]=rank;
+        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_RANK",inputtext); Info(playerid,"Perubahan rank anggota diproses."); return 1;
+    }
+    if(dialogid==FC_RANK_EDIT)
+    {
+        if(!response) return 1;
+        new rank,rankname[32],id=GetPVarInt(playerid,"FC_EDIT_FACTION"),query[512];
+        if(sscanf(inputtext,"ds[32]",rank,rankname)||rank<1||rank>20) return Error(playerid,"Format salah. Contoh: 7 Commissioner");
+        mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) VALUES(%d,%d,'%e',%d) ON DUPLICATE KEY UPDATE rank_name=VALUES(rank_name)",id,rank,rankname,(rank>=5)?3:((rank>=3)?2:1));
+        mysql_tquery(g_SQL,query); DeletePVar(playerid,"FC_EDIT_FACTION"); Info(playerid,"Nama rank disimpan. Akses fitur mengikuti permission rank."); return 1;
+    }
+    if(dialogid==DIALOG_BANK&&response&&listitem==5) return FactionCore_ShowPayableInvoices(playerid);
+    if(dialogid==DIALOG_ATM&&response&&listitem==4) return FactionCore_ShowPayableInvoices(playerid);
+    return 0;
+}
+
+forward FactionCore_OnMembers(playerid,factionid);
+public FactionCore_OnMembers(playerid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pFaction]!=factionid) return 1;
+    FC_MemberCount[playerid]=cache_num_rows(); if(!FC_MemberCount[playerid]) return Error(playerid,"Belum ada anggota faction.");
+    new list[2048],line[128],username[32]; format(list,sizeof(list),"Nama\tID\tRank\tDuty Time\n");
+    for(new i;i<FC_MemberCount[playerid]&&i<FC_MAX_MEMBERS;i++)
+    {
+        new dbid,rank,dutytime;
+        cache_get_value_name_int(i,"reg_id",dbid); cache_get_value_name_int(i,"factionrank",rank); cache_get_value_name_int(i,"dutytime",dutytime);
+        cache_get_value_name(i,"username",username,sizeof(username)); FC_MemberIds[playerid][i]=dbid;
+        format(line,sizeof(line),"%s\t%d\t%d\t%d min\n",username,dbid,rank,dutytime); strcat(list,line);
+    }
+    ShowPlayerDialog(playerid,FC_MEMBERS,DIALOG_STYLE_TABLIST_HEADERS,"Faction Member Data",list,"Manage","Back"); return 1;
+}
+forward FactionCore_OnPaycheck(playerid);
+public FactionCore_OnPaycheck(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!cache_num_rows()) return 1;
+    new minutes,amount,line[256]; cache_get_value_name_int(0,"paycheck_interval",minutes); cache_get_value_name_int(0,"paycheck_amount",amount);
+    format(line,sizeof(line),"Interval: %d menit\nNominal: %s\n\nUbah melalui /editfaction [id] paycheck [menit] [nominal].",minutes,FormatMoney(amount));
+    ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Faction Paycheck",line,"Close",""); return 1;
+}
+forward FactionCore_OnRanks(playerid);
+public FactionCore_OnRanks(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 1;
+    new rows=cache_num_rows(),list[1024],line[96],rankname[32]; if(!rows) return Error(playerid,"Daftar rank belum tersedia.");
+    format(list,sizeof(list),"Level\tRank\tAccess Tier\n");
+    for(new i;i<rows;i++)
+    {
+        new rank,tier; cache_get_value_name_int(i,"rank_level",rank); cache_get_value_name_int(i,"access_tier",tier); cache_get_value_name(i,"rank_name",rankname,sizeof(rankname));
+        format(line,sizeof(line),"%d\t%s\t%s\n",rank,rankname,(tier==3)?"High":((tier==2)?"Medium":"Basic")); strcat(list,line);
+    }
+    ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_TABLIST_HEADERS,"Faction Rank",list,"Close",""); return 1;
+}
