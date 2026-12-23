@@ -2,6 +2,7 @@
 #define FG_DLG_MAIN 61200
 #define FG_DLG_BROKE 61201
 #define FG_DLG_BROKE_MENU 61202
+#define FG_DLG_COMPONENT_AMOUNT 61203
 #define FG_MAX_CHOICES 40
 
 new FG_ChoiceIds[MAX_PLAYERS][FG_MAX_CHOICES];
@@ -49,41 +50,88 @@ CMD:editgarage(playerid,params[])
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
     new id,action[16],rest[64],query[768];
     if(sscanf(params,"ds[16]S()[64]",id,action,rest))
-        return Usage(playerid,"/editgarage [idgarage] [add/spawnveh/brokeveh/save]");
+        return Usage(playerid,"/editgarage [idgarage] [add/spawnveh/brokeveh/save/component]");
     if(!strcmp(action,"add",true))
     {
-        new modelText[32],model,color1,color2,component;
-        if(sscanf(rest,"s[32]ddd",modelText,color1,color2,component))
-            return Usage(playerid,"/editgarage [idgarage] add [modelid/nama] [color1] [color2] [component]");
+        new modelText[32],model,color1,color2;
+        if(sscanf(rest,"s[32]dd",modelText,color1,color2))
+            return Usage(playerid,"/editgarage [idgarage] add [modelid/nama] [color1] [color2]");
         if(modelText[0]>='0'&&modelText[0]<='9') model=strval(modelText);
         else model=GetVehicleModelByName(modelText);
-        if(model<400||model>611||color1<0||color1>255||color2<0||color2>255||component<1)
-            return Error(playerid,"Model ID/nama, warna, atau biaya Component tidak valid.");
+        if(model<400||model>611||color1<0||color1>255||color2<0||color2>255)
+            return Error(playerid,"Model ID/nama atau warna kendaraan tidak valid.");
         mysql_format(g_SQL,query,sizeof(query),
-            "INSERT INTO faction_vehicles(faction_id,model_id,color1,color2,home_garage_id,component_cost,active,broke,is_spawned,vehicle_health) SELECT faction_id,%d,%d,%d,id,%d,1,0,0,1000 FROM faction_garages WHERE id=%d AND garage_type='MAIN' AND active=1",
-            model,color1,color2,component,id);
+            "INSERT INTO faction_vehicles(faction_id,model_id,color1,color2,home_garage_id,component_cost,active,broke,is_spawned,vehicle_health) SELECT faction_id,%d,%d,%d,id,10,1,0,0,1000 FROM faction_garages WHERE id=%d AND garage_type='MAIN' AND active=1",
+            model,color1,color2,id);
         mysql_tquery(g_SQL,query,"FactionGarage_OnVehicleAdded","dd",playerid,pData[playerid][pID]);
+        return 1;
+    }
+    if(!strcmp(action,"component",true))
+    {
+        new assetid,cost;
+        if(sscanf(rest,"dd",assetid,cost)) return Usage(playerid,"/editgarage [idgarage] component [assetid] [jumlah]");
+        if(cost<1||cost>10000) return Error(playerid,"Biaya Component harus 1 sampai 10000.");
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_vehicles SET component_cost=%d WHERE id=%d AND home_garage_id=%d AND faction_id=(SELECT faction_id FROM faction_garages WHERE id=%d) AND active=1",
+            cost,assetid,id,id);
+        mysql_tquery(g_SQL,query,"FactionGarage_OnEdited","dd",playerid,pData[playerid][pID]);
         return 1;
     }
     if(!strcmp(action,"spawnveh",true)||!strcmp(action,"brokeveh",true))
     {
         new Float:x,Float:y,Float:z,Float:a;
         GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
+        new garageType[8];
+        format(garageType,sizeof(garageType),!strcmp(action,"spawnveh",true)?"MAIN":"BROKE");
         mysql_format(g_SQL,query,sizeof(query),
-            "UPDATE faction_garages SET spawnx=%f,spawny=%f,spawnz=%f,spawna=%f,world=%d,interior=%d WHERE id=%d AND active=1",
-            x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),id);
+            "UPDATE faction_garages SET spawnx=%f,spawny=%f,spawnz=%f,spawna=%f,world=%d,interior=%d WHERE id=%d AND garage_type='%e' AND active=1",
+            x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),id,garageType);
         mysql_tquery(g_SQL,query,"FactionGarage_OnEdited","dd",playerid,pData[playerid][pID]);
         return 1;
     }
     if(!strcmp(action,"save",true))
     {
-        if(GetPlayerState(playerid)!=PLAYER_STATE_DRIVER) return Error(playerid,"Kamu harus mengemudikan kendaraan faction.");
+        if(GetPlayerState(playerid)!=PLAYER_STATE_DRIVER) return Error(playerid,"Kamu harus mengemudikan kendaraan yang akan disimpan.");
         new vehicleid=GetPlayerVehicleID(playerid);
-        if(FG_VehicleDbId[vehicleid]<1||FG_VehicleFaction[vehicleid]!=pData[playerid][pFaction])
-            return Error(playerid,"Kendaraan ini tidak terdaftar pada faction kamu.");
-        return FactionGarage_DespawnVehicle(playerid,vehicleid);
+        if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
+        if(FG_VehicleDbId[vehicleid]>0)
+        {
+            if(FG_VehicleFaction[vehicleid]!=pData[playerid][pFaction])
+                return Error(playerid,"Kendaraan ini milik faction lain.");
+            return FactionGarage_DespawnVehicle(playerid,vehicleid);
+        }
+        foreach(new pv:PVehicles)
+            if(pvData[pv][cVeh]==vehicleid)
+                return Error(playerid,"Kendaraan pribadi/rental tidak dapat didaftarkan sebagai kendaraan faction.");
+        new model=GetVehicleModel(vehicleid),color1,color2,Float:health,Float:x,Float:y,Float:z;
+        if(model<400||model>611) return Error(playerid,"Model kendaraan tidak valid.");
+        GetVehicleColor(vehicleid,color1,color2);
+        GetVehicleHealth(vehicleid,health);
+        GetVehiclePos(vehicleid,x,y,z);
+        mysql_format(g_SQL,query,sizeof(query),
+            "INSERT INTO faction_vehicles(faction_id,model_id,color1,color2,home_garage_id,responsible_id,component_cost,active,broke,is_spawned,vehicle_health) SELECT faction_id,%d,%d,%d,id,%d,10,1,0,0,%f FROM faction_garages WHERE id=%d AND faction_id=%d AND garage_type='MAIN' AND active=1 AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=36",
+            model,color1,color2,pData[playerid][pID],health,id,pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
+        mysql_tquery(g_SQL,query,"FactionGarage_OnSavedNewVehicle","ddd",playerid,pData[playerid][pID],vehicleid);
+        return 1;
     }
     return Error(playerid,"Jenis edit garage tidak dikenal.");
+}
+forward FactionGarage_OnSavedNewVehicle(playerid,playerdbid,vehicleid);
+public FactionGarage_OnSavedNewVehicle(playerid,playerdbid,vehicleid)
+{
+    if(cache_affected_rows()<1)
+    {
+        if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid)
+            return Error(playerid,"Save kendaraan gagal. Pastikan kamu berada di Main Garage yang benar.");
+        return 1;
+    }
+    if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid&&GetPlayerVehicleID(playerid)==vehicleid)
+        RemovePlayerFromVehicle(playerid);
+    if(IsValidVehicle(vehicleid)) DestroyVehicle(vehicleid);
+    FactionGarage_Log(pData[playerid][pID]>0?pData[playerid][pID]:0,playerdbid,"VEHICLE_REGISTER","Kendaraan baru didaftarkan ke fleet faction");
+    if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid)
+        Info(playerid,"Kendaraan berhasil didaftarkan ke Main Garage dan otomatis despawn.");
+    return 1;
 }
 forward FactionGarage_OnVehicleAdded(playerid,playerdbid);
 public FactionGarage_OnVehicleAdded(playerid,playerdbid)
@@ -284,6 +332,7 @@ CMD:fdespawn(playerid,params[])
 
 CMD:frepair(playerid,params[])
 {
+    if(pData[playerid][pFaction]<1||!pData[playerid][pOnDuty]) return Error(playerid,"Hanya anggota faction On Duty yang dapat memperbaiki kendaraan.");
     if(GetPlayerState(playerid)!=PLAYER_STATE_DRIVER) return Error(playerid,"Kamu harus mengemudikan kendaraan yang sedang diperbaiki.");
     new vehicleid=GetPlayerVehicleID(playerid),assetid=FG_VehicleDbId[vehicleid],query[256];
     if(assetid<1||FG_VehicleFaction[vehicleid]!=pData[playerid][pFaction]) return Error(playerid,"Kendaraan ini bukan kendaraan faction kamu.");
@@ -299,6 +348,7 @@ forward FactionGarage_OnRepaired(playerid,playerdbid,vehicleid);
 public FactionGarage_OnRepaired(playerid,playerdbid,vehicleid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus tetap On Duty untuk menyelesaikan perbaikan.");
     new success,reason;
     if(!cache_num_rows()) return Error(playerid,"Proses perbaikan gagal.");
     cache_get_value_name_int(0,"success",success);
@@ -339,7 +389,7 @@ public FactionGarage_OnBrokeNear(playerid,playerdbid)
     cache_get_value_name_float(0,"spawnx",FG_RepairX[playerid]); cache_get_value_name_float(0,"spawny",FG_RepairY[playerid]);
     cache_get_value_name_float(0,"spawnz",FG_RepairZ[playerid]); cache_get_value_name_float(0,"spawna",FG_RepairA[playerid]);
     cache_get_value_name_int(0,"world",FG_RepairWorld[playerid]); cache_get_value_name_int(0,"interior",FG_RepairInterior[playerid]);
-    ShowPlayerDialog(playerid,FG_DLG_BROKE_MENU,DIALOG_STYLE_LIST,"Broke Garage","List Broke Vehicle\nComponent Storage","Select","Close");
+    ShowPlayerDialog(playerid,FG_DLG_BROKE_MENU,DIALOG_STYLE_LIST,"Broke Garage","List Broke Vehicle\nComponent Storage\nDeposit Component","Select","Close");
     return 1;
 }
 stock FactionGarage_ShowBrokeList(playerid)
@@ -356,13 +406,62 @@ stock FactionGarage_ShowComponentStock(playerid)
     mysql_tquery(g_SQL,query,"FactionGarage_OnComponentStock","dd",playerid,pData[playerid][pID]);
     return 1;
 }
+stock FactionGarage_AskComponentDeposit(playerid)
+{
+    if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk deposit Component.");
+    new amount=Inventory_Count(playerid,"Component"),prompt[160];
+    if(amount<1) return Error(playerid,"Kamu tidak memiliki Component.");
+    format(prompt,sizeof(prompt),"Component tersedia: %d\nMasukkan jumlah yang ingin disimpan ke faction:",amount);
+    ShowPlayerDialog(playerid,FG_DLG_COMPONENT_AMOUNT,DIALOG_STYLE_INPUT,"Deposit Component",prompt,"Deposit","Cancel");
+    return 1;
+}
+stock FactionGarage_DepositComponent(playerid,amount)
+{
+    if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk deposit Component.");
+    if(amount<1||Inventory_Count(playerid,"Component")<amount)
+        return Error(playerid,"Jumlah Component tidak tersedia di inventory.");
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_DepositComponent(%d,%d,%d)",
+        pData[playerid][pFaction],pData[playerid][pID],amount);
+    mysql_tquery(g_SQL,query,"FactionGarage_OnComponentDeposited","ddd",playerid,pData[playerid][pID],amount);
+    return 1;
+}
+forward FactionGarage_OnComponentDeposited(playerid,playerdbid,amount);
+public FactionGarage_OnComponentDeposited(playerid,playerdbid,amount)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    new success,remaining,slot;
+    if(cache_num_rows())
+    {
+        cache_get_value_name_int(0,"success",success);
+        cache_get_value_name_int(0,"remaining",remaining);
+    }
+    if(!success) return Error(playerid,"Deposit Component gagal. Pastikan jumlah cukup dan kamu On Duty.");
+    slot=Inventory_GetItemID(playerid,"Component");
+    if(slot!=-1)
+    {
+        if(remaining<1)
+        {
+            InventoryData[playerid][slot][invExists]=false;
+            InventoryData[playerid][slot][invModel]=0;
+            InventoryData[playerid][slot][invQuantity]=0;
+            InventoryData[playerid][slot][invID]=0;
+            strpack(InventoryData[playerid][slot][invItem],"",32 char);
+        }
+        else InventoryData[playerid][slot][invQuantity]=remaining;
+    }
+    FactionGarage_Log(pData[playerid][pFaction],playerdbid,"COMPONENT_DEPOSIT","Component faction storage");
+    Info(playerid,"%d Component berhasil disimpan ke faction storage.",amount);
+    return 1;
+}
+
 forward FactionGarage_OnComponentStock(playerid,playerdbid);
 public FactionGarage_OnComponentStock(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     new stockCount=0,message[128];
     if(cache_num_rows()) cache_get_value_name_int(0,"quantity",stockCount);
-    format(message,sizeof(message),"Component Storage faction: %d unit.\n\nComponent digunakan untuk memperbaiki mesin kendaraan Broke.",stockCount);
+    format(message,sizeof(message),"Component Storage faction: %d unit (%d g).\n\nComponent digunakan untuk memperbaiki mesin kendaraan Broke.",stockCount,stockCount*100);
     ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Broke Garage - Component",message,"Close","");
     return 1;
 }
@@ -395,7 +494,14 @@ stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
         if(!response) return 1;
         if(listitem==0) return FactionGarage_ShowBrokeList(playerid);
         if(listitem==1) return FactionGarage_ShowComponentStock(playerid);
+        if(listitem==2) return FactionGarage_AskComponentDeposit(playerid);
         return 1;
+    }
+    if(dialogid==FG_DLG_COMPONENT_AMOUNT)
+    {
+        if(!response) return 1;
+        if(!IsNumeric(inputtext)) return Error(playerid,"Jumlah harus berupa angka.");
+        return FactionGarage_DepositComponent(playerid,strval(inputtext));
     }
     if(dialogid==FG_DLG_MAIN||dialogid==FG_DLG_BROKE)
     {
