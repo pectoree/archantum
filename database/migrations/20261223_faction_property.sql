@@ -89,6 +89,9 @@ BEGIN
      IF ROW_COUNT()<>1 THEN
       ROLLBACK; SELECT 0 AS success,1 AS reason,0 AS payout,v_player_money AS money;
      ELSE
+      IF p_type=1 THEN
+       DELETE FROM house_storage_items WHERE house_id=p_asset;
+      END IF;
       UPDATE factions SET bank_balance=bank_balance-v_payout
        WHERE id=v_gov AND bank_balance>=v_payout;
       IF ROW_COUNT()<>1 THEN
