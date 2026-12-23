@@ -1776,22 +1776,23 @@ CMD:give(playerid, params[])
 			}
 			else
 			{
-				pData[playerid][pTdrug] -= ammount;
+				if(ammount!=1) return Error(playerid,"Satu alat test hanya digunakan untuk satu pemeriksaan.");
+				pData[playerid][pTdrug] -= 1;
 				pData[playerid][pUseTdrug] = 0;
 				SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s memberikan hasil Test Drugs kepada %s.", ReturnName(playerid), ReturnName(otherid));
 				ApplyAnimation(playerid, "DEALER", "shop_pay", 4.0, 0, 0, 0, 0, 0, 1);
 				ApplyAnimation(otherid, "DEALER", "shop_pay", 4.0, 0, 0, 0, 0, 0, 1);
 
 				new str[128], leveldrug[128];
-				if(pData[playerid][pUseDrug] >= 1 && pData[playerid][pUseDrug] <= 10)
+				if(pData[otherid][pUseDrug] >= 1 && pData[otherid][pUseDrug] <= 10)
 				{
 					leveldrug = "{00ff00}LOW USER";
 				}
-				else if(pData[playerid][pUseDrug] >= 11 && pData[playerid][pUseDrug] <= 20)
+				else if(pData[otherid][pUseDrug] >= 11 && pData[otherid][pUseDrug] <= 20)
 				{
 					leveldrug = ""YELLOW_E"MEDIUM USER";
 				}
-				else if(pData[playerid][pUseDrug] >= 21)
+				else if(pData[otherid][pUseDrug] >= 21)
 				{
 					leveldrug = "{ff0000}HARD USER";
 				}

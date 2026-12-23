@@ -18245,7 +18245,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == MDC_VEHICLE_TRACK)
 	{
-		new vehid = GetPVarInt(playerid, "MdcVehicleID"), str[254];
+		new vehid=GetPVarInt(playerid,"MdcVehicleID"),str[254];
+		if(!response) { DeletePVar(playerid,"MdcVehicleID"); return 1; }
+		if(vehid<0||!Iter_Contains(PVehicles,vehid)||!IsValidVehicle(pvData[vehid][cVeh]))
+		{
+			DeletePVar(playerid,"MdcVehicleID");
+			return Error(playerid,"Data kendaraan sudah tidak tersedia.");
+		}
 		if(response)
 		{
 			switch(listitem)
@@ -18273,7 +18279,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == MDC_BISNIS_TRACK)
 	{
-		new bid = GetPVarInt(playerid, "MdcBisnisID"), str[254];
+		new bid=GetPVarInt(playerid,"MdcBisnisID"),str[254];
+		if(!response) { DeletePVar(playerid,"MdcBisnisID"); return 1; }
+		if(bid<0||!Iter_Contains(Bisnis,bid))
+		{
+			DeletePVar(playerid,"MdcBisnisID");
+			return Error(playerid,"Data bisnis sudah tidak tersedia.");
+		}
 		if(response)
 		{
 			switch(listitem)
@@ -18323,7 +18335,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == MDC_HOUSE_TRACK)
 	{
-		new hid = GetPVarInt(playerid, "MdcHouseID"), str[254];
+		new hid=GetPVarInt(playerid,"MdcHouseID"),str[254];
+		if(!response) { DeletePVar(playerid,"MdcHouseID"); return 1; }
+		if(hid<0||!Iter_Contains(Houses,hid))
+		{
+			DeletePVar(playerid,"MdcHouseID");
+			return Error(playerid,"Data rumah sudah tidak tersedia.");
+		}
 		if(response)
 		{
 			switch(listitem)

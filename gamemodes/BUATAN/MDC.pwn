@@ -85,7 +85,7 @@ CMD:emdc(playerid,params[])
 
 ReturnMdcVehicleID(playerid, hslot)
 {
-	if(hslot < 1 && hslot > LIMIT_PER_PLAYER) return -1;
+	if(hslot < 1 || hslot > LIMIT_PER_PLAYER) return -1;
 
 	new tmpcount;
 	foreach(new i : PVehicles)
@@ -107,7 +107,7 @@ ReturnMdcVehicleID(playerid, hslot)
 
 ReturnMdcBisnisID(playerid, hslot)
 {
-	if(hslot < 1 && hslot > LIMIT_PER_PLAYER) return -1;
+	if(hslot < 1 || hslot > LIMIT_PER_PLAYER) return -1;
 
 	new tmpcount;
 	for(new i = 0; i < MAX_BISNIS; i++)
@@ -129,7 +129,7 @@ ReturnMdcBisnisID(playerid, hslot)
 
 ReturnMdcHouseID(playerid, hslot)
 {
-	if(hslot < 1 && hslot > LIMIT_PER_PLAYER) return -1;
+	if(hslot < 1 || hslot > LIMIT_PER_PLAYER) return -1;
 
 	new tmpcount;
 	for(new i = 0; i < MAX_HOUSES; i++)
@@ -218,10 +218,18 @@ public MDC_PhoneTrackTick(playerid,playerdbid,targetdbid)
         MDCPhoneTarget[playerid]=INVALID_PLAYER_ID;
         return 1;
     }
+    new type[8];
+    GetPVarString(playerid,"MDC_TYPE",type,sizeof(type));
+    if(!pData[playerid][pOnDuty]||strcmp(type,"PD",true)!=0)
+    {
+        FactionMDC_CancelPhoneTrack(playerid,true);
+        return 1;
+    }
     new targetid=MDCPhoneTarget[playerid];
     if(targetid==INVALID_PLAYER_ID||!IsPlayerConnected(targetid)||
         !pData[targetid][IsLoggedIn]||pData[targetid][pID]!=targetdbid||
-        pData[targetid][pPhone]!=MDCPhoneNumber[playerid]||pData[targetid][pUsePhone]==0)
+        pData[targetid][pPhone]!=MDCPhoneNumber[playerid]||pData[targetid][pUsePhone]==0||
+        IsPlayerInRangeOfPoint(targetid,20.0,2179.9531,-1009.7586,1021.6880))
     {
         FactionMDC_CancelPhoneTrack(playerid,true);
         return 1;
