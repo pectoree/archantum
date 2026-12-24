@@ -1,7 +1,7 @@
 {
   "name": "Archantum Roleplay | Android & PC | Comeback |",
   "language": "Indonesia/English",
-  "website": "comingsoon",
+  "website": "",
   "announce": true,
   "enable_query": true,
   "max_players": 100,
@@ -9,11 +9,20 @@
   "network": {
     "port": 7777,
     "allow_037_clients": true,
-    "use_omp_encryption": false
+    "use_omp_encryption": false,
+    "acks_limit": 3000,
+    "message_hole_limit": 3000,
+    "messages_limit": 500,
+    "aiming_sync_rate": 40,
+    "in_vehicle_sync_rate": 40,
+    "on_foot_sync_rate": 40,
+    "stream_radius": 300,
+    "stream_rate": 1000
   },
   "game": {
     "mode": "Archantum Roleplay v1.0.8",
-    "map": "San"
+    "map": "San",
+    "lag_compensation_mode": 1
   },
   "pawn": {
     "main_scripts": [
@@ -37,10 +46,7 @@
   },
   "rcon": {
     "enable": false,
-    "password": "${RCON_PASSWORD}"
-  },
-  "discord": {
-    "bot_token": "${DCC_BOT_TOKEN}"
+    "password": "disabled"
   },
   "artwork": {
     "enable": false
