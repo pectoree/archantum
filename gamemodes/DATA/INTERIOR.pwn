@@ -156,7 +156,7 @@ new const InteriorCatalog[][E_INTERIOR_CATALOG] =
     {134,0,1238.50,1811.80,4008.20,"Custom Apartment B"},
     {135,0,936.70,2890.80,4008.20,"Custom Apartment C"},
     {136,0,2308.90,-1786.50,1600.80,"Custom Pawno Info Ru A"},
-    {137,0,2488.60,-2564.20,2501.20,"Custom Pawno Info Ru B"},
+    {137,0,2488.60,-2564.20,2501.20,"Custom Pawno Info Ru B"}
 };
 
 enum E_INTERIOR_INSTANCE
@@ -463,7 +463,8 @@ function Interior_OnInstanceWorldSaved(playerid, playerdbid, cid, instanceid, wo
         new catalogindex = Interior_FindCatalog(cid);
         if(catalogindex != -1)
         {
-            Servers(playerid, "Interior instance ID %d berhasil dibuat: %s.",
+            SendClientMessageEx(playerid, COLOR_WHITE,
+                "<Server>: Interior instance ID %d berhasil dibuat: %s.",
                 instanceid, InteriorCatalog[catalogindex][icName]);
             Interior_Teleport(playerid, catalogindex, world);
         }
