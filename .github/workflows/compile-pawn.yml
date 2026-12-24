@@ -130,6 +130,9 @@ jobs:
         run: |
           $ErrorActionPreference = "Continue"
           New-Item -ItemType Directory -Force -Path "build/gamemodes", "build/filterscripts" | Out-Null
+          if (Test-Path "filterscripts/Buttons.amx") {
+            Copy-Item "filterscripts/Buttons.amx" "build/filterscripts/Buttons.amx" -Force
+          }
 
           $targets = @(
             @{ Source = "gamemodes/arch.pwn"; Output = "build/gamemodes/arch.amx" },
@@ -214,10 +217,11 @@ jobs:
           Copy-Item "build/gamemodes/arch.amx" "gamemodes/arch.amx" -Force
           Copy-Item "build/filterscripts/implant_mapping.amx" "filterscripts/implant_mapping.amx" -Force
           Copy-Item "build/filterscripts/voice.amx" "filterscripts/voice.amx" -Force
+          Copy-Item "build/filterscripts/antivpn.amx" "filterscripts/antivpn.amx" -Force
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "gamemodes/arch.amx" "filterscripts/implant_mapping.amx" "filterscripts/voice.amx"
+          git add "gamemodes/arch.amx" "filterscripts/implant_mapping.amx" "filterscripts/voice.amx" "filterscripts/antivpn.amx"
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "Build: compile Archantum for open.mp"
@@ -253,6 +257,9 @@ jobs:
             build/filterscripts/implant_mapping.log
             build/filterscripts/voice.amx
             build/filterscripts/voice.log
+            build/filterscripts/antivpn.amx
+            build/filterscripts/antivpn.log
+            build/filterscripts/Buttons.amx
           if-no-files-found: error
           retention-days: 14
       - name: Build complete open.mp hosting ZIP
