@@ -95,16 +95,37 @@ jobs:
               throw "No DLL files found in component package: $($package.Name)"
             }
 
+            $primaryName = switch -Wildcard ($package.Name) {
+              "Pawn.CMD*" { "pawncmd.dll" }
+              "sampvoice*" { "sampvoice.dll" }
+              "discord-connector*" { "discord-connector.dll" }
+              "sscanf*" { "sscanf.dll" }
+            }
+            $primary = $dlls | Where-Object { $_.Name -ieq $primaryName } | Select-Object -First 1
+            if (-not $primary) {
+              throw "Primary component DLL '$primaryName' was not found in $($package.Name)."
+            }
+
+            $primaryDestination = Join-Path "package/components" $primary.Name
+            Copy-Item $primary.FullName $primaryDestination -Force
+
             foreach ($dll in $dlls) {
+              if ($dll.Name -ieq $primaryName -or $dll.Name -ieq "sscanf.dll") { continue }
               $destination = Join-Path "package/components" $dll.Name
               if (Test-Path $destination) {
-                throw "Duplicate component DLL filename: $($dll.Name)"
+                $existingHash = (Get-FileHash $destination -Algorithm SHA256).Hash
+                $incomingHash = (Get-FileHash $dll.FullName -Algorithm SHA256).Hash
+                if ($existingHash -ne $incomingHash) {
+                  throw "Conflicting dependency DLL versions: $($dll.Name)"
+                }
+                continue
               }
               Copy-Item $dll.FullName $destination
             }
 
             $manifest += "Included: $($package.Name)"
-            $manifest += "DLLs: $($dlls.Name -join ', ')"
+            $manifest += "Primary DLL: $primaryName"
+            $manifest += "Package DLLs: $($dlls.Name -join ', ')"
             $manifest += ""
           }
 
