@@ -1424,6 +1424,7 @@ CREATE TABLE `factions` (
   `id` int(10) UNSIGNED NOT NULL,
   `type` enum('PD','MD','GOV','NEWS','RESTO') NOT NULL,
   `name` varchar(48) NOT NULL,
+  `gps_name` varchar(48) NOT NULL DEFAULT '',
   `color` int(10) UNSIGNED NOT NULL DEFAULT 16777215,
   `paycheck_interval` smallint(5) UNSIGNED NOT NULL DEFAULT 60,
   `paycheck_amount` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
