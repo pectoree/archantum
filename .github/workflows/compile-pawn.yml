@@ -92,6 +92,38 @@ jobs:
             if (-not (Test-Path $file)) { throw "Required YSI file is missing: $file" }
           }
 
+      - name: Validate open.mp configuration
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $config = Get-Content "config.json" -Raw | ConvertFrom-Json
+          if (-not $config.pawn -or -not $config.pawn.main_scripts) {
+            throw "config.json has no pawn.main_scripts entry."
+          }
+
+          foreach ($entry in @($config.pawn.main_scripts)) {
+            $name = ($entry -split "\\s+")[0]
+            $base = "gamemodes/$name"
+            if (-not (Test-Path "$base.pwn") -and -not (Test-Path "$base.amx")) {
+              throw "Configured main script is missing: $base"
+            }
+          }
+
+          foreach ($entry in @($config.pawn.side_scripts)) {
+            $base = $entry -replace "\\.(pwn|amx)$", ""
+            if (-not (Test-Path "$base.pwn") -and -not (Test-Path "$base.amx")) {
+              throw "Configured side script is missing: $base"
+            }
+          }
+
+          foreach ($plugin in @($config.pawn.legacy_plugins)) {
+            $windowsPlugin = "plugins/$plugin.dll"
+            $linuxPlugin = "plugins/$plugin.so"
+            if (-not (Test-Path $windowsPlugin) -and -not (Test-Path $linuxPlugin)) {
+              throw "Configured legacy plugin binary is missing: $plugin"
+            }
+          }
+
       - name: Compile gamemode and active source filterscripts
         id: compile
         shell: pwsh
@@ -102,7 +134,8 @@ jobs:
           $targets = @(
             @{ Source = "gamemodes/arch.pwn"; Output = "build/gamemodes/arch.amx" },
             @{ Source = "filterscripts/implant_mapping.pwn"; Output = "build/filterscripts/implant_mapping.amx" },
-            @{ Source = "filterscripts/voice.pwn"; Output = "build/filterscripts/voice.amx" }
+            @{ Source = "filterscripts/voice.pwn"; Output = "build/filterscripts/voice.amx" },
+            @{ Source = "filterscripts/antivpn.pwn"; Output = "build/filterscripts/antivpn.amx" }
           )
 
           $failedTargets = @()
@@ -163,6 +196,7 @@ jobs:
             build/gamemodes/arch.log
             build/filterscripts/implant_mapping.log
             build/filterscripts/voice.log
+            build/filterscripts/antivpn.log
           if-no-files-found: error
           retention-days: 14
 
