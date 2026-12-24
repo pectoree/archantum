@@ -509,8 +509,7 @@ function Interior_OnInstanceDeleted(playerid, playerdbid, instanceid)
 
 CMD:listint(playerid, params[])
 {
-    if(pData[playerid][pAdmin] < 2)
-        return PermissionError(playerid);
+    // Public access lets regular players join the exact same instance and Virtual World.
     return Interior_ShowInstances(playerid, 0);
 }
 
