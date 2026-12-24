@@ -318,10 +318,14 @@ jobs:
 
           foreach ($plugin in @($config.pawn.legacy_plugins)) {
             $source = "plugins/$plugin.so"
+            if ($plugin -eq "mysql" -and (Test-Path "plugins/mysql_static.so")) {
+              $source = "plugins/mysql_static.so"
+            }
             if (-not (Test-Path $source)) {
               throw "Configured Linux plugin is missing: $source"
             }
-            Copy-Item $source (Join-Path $packageRoot "plugins") -Force
+            $destinationName = "$plugin.so"
+            Copy-Item $source (Join-Path (Join-Path $packageRoot "plugins") $destinationName) -Force
           }
 
           $pluginData = "plugins/discord-connector.so.dat"
