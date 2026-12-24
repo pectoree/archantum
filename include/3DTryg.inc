@@ -4613,7 +4613,7 @@ stock Animation::IsPlayerRunning(playerid){
 #define GetRandomPointOnStream							Random::PointOnStream
 
 //Hook: OnPlayerKeyStateChange
-public OnPlayerKeyStateChange(playerid,newkeys,oldkeys){
+public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys){
 	#if defined TRYG3D_COLANDREAS
 		new weaponid = GetPlayerWeapon(playerid);
 		if(weaponid >= 16 && weaponid <= 18 && !Animation::IsPlayerRunning(playerid) && GetPlayerSpecialAction(playerid) == 0){
@@ -4643,7 +4643,7 @@ public OnPlayerKeyStateChange(playerid,newkeys,oldkeys){
 #endif
 #define OnPlayerKeyStateChange Tryg3D::OnPlayerKeyStateChange
 #if defined T3DV4_OnPlayerKeyStateChange
-	forward Tryg3D::OnPlayerKeyStateChange(playerid,newkeys,oldkeys);
+	forward Tryg3D::OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys);
 #endif
 
 /************************************************************************************************************************************
