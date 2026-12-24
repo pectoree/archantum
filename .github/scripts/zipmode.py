@@ -15,11 +15,13 @@ def patch_zip(path: pathlib.Path) -> None:
         position = archive.start_dir
 
         for entry in entries:
-            if data[position:position + 4] != b"PK\\x01\\x02":
+            if data[position:position + 4] != b"PK\x01\x02":
                 raise RuntimeError(f"Invalid central directory entry at {position}")
 
             name_len, extra_len, comment_len = struct.unpack_from("<HHH", data, position + 28)
-            name = data[position + 46:position + 46 + name_len].decode("utf-8")
+            flags = struct.unpack_from("<H", data, position + 8)[0]
+            encoding = "utf-8" if flags & 0x800 else "cp437"
+            name = data[position + 46:position + 46 + name_len].decode(encoding)
             if name != entry.filename:
                 raise RuntimeError(f"Entry mismatch: {name!r} != {entry.filename!r}")
 
