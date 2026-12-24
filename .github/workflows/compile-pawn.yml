@@ -160,7 +160,7 @@ jobs:
             $pawnoInclude = (Resolve-Path "pawno/include").Path
 
             Write-Host "Compiling $($target.Source)"
-            $compilerOutput = & $env:OMP_COMPILER $sourceItem.FullName "-i$env:OMP_INCLUDE" "-i$repoInclude" "-i$pawnoInclude" "-o$output" 2>&1
+            $compilerOutput = & $env:OMP_COMPILER $sourceItem.FullName "-i$repoInclude" "-i$pawnoInclude" "-i$env:OMP_INCLUDE" "-o$output" 2>&1
             $compilerExit = $LASTEXITCODE
             $compilerOutput | Tee-Object -FilePath $log
 
