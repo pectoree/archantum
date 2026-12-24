@@ -38,7 +38,12 @@
       "streamer",
       "pawn-memory",
       "timerfix",
-      "CTime"
+      "CTime",
+      "sscanf",
+      "pawncmd",
+      "discord-connector",
+      "audio",
+      "sampvoice"
     ]
   },
   "rcon": {
