@@ -1526,6 +1526,7 @@ public LoadLunarSystem(playerid)
 //#include "CMD\DISCORD.pwn"
 #include "DISCORD\DCOMMANDS.pwn"
 #include "CMD\ADMIN.pwn"
+#include "DATA\INTERIOR.pwn"
 #include "FACTION\CORE.pwn"
 #include "FACTION\TABLES.pwn"
 #include "FACTION\MD.pwn"
@@ -1889,6 +1890,8 @@ public PDialog_OnGameModeInit()
 		return 1;
 	}
 	print("MySQL connection is successful.");
+
+	Interior_LoadInstances();
 
 	// Dedicated serialized connection for Fish Center transactions.
 	// Temporarily allow a second handle to the same database, then restore the global default.
