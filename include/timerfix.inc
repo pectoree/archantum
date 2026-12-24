@@ -54,7 +54,9 @@
  * <param name="timerid">The ID of the timer.</param>
  * <returns>`true` if the timer is valid or `false` otherwise.</returns>
  */
+#if !defined _INC_omp_core
 native IsValidTimer(timerid);
+#endif
 
 /**
  * <summary>Gets the number of active timers.</summary>
@@ -185,7 +187,9 @@ native SetTimerIntervalLeft(timerid, interval);
  * <param name="timerid">The ID of the timer.</param>
  * <returns>0 for invalid timers or the interval (in miliseconds).</returns>
  */
+#if !defined _INC_omp_core
 native GetTimerInterval(timerid);
+#endif
 
 /**
  * <summary>Gets the time remaining before this timer is called again.</summary>
