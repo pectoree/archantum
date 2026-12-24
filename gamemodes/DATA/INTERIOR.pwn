@@ -142,21 +142,21 @@ new const InteriorCatalog[][E_INTERIOR_CATALOG] =
     {119,18,1726.18,-1641.01,19.27,"Atrium 1"},
     {120,18,1703.75,-1668.48,19.22,"Atrium 2"},
     {121,18,1302.52,-1.79,999.93,"Warehouse 18"},
-    {123,0,246.50,120.00,1003.00,"Custom SAPD HQ"},
+    {123,0,266.50,132.50,1003.15,"Custom SAPD HQ"},
     {124,0,910.00,249.00,1289.35,"Custom SAGS HQ"},
     {125,0,1399.32,-36.07,5008.40,"Custom SAMD HQ"},
     {126,0,2362.00,-275.00,1305.00,"Custom SANA HQ"},
-    {127,4,1157.00,-1330.50,-35.40,"Custom SAMD HQ Baru"},
-    {128,0,-991.06,1455.32,1340.45,"Custom Bank"},
-    {129,3,1172.00,-1322.50,-44.20,"Custom Rehabilitation"},
-    {130,11,899.30,-1735.40,-55.50,"Custom Showroom"},
-    {131,0,137.00,-27.50,10008.10,"Custom Family Hideout"},
+    {127,4,1157.00,-1330.50,-35.90,"Custom SAMD HQ Baru"},
+    {128,0,-997.00,1467.00,1340.54,"Custom Bank"},
+    {129,3,1172.00,-1322.50,-44.28,"Custom Rehabilitation"},
+    {130,11,905.50,-1730.00,-55.66,"Custom Showroom"},
+    {131,0,135.00,-25.00,10008.04,"Custom Family Hideout"},
     {132,0,1132.00,-1740.80,17.20,"Custom Garkot Hall"},
-    {133,0,-1758.50,1069.00,-42.30,"Custom Apartment A"},
-    {134,0,1248.50,1808.25,4008.30,"Custom Apartment B"},
-    {135,0,944.50,2897.00,4008.30,"Custom Apartment C"},
-    {136,0,2308.90,-1786.50,1600.80,"Custom Pawno Info Ru A"},
-    {137,0,2488.60,-2564.20,2501.20,"Custom Pawno Info Ru B"}
+    {133,0,-1759.00,1068.50,-42.34,"Custom Apartment A"},
+    {134,0,1229.00,1797.00,4008.27,"Custom Apartment B"},
+    {135,0,945.50,2898.00,4008.27,"Custom Apartment C"},
+    {136,0,2317.00,-1773.50,1600.67,"Custom Pawno Info Ru A"},
+    {137,0,2486.50,-2563.50,2501.00,"Custom Pawno Info Ru B"}
 };
 
 enum E_INTERIOR_INSTANCE
@@ -284,7 +284,9 @@ stock Interior_Teleport(playerid, catalogindex, world)
         InteriorCatalog[catalogindex][icX],
         InteriorCatalog[catalogindex][icY],
         InteriorCatalog[catalogindex][icZ]);
+    ClearAnimations(playerid);
     SetPlayerFacingAngle(playerid, 0.0);
+    SetPlayerVelocity(playerid, 0.0, 0.0, 0.0);
     SetCameraBehindPlayer(playerid);
     Streamer_Update(playerid);
     SetTimerEx("Interior_RefreshStream", 500, false, "i", playerid);
