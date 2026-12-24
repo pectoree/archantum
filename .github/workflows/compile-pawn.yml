@@ -62,14 +62,21 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          if (-not (Test-Path "include/YSI_Coding")) {
-            if (-not (Test-Path "pawno/include/YSI_Coding")) {
-              throw "YSI_Coding dependency folder is missing."
+          foreach ($dependency in @("YSI_Coding", "YSI_Internal")) {
+            $source = "pawno/include/$dependency"
+            $destination = "include/$dependency"
+            if (-not (Test-Path $source)) {
+              throw "$dependency dependency folder is missing from pawno/include."
             }
-            Copy-Item "pawno/include/YSI_Coding" "include/YSI_Coding" -Recurse -Force
+            if (-not (Test-Path $destination)) {
+              Copy-Item $source $destination -Recurse -Force
+            }
           }
           if (-not (Test-Path "include/YSI_Coding/y_timers.inc")) {
             throw "YSI timer include could not be restored."
+          }
+          if (-not (Test-Path "include/YSI_Internal/y_unique.inc")) {
+            throw "YSI internal unique include could not be restored."
           }
 
       - name: Compile gamemode and active source filterscripts
