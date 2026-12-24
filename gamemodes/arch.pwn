@@ -3115,9 +3115,12 @@ public PDialog_OnPlayerConnect(playerid)
 	PlayerTextDrawSetString(playerid, R22TDON[playerid][9], tstr);
 	MySQL_LoadUcpLoginDates(playerid);
 
-	/*new query[128];
-	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM ucp WHERE ucp_name = '%s'", pData[playerid][pName]);
-	mysql_tquery(g_SQL, query, "LoadUcpAccount", "dd", playerid, g_MysqlRaceCheck[playerid]);*/
+	// Start UCP authentication; LoadUcpAccount displays the login or PIN dialog.
+	new ucpQuery[192];
+	mysql_format(g_SQL, ucpQuery, sizeof(ucpQuery),
+		"SELECT * FROM `ucp` WHERE `ucp_name` = '%e' LIMIT 1",
+		pData[playerid][pName]);
+	mysql_tquery(g_SQL, ucpQuery, "LoadUcpAccount", "dd", playerid, g_MysqlRaceCheck[playerid]);
 	SetPlayerColor(playerid, COLOR_WHITE);
 
 	pData[playerid][activitybar] = CreatePlayerProgressBar(playerid, 273.500000, 157.333541, 88.000000, 8.000000, 5930683, 100, 0);
