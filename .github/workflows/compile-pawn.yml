@@ -1,45 +1,32 @@
-name: Compile SA-MP Pawn Gamemode
-# Integration compile verification for Help ranks and Real-Time World System.
-# Compile gate for Fishing, Fish Center, fish cargo, Box Item recovery, and consolidated UI callbacks.
-# Storage-system compile gate: inventory quantity selection and trunk capacity validation.
+name: Compile open.mp Pawn
 
 on:
   workflow_dispatch:
   push:
     branches:
-      - main
-      - codex/stress-system
-      - feature/help-description-mode
-      - codex/real-time-world-system
-      - fix/sickness-revive-and-hbe
-      - feature/fishing-fishcenter-system
-      - update/storage-system
       - update/faction-system
-      - fix/fishing-radar-coordinate-water
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
+      - "filterscripts/**/*.pwn"
       - "include/**/*.inc"
       - "pawno/include/**/*.inc"
-      - "pawno/pawncc.exe"
+      - "config.json"
       - ".github/workflows/compile-pawn.yml"
-      - "database/**/*.sql"
   pull_request:
     branches:
-      - main
-      - feature/fishing-fishcenter-system
-      - update/storage-system
       - update/faction-system
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
+      - "filterscripts/**/*.pwn"
       - "include/**/*.inc"
       - "pawno/include/**/*.inc"
-      - "pawno/pawncc.exe"
+      - "config.json"
       - ".github/workflows/compile-pawn.yml"
 
 concurrency:
-  group: pawn-compile-${{ github.ref }}
+  group: omp-compile-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -51,43 +38,76 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
-      - name: Prepare build directory
+      - name: Download open.mp compiler and includes
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path build | Out-Null
+          $ErrorActionPreference = "Stop"
+          $ompZip = Join-Path $env:RUNNER_TEMP "open.mp-win-x86.zip"
+          $ompRoot = Join-Path $env:RUNNER_TEMP "openmp"
+          Invoke-WebRequest -Uri "https://github.com/openmultiplayer/open.mp/releases/download/v1.6.7.3218/open.mp-win-x86.zip" -OutFile $ompZip
+          Expand-Archive -Path $ompZip -DestinationPath $ompRoot -Force
 
-      - name: Compile gamemode with repository Pawn compiler
+          $compiler = Get-ChildItem -Path $ompRoot -Filter "pawncc.exe" -Recurse | Select-Object -First 1 -ExpandProperty FullName
+          $includeFile = Get-ChildItem -Path $ompRoot -Filter "open.mp.inc" -Recurse | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $compiler) { throw "open.mp Pawn compiler pawncc.exe was not found." }
+          if (-not $includeFile) { throw "open.mp include open.mp.inc was not found." }
+
+          "OMP_COMPILER=$compiler" >> $env:GITHUB_ENV
+          "OMP_INCLUDE=$([System.IO.Path]::GetDirectoryName($includeFile))" >> $env:GITHUB_ENV
+
+      - name: Compile gamemode and active source filterscripts
         shell: pwsh
         run: |
-          $compiler = Resolve-Path ".\\pawno\\pawncc.exe"
-          $source = Resolve-Path ".\\gamemodes\\arch.pwn"
-          & $compiler.Path $source.Path "-i$((Resolve-Path '.\\pawno\\include').Path)" "-i$((Resolve-Path '.\\include').Path)" "-o$((Join-Path (Get-Location) 'build\\arch.amx'))" 2>&1 | Tee-Object -FilePath "build\\compile.log"
-          $compileExit = $LASTEXITCODE
-          if ($compileExit -ne 0) {
-            Write-Error "Pawn compiler exited with code $compileExit."
-            exit $compileExit
-          }
-          if (-not (Test-Path "build\\arch.amx") -or (Get-Item "build\\arch.amx").Length -eq 0) {
-            Write-Error "Compiler did not produce a non-empty build\\arch.amx."
-            exit 1
-          }
-          if (Select-String -Path "build\\compile.log" -Pattern "error [0-9]{3}" -Quiet) {
-            Write-Error "Pawn compiler reported one or more errors."
-            exit 1
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "build/gamemodes", "build/filterscripts" | Out-Null
+
+          $targets = @(
+            @{ Source = "gamemodes/arch.pwn"; Output = "build/gamemodes/arch.amx" },
+            @{ Source = "filterscripts/implant_mapping.pwn"; Output = "build/filterscripts/implant_mapping.amx" },
+            @{ Source = "filterscripts/voice.pwn"; Output = "build/filterscripts/voice.amx" }
+          )
+
+          foreach ($target in $targets) {
+            $source = (Resolve-Path $target.Source).Path
+            $output = Join-Path (Get-Location) $target.Output
+            $log = [System.IO.Path]::ChangeExtension($output, ".log")
+            $repoInclude = (Resolve-Path "include").Path
+            $pawnoInclude = (Resolve-Path "pawno/include").Path
+
+            Write-Host "Compiling $($target.Source)"
+            $compilerOutput = & $env:OMP_COMPILER $source "-i$env:OMP_INCLUDE" "-i$repoInclude" "-i$pawnoInclude" "-o$output" 2>&1
+            $compilerExit = $LASTEXITCODE
+            $compilerOutput | Tee-Object -FilePath $log
+
+            if ($compilerExit -ne 0) {
+              throw "Compilation failed for $($target.Source) with exit code $compilerExit."
+            }
+            if (-not (Test-Path $output) -or (Get-Item $output).Length -eq 0) {
+              throw "Compiler did not produce $output."
+            }
+            if (Select-String -Path $log -Pattern "error [0-9]{3}" -Quiet) {
+              throw "Compiler reported errors for $($target.Source)."
+            }
           }
 
-      - name: Publish AMX to gamemodes
+      - name: Publish compiled AMX files to branch
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         shell: pwsh
         run: |
-          Copy-Item "build\\arch.amx" "gamemodes\\arch.amx" -Force
+          $ErrorActionPreference = "Stop"
+          Copy-Item "build/gamemodes/arch.amx" "gamemodes/arch.amx" -Force
+          Copy-Item "build/filterscripts/implant_mapping.amx" "filterscripts/implant_mapping.amx" -Force
+          Copy-Item "build/filterscripts/voice.amx" "filterscripts/voice.amx" -Force
+
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add "gamemodes/arch.amx"
+          git add "gamemodes/arch.amx" "filterscripts/implant_mapping.amx" "filterscripts/voice.amx"
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
-            git commit -m "Build: update gamemodes/arch.amx"
+            git commit -m "Build: compile Archantum for open.mp"
             $branch = $env:GITHUB_REF_NAME
             $published = $false
             for ($attempt = 1; $attempt -le 5; $attempt++) {
@@ -105,18 +125,20 @@ jobs:
               Start-Sleep -Seconds 2
             }
             if (-not $published) {
-              throw "Could not publish arch.amx after 5 push attempts."
+              throw "Could not publish open.mp AMX after 5 push attempts."
             }
           }
 
-      - name: Upload compiled AMX and compiler log
+      - name: Upload open.mp build and compile logs
         uses: actions/upload-artifact@v4
         with:
-          name: archantum-pawn-build
+          name: archantum-openmp-build
           path: |
-            build/arch.amx
-            build/compile.log
+            build/gamemodes/arch.amx
+            build/gamemodes/arch.log
+            build/filterscripts/implant_mapping.amx
+            build/filterscripts/implant_mapping.log
+            build/filterscripts/voice.amx
+            build/filterscripts/voice.log
           if-no-files-found: error
           retention-days: 14
-
-# Storage-system registry and per-family slot configuration compile check.
