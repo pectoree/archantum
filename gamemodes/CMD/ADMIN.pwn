@@ -14,7 +14,8 @@ CMD:acmds(playerid)
 	new line3[2480];
 	strcat(line3, ""WHITE_E"Helper Commands:"LB2_E"\n\
  	/aduty /a /h /asay /togooc /o /goto /gethere /freeze /unfreeze /arevive /spec /slap\n\
- 	/caps /peject /astats /ostats /acuff /auncuff /jetpack /getip /aka /akaip /jail /unjail\n\ /gotoint /createint /deleteint /listint
+ 	/caps /peject /astats /ostats /acuff /auncuff /jetpack /getip /aka /akaip /jail /unjail\n\
+	/gotoint /createint /deleteint /listint\n\
 	/kick /ban /unban /respawnjobs /setbooster /asettings\n\
 	/reports /asks /ans /ar /dr /vmodels /vehname /apv /aveh /gotoveh /getveh /aject /setvw /adamagelogs");
 
