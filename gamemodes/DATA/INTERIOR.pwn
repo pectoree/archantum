@@ -329,7 +329,7 @@ stock Interior_ShowCatalog(playerid, page)
 
     InteriorCatalogDialogCount[playerid] = row;
     InteriorCatalogPage[playerid] = page;
-    format(title, sizeof(title), "GTA SA Interior (%d/%d)", page + 1, pages);
+    format(title, sizeof(title), "Interior Catalog (%d/%d)", page + 1, pages);
     return ShowPlayerDialog(playerid, DIALOG_INTERIOR_CATALOG,
         DIALOG_STYLE_TABLIST_HEADERS, title, list, "Pilih", "Tutup");
 }
