@@ -468,72 +468,9 @@ jobs:
           if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
           Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $zipPath -CompressionLevel Optimal
 
-          $permissionScript = Join-Path $env:RUNNER_TEMP "set_zip_permissions.py"
-          @'
-import pathlib
-import stat
-import struct
-import sys
-import zipfile
-
-path = pathlib.Path(sys.argv[1])
-data = bytearray(path.read_bytes())
-with zipfile.ZipFile(path, "r") as archive:
-    entries = archive.infolist()
-    pos = archive.start_dir
-    for entry in entries:
-        if data[pos:pos + 4] != b"PK\\x01\\x02":
-            raise SystemExit(f"Invalid central directory entry at offset {pos}")
-        name_len, extra_len, comment_len = struct.unpack_from("<HHH", data, pos + 28)
-        name = data[pos + 46:pos + 46 + name_len].decode("utf-8")
-        if name != entry.filename:
-            raise SystemExit(f"ZIP entry mismatch: {name!r} != {entry.filename!r}")
-
-        made_by = struct.unpack_from("<H", data, pos + 4)[0]
-        struct.pack_into("<H", data, pos + 4, (3 << 8) | (made_by & 0xFF))
-
-        if name == "omp-server":
-            mode = stat.S_IFREG | 0o755
-        elif name.endswith("/"):
-            mode = stat.S_IFDIR | 0o755
-        else:
-            mode = stat.S_IFREG | 0o644
-        external = (mode << 16) | (0x10 if name.endswith("/") else 0)
-        struct.pack_into("<I", data, pos + 38, external)
-        pos += 46 + name_len + extra_len + comment_len
-
-path.write_bytes(data)
-with zipfile.ZipFile(path, "r") as archive:
-    server = archive.getinfo("omp-server")
-    unix_mode = (server.external_attr >> 16) & 0o777
-    if server.create_system != 3 or unix_mode != 0o755:
-        raise SystemExit(f"omp-server permissions incorrect: OS={server.create_system}, mode={oct(unix_mode)}")
-    required = {"config.json", "gamemodes/arch.amx", "README.txt"}
-    names = {item.filename for item in archive.infolist()}
-    missing = required - names
-    if missing:
-        raise SystemExit(f"ZIP missing required files: {sorted(missing)}")
-'@ | Set-Content -Path $permissionScript -Encoding utf8
-          python $permissionScript $zipPath
+          python .github/scripts/zipmode.py $zipPath
           if ($LASTEXITCODE -ne 0) {
             throw "Could not set or validate Unix permissions in hosting ZIP."
-          }
-
-          $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
-          try {
-            $names = $archive.Entries | ForEach-Object { $_.FullName }
-            foreach ($required in @("omp-server", "config.json", "gamemodes/arch.amx", "README.txt")) {
-              if ($names -notcontains $required) {
-                throw "ZIP validation failed; required entry is missing: $required"
-              }
-            }
-            $serverEntry = $archive.GetEntry("omp-server")
-            $serverMode = ([uint32]$serverEntry.ExternalAttributes) -shr 16
-            if (($serverMode -band 0x1FF) -ne 0x1ED) {
-              throw "ZIP validation failed; omp-server must have Unix mode 0755."
-            }
-          } finally {
-            $archive.Dispose()
           }
 
       - name: Upload complete open.mp hosting package
