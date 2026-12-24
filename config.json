@@ -4,10 +4,10 @@
   "website": "",
   "announce": true,
   "enable_query": true,
-  "max_players": 100,
+  "max_players": 10,
   "max_bots": 0,
   "network": {
-    "port": 7777,
+    "port": 7801,
     "allow_037_clients": true,
     "use_omp_encryption": false,
     "acks_limit": 3000,
