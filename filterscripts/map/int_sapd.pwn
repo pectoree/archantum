@@ -59,14 +59,23 @@ CreateIntSapd()
 	// Main HQ floor. The original mapping only had collision flooring in the side room
 	// around Z=997.93; the reception at (246.5, 120.0) had no floor collision.
 	tmpobjid = CreateDynamicObject(19378, 244.500000, 112.500000, 1002.150000, 0.000000, 90.000000, 0.000000, -1, -1, -1, 300.00, 300.00);
+		SetDynamicObjectMaterial(tmpobjid, 0, 14387, "dr_gsnew", "mp_marble", 0x00000000);
 	tmpobjid = CreateDynamicObject(19378, 254.500000, 112.500000, 1002.150000, 0.000000, 90.000000, 0.000000, -1, -1, -1, 300.00, 300.00);
+		SetDynamicObjectMaterial(tmpobjid, 0, 14387, "dr_gsnew", "mp_marble", 0x00000000);
 	tmpobjid = CreateDynamicObject(19378, 264.500000, 112.500000, 1002.150000, 0.000000, 90.000000, 0.000000, -1, -1, -1, 300.00, 300.00);
+		SetDynamicObjectMaterial(tmpobjid, 0, 14387, "dr_gsnew", "mp_marble", 0x00000000);
 	tmpobjid = CreateDynamicObject(19378, 244.500000, 122.500000, 1002.150000, 0.000000, 90.000000, 0.000000, -1, -1, -1, 300.00, 300.00);
+		SetDynamicObjectMaterial(tmpobjid, 0, 14387, "dr_gsnew", "mp_marble", 0x00000000);
 	tmpobjid = CreateDynamicObject(19378, 254.500000, 122.500000, 1002.150000, 0.000000, 90.000000, 0.000000, -1, -1, -1, 300.00, 300.00);
+		SetDynamicObjectMaterial(tmpobjid, 0, 14387, "dr_gsnew", "mp_marble", 0x00000000);
 	tmpobjid = CreateDynamicObject(19378, 264.500000, 122.500000, 1002.150000, 0.000000, 90.000000, 0.000000, -1, -1, -1, 300.00, 300.00);
+		SetDynamicObjectMaterial(tmpobjid, 0, 14387, "dr_gsnew", "mp_marble", 0x00000000);
 	tmpobjid = CreateDynamicObject(19378, 244.500000, 132.500000, 1002.150000, 0.000000, 90.000000, 0.000000, -1, -1, -1, 300.00, 300.00);
+		SetDynamicObjectMaterial(tmpobjid, 0, 14387, "dr_gsnew", "mp_marble", 0x00000000);
 	tmpobjid = CreateDynamicObject(19378, 254.500000, 132.500000, 1002.150000, 0.000000, 90.000000, 0.000000, -1, -1, -1, 300.00, 300.00);
+		SetDynamicObjectMaterial(tmpobjid, 0, 14387, "dr_gsnew", "mp_marble", 0x00000000);
 	tmpobjid = CreateDynamicObject(19378, 264.500000, 132.500000, 1002.150000, 0.000000, 90.000000, 0.000000, -1, -1, -1, 300.00, 300.00);
+		SetDynamicObjectMaterial(tmpobjid, 0, 14387, "dr_gsnew", "mp_marble", 0x00000000);
 
 	tmpobjid = CreateDynamicObject(19456, 213.549301, 121.493698, 999.735229, 0.000000, 0.000000, 0.000000, -1, -1, -1, 300.00, 300.00); 
 	tmpobjid = CreateDynamicObject(19456, 212.480072, 127.136886, 999.735229, 0.000000, 0.000000, 90.000000, -1, -1, -1, 300.00, 300.00); 

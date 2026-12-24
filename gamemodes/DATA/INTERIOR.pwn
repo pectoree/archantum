@@ -144,17 +144,17 @@ new const InteriorCatalog[][E_INTERIOR_CATALOG] =
     {121,18,1302.52,-1.79,999.93,"Warehouse 18"},
     {123,0,246.50,120.00,1003.00,"Custom SAPD HQ"},
     {124,0,910.00,249.00,1289.35,"Custom SAGS HQ"},
-    {125,0,1399.50,-35.00,5008.00,"Custom SAMD HQ"},
+    {125,0,1399.32,-36.07,5008.40,"Custom SAMD HQ"},
     {126,0,2362.00,-275.00,1305.00,"Custom SANA HQ"},
-    {127,4,1169.41,-1335.00,-34.67,"Custom SAMD HQ Baru"},
+    {127,4,1157.00,-1330.50,-35.40,"Custom SAMD HQ Baru"},
     {128,0,-991.06,1455.32,1340.45,"Custom Bank"},
-    {129,3,1169.41,-1335.00,-34.67,"Custom Rehabilitation"},
+    {129,3,1172.00,-1322.50,-44.20,"Custom Rehabilitation"},
     {130,11,899.30,-1735.40,-55.50,"Custom Showroom"},
     {131,0,137.00,-27.50,10008.10,"Custom Family Hideout"},
     {132,0,1132.00,-1740.80,17.20,"Custom Garkot Hall"},
-    {133,0,-1758.00,1085.00,-42.00,"Custom Apartment A"},
-    {134,0,1238.50,1811.80,4008.20,"Custom Apartment B"},
-    {135,0,936.70,2890.80,4008.20,"Custom Apartment C"},
+    {133,0,-1758.50,1069.00,-42.30,"Custom Apartment A"},
+    {134,0,1248.50,1808.25,4008.30,"Custom Apartment B"},
+    {135,0,944.50,2897.00,4008.30,"Custom Apartment C"},
     {136,0,2308.90,-1786.50,1600.80,"Custom Pawno Info Ru A"},
     {137,0,2488.60,-2564.20,2501.20,"Custom Pawno Info Ru B"}
 };
@@ -287,6 +287,15 @@ stock Interior_Teleport(playerid, catalogindex, world)
     SetPlayerFacingAngle(playerid, 0.0);
     SetCameraBehindPlayer(playerid);
     Streamer_Update(playerid);
+    SetTimerEx("Interior_RefreshStream", 500, false, "i", playerid);
+    return 1;
+}
+
+forward Interior_RefreshStream(playerid);
+public Interior_RefreshStream(playerid)
+{
+    if(IsPlayerConnected(playerid))
+        Streamer_Update(playerid);
     return 1;
 }
 
