@@ -284,9 +284,18 @@ jobs:
           Copy-Item "config.json" (Join-Path $packageRoot "config.json") -Force
 
           $config = Get-Content "config.json" -Raw | ConvertFrom-Json
-          foreach ($entry in @($config.pawn.main_scripts) + @($config.pawn.side_scripts)) {
-            $scriptPath = $entry -replace "\s+\d+$", ""
-            $scriptPath = $scriptPath -replace "\.(pwn|amx)$", ""
+          $scriptEntries = @()
+          foreach ($entry in @($config.pawn.main_scripts)) {
+            $name = (($entry -replace "\s+\d+$", "") -replace "\.(pwn|amx)$", "")
+            if ($name -notmatch "[/\\]") { $name = "gamemodes/$name" }
+            $scriptEntries += $name
+          }
+          foreach ($entry in @($config.pawn.side_scripts)) {
+            $name = $entry -replace "\.(pwn|amx)$", ""
+            $scriptEntries += $name
+          }
+
+          foreach ($scriptPath in $scriptEntries) {
             $compiledPath = Join-Path "build" ($scriptPath + ".amx")
             $repoPath = $scriptPath + ".amx"
             $destination = Join-Path $packageRoot ($scriptPath + ".amx")
