@@ -102,7 +102,7 @@ jobs:
           }
 
           foreach ($entry in @($config.pawn.main_scripts)) {
-            $name = ($entry -split "\\s+")[0]
+            $name = ($entry -split "\s+")[0]
             $base = "gamemodes/$name"
             if (-not (Test-Path "$base.pwn") -and -not (Test-Path "$base.amx")) {
               throw "Configured main script is missing: $base"
@@ -110,7 +110,7 @@ jobs:
           }
 
           foreach ($entry in @($config.pawn.side_scripts)) {
-            $base = $entry -replace "\\.(pwn|amx)$", ""
+            $base = $entry -replace "\.(pwn|amx)$", ""
             if (-not (Test-Path "$base.pwn") -and -not (Test-Path "$base.amx")) {
               throw "Configured side script is missing: $base"
             }
