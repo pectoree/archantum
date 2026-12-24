@@ -255,3 +255,198 @@ jobs:
             build/filterscripts/voice.log
           if-no-files-found: error
           retention-days: 14
+- name: Build complete open.mp hosting ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $runtimeRoot = Join-Path $env:RUNNER_TEMP "openmp/Server"
+          $packageRoot = Join-Path $PWD "hosting"
+
+          if (-not (Test-Path (Join-Path $runtimeRoot "omp-server.exe"))) {
+            throw "open.mp runtime is missing omp-server.exe."
+          }
+
+          New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
+          Copy-Item (Join-Path $runtimeRoot "*") $packageRoot -Recurse -Force
+
+          $requiredFolders = @("components", "plugins", "gamemodes", "filterscripts", "scriptfiles")
+          foreach ($folder in $requiredFolders) {
+            New-Item -ItemType Directory -Force -Path (Join-Path $packageRoot $folder) | Out-Null
+          }
+
+          Copy-Item "config.json" (Join-Path $packageRoot "config.json") -Force
+
+          $config = Get-Content "config.json" -Raw | ConvertFrom-Json
+          foreach ($entry in @($config.pawn.main_scripts) + @($config.pawn.side_scripts)) {
+            $scriptPath = $entry -replace "\\s+\\d+$", ""
+            $scriptPath = $scriptPath -replace "\\.(pwn|amx)$", ""
+            $compiledPath = Join-Path "build" "$scriptPath.amx"
+            $repoPath = "$scriptPath.amx"
+            $destination = Join-Path $packageRoot "$scriptPath.amx"
+
+            if (Test-Path $compiledPath) {
+              New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
+              Copy-Item $compiledPath $destination -Force
+            } elseif (Test-Path $repoPath) {
+              New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
+              Copy-Item $repoPath $destination -Force
+            } else {
+              throw "Configured AMX script is missing from package: $scriptPath.amx"
+            }
+          }
+
+          foreach ($plugin in @($config.pawn.legacy_plugins)) {
+            $source = "plugins/$plugin.dll"
+            if (-not (Test-Path $source)) {
+              throw "Configured Windows plugin is missing: $source"
+            }
+            Copy-Item $source (Join-Path $packageRoot "plugins") -Force
+          }
+
+          $pluginData = "plugins/discord-connector.DLL.dat"
+          if (Test-Path $pluginData) {
+            Copy-Item $pluginData (Join-Path $packageRoot "plugins") -Force
+          }
+
+          $rootDependencies = @(
+            "libmariadb.dll",
+            "log-core.dll",
+            "log-core2.dll",
+            "msvcp100.dll",
+            "msvcr100.dll"
+          )
+          foreach ($dependency in $rootDependencies) {
+            if (Test-Path $dependency) {
+              Copy-Item $dependency (Join-Path $packageRoot $dependency) -Force
+            }
+          }
+
+          foreach ($folder in @("scriptfiles", "models", "npcmodes")) {
+            if (Test-Path $folder) {
+              Copy-Item $folder (Join-Path $packageRoot $folder) -Recurse -Force
+            }
+          }
+
+          $downloads = Join-Path $env:RUNNER_TEMP "omp-hosting-components"
+          New-Item -ItemType Directory -Force -Path $downloads | Out-Null
+          $componentPackages = @(
+            @{
+              Name = "Pawn.CMD 3.4.0-omp"
+              Url = "https://github.com/katursis/Pawn.CMD/releases/download/3.4.0-omp/pawncmd-3.4.0-omp-win32.zip"
+              Primary = "pawncmd.dll"
+            },
+            @{
+              Name = "sampvoice v3.2.0-omp"
+              Url = "https://github.com/AmyrAhmady/sampvoice/releases/download/v3.2.0-omp/sampvoice-win.zip"
+              Primary = "sampvoice.dll"
+            },
+            @{
+              Name = "discord-connector v0.3.6-pre"
+              Url = "https://github.com/maddinat0r/samp-discord-connector/releases/download/v0.3.6-pre/discord-connector-v0.3.6-pre-win32.zip"
+              Primary = "discord-connector.dll"
+            },
+            @{
+              Name = "sscanf v2.13.8"
+              Url = "https://github.com/Y-Less/sscanf/releases/download/v2.13.8/sscanf-2.13.8-win32.zip"
+              Primary = "sscanf.dll"
+            }
+          )
+
+          $manifest = @(
+            "Archantum Roleplay - complete open.mp hosting package",
+            "Target: Windows x86 runtime on a Wine-based Linux host",
+            "Build commit: $env:GITHUB_SHA",
+            ""
+          )
+
+          foreach ($component in $componentPackages) {
+            $safeName = $component.Name -replace "[^A-Za-z0-9.-]", "-"
+            $zip = Join-Path $downloads "$safeName.zip"
+            $extract = Join-Path $downloads $safeName
+            Invoke-WebRequest -Uri $component.Url -OutFile $zip
+            Expand-Archive -Path $zip -DestinationPath $extract -Force
+
+            $dlls = Get-ChildItem -Path $extract -Recurse -File -Filter "*.dll"
+            $primary = $dlls | Where-Object { $_.Name -ieq $component.Primary } | Select-Object -First 1
+            if (-not $primary) {
+              throw "Required component DLL is missing: $($component.Primary)"
+            }
+
+            foreach ($dll in $dlls) {
+              $destination = Join-Path (Join-Path $packageRoot "components") $dll.Name
+              if (Test-Path $destination) {
+                $oldHash = (Get-FileHash $destination -Algorithm SHA256).Hash
+                $newHash = (Get-FileHash $dll.FullName -Algorithm SHA256).Hash
+                if ($oldHash -ne $newHash) {
+                  throw "Component DLL collision with different contents: $($dll.Name)"
+                }
+              } else {
+                Copy-Item $dll.FullName $destination
+              }
+            }
+
+            $manifest += "Included: $($component.Name)"
+            $manifest += "Primary DLL: $($component.Primary)"
+            $manifest += ""
+          }
+
+          $manifest | Set-Content (Join-Path $packageRoot "COMPONENTS.txt")
+
+          $readme = @(
+            "ARCHANTUM OPEN.MP HOSTING PACKAGE",
+            "",
+            "This is a complete Windows x86 open.mp server package for a Wine-based host.",
+            "Extract it into a NEW server directory. Do not overwrite the active SA-MP server.",
+            "",
+            "Panel startup command: wine omp-server.exe",
+            "The panel allocation must use the same UDP port as network.port in config.json.",
+            "The current config uses port 7777; change it only if the hosting allocation differs.",
+            "",
+            "Back up the old server folder and database before switching traffic.",
+            "This package is emitted only after all configured Pawn scripts compile successfully.",
+            "See COMPONENTS.txt for the added open.mp component versions."
+          )
+          $readme | Set-Content (Join-Path $packageRoot "README.txt")
+
+          if (-not (Test-Path (Join-Path $packageRoot "omp-server.exe"))) {
+            throw "Final package is missing omp-server.exe."
+          }
+          if (-not (Test-Path (Join-Path $packageRoot "gamemodes/arch.amx"))) {
+            throw "Final package is missing gamemodes/arch.amx."
+          }
+          foreach ($entry in @($config.pawn.side_scripts)) {
+            $scriptPath = ($entry -replace "\\.(pwn|amx)$", "") + ".amx"
+            if (-not (Test-Path (Join-Path $packageRoot $scriptPath))) {
+              throw "Final package is missing side script: $scriptPath"
+            }
+          }
+          foreach ($plugin in @($config.pawn.legacy_plugins)) {
+            if (-not (Test-Path (Join-Path $packageRoot "plugins/$plugin.dll"))) {
+              throw "Final package is missing plugin: $plugin.dll"
+            }
+          }
+
+          $zipPath = Join-Path $PWD "ARCH_OMP_HOSTING.zip"
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+          Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $zipPath -CompressionLevel Optimal
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+          try {
+            $names = $archive.Entries | ForEach-Object { $_.FullName }
+            foreach ($required in @("omp-server.exe", "config.json", "gamemodes/arch.amx", "README.txt")) {
+              if ($names -notcontains $required) {
+                throw "ZIP validation failed; required entry is missing: $required"
+              }
+            }
+          } finally {
+            $archive.Dispose()
+          }
+
+      - name: Upload complete open.mp hosting package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARCH_OMP_HOSTING
+          path: ARCH_OMP_HOSTING.zip
+          if-no-files-found: error
+          retention-days: 14
