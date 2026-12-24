@@ -29,7 +29,7 @@
         #define PACK_PLUGIN_VERSION(%0,%1,%2) (((%0) << 16) | ((%1) << 8) | (%2))
     #endif
 
-    #define PAWNCMD_VERSION PACK_PLUGIN_VERSION(3, 4, 0)
+    #define PAWNCMD_VERSION 197632 // Packed version 3.4.0; avoid conflicting PACK_PLUGIN_VERSION macros.
     #define PAWNCMD_INCLUDE_VERSION PAWNCMD_VERSION // backward compatibility
 
     #if !defined __cplusplus
