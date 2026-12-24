@@ -266,12 +266,17 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $runtimeRoot = Join-Path $env:RUNNER_TEMP "openmp/Server"
+          $ErrorActionPreference = "Stop"
           $packageRoot = Join-Path $PWD "hosting"
-
-          if (-not (Test-Path (Join-Path $runtimeRoot "omp-server.exe"))) {
-            throw "open.mp runtime is missing omp-server.exe."
-          }
+          $runtimeTar = Join-Path $env:RUNNER_TEMP "open.mp-linux-x86.tar.gz"
+          $runtimeExtract = Join-Path $env:RUNNER_TEMP "openmp-linux"
+          Invoke-WebRequest -Uri "https://github.com/openmultiplayer/open.mp/releases/download/v1.6.7.3218/open.mp-linux-x86.tar.gz" -OutFile $runtimeTar
+          if ((Get-Item $runtimeTar).Length -lt 10MB) { throw "Linux open.mp runtime archive is unexpectedly small." }
+          New-Item -ItemType Directory -Force -Path $runtimeExtract | Out-Null
+          tar -xzf $runtimeTar -C $runtimeExtract
+          $server = Get-ChildItem -Path $runtimeExtract -Filter "omp-server" -Recurse -File | Select-Object -First 1
+          if (-not $server) { throw "Linux runtime archive does not contain omp-server." }
+          $runtimeRoot = $server.Directory.FullName
 
           New-Item -ItemType Directory -Force -Path $packageRoot | Out-Null
           Copy-Item (Join-Path $runtimeRoot "*") $packageRoot -Recurse -Force
@@ -312,24 +317,23 @@ jobs:
           }
 
           foreach ($plugin in @($config.pawn.legacy_plugins)) {
-            $source = "plugins/$plugin.dll"
+            $source = "plugins/$plugin.so"
             if (-not (Test-Path $source)) {
-              throw "Configured Windows plugin is missing: $source"
+              throw "Configured Linux plugin is missing: $source"
             }
             Copy-Item $source (Join-Path $packageRoot "plugins") -Force
           }
 
-          $pluginData = "plugins/discord-connector.DLL.dat"
+          $pluginData = "plugins/discord-connector.so.dat"
           if (Test-Path $pluginData) {
             Copy-Item $pluginData (Join-Path $packageRoot "plugins") -Force
           }
 
           $rootDependencies = @(
-            "libmariadb.dll",
-            "log-core.dll",
-            "log-core2.dll",
-            "msvcp100.dll",
-            "msvcr100.dll"
+            "libmariadb.so",
+            "libmariadb.so.3",
+            "log-core.so",
+            "log-core2.so"
           )
           foreach ($dependency in $rootDependencies) {
             if (Test-Path $dependency) {
@@ -345,32 +349,11 @@ jobs:
 
           $downloads = Join-Path $env:RUNNER_TEMP "omp-hosting-components"
           New-Item -ItemType Directory -Force -Path $downloads | Out-Null
-          $componentPackages = @(
-            @{
-              Name = "Pawn.CMD 3.4.0-omp"
-              Url = "https://github.com/katursis/Pawn.CMD/releases/download/3.4.0-omp/pawncmd-3.4.0-omp-win32.zip"
-              Primary = "pawncmd.dll"
-            },
-            @{
-              Name = "sampvoice v3.2.0-omp"
-              Url = "https://github.com/AmyrAhmady/sampvoice/releases/download/v3.2.0-omp/sampvoice-win.zip"
-              Primary = "sampvoice.dll"
-            },
-            @{
-              Name = "discord-connector v0.3.6-pre"
-              Url = "https://github.com/maddinat0r/samp-discord-connector/releases/download/v0.3.6-pre/discord-connector-v0.3.6-pre-win32.zip"
-              Primary = "discord-connector.dll"
-            },
-            @{
-              Name = "sscanf v2.13.8"
-              Url = "https://github.com/Y-Less/sscanf/releases/download/v2.13.8/sscanf-2.13.8-win32.zip"
-              Primary = "sscanf.dll"
-            }
-          )
+          $componentPackages = @()
 
           $manifest = @(
             "Archantum Roleplay - complete open.mp hosting package",
-            "Target: Windows x86 runtime on a Wine-based Linux host",
+            "Target: Linux x86 native runtime",
             "Build commit: $env:GITHUB_SHA",
             ""
           )
@@ -411,10 +394,10 @@ jobs:
           $readme = @(
             "ARCHANTUM OPEN.MP HOSTING PACKAGE",
             "",
-            "This is a complete Windows x86 open.mp server package for a Wine-based host.",
-            "Extract it into a NEW server directory. Do not overwrite the active SA-MP server.",
+            "This is a native Linux x86 open.mp server package.",
+            "Extract it into the server root. Back up the old SA-MP server first.",
             "",
-            "Panel startup command: wine omp-server.exe",
+            "Panel startup command: ./omp-server",
             "The panel allocation must use the same UDP port as network.port in config.json.",
             "The current config uses port 7777; change it only if the hosting allocation differs.",
             "",
@@ -424,8 +407,8 @@ jobs:
           )
           $readme | Set-Content (Join-Path $packageRoot "README.txt")
 
-          if (-not (Test-Path (Join-Path $packageRoot "omp-server.exe"))) {
-            throw "Final package is missing omp-server.exe."
+          if (-not (Test-Path (Join-Path $packageRoot "omp-server"))) {
+            throw "Final package is missing Linux omp-server."
           }
           if (-not (Test-Path (Join-Path $packageRoot "gamemodes/arch.amx"))) {
             throw "Final package is missing gamemodes/arch.amx."
@@ -437,8 +420,8 @@ jobs:
             }
           }
           foreach ($plugin in @($config.pawn.legacy_plugins)) {
-            if (-not (Test-Path (Join-Path $packageRoot "plugins/$plugin.dll"))) {
-              throw "Final package is missing plugin: $plugin.dll"
+            if (-not (Test-Path (Join-Path $packageRoot "plugins/$plugin.so"))) {
+              throw "Final package is missing Linux plugin: $plugin.so"
             }
           }
 
@@ -450,7 +433,7 @@ jobs:
           $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
           try {
             $names = $archive.Entries | ForEach-Object { $_.FullName }
-            foreach ($required in @("omp-server.exe", "config.json", "gamemodes/arch.amx", "README.txt")) {
+            foreach ($required in @("omp-server", "config.json", "gamemodes/arch.amx", "README.txt")) {
               if ($names -notcontains $required) {
                 throw "ZIP validation failed; required entry is missing: $required"
               }
