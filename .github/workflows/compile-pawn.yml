@@ -268,9 +268,9 @@ jobs:
           $ErrorActionPreference = "Stop"
           $ErrorActionPreference = "Stop"
           $packageRoot = Join-Path $PWD "hosting"
-          $runtimeTar = Join-Path $env:RUNNER_TEMP "open.mp-linux-x86.tar.gz"
+          $runtimeTar = Join-Path $env:RUNNER_TEMP "open.mp-linux-x86-dynssl.tar.gz"
           $runtimeExtract = Join-Path $env:RUNNER_TEMP "openmp-linux"
-          Invoke-WebRequest -Uri "https://github.com/openmultiplayer/open.mp/releases/download/v1.6.7.3218/open.mp-linux-x86.tar.gz" -OutFile $runtimeTar
+          Invoke-WebRequest -Uri "https://github.com/openmultiplayer/open.mp/releases/download/v1.6.7.3218/open.mp-linux-x86-dynssl.tar.gz" -OutFile $runtimeTar
           if ((Get-Item $runtimeTar).Length -lt 10MB) { throw "Linux open.mp runtime archive is unexpectedly small." }
           New-Item -ItemType Directory -Force -Path $runtimeExtract | Out-Null
           tar -xzf $runtimeTar -C $runtimeExtract
@@ -331,6 +331,36 @@ jobs:
           $pluginData = "plugins/discord-connector.so.dat"
           if (Test-Path $pluginData) {
             Copy-Item $pluginData (Join-Path $packageRoot "plugins") -Force
+          }
+
+          # Install open.mp-compatible components in components/, not plugins/.
+          $componentDownloads = @(
+            @{ Name = "discord-connector"; Url = "https://github.com/maddinat0r/samp-discord-connector/releases/download/v0.3.6-pre/discord-connector-v0.3.6-pre-Linux.tar.gz"; Archive = $true },
+            @{ Name = "pawncmd"; Url = "https://github.com/katursis/Pawn.CMD/releases/download/3.4.0-omp/pawncmd-3.4.0-omp-linux.tar.gz"; Archive = $true },
+            @{ Name = "sscanf"; Url = "https://github.com/Y-Less/sscanf/releases/download/v2.13.8/sscanf-2.13.8-linux.tar.gz"; Archive = $true },
+            @{ Name = "sampvoice"; Url = "https://github.com/AmyrAhmady/sampvoice/releases/download/v3.1.5-omp/sampvoice.so"; Archive = $false }
+          )
+          $componentRoot = Join-Path $env:RUNNER_TEMP "archantum-omp-components"
+          New-Item -ItemType Directory -Force -Path $componentRoot | Out-Null
+          foreach ($component in $componentDownloads) {
+            $suffix = if ($component.Archive) { ".tar.gz" } else { ".so" }
+            $download = Join-Path $componentRoot ($component.Name + $suffix)
+            Invoke-WebRequest -Uri $component.Url -OutFile $download
+            if ($component.Archive) {
+              $extract = Join-Path $componentRoot $component.Name
+              New-Item -ItemType Directory -Force -Path $extract | Out-Null
+              tar -xzf $download -C $extract
+              $binary = Get-ChildItem -Path $extract -Recurse -File -Filter "*.so" | Select-Object -First 1
+              if (-not $binary) { throw "Linux component binary not found in $($component.Name) archive." }
+            } else {
+              $binary = Get-Item $download
+            }
+            Copy-Item $binary.FullName (Join-Path (Join-Path $packageRoot "components") ($component.Name + ".so")) -Force
+          }
+          foreach ($name in @("pawncmd", "discord-connector", "sampvoice", "sscanf")) {
+            if (Test-Path (Join-Path $packageRoot "plugins/$name.so")) {
+              Remove-Item (Join-Path $packageRoot "plugins/$name.so") -Force
+            }
           }
 
           $rootDependencies = @(
@@ -398,7 +428,7 @@ jobs:
           $readme = @(
             "ARCHANTUM OPEN.MP HOSTING PACKAGE",
             "",
-            "This is a native Linux x86 open.mp server package.",
+            "This is a native Linux x86 open.mp DynSSL server package.",
             "Extract it into the server root. Back up the old SA-MP server first.",
             "",
             "Panel startup command: ./omp-server",
@@ -426,6 +456,11 @@ jobs:
           foreach ($plugin in @($config.pawn.legacy_plugins)) {
             if (-not (Test-Path (Join-Path $packageRoot "plugins/$plugin.so"))) {
               throw "Final package is missing Linux plugin: $plugin.so"
+            }
+          }
+          foreach ($component in @("pawncmd", "discord-connector", "sscanf", "sampvoice")) {
+            if (-not (Test-Path (Join-Path $packageRoot "components/$component.so"))) {
+              throw "Final package is missing open.mp component: $component.so"
             }
           }
 
