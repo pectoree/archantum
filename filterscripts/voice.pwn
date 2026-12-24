@@ -1,6 +1,6 @@
 #pragma warning disable 239, 214
 
-#include <a_samp>
+#include <open.mp>
 #include <sampvoice>
 #include <sscanf2>
 #include <Pawn.CMD>
