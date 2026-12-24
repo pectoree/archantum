@@ -352,13 +352,26 @@ jobs:
               $extract = Join-Path $componentRoot $component.Name
               New-Item -ItemType Directory -Force -Path $extract | Out-Null
               tar -xzf $download -C $extract
-              $binary = Get-ChildItem -Path $extract -Recurse -File -Filter "*.so" | Select-Object -First 1
-              if (-not $binary) { throw "Linux component binary not found in $($component.Name) archive." }
+              $expected = $component.Name + ".so"
+              $binary = Get-ChildItem -Path $extract -Recurse -File -Filter $expected | Select-Object -First 1
+              if (-not $binary) { throw "Expected Linux component binary $expected was not found in $($component.Name) archive." }
+              Get-ChildItem -Path $extract -Recurse -File -Filter "*.so" |
+                Where-Object { $_.FullName -ne $binary.FullName } |
+                ForEach-Object { Copy-Item $_.FullName $packageRoot -Force }
             } else {
               $binary = Get-Item $download
             }
             Copy-Item $binary.FullName (Join-Path (Join-Path $packageRoot "components") ($component.Name + ".so")) -Force
           }
+
+          # Streamer include in this repository is 2.9.5 (0x295); ship the matching Linux binary.
+          $streamerZip = Join-Path $componentRoot "streamer-2.9.5.zip"
+          $streamerExtract = Join-Path $componentRoot "streamer-2.9.5"
+          Invoke-WebRequest -Uri "https://github.com/samp-incognito/samp-streamer-plugin/releases/download/v2.9.5/samp-streamer-plugin-2.9.5.zip" -OutFile $streamerZip
+          Expand-Archive -Path $streamerZip -DestinationPath $streamerExtract -Force
+          $streamerBinary = Get-ChildItem -Path $streamerExtract -Recurse -File -Filter "streamer.so" | Select-Object -First 1
+          if (-not $streamerBinary) { throw "Streamer 2.9.5 Linux binary was not found in release archive." }
+          Copy-Item $streamerBinary.FullName (Join-Path (Join-Path $packageRoot "plugins") "streamer.so") -Force
           foreach ($name in @("pawncmd", "discord-connector", "sampvoice", "sscanf")) {
             if (Test-Path (Join-Path $packageRoot "plugins/$name.so")) {
               Remove-Item (Join-Path $packageRoot "plugins/$name.so") -Force
