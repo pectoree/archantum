@@ -1237,7 +1237,7 @@ stock ReturnPlayerName(playerid)
  * </remarks>
  *//*------------------------------------------------------------------------**/
 
-stock ftouch(const filename[])
+stock YSI_ftouch(const filename[])
 {
 	if (fexist(filename))
 	{
