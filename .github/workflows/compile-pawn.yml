@@ -468,21 +468,55 @@ jobs:
           if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
           Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $zipPath -CompressionLevel Optimal
 
-          Add-Type -AssemblyName System.IO.Compression.FileSystem
-          $archive = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Update)
-          try {
-            foreach ($entry in $archive.Entries) {
-              $mode = if ($entry.FullName -eq "omp-server") {
-                [uint32]0x81ED0000 # regular file, 0755
-              } elseif ($entry.FullName.EndsWith("/")) {
-                [uint32]0x41ED0010 # directory, 0755
-              } else {
-                [uint32]0x81A40000 # regular file, 0644
-              }
-              $entry.ExternalAttributes = [BitConverter]::ToInt32([BitConverter]::GetBytes($mode), 0)
-            }
-          } finally {
-            $archive.Dispose()
+          $permissionScript = Join-Path $env:RUNNER_TEMP "set_zip_permissions.py"
+          @'
+import pathlib
+import stat
+import struct
+import sys
+import zipfile
+
+path = pathlib.Path(sys.argv[1])
+data = bytearray(path.read_bytes())
+with zipfile.ZipFile(path, "r") as archive:
+    entries = archive.infolist()
+    pos = archive.start_dir
+    for entry in entries:
+        if data[pos:pos + 4] != b"PK\\x01\\x02":
+            raise SystemExit(f"Invalid central directory entry at offset {pos}")
+        name_len, extra_len, comment_len = struct.unpack_from("<HHH", data, pos + 28)
+        name = data[pos + 46:pos + 46 + name_len].decode("utf-8")
+        if name != entry.filename:
+            raise SystemExit(f"ZIP entry mismatch: {name!r} != {entry.filename!r}")
+
+        made_by = struct.unpack_from("<H", data, pos + 4)[0]
+        struct.pack_into("<H", data, pos + 4, (3 << 8) | (made_by & 0xFF))
+
+        if name == "omp-server":
+            mode = stat.S_IFREG | 0o755
+        elif name.endswith("/"):
+            mode = stat.S_IFDIR | 0o755
+        else:
+            mode = stat.S_IFREG | 0o644
+        external = (mode << 16) | (0x10 if name.endswith("/") else 0)
+        struct.pack_into("<I", data, pos + 38, external)
+        pos += 46 + name_len + extra_len + comment_len
+
+path.write_bytes(data)
+with zipfile.ZipFile(path, "r") as archive:
+    server = archive.getinfo("omp-server")
+    unix_mode = (server.external_attr >> 16) & 0o777
+    if server.create_system != 3 or unix_mode != 0o755:
+        raise SystemExit(f"omp-server permissions incorrect: OS={server.create_system}, mode={oct(unix_mode)}")
+    required = {"config.json", "gamemodes/arch.amx", "README.txt"}
+    names = {item.filename for item in archive.infolist()}
+    missing = required - names
+    if missing:
+        raise SystemExit(f"ZIP missing required files: {sorted(missing)}")
+'@ | Set-Content -Path $permissionScript -Encoding utf8
+          python $permissionScript $zipPath
+          if ($LASTEXITCODE -ne 0) {
+            throw "Could not set or validate Unix permissions in hosting ZIP."
           }
 
           $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
