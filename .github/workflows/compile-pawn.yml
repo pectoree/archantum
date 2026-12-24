@@ -433,7 +433,7 @@ jobs:
             "",
             "Panel startup command: ./omp-server",
             "The panel allocation must use the same UDP port as network.port in config.json.",
-            "The current config uses port 7777; change it only if the hosting allocation differs.",
+            "The current config uses port $($config.network.port); change it only if the hosting allocation differs.",
             "",
             "Back up the old server folder and database before switching traffic.",
             "This package is emitted only after all configured Pawn scripts compile successfully.",
@@ -469,6 +469,22 @@ jobs:
           Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $zipPath -CompressionLevel Optimal
 
           Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Update)
+          try {
+            foreach ($entry in $archive.Entries) {
+              $mode = if ($entry.FullName -eq "omp-server") {
+                [uint32]0x81ED0000 # regular file, 0755
+              } elseif ($entry.FullName.EndsWith("/")) {
+                [uint32]0x41ED0010 # directory, 0755
+              } else {
+                [uint32]0x81A40000 # regular file, 0644
+              }
+              $entry.ExternalAttributes = [BitConverter]::ToInt32([BitConverter]::GetBytes($mode), 0)
+            }
+          } finally {
+            $archive.Dispose()
+          }
+
           $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
           try {
             $names = $archive.Entries | ForEach-Object { $_.FullName }
@@ -476,6 +492,11 @@ jobs:
               if ($names -notcontains $required) {
                 throw "ZIP validation failed; required entry is missing: $required"
               }
+            }
+            $serverEntry = $archive.GetEntry("omp-server")
+            $serverMode = ([uint32]$serverEntry.ExternalAttributes) -shr 16
+            if (($serverMode -band 0x1FF) -ne 0x1ED) {
+              throw "ZIP validation failed; omp-server must have Unix mode 0755."
             }
           } finally {
             $archive.Dispose()
