@@ -379,7 +379,7 @@ CMD:editfaction(playerid,params[])
 {
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
     new id,type[24],value[128],query[1024];
-    if(sscanf(params,"ds[24]S()[128]",id,type,value)) return Usage(playerid,"/editfaction [id] [name/color/paycheck/management/locker/point/rank]");
+    if(sscanf(params,"ds[24]S()[128]",id,type,value)) return Usage(playerid,"/editfaction [id] [name/color/gps/paycheck/management/locker/point/rank]");
     if(!strcmp(type,"name",true))
     {
         if(!strlen(value)) return Usage(playerid,"/editfaction [id] name [nama]");
@@ -992,7 +992,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     if(dialogid==FC_GPS_LIST)
     {
-        if(!response) return 1;
+        if(!response) return ShowPlayerDialog(playerid,DIALOG_GPS,DIALOG_STYLE_LIST,"GPS Menu","Disable GPS\\nPublic GPS\\nFaction GPS\\nPersonal GPS\\nNearest GPS\\nCity Hall\\nDriving School\\nBank Central\\nValet Apartement\\nJobs Location\\nCmd Job","Select","Close");
         if(listitem<0||listitem>=FC_GpsCount[playerid]||FC_GpsPlayerDbId[playerid]!=pData[playerid][pID])
             return Error(playerid,"Pilihan GPS faction tidak valid. Buka kembali daftar GPS.");
         new factionid=FC_GpsIds[playerid][listitem],query[512];
