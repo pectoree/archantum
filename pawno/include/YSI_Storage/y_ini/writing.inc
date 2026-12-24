@@ -158,7 +158,7 @@ forward bool:INI_Flush();
 
 stock INI:INI_Open(const filename[])
 {
-	if (ftouch(filename) == -1)
+	if (YSI_ftouch(filename) == -1)
 	{
 		P:W("INI_Open could not find or create file %s", filename);
 	}
