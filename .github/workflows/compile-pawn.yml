@@ -255,7 +255,7 @@ jobs:
             build/filterscripts/voice.log
           if-no-files-found: error
           retention-days: 14
-- name: Build complete open.mp hosting ZIP
+      - name: Build complete open.mp hosting ZIP
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -278,11 +278,11 @@ jobs:
 
           $config = Get-Content "config.json" -Raw | ConvertFrom-Json
           foreach ($entry in @($config.pawn.main_scripts) + @($config.pawn.side_scripts)) {
-            $scriptPath = $entry -replace "\\s+\\d+$", ""
-            $scriptPath = $scriptPath -replace "\\.(pwn|amx)$", ""
-            $compiledPath = Join-Path "build" "$scriptPath.amx"
-            $repoPath = "$scriptPath.amx"
-            $destination = Join-Path $packageRoot "$scriptPath.amx"
+            $scriptPath = $entry -replace "\s+\d+$", ""
+            $scriptPath = $scriptPath -replace "\.(pwn|amx)$", ""
+            $compiledPath = Join-Path "build" ($scriptPath + ".amx")
+            $repoPath = $scriptPath + ".amx"
+            $destination = Join-Path $packageRoot ($scriptPath + ".amx")
 
             if (Test-Path $compiledPath) {
               New-Item -ItemType Directory -Force -Path (Split-Path $destination) | Out-Null
@@ -323,7 +323,7 @@ jobs:
 
           foreach ($folder in @("scriptfiles", "models", "npcmodes")) {
             if (Test-Path $folder) {
-              Copy-Item $folder (Join-Path $packageRoot $folder) -Recurse -Force
+              Get-ChildItem $folder -Force | Copy-Item -Destination (Join-Path $packageRoot $folder) -Recurse -Force
             }
           }
 
@@ -415,7 +415,7 @@ jobs:
             throw "Final package is missing gamemodes/arch.amx."
           }
           foreach ($entry in @($config.pawn.side_scripts)) {
-            $scriptPath = ($entry -replace "\\.(pwn|amx)$", "") + ".amx"
+            $scriptPath = ($entry -replace "\.(pwn|amx)$", "") + ".amx"
             if (-not (Test-Path (Join-Path $packageRoot $scriptPath))) {
               throw "Final package is missing side script: $scriptPath"
             }
