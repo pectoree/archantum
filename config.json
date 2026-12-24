@@ -13,9 +13,6 @@
     "acks_limit": 3000,
     "message_hole_limit": 3000,
     "messages_limit": 500,
-    "aiming_sync_rate": 40,
-    "in_vehicle_sync_rate": 40,
-    "on_foot_sync_rate": 40,
     "stream_radius": 300,
     "stream_rate": 1000
   },
@@ -45,10 +42,16 @@
     ]
   },
   "rcon": {
-    "enable": false,
-    "password": "disabled"
+    "enable": false
   },
   "artwork": {
     "enable": false
+  },
+  "logging": {
+    "enable": true,
+    "log_chat": false,
+    "timestamp_format": "[%H:%M:%S]",
+    "use_timestamp": true,
+    "use_prefix": true
   }
 }
