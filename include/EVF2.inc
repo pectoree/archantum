@@ -2217,6 +2217,7 @@ stock GetNearestVehicleToPlayer(playerid,Float:maxdist=0.0,bool:fast=false){
 	return GetNearestVehicleToPos(x,y,z,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),maxdist,fast);
 }
 
+#if !defined _INC_omp_vehicle
 stock GetVehicleDriver(vehicleid){
 	EVF::Foreach(i){
 		if(GetPlayerState(i) == PLAYER_STATE_DRIVER && IsPlayerInVehicle(i,vehicleid)){
@@ -2225,6 +2226,7 @@ stock GetVehicleDriver(vehicleid){
 	}
 	return INVALID_PLAYER_ID;
 }
+#endif
 
 stock IsVehicleSeatOccupied(vehicleid,seatid){
 	if(!GetVehicleModel(vehicleid)) return 0;
