@@ -62,21 +62,25 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          foreach ($dependency in @("YSI_Coding", "YSI_Internal")) {
-            $source = "pawno/include/$dependency"
-            $destination = "include/$dependency"
-            if (-not (Test-Path $source)) {
-              throw "$dependency dependency folder is missing from pawno/include."
-            }
-            if (-not (Test-Path $destination)) {
-              Copy-Item $source $destination -Recurse -Force
-            }
+          $ysiFolders = Get-ChildItem "pawno/include" -Directory | Where-Object {
+            $_.Name -eq "YSI" -or $_.Name -match "^YSI_(Coding|Core|Data|Extra|Game|Internal|Players|Server|Storage|Visual)$"
           }
-          if (-not (Test-Path "include/YSI_Coding/y_timers.inc")) {
-            throw "YSI timer include could not be restored."
+          if (-not $ysiFolders) { throw "No YSI dependency folders were found." }
+
+          foreach ($folder in $ysiFolders) {
+            $destination = Join-Path "include" $folder.Name
+            New-Item -ItemType Directory -Force -Path $destination | Out-Null
+            Copy-Item (Join-Path $folder.FullName "*") $destination -Recurse -Force
           }
-          if (-not (Test-Path "include/YSI_Internal/y_unique.inc")) {
-            throw "YSI internal unique include could not be restored."
+
+          $required = @(
+            "include/YSI/y_timers.inc",
+            "include/YSI_Coding/y_timers.inc",
+            "include/YSI_Internal/y_unique.inc",
+            "include/YSI_Storage/y_amx.inc"
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) { throw "Required YSI file is missing: $file" }
           }
 
       - name: Compile gamemode and active source filterscripts
