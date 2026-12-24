@@ -69,8 +69,9 @@ Optional plugins:
 	Incognito - Streamer.
 	Me - sscanf2, fixes2, Whirlpool.
 */
-#if defined _inc_y_utils
-	#undef _inc_y_utils
+#if defined _INC_YSI_Y_UTILS_WRAPPER
+	#endinput
 #endif
+#define _INC_YSI_Y_UTILS_WRAPPER
 
 #include "..\YSI_Core\y_utils"
