@@ -41,22 +41,31 @@ jobs:
         with:
           lfs: true
 
-      - name: Download open.mp compiler and includes
+      - name: Download compiler and open.mp includes
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           $ompZip = Join-Path $env:RUNNER_TEMP "open.mp-win-x86.zip"
           $ompRoot = Join-Path $env:RUNNER_TEMP "openmp"
-          Invoke-WebRequest -Uri "https://github.com/openmultiplayer/open.mp/releases/download/v1.6.7.3218/open.mp-win-x86.zip" -OutFile $ompZip
-          Expand-Archive -Path $ompZip -DestinationPath $ompRoot -Force
+          $pawnZip = Join-Path $env:RUNNER_TEMP "pawnc-3.10.10-windows.zip"
+          $pawnRoot = Join-Path $env:RUNNER_TEMP "pawn-community"
 
-          $compiler = Get-ChildItem -Path $ompRoot -Filter "pawncc.exe" -Recurse | Select-Object -First 1 -ExpandProperty FullName
-          $includeFile = Get-ChildItem -Path $ompRoot -Filter "open.mp.inc" -Recurse | Select-Object -First 1 -ExpandProperty FullName
-          if (-not $compiler) { throw "open.mp Pawn compiler pawncc.exe was not found." }
+          Invoke-WebRequest -Uri "https://github.com/openmultiplayer/open.mp/releases/download/v1.6.7.3218/open.mp-win-x86.zip" -OutFile $ompZip
+          Invoke-WebRequest -Uri "https://github.com/pawn-lang/compiler/releases/download/v3.10.10/pawnc-3.10.10-windows.zip" -OutFile $pawnZip
+          Expand-Archive -Path $ompZip -DestinationPath $ompRoot -Force
+          Expand-Archive -Path $pawnZip -DestinationPath $pawnRoot -Force
+
+          $compilerFile = Get-ChildItem -Path $pawnRoot -Recurse -File |
+            Where-Object { $_.Name -in @("pawncc.exe", "pawnc.exe") } |
+            Select-Object -First 1
+          $includeFile = Get-ChildItem -Path $ompRoot -Filter "open.mp.inc" -Recurse -File |
+            Select-Object -First 1
+
+          if (-not $compilerFile) { throw "Pawn Community Compiler 3.10.10 executable was not found." }
           if (-not $includeFile) { throw "open.mp include open.mp.inc was not found." }
 
-          "OMP_COMPILER=$compiler" >> $env:GITHUB_ENV
-          "OMP_INCLUDE=$([System.IO.Path]::GetDirectoryName($includeFile))" >> $env:GITHUB_ENV
+          "OMP_COMPILER=$($compilerFile.FullName)" >> $env:GITHUB_ENV
+          "OMP_INCLUDE=$($includeFile.Directory.FullName)" >> $env:GITHUB_ENV
 
       - name: Restore YSI coding include tree
         shell: pwsh
