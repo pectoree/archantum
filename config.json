@@ -37,7 +37,6 @@
       "mysql",
       "streamer",
       "pawn-memory",
-      "timerfix",
       "CTime",
       "audio"
     ]

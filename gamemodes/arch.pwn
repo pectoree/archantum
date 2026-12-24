@@ -42,7 +42,6 @@ forward EVF_OnVehicleSpawn(vehicleid);
 
 #include <geoiplite.inc>
 #include <garageblock.inc>
-#include <timerfix.inc>
 #include <dini.inc>
 #include <compat.inc>
 

@@ -158,9 +158,13 @@ jobs:
             $log = [System.IO.Path]::ChangeExtension($output, ".log")
             $repoInclude = (Resolve-Path "include").Path
             $pawnoInclude = (Resolve-Path "pawno/include").Path
+            $priorityInclude = Join-Path $env:RUNNER_TEMP "archantum-priority-include"
+            New-Item -ItemType Directory -Force -Path $priorityInclude | Out-Null
+            Copy-Item "include/Pawn.CMD.inc" (Join-Path $priorityInclude "Pawn.CMD.inc") -Force
 
             Write-Host "Compiling $($target.Source)"
-            $compilerOutput = & $env:OMP_COMPILER $sourceItem.FullName "-i$env:OMP_INCLUDE" "-i$repoInclude" "-i$pawnoInclude" "-o$output" 2>&1
+            Write-Host "Pawn.CMD include priority: $priorityInclude (version 3.4.0)"
+            $compilerOutput = & $env:OMP_COMPILER $sourceItem.FullName "-i$priorityInclude" "-i$env:OMP_INCLUDE" "-i$repoInclude" "-i$pawnoInclude" "-o$output" 2>&1
             $compilerExit = $LASTEXITCODE
             $compilerOutput | Tee-Object -FilePath $log
 
