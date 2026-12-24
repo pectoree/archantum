@@ -142,7 +142,21 @@ new const InteriorCatalog[][E_INTERIOR_CATALOG] =
     {119,18,1726.18,-1641.01,19.27,"Atrium 1"},
     {120,18,1703.75,-1668.48,19.22,"Atrium 2"},
     {121,18,1302.52,-1.79,999.93,"Warehouse 18"},
-    {122,18,161.39,-95.29,1000.81,"Zip"},
+    {123,0,246.50,120.00,1002.30,"Custom SAPD HQ"},
+    {124,0,910.00,249.00,1289.35,"Custom SAGS HQ"},
+    {125,0,1399.50,-35.00,5000.55,"Custom SAMD HQ"},
+    {126,0,2362.00,-275.00,1300.00,"Custom SANA HQ"},
+    {127,4,1169.30,-1338.15,-35.70,"Custom SAMD HQ Baru"},
+    {128,0,-987.55,1461.75,1337.20,"Custom Bank"},
+    {129,3,1164.60,-1323.55,-52.00,"Custom Rehabilitation"},
+    {130,11,899.30,-1735.40,-55.50,"Custom Showroom"},
+    {131,0,137.00,-27.50,10008.10,"Custom Family Hideout"},
+    {132,0,1132.00,-1740.80,17.20,"Custom Garkot Hall"},
+    {133,0,-1758.00,1085.00,-42.00,"Custom Apartment A"},
+    {134,0,1238.50,1811.80,4008.20,"Custom Apartment B"},
+    {135,0,936.70,2890.80,4008.20,"Custom Apartment C"},
+    {136,0,2308.90,-1786.50,1600.80,"Custom Pawno Info Ru A"},
+    {137,0,2488.60,-2564.20,2501.20,"Custom Pawno Info Ru B"},
 };
 
 enum E_INTERIOR_INSTANCE
