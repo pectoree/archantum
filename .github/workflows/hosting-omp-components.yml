@@ -1,0 +1,169 @@
+name: Build open.mp Hosting Components
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - update/faction-system
+    paths:
+      - ".github/workflows/hosting-omp-components.yml"
+      - "config.json"
+      - "plugins/**"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Prepare package folders
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          New-Item -ItemType Directory -Force -Path "package/components", "package/plugins" | Out-Null
+
+          $config = Get-Content "config.json" -Raw | ConvertFrom-Json
+          foreach ($plugin in @($config.pawn.legacy_plugins)) {
+            $source = "plugins/$plugin.dll"
+            if (-not (Test-Path $source)) {
+              throw "Required Windows legacy plugin is missing: $source"
+            }
+            Copy-Item $source "package/plugins/" -Force
+          }
+
+          $rootDependencies = @(
+            "libmariadb.dll",
+            "log-core.dll",
+            "log-core2.dll",
+            "msvcp100.dll",
+            "msvcr100.dll"
+          )
+          foreach ($dependency in $rootDependencies) {
+            if (Test-Path $dependency) {
+              Copy-Item $dependency "package/" -Force
+            }
+          }
+
+      - name: Download open.mp component builds
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $downloads = Join-Path $env:RUNNER_TEMP "omp-components"
+          New-Item -ItemType Directory -Force -Path $downloads | Out-Null
+
+          $packages = @(
+            @{
+              Name = "Pawn.CMD 3.4.0-omp"
+              Url = "https://github.com/katursis/Pawn.CMD/releases/download/3.4.0-omp/pawncmd-3.4.0-omp-win32.zip"
+            },
+            @{
+              Name = "sampvoice v3.2.0-omp"
+              Url = "https://github.com/AmyrAhmady/sampvoice/releases/download/v3.2.0-omp/sampvoice-win.zip"
+            },
+            @{
+              Name = "discord-connector v0.3.6-pre"
+              Url = "https://github.com/maddinat0r/samp-discord-connector/releases/download/v0.3.6-pre/discord-connector-v0.3.6-pre-win32.zip"
+            },
+            @{
+              Name = "sscanf v2.13.8"
+              Url = "https://github.com/Y-Less/sscanf/releases/download/v2.13.8/sscanf-2.13.8-win32.zip"
+            }
+          )
+
+          $manifest = @(
+            "Archantum open.mp Windows component package",
+            "Target: Windows x86 components for the existing Wine-based host",
+            "Generated from: $env:GITHUB_SHA",
+            ""
+          )
+
+          foreach ($package in $packages) {
+            $safeName = ($package.Name -replace '[^A-Za-z0-9.-]', '-')
+            $zip = Join-Path $downloads "$safeName.zip"
+            $extract = Join-Path $downloads $safeName
+            Invoke-WebRequest -Uri $package.Url -OutFile $zip
+            Expand-Archive -Path $zip -DestinationPath $extract -Force
+
+            $dlls = Get-ChildItem -Path $extract -Recurse -File -Filter "*.dll"
+            if (-not $dlls) {
+              throw "No DLL files found in component package: $($package.Name)"
+            }
+
+            foreach ($dll in $dlls) {
+              $destination = Join-Path "package/components" $dll.Name
+              if (Test-Path $destination) {
+                throw "Duplicate component DLL filename: $($dll.Name)"
+              }
+              Copy-Item $dll.FullName $destination
+            }
+
+            $manifest += "Included: $($package.Name)"
+            $manifest += "DLLs: $($dlls.Name -join ', ')"
+            $manifest += ""
+          }
+
+          $manifest | Set-Content "package/COMPONENTS.txt"
+
+      - name: Validate component package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $expectedComponents = @("pawncmd", "sampvoice", "discord-connector", "sscanf")
+          $componentFiles = Get-ChildItem "package/components" -File -Filter "*.dll"
+          foreach ($name in $expectedComponents) {
+            if (-not ($componentFiles | Where-Object { $_.BaseName -like "$name*" })) {
+              throw "Expected open.mp component DLL is missing: $name"
+            }
+          }
+
+          $config = Get-Content "config.json" -Raw | ConvertFrom-Json
+          foreach ($plugin in @($config.pawn.legacy_plugins)) {
+            if (-not (Test-Path "package/plugins/$plugin.dll")) {
+              throw "Configured legacy plugin was not packaged: $plugin"
+            }
+          }
+
+          $readme = @(
+            "ARCHANTUM OPEN.MP COMPONENTS",
+            "",
+            "This archive contains Windows x86 open.mp components and configured legacy plugin DLLs.",
+            "It is a component update pack, not a complete server package.",
+            "",
+            "Install by extracting the archive into the server root so the components and plugins folders merge.",
+            "Keep a backup of the existing folders before replacing files.",
+            "",
+            "Do not start the migrated server with this pack alone. The open.mp runtime, config.json,",
+            "and a successfully compiled Archantum gamemode AMX are delivered in the final server package.",
+            "",
+            "See COMPONENTS.txt for exact component versions and included DLL names."
+          )
+          $readme | Set-Content "package/README.txt"
+
+          if (-not (Get-ChildItem "package/components" -File -Filter "*.dll")) {
+            throw "No component DLLs were packaged."
+          }
+          if (-not (Get-ChildItem "package/plugins" -File -Filter "*.dll")) {
+            throw "No legacy plugin DLLs were packaged."
+          }
+
+      - name: Create ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive -Path "package/*" -DestinationPath "ARCH_OMP_COMPONENTS.zip" -Force
+          if ((Get-Item "ARCH_OMP_COMPONENTS.zip").Length -le 0) {
+            throw "Component ZIP was not created."
+          }
+
+      - name: Upload component ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARCH_OMP_COMPONENTS
+          path: ARCH_OMP_COMPONENTS.zip
+          if-no-files-found: error
+          retention-days: 14
