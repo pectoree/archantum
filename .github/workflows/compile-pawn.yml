@@ -58,6 +58,20 @@ jobs:
           "OMP_COMPILER=$compiler" >> $env:GITHUB_ENV
           "OMP_INCLUDE=$([System.IO.Path]::GetDirectoryName($includeFile))" >> $env:GITHUB_ENV
 
+      - name: Restore YSI coding include tree
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (-not (Test-Path "include/YSI_Coding")) {
+            if (-not (Test-Path "pawno/include/YSI_Coding")) {
+              throw "YSI_Coding dependency folder is missing."
+            }
+            Copy-Item "pawno/include/YSI_Coding" "include/YSI_Coding" -Recurse -Force
+          }
+          if (-not (Test-Path "include/YSI_Coding/y_timers.inc")) {
+            throw "YSI timer include could not be restored."
+          }
+
       - name: Compile gamemode and active source filterscripts
         shell: pwsh
         run: |
