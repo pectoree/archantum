@@ -1553,14 +1553,9 @@ public LoadLunarSystem(playerid)
 #include "DATA\FUNCTION.pwn"
 #include "DATA\STRESS.pwn"
 
-//-----[ Discord Status ]-----	
-function BotStatus()
-{
-    new statuz[256];
-    format(statuz, sizeof(statuz), "%d/%d Players [ #ARCH ] ARCHANTUM ROLEPLAY", Iter_Count(Player), GetMaxPlayers());
-	DCC_SetBotActivity(statuz);
-}
-
+// Discord activity updates are disabled on this build.
+// Discord Connector v0.3.6-pre has a known Linux crash in DCC_SetBotActivity.
+// Keep other Discord features enabled while avoiding this native call.
 
 stock FishStorage_HandleQueryError(errorid, const error[], const callback[], const query[])
 {
@@ -1880,7 +1875,6 @@ public OnQueryError(errorid, const error[], const callback[], const query[], MyS
 
 public PDialog_OnGameModeInit()
 {
-	SetTimer("BotStatus", 1000, true);
 	
 	//mysql_log(ALL);
 	new MySQLOpt: option_id = mysql_init_options();
