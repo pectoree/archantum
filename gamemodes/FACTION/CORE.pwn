@@ -24,6 +24,8 @@
 #define FC_RANK_LIST 61020
 #define FC_ACCESS_RANKS 61021
 #define FC_MEMBER_CARD 61022
+#define FC_GPS_LIST 61032
+#define FC_MAX_GPS 64
 #define FC_LACT_OPEN 0
 #define FC_LACT_DUTY 1
 #define FC_LACT_UNIFORM 2
@@ -49,6 +51,13 @@ new FC_InviteTargets[MAX_PLAYERS][FC_MAX_LIST], FC_InviteCount[MAX_PLAYERS];
 new FC_AccessIds[MAX_PLAYERS][FC_MAX_ACCESS], FC_AccessCount[MAX_PLAYERS];
 new FC_RankLevels[MAX_PLAYERS][FC_MAX_RANKS], FC_RankCount[MAX_PLAYERS];
 new FC_AccessRankLevels[MAX_PLAYERS][FC_MAX_RANKS], FC_AccessRankCount[MAX_PLAYERS], FC_AccessRankSelected[MAX_PLAYERS];
+new FC_GpsIds[MAX_PLAYERS][FC_MAX_GPS], FC_GpsCount[MAX_PLAYERS], FC_GpsPlayerDbId[MAX_PLAYERS];
+new FC_CreateGpsDbId[MAX_PLAYERS], FC_GpsEditDbId[MAX_PLAYERS], FC_GpsEditFaction[MAX_PLAYERS], FC_GpsEditMode[MAX_PLAYERS];
+new FC_GpsEditName[MAX_PLAYERS][48];
+new Float:FC_CreateGpsX[MAX_PLAYERS], Float:FC_CreateGpsY[MAX_PLAYERS], Float:FC_CreateGpsZ[MAX_PLAYERS], Float:FC_CreateGpsA[MAX_PLAYERS];
+new FC_CreateGpsWorld[MAX_PLAYERS], FC_CreateGpsInterior[MAX_PLAYERS];
+new Float:FC_GpsEditX[MAX_PLAYERS], Float:FC_GpsEditY[MAX_PLAYERS], Float:FC_GpsEditZ[MAX_PLAYERS], Float:FC_GpsEditA[MAX_PLAYERS];
+new FC_GpsEditWorld[MAX_PLAYERS], FC_GpsEditInterior[MAX_PLAYERS];
 
 
 stock FactionCore_CreditGovTreasury(amount,actorid,source[])
@@ -326,6 +335,11 @@ CMD:createfaction(playerid,params[])
 {
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
     new type[12],fname[48],query[512];
+    GetPlayerPos(playerid,FC_CreateGpsX[playerid],FC_CreateGpsY[playerid],FC_CreateGpsZ[playerid]);
+    GetPlayerFacingAngle(playerid,FC_CreateGpsA[playerid]);
+    FC_CreateGpsWorld[playerid]=GetPlayerVirtualWorld(playerid);
+    FC_CreateGpsInterior[playerid]=GetPlayerInterior(playerid);
+    FC_CreateGpsDbId[playerid]=pData[playerid][pID];
     if(sscanf(params,"s[12]",type)) return Usage(playerid,"/createfaction [PD/MD/GOV/NEWS/RESTO]");
     if(!strcmp(type,"PD",true)) format(fname,sizeof(fname),"San Andreas Police Department");
     else if(!strcmp(type,"MD",true)) format(fname,sizeof(fname),"San Andreas Medical Department");
@@ -340,9 +354,11 @@ CMD:createfaction(playerid,params[])
 forward FactionCore_OnCreate(playerid);
 public FactionCore_OnCreate(playerid)
 {
-    if(!IsPlayerConnected(playerid)) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=FC_CreateGpsDbId[playerid]) return 1;
     new factionid=cache_insert_id(),query[2048];
     if(factionid<1) return Error(playerid,"Faction gagal dibuat. Periksa database.");
+    mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_points (faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT %d,'gps',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions WHERE id=%d AND is_active=1 ON DUPLICATE KEY UPDATE posx=VALUES(posx),posy=VALUES(posy),posz=VALUES(posz),posa=VALUES(posa),world=VALUES(world),interior=VALUES(interior)",factionid,FC_CreateGpsX[playerid],FC_CreateGpsY[playerid],FC_CreateGpsZ[playerid],FC_CreateGpsA[playerid],FC_CreateGpsWorld[playerid],FC_CreateGpsInterior[playerid],factionid);
+    mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT INTO faction_ranks (faction_id,rank_level,rank_name,access_tier) VALUES (%d,1,'Trainee',1),(%d,2,'Junior',1),(%d,3,'Senior',1),(%d,4,'Supervisor',1),(%d,5,'Manager',1),(%d,6,'Director',1),(%d,7,'Deputy Manager',2),(%d,8,'Assistant Director',2),(%d,9,'Deputy Chief',2),(%d,10,'Chief',3)",factionid,factionid,factionid,factionid,factionid,factionid,factionid,factionid,factionid,factionid);
     mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_recipes(faction_id,recipe_key,output_item,component_cost,material_cost,batch_size,cooldown_seconds) SELECT %d,r.weapon_id,r.weapon_id,0,0,1,3600 FROM factions f CROSS JOIN (SELECT '3' AS weapon_id UNION ALL SELECT '24' UNION ALL SELECT '22' UNION ALL SELECT '29' UNION ALL SELECT '31' UNION ALL SELECT '34') r WHERE f.id=%d AND f.type='PD'",factionid,factionid);
@@ -355,7 +371,7 @@ public FactionCore_OnCreate(playerid)
     mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT %d,r.rank_level,p.permission_key,IF(p.permission_key IN ('service.staff','locker.access','locker.duty','locker.uniform','locker.weapon','locker.armor','locker.medical','locker.items','vehicle.access','vehicle.repair'),1,IF(r.rank_level>=10,1,0)) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'service.staff' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'locker.access' UNION ALL SELECT 'locker.duty' UNION ALL SELECT 'locker.uniform' UNION ALL SELECT 'locker.weapon' UNION ALL SELECT 'locker.armor' UNION ALL SELECT 'locker.medical' UNION ALL SELECT 'locker.items' UNION ALL SELECT 'vehicle.manage' UNION ALL SELECT 'vehicle.access' UNION ALL SELECT 'vehicle.repair') p WHERE r.faction_id=%d",factionid,factionid);
     mysql_tquery(g_SQL,query); FactionCore_Log(factionid,pData[playerid][pID],"FACTION_CREATE","Faction baru dibuat");
-    Info(playerid,"Faction baru berhasil dibuat dengan ID %d.",factionid);
+    Info(playerid,"Faction baru berhasil dibuat dengan ID %d. Lokasi GPS otomatis disimpan.",factionid);
     return 1;
 }
 
@@ -370,6 +386,24 @@ CMD:editfaction(playerid,params[])
         mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET name='%e' WHERE id=%d AND is_active=1",value,id);
         mysql_tquery(g_SQL,query); FactionCore_Log(id,pData[playerid][pID],"FACTION_NAME",value);
         return Info(playerid,"Nama faction diperbarui.");
+    }
+    if(!strcmp(type,"gps",true))
+    {
+        new mode[16],gpsname[48];
+        if(sscanf(value,"s[16]S()[48]",mode,gpsname))
+            return Usage(playerid,"/editfaction [id] gps [name [nama] / checkpoint]");
+        if(!strcmp(mode,"name",true))
+        {
+            if(isnull(gpsname)) return Usage(playerid,"/editfaction [id] gps name [nama]");
+            if(strlen(gpsname)>47) return Error(playerid,"Nama GPS maksimal 47 karakter.");
+            return FactionCore_SaveGpsName(playerid,id,gpsname);
+        }
+        if(!strcmp(mode,"checkpoint",true))
+        {
+            if(!isnull(gpsname)) return Usage(playerid,"/editfaction [id] gps checkpoint");
+            return FactionCore_SaveGpsCheckpoint(playerid,id);
+        }
+        return Usage(playerid,"/editfaction [id] gps [name [nama] / checkpoint]");
     }
     if(!strcmp(type,"color",true))
     {
@@ -420,6 +454,147 @@ CMD:editfaction(playerid,params[])
         return 1;
     }
     return Error(playerid,"Pilihan edit faction tidak dikenal.");
+}
+
+CMD:listfaction(playerid,params[])
+{
+    if(pData[playerid][pAdmin]<2) return PermissionError(playerid);
+    new query[192];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT id,name FROM factions WHERE is_active=1 ORDER BY id ASC");
+    mysql_tquery(g_SQL,query,"FactionCore_OnList","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionCore_OnList(playerid,playerdbid);
+public FactionCore_OnList(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pAdmin]<2) return 1;
+    new rows=cache_num_rows(),list[4096],line[96],name[48];
+    if(!rows) return Error(playerid,"Belum ada faction aktif.");
+    format(list,sizeof(list),"ID\tNAME\n");
+    for(new i;i<rows;i++)
+    {
+        new id;
+        cache_get_value_name_int(i,"id",id);
+        cache_get_value_name(i,"name",name,sizeof(name));
+        format(line,sizeof(line),"%d\t%s\n",id,name);
+        if(strlen(list)+strlen(line)>=sizeof(list)-1) break;
+        strcat(list,line,sizeof(list));
+    }
+    ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_TABLIST_HEADERS,"Faction List",list,"Close","");
+    return 1;
+}
+
+stock FactionCore_ShowGpsList(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return 0;
+    FC_GpsCount[playerid]=0;
+    FC_GpsPlayerDbId[playerid]=pData[playerid][pID];
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT f.id,COALESCE(NULLIF(f.gps_name,''),f.name) AS gps_name FROM factions f INNER JOIN faction_points p ON p.faction_id=f.id AND p.point_type='gps' AND p.point_code=0 WHERE f.is_active=1 ORDER BY f.id ASC LIMIT %d",FC_MAX_GPS);
+    mysql_tquery(g_SQL,query,"FactionCore_OnGpsList","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionCore_OnGpsList(playerid,playerdbid);
+public FactionCore_OnGpsList(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pID]!=playerdbid||FC_GpsPlayerDbId[playerid]!=playerdbid) return 1;
+    new rows=cache_num_rows(),list[4096],line[96],gpsname[48];
+    FC_GpsCount[playerid]=0;
+    if(!rows) return Error(playerid,"Belum ada lokasi faction yang tersedia di GPS.");
+    format(list,sizeof(list),"ID\tFACTION\n");
+    for(new i;i<rows&&i<FC_MAX_GPS;i++)
+    {
+        new id;
+        cache_get_value_name_int(i,"id",id);
+        cache_get_value_name(i,"gps_name",gpsname,sizeof(gpsname));
+        format(line,sizeof(line),"%d\t%s\n",id,gpsname);
+        if(strlen(list)+strlen(line)>=sizeof(list)-1) break;
+        FC_GpsIds[playerid][FC_GpsCount[playerid]++]=id;
+        strcat(list,line,sizeof(list));
+    }
+    if(!FC_GpsCount[playerid]) return Error(playerid,"Belum ada lokasi faction yang tersedia di GPS.");
+    ShowPlayerDialog(playerid,FC_GPS_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Faction GPS",list,"Select","Back");
+    return 1;
+}
+
+stock FactionCore_SaveGpsName(playerid,factionid,const gpsname[])
+{
+    FC_GpsEditDbId[playerid]=pData[playerid][pID];
+    FC_GpsEditFaction[playerid]=factionid;
+    FC_GpsEditMode[playerid]=1;
+    format(FC_GpsEditName[playerid],sizeof(FC_GpsEditName[]),"%s",gpsname);
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT id FROM factions WHERE id=%d AND is_active=1 LIMIT 1",factionid);
+    mysql_tquery(g_SQL,query,"FactionCore_OnGpsEditCheck","ddd",playerid,FC_GpsEditDbId[playerid],factionid);
+    return 1;
+}
+
+stock FactionCore_SaveGpsCheckpoint(playerid,factionid)
+{
+    FC_GpsEditDbId[playerid]=pData[playerid][pID];
+    FC_GpsEditFaction[playerid]=factionid;
+    FC_GpsEditMode[playerid]=2;
+    GetPlayerPos(playerid,FC_GpsEditX[playerid],FC_GpsEditY[playerid],FC_GpsEditZ[playerid]);
+    GetPlayerFacingAngle(playerid,FC_GpsEditA[playerid]);
+    FC_GpsEditWorld[playerid]=GetPlayerVirtualWorld(playerid);
+    FC_GpsEditInterior[playerid]=GetPlayerInterior(playerid);
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT id FROM factions WHERE id=%d AND is_active=1 LIMIT 1",factionid);
+    mysql_tquery(g_SQL,query,"FactionCore_OnGpsEditCheck","ddd",playerid,FC_GpsEditDbId[playerid],factionid);
+    return 1;
+}
+forward FactionCore_OnGpsEditCheck(playerid,playerdbid,factionid);
+public FactionCore_OnGpsEditCheck(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FC_GpsEditDbId[playerid]!=playerdbid||FC_GpsEditFaction[playerid]!=factionid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Faction tidak ditemukan atau sudah diarsipkan.");
+    new query[768];
+    if(FC_GpsEditMode[playerid]==1)
+    {
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET gps_name='%e' WHERE id=%d AND is_active=1",FC_GpsEditName[playerid],factionid);
+        mysql_tquery(g_SQL,query,"FactionCore_OnGpsNameSaved","ddd",playerid,playerdbid,factionid);
+    }
+    else if(FC_GpsEditMode[playerid]==2)
+    {
+        mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_points (faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT %d,'gps',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions WHERE id=%d AND is_active=1 ON DUPLICATE KEY UPDATE posx=VALUES(posx),posy=VALUES(posy),posz=VALUES(posz),posa=VALUES(posa),world=VALUES(world),interior=VALUES(interior)",factionid,FC_GpsEditX[playerid],FC_GpsEditY[playerid],FC_GpsEditZ[playerid],FC_GpsEditA[playerid],FC_GpsEditWorld[playerid],FC_GpsEditInterior[playerid],factionid);
+        mysql_tquery(g_SQL,query,"FactionCore_OnGpsPointSaved","ddd",playerid,playerdbid,factionid);
+    }
+    return 1;
+}
+forward FactionCore_OnGpsNameSaved(playerid,playerdbid,factionid);
+public FactionCore_OnGpsNameSaved(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    FactionCore_Log(factionid,playerdbid,"GPS_NAME_EDIT",FC_GpsEditName[playerid]);
+    Info(playerid,"Nama GPS faction ID %d berhasil diperbarui.",factionid);
+    FC_GpsEditMode[playerid]=0;
+    return 1;
+}
+forward FactionCore_OnGpsPointSaved(playerid,playerdbid,factionid);
+public FactionCore_OnGpsPointSaved(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    FactionCore_Log(factionid,playerdbid,"GPS_CHECKPOINT_EDIT","Lokasi checkpoint GPS faction diperbarui");
+    Info(playerid,"Checkpoint GPS faction ID %d berhasil diperbarui.",factionid);
+    FC_GpsEditMode[playerid]=0;
+    return 1;
+}
+
+forward FactionCore_OnGpsTarget(playerid,playerdbid,factionid);
+public FactionCore_OnGpsTarget(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pID]!=playerdbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Lokasi GPS faction tidak ditemukan atau faction sudah diarsipkan.");
+    new gpsname[48];
+    new Float:x,Float:y,Float:z;
+    cache_get_value_name(0,"gps_name",gpsname,sizeof(gpsname));
+    cache_get_value_name_float(0,"posx",x);
+    cache_get_value_name_float(0,"posy",y);
+    cache_get_value_name_float(0,"posz",z);
+    DisablePlayerRaceCheckpoint(playerid);
+    SetPlayerRaceCheckpoint(playerid,1,x,y,z,0.0,0.0,0.0,3.5);
+    Info(playerid,"GPS %s aktif. Lokasi %s telah ditandai.",gpsname,GetLocation(x,y,z));
+    return 1;
 }
 
 CMD:deletefaction(playerid,params[])
@@ -815,6 +990,16 @@ stock FactionCore_StartInvoice(playerid,targetid)
 
 stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    if(dialogid==FC_GPS_LIST)
+    {
+        if(!response) return 1;
+        if(listitem<0||listitem>=FC_GpsCount[playerid]||FC_GpsPlayerDbId[playerid]!=pData[playerid][pID])
+            return Error(playerid,"Pilihan GPS faction tidak valid. Buka kembali daftar GPS.");
+        new factionid=FC_GpsIds[playerid][listitem],query[512];
+        mysql_format(g_SQL,query,sizeof(query),"SELECT COALESCE(NULLIF(f.gps_name,''),f.name) AS gps_name,p.posx,p.posy,p.posz FROM factions f INNER JOIN faction_points p ON p.faction_id=f.id AND p.point_type='gps' AND p.point_code=0 WHERE f.id=%d AND f.is_active=1 LIMIT 1",factionid);
+        mysql_tquery(g_SQL,query,"FactionCore_OnGpsTarget","ddd",playerid,pData[playerid][pID],factionid);
+        return 1;
+    }
     if(dialogid==FC_LOCKER)
     {
         if(!response) return 1;
