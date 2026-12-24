@@ -12,6 +12,7 @@ on:
       - "include/**/*.inc"
       - "pawno/include/**/*.inc"
       - "config.json"
+      - ".github/scripts/**"
       - ".github/workflows/compile-pawn.yml"
   pull_request:
     branches:
@@ -23,6 +24,7 @@ on:
       - "include/**/*.inc"
       - "pawno/include/**/*.inc"
       - "config.json"
+      - ".github/scripts/**"
       - ".github/workflows/compile-pawn.yml"
 
 concurrency:
