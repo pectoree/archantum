@@ -1,0 +1,86 @@
+name: Package open.mp Runtime
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: omp-runtime-package
+  cancel-in-progress: true
+
+jobs:
+  package-runtime:
+    runs-on: windows-latest
+    steps:
+      - name: Download official open.mp Windows x86 runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $url = "https://github.com/openmultiplayer/open.mp/releases/download/v1.6.7.3218/open.mp-win-x86.zip"
+          $zip = Join-Path $env:RUNNER_TEMP "open.mp-win-x86.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "openmp-runtime"
+          Invoke-WebRequest -Uri $url -OutFile $zip
+          if ((Get-Item $zip).Length -lt 1MB) { throw "Downloaded runtime archive is unexpectedly small." }
+          Expand-Archive -Path $zip -DestinationPath $extract -Force
+
+          $server = Get-ChildItem -Path $extract -Filter "omp-server.exe" -Recurse -File | Select-Object -First 1
+          if (-not $server) { throw "Official archive does not contain omp-server.exe." }
+
+          $package = Join-Path $PWD "runtime"
+          New-Item -ItemType Directory -Force -Path $package | Out-Null
+          Copy-Item (Join-Path $server.Directory.FullName "*") $package -Recurse -Force
+
+          if (-not (Test-Path (Join-Path $package "omp-server.exe"))) {
+            throw "Runtime package root does not contain omp-server.exe."
+          }
+
+          # Debug symbols are not required to run the server.
+          Get-ChildItem -Path $package -Filter "*.pdb" -Recurse -File | Remove-Item -Force
+
+          foreach ($folder in @("components", "plugins", "gamemodes", "filterscripts", "scriptfiles")) {
+            New-Item -ItemType Directory -Force -Path (Join-Path $package $folder) | Out-Null
+          }
+
+          $readme = @(
+            "OPEN.MP WINDOWS X86 RUNTIME",
+            "",
+            "Source: official open.mp release v1.6.7.3218",
+            "This package contains the server runtime only. It does not contain the Archantum gamemode,",
+            "Archantum plugins, database credentials, or a production-ready server configuration.",
+            "",
+            "Extract the contents directly into a dedicated server root. Keep omp-server.exe",
+            "in the root directory. Add the separately built Archantum AMX and required components",
+            "before starting the server."
+          )
+          $readme | Set-Content (Join-Path $package "README.txt")
+
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          "Source archive SHA256: $hash" | Set-Content (Join-Path $package "SOURCE-SHA256.txt")
+
+          $out = Join-Path $PWD "ARCH_OMP_RUNTIME.zip"
+          if (Test-Path $out) { Remove-Item $out -Force }
+          Compress-Archive -Path (Join-Path $package "*") -DestinationPath $out -CompressionLevel Optimal
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($out)
+          try {
+            $entries = @($archive.Entries | ForEach-Object { $_.FullName })
+            foreach ($required in @("omp-server.exe", "README.txt", "SOURCE-SHA256.txt")) {
+              if ($entries -notcontains $required) { throw "ZIP validation failed: missing $required" }
+            }
+            if (-not ($entries | Where-Object { $_ -like "components/*" })) {
+              throw "ZIP validation failed: components directory is empty."
+            }
+          } finally {
+            $archive.Dispose()
+          }
+
+      - name: Upload runtime package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARCH_OMP_RUNTIME
+          path: ARCH_OMP_RUNTIME.zip
+          if-no-files-found: error
+          retention-days: 90
