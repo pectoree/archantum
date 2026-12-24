@@ -5192,37 +5192,41 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 2:
 				{
-					ShowPlayerDialog(playerid, DIALOG_GPS_PERSONAL, DIALOG_STYLE_LIST, "Personal GPS", "My House\nMy Vending\nMy Bisnis\nMy Dealer\nMy Private Farm\nMy Vehicle", "Select", "No");
+					return FactionCore_ShowGpsList(playerid);
 				}
 				case 3:
 				{
-					ShowPlayerDialog(playerid, DIALOG_GPS_NEAREST, DIALOG_STYLE_LIST, "Nearest GPS", "Nearest Public Garage\nNearest Bisnis\nNearest Dealer\nNearest Workshop\nNearest Gas Station\nNearest FindAtm\nNearest Box Item", "Select", "No");
+					ShowPlayerDialog(playerid, DIALOG_GPS_PERSONAL, DIALOG_STYLE_LIST, "Personal GPS", "My House\nMy Vending\nMy Bisnis\nMy Dealer\nMy Private Farm\nMy Vehicle", "Select", "No");
 				}
 				case 4:
+				{
+					ShowPlayerDialog(playerid, DIALOG_GPS_NEAREST, DIALOG_STYLE_LIST, "Nearest GPS", "Nearest Public Garage\nNearest Bisnis\nNearest Dealer\nNearest Workshop\nNearest Gas Station\nNearest FindAtm\nNearest Box Item", "Select", "No");
+				}
+				case 5:
 				{
 					SetPlayerRaceCheckpoint(playerid,1,  1481.16, -1771.32, 18.79, 0.0, 0.0, 0.0, 3.5); //CITY HALL
 					Info(playerid, "GPS active! Ikuti Checkpoint.");
 				}
-				case 5:
+				case 6:
 				{
 					SetPlayerRaceCheckpoint(playerid,1, 1220.06, -1814.11, 16.59, 0.0, 0.0, 0.0, 3.5); //DRIVING SCHOOL
 					Info(playerid, "GPS active! Ikuti Checkpoint.");
 				}
-				case 6:
+				case 7:
 				{
 					SetPlayerRaceCheckpoint(playerid,1, 1464.98, -1011.79, 26.84, 0.0, 0.0, 0.0, 3.5); //BANK
 					Info(playerid, "GPS active! Ikuti Checkpoint.");
 				}
-				case 7:
+				case 8:
 				{
 					SetPlayerRaceCheckpoint(playerid,1, 332.15, -1516.88, 35.86, 0.0, 0.0, 0.0, 3.5); //APARTEMENT
 					Info(playerid, "GPS active! Ikuti Checkpoint.");
 				}
-				case 8:
+				case 9:
 				{
 					ShowPlayerDialog(playerid, DIALOG_GPS_JOB, DIALOG_STYLE_LIST, "GPS JOBS LOCATION", "Taxi\nMechanic\nLumber Jack\nTrucker\nMiner\nProduction\nFarmer\nHauling\nPizza Man\nButcher (Pemotong Daging)\nReflenish (Pengisi ATM)\nCow Milker(Pemeras Susu)\nFisherman(Side Job)\nSweeper(Side Job)\nBus(Side Job)\nForklift(Side Job)\nLawn Mower(Side Job)\nTrash Master(Side Job)", "Select", "Close");
 				}
-				case 9:
+				case 10:
 				{
 					ShowPlayerDialog(playerid, DIALOG_JOB, DIALOG_STYLE_LIST, "Cmd Job", "{ffffff}Taxi\nMechanic\nLumberjack\nTrucker\nMiner\nProduct\nFarmer\nHauling\nPizza Man\nButcher\nReflenish\nTrash Master\nFishing\nFish Center", "Pilih", "Kembali");
 				}
@@ -15666,7 +15670,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				{
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 0 && pData[playerid][pAonaIns] == 0)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nFaction GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 					else if(pData[playerid][pGpsIns] == 0 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 0)
 					{
@@ -15680,7 +15684,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					}
 					else if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 0)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nFaction GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 					else if(pData[playerid][pGpsIns] == 0 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 1)
 					{
@@ -15713,11 +15717,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					}
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 0 && pData[playerid][pAonaIns] == 1)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nFaction GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 1)
 					{
-						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
+						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nFaction GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 				}
 				case 7:
