@@ -93,9 +93,10 @@ jobs:
           }
 
       - name: Compile gamemode and active source filterscripts
+        id: compile
         shell: pwsh
         run: |
-          $ErrorActionPreference = "Stop"
+          $ErrorActionPreference = "Continue"
           New-Item -ItemType Directory -Force -Path "build/gamemodes", "build/filterscripts" | Out-Null
 
           $targets = @(
@@ -104,28 +105,72 @@ jobs:
             @{ Source = "filterscripts/voice.pwn"; Output = "build/filterscripts/voice.amx" }
           )
 
+          $failedTargets = @()
+          $summary = @("open.mp Pawn compile report", "Commit: $env:GITHUB_SHA", "")
+
           foreach ($target in $targets) {
-            $source = (Resolve-Path $target.Source).Path
+            $sourceItem = Get-Item $target.Source -ErrorAction SilentlyContinue
+            if (-not $sourceItem) {
+              $failedTargets += $target.Source
+              $summary += "FAIL $($target.Source): source file not found"
+              continue
+            }
+
             $output = Join-Path (Get-Location) $target.Output
             $log = [System.IO.Path]::ChangeExtension($output, ".log")
             $repoInclude = (Resolve-Path "include").Path
             $pawnoInclude = (Resolve-Path "pawno/include").Path
 
             Write-Host "Compiling $($target.Source)"
-            $compilerOutput = & $env:OMP_COMPILER $source "-i$env:OMP_INCLUDE" "-i$repoInclude" "-i$pawnoInclude" "-o$output" 2>&1
+            $compilerOutput = & $env:OMP_COMPILER $sourceItem.FullName "-i$env:OMP_INCLUDE" "-i$repoInclude" "-i$pawnoInclude" "-o$output" 2>&1
             $compilerExit = $LASTEXITCODE
             $compilerOutput | Tee-Object -FilePath $log
 
-            if ($compilerExit -ne 0) {
-              throw "Compilation failed for $($target.Source) with exit code $compilerExit."
+            $hasErrors = $false
+            if (Test-Path $log) {
+              $hasErrors = Select-String -Path $log -Pattern "error [0-9]{3}" -Quiet
             }
-            if (-not (Test-Path $output) -or (Get-Item $output).Length -eq 0) {
-              throw "Compiler did not produce $output."
+            $hasOutput = (Test-Path $output) -and ((Get-Item $output).Length -gt 0)
+
+            if ($compilerExit -ne 0 -or $hasErrors -or -not $hasOutput) {
+              $failedTargets += $target.Source
+              $summary += "FAIL $($target.Source): exit=$compilerExit, compilerErrors=$hasErrors, output=$hasOutput"
+            } else {
+              $summary += "PASS $($target.Source)"
             }
-            if (Select-String -Path $log -Pattern "error [0-9]{3}" -Quiet) {
-              throw "Compiler reported errors for $($target.Source)."
-            }
+            $summary += ""
           }
+
+          if ($failedTargets.Count -eq 0) {
+            $success = "true"
+            $summary += "RESULT: PASS"
+          } else {
+            $success = "false"
+            $summary += "RESULT: FAIL"
+            $summary += "Failed targets: $($failedTargets -join ', ')"
+          }
+
+          $summary | Set-Content "build/compile-summary.txt"
+          "success=$success" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Upload compile diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archantum-openmp-diagnostics
+          path: |
+            build/compile-summary.txt
+            build/gamemodes/arch.log
+            build/filterscripts/implant_mapping.log
+            build/filterscripts/voice.log
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Enforce compile success
+        if: steps.compile.outputs.success != 'true'
+        shell: pwsh
+        run: |
+          throw "One or more open.mp compile targets failed. Download archantum-openmp-diagnostics for details."
 
       - name: Publish compiled AMX files to branch
         if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
