@@ -21,6 +21,9 @@
 #include <CTime.inc>
 #include <progress2.inc>
 #include <Pawn.CMD.inc>
+#if PAWNCMD_VERSION != 197632
+    #error Pawn.CMD include must be version 3.4.0 (197632).
+#endif
 #include <mSelection.inc>
 #include <TimestampToDate.inc>
 #define ENABLE_3D_TRYG_YSI_SUPPORT
