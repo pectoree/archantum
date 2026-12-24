@@ -39,11 +39,7 @@
       "pawn-memory",
       "timerfix",
       "CTime",
-      "sscanf",
-      "pawncmd",
-      "discord-connector",
-      "audio",
-      "sampvoice"
+      "audio"
     ]
   },
   "rcon": {
