@@ -8,7 +8,7 @@
 //===============================================================================================
 #pragma warning disable 239, 214
 
-#include <a_samp>
+#include <open.mp>
 #include <strlib>
 #undef MAX_PLAYERS
 #define MAX_PLAYERS	500
