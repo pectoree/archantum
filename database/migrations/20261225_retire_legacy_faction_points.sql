@@ -8,12 +8,12 @@ CREATE TABLE IF NOT EXISTS faction_vehpoint_legacy_backup LIKE faction_vehpoint;
 START TRANSACTION;
 
 INSERT IGNORE INTO lockers_faction_legacy_backup
-SELECT * FROM lockers WHERE type <> 6;
+SELECT * FROM lockers WHERE type BETWEEN 1 AND 5;
 
 INSERT IGNORE INTO faction_vehpoint_legacy_backup
 SELECT * FROM faction_vehpoint;
 
-DELETE FROM lockers WHERE type <> 6;
+DELETE FROM lockers WHERE type BETWEEN 1 AND 5;
 DELETE FROM faction_vehpoint;
 
 COMMIT;
