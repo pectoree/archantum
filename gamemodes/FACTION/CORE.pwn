@@ -131,6 +131,25 @@ new Float:FC_GpsEditX[MAX_PLAYERS], Float:FC_GpsEditY[MAX_PLAYERS], Float:FC_Gps
 new FC_GpsEditWorld[MAX_PLAYERS], FC_GpsEditInterior[MAX_PLAYERS];
 
 
+stock FactionCore_UpdatePresence(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pID]<1) return 0;
+    new query[512];
+    if(pData[playerid][pFaction]<1)
+    {
+        mysql_format(g_SQL,query,sizeof(query),
+            "DELETE FROM faction_permission_presence WHERE player_id=%d",pData[playerid][pID]);
+    }
+    else
+    {
+        mysql_format(g_SQL,query,sizeof(query),
+            "INSERT INTO faction_permission_presence(player_id,faction_id,rank_level,tier_id,updated_at) SELECT %d,%d,%d,permission_tier_id,NOW() FROM faction_ranks WHERE faction_id=%d AND rank_level=%d ON DUPLICATE KEY UPDATE faction_id=VALUES(faction_id),rank_level=VALUES(rank_level),tier_id=VALUES(tier_id),updated_at=NOW()",
+            pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],
+            pData[playerid][pFaction],pData[playerid][pFactionRank]);
+    }
+    mysql_tquery(g_SQL,query);
+    return 1;
+}
 stock FactionCore_CreditGovTreasury(amount,actorid,source[])
 {
     if(amount<1) return 0;
@@ -182,7 +201,7 @@ stock FC_RequestLockerPerm(playerid,const permission[],action)
     FC_LockerAction[playerid]=action;
     new query[384];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT allowed FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='%e' LIMIT 1",
+        "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
         pData[playerid][pFaction],pData[playerid][pFactionRank],permission);
     mysql_tquery(g_SQL,query,"FC_OnLockerPermission","ddddd",
         playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],action);
