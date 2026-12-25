@@ -190,7 +190,7 @@ stock FT_ShowLockerWeapons(playerid)
 {
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT w.item_key,w.quantity,COALESCE(a.quantity,0) AS ammo FROM faction_storage w LEFT JOIN faction_storage a ON a.faction_id=w.faction_id AND a.item_type='AMMO' AND a.item_key=w.item_key WHERE w.faction_id=%d AND w.item_type='WEAPON' AND w.quantity>0 ORDER BY CAST(w.item_key AS UNSIGNED)",
+        "SELECT w.item_key,w.quantity,COALESCE(a.quantity,0) AS ammo,s.ammo_per_take FROM faction_storage w JOIN faction_weapon_settings s ON s.faction_id=w.faction_id AND s.weapon_id=CAST(w.item_key AS UNSIGNED) AND s.enabled=1 LEFT JOIN faction_storage a ON a.faction_id=w.faction_id AND a.item_type='AMMO' AND a.item_key=w.item_key WHERE w.faction_id=%d AND w.item_type='WEAPON' AND w.quantity>0 ORDER BY CAST(w.item_key AS UNSIGNED)",
         pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FT_OnLockerWeapons","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -239,13 +239,13 @@ public FT_OnWeaponTaken(playerid,dbid,weaponid)
 stock FT_AskArmor(playerid)
 {
     ShowPlayerDialog(playerid,FT_ARMOR_AMOUNT,DIALOG_STYLE_INPUT,"Faction Armor",
-        "Masukkan jumlah armor yang ingin diambil (1-80):\nStok faction maksimal 200 poin dan beregenerasi 200 poin per jam.",
+        "Masukkan nilai armor yang ingin diambil (1-100).\nNilai akan langsung dikurangi dari stok armor Storage faction.",
         "Take","Cancel");
     return 1;
 }
 stock FT_TakeArmor(playerid,amount)
 {
-    if(amount<1||amount>80) return Error(playerid,"Jumlah armor harus 1 sampai 80.");
+    if(amount<1||amount>100) return Error(playerid,"Nilai armor harus 1 sampai 100.");
     if(pData[playerid][pFactionArmor]) return Error(playerid,"Kamu masih membawa armor faction.");
     new Float:current; GetPlayerArmour(playerid,current);
     if(current>0.0) return Error(playerid,"Lepas armor lain terlebih dahulu.");
@@ -264,7 +264,7 @@ public FT_OnArmorTaken(playerid,dbid,amount)
     pData[playerid][pFactionArmor]=1;
     pData[playerid][pFactionArmorIssued]=amount;
     SetPlayerArmourEx(playerid,float(amount));
-    Info(playerid,"Armor faction %d diambil. Sisa stok: %d/200.",amount,stockCount);
+    Info(playerid,"Armor faction %d berhasil diambil. Sisa stok: %d.",amount,stockCount);
     FactionCore_Log(pData[playerid][pFaction],dbid,"ARMOR_TAKE","Armor diambil dari locker");
     return 1;
 }
@@ -300,7 +300,7 @@ stock FactionTable_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         else if(listitem==2)
         {
             new query[256];
-            mysql_format(g_SQL,query,sizeof(query),"SELECT LEAST(200,COALESCE(quantity,0)+FLOOR((UNIX_TIMESTAMP()-COALESCE(last_regen,UNIX_TIMESTAMP()))/3600)*200) AS stock FROM faction_armor_stock WHERE faction_id=%d",
+            mysql_format(g_SQL,query,sizeof(query),"SELECT COALESCE(quantity,0) AS stock FROM faction_storage WHERE faction_id=%d AND item_type='ARMOR' AND item_key='ARMOR' LIMIT 1",
                 GetPVarInt(playerid,"FT_EDIT_FACTION"));
             mysql_tquery(g_SQL,query,"FT_OnArmorStatus","d",playerid);
         }
@@ -353,7 +353,7 @@ public FT_OnArmorStatus(playerid)
     if(!IsPlayerConnected(playerid)) return 1;
     new stockCount,message[128];
     if(cache_num_rows()) cache_get_value_name_int(0,"stock",stockCount); else stockCount=0;
-    format(message,sizeof(message),"Shared Armor Stock: %d/200\nRegenerasi: 200 poin per jam.",stockCount);
+    format(message,sizeof(message),"Shared Armor Value: %d\nArmor akan diambil dari nilai Storage faction.",stockCount);
     ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"PD Armor Stock",message,"Close","");
     return 1;
 }
