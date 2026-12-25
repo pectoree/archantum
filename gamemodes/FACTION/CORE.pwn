@@ -131,6 +131,15 @@ new Float:FC_GpsEditX[MAX_PLAYERS], Float:FC_GpsEditY[MAX_PLAYERS], Float:FC_Gps
 new FC_GpsEditWorld[MAX_PLAYERS], FC_GpsEditInterior[MAX_PLAYERS];
 
 
+stock FactionCore_RemovePresence(playerid)
+{
+    if(pData[playerid][pID]<1) return 0;
+    new query[160];
+    mysql_format(g_SQL,query,sizeof(query),
+        "DELETE FROM faction_permission_presence WHERE player_id=%d",pData[playerid][pID]);
+    mysql_tquery(g_SQL,query);
+    return 1;
+}
 stock FactionCore_UpdatePresence(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pID]<1) return 0;
@@ -1068,7 +1077,7 @@ CMD:management(playerid,params[])
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu tidak tergabung dalam faction.");
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.id,f.name,f.type,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d JOIN faction_points p ON p.faction_id=f.id AND p.point_type='management' LEFT JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=r.rank_level AND a.permission_key='management.access' WHERE f.id=%d AND f.is_active=1 AND COALESCE(a.allowed,IF(r.access_tier>=3,1,0))=1 LIMIT 1",
+        "SELECT f.id,f.name,f.type,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d JOIN faction_points p ON p.faction_id=f.id AND p.point_type='management' WHERE f.id=%d AND f.is_active=1 AND Faction_HasPermission(f.id,r.rank_level,'management.access')=1 LIMIT 1",
         pData[playerid][pFactionRank],pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FactionCore_OnManage","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -1161,7 +1170,7 @@ stock FactionCore_RequestGovAction(playerid,action,bankid=0)
     SetPVarInt(playerid,"FC_BANK_ID",bankid);
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.type,COALESCE(p.allowed,0) AS allowed FROM factions f LEFT JOIN faction_permissions p ON p.faction_id=f.id AND p.rank_level=%d AND p.permission_key='finance.manage' WHERE f.id=%d AND f.is_active=1 LIMIT 1",
+        "SELECT f.type,Faction_HasPermission(f.id,%d,'finance.manage') AS allowed FROM factions f WHERE f.id=%d AND f.is_active=1 LIMIT 1",
         pData[playerid][pFactionRank],pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FactionCore_OnGovActionCheck","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -1675,7 +1684,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         new price=strval(inputtext),query[512];
         if(price<0) return Error(playerid,"Harga tidak boleh negatif.");
         mysql_format(g_SQL,query,sizeof(query),
-            "UPDATE faction_services s SET price=%d WHERE s.id=%d AND s.faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) AND EXISTS(SELECT 1 FROM faction_permissions p WHERE p.faction_id=s.faction_id AND p.rank_level=%d AND p.permission_key='service.manage' AND p.allowed=1)",
+            "UPDATE faction_services s SET price=%d WHERE s.id=%d AND s.faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) AND Faction_HasPermission(s.faction_id,%d,'service.manage')=1",
             price,FC_ServiceSelected[playerid],pData[playerid][pFactionRank]);
         mysql_tquery(g_SQL,query,"FC_OnGovPriceSaved","dd",playerid,pData[playerid][pID]);
         return 1;
@@ -1730,7 +1739,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         {
             new query[256];
             mysql_format(g_SQL,query,sizeof(query),
-                "SELECT id FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='member.manage' AND allowed=1 LIMIT 1",
+                "SELECT Faction_HasPermission(%d,%d,'member.manage') AS allowed",
                 pData[playerid][pFaction],pData[playerid][pFactionRank]);
             mysql_tquery(g_SQL,query,"FC_OnMemberManageAccess","dd",playerid,pData[playerid][pID]);
         }
@@ -1845,7 +1854,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             if(pData[playerid][pAdmin]>=5)
                 mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_ranks SET rank_name='%e' WHERE faction_id=%d AND rank_level=%d",rankname,id,rank);
             else
-                mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_ranks r JOIN faction_permissions a ON a.faction_id=r.faction_id AND a.rank_level=%d AND a.permission_key='rank.manage' AND a.allowed=1 SET r.rank_name='%e' WHERE r.faction_id=%d AND r.rank_level=%d AND %d=%d",pData[playerid][pFactionRank],rankname,id,rank,id,pData[playerid][pFaction]);
+                mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_ranks r SET r.rank_name='%e' WHERE r.faction_id=%d AND r.rank_level=%d AND Faction_HasPermission(r.faction_id,%d,'rank.manage')=1 AND %d=%d",pData[playerid][pFactionRank],rankname,id,rank,id,pData[playerid][pFaction]);
         }
         else
         {
@@ -1856,7 +1865,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             if(pData[playerid][pAdmin]>=5)
                 mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) VALUES(%d,%d,'%e',%d) ON DUPLICATE KEY UPDATE rank_name=VALUES(rank_name)",id,rank,rankname,tier);
             else
-                mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT f.id,%d,'%e',%d FROM factions f JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=%d AND a.permission_key='rank.manage' AND a.allowed=1 WHERE f.id=%d AND f.id=%d AND f.is_active=1 ON DUPLICATE KEY UPDATE rank_name=VALUES(rank_name)",rank,rankname,tier,pData[playerid][pFactionRank],id,pData[playerid][pFaction]);
+                mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT f.id,%d,'%e',1 FROM factions f WHERE f.id=%d AND f.id=%d AND f.is_active=1 AND Faction_HasPermission(f.id,%d,'rank.manage')=1 ON DUPLICATE KEY UPDATE rank_name=VALUES(rank_name)",rank,rankname,tier,pData[playerid][pFactionRank],id,pData[playerid][pFaction]);
         }
         mysql_tquery(g_SQL,query,"FC_OnRankSaved","dd",playerid,pData[playerid][pID]);
         return 1;
@@ -1882,7 +1891,7 @@ stock FactionCore_ShowGovPrices(playerid)
     if(!FC_IsGovManage[playerid]) return Error(playerid,"Menu harga layanan hanya tersedia untuk GOV.");
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id,service_name,price FROM faction_services s WHERE s.faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) AND EXISTS(SELECT 1 FROM faction_permissions p WHERE p.faction_id=s.faction_id AND p.rank_level=%d AND p.permission_key='service.manage' AND p.allowed=1) ORDER BY service_name ASC LIMIT %d",
+        "SELECT id,service_name,price FROM faction_services s WHERE s.faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) AND Faction_HasPermission(s.faction_id,%d,'service.manage')=1 ORDER BY service_name ASC LIMIT %d",
         pData[playerid][pFactionRank],FC_MAX_LIST);
     mysql_tquery(g_SQL,query,"FactionCore_OnGovPrices","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -2026,7 +2035,7 @@ stock FactionCore_ShowLogs(playerid)
 {
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT actor_id,action,detail,created_at FROM (SELECT faction_id,actor_id,action,detail,created_at,id AS sort_id FROM faction_logs WHERE faction_id=%d UNION ALL SELECT faction_id,actor_id,CONCAT('MONEY_',direction) AS action,CONCAT(source,':',CAST(amount AS CHAR)) AS detail,created_at,id AS sort_id FROM faction_finance WHERE faction_id=%d) AS faction_history WHERE faction_id=%d AND EXISTS(SELECT 1 FROM faction_permissions p WHERE p.faction_id=faction_history.faction_id AND p.rank_level=%d AND p.permission_key='logs.view' AND p.allowed=1) ORDER BY created_at DESC,sort_id DESC LIMIT 30",
+        "SELECT actor_id,action,detail,created_at FROM (SELECT faction_id,actor_id,action,detail,created_at,id AS sort_id FROM faction_logs WHERE faction_id=%d UNION ALL SELECT faction_id,actor_id,CONCAT('MONEY_',direction) AS action,CONCAT(source,':',CAST(amount AS CHAR)) AS detail,created_at,id AS sort_id FROM faction_finance WHERE faction_id=%d) AS faction_history WHERE faction_id=%d AND Faction_HasPermission(faction_id,%d,'logs.view')=1 ORDER BY created_at DESC,sort_id DESC LIMIT 30",
         pData[playerid][pFaction],pData[playerid][pFaction],pData[playerid][pFaction],pData[playerid][pFactionRank]);
     mysql_tquery(g_SQL,query,"FC_OnLogs","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -2056,7 +2065,7 @@ stock FactionCore_ShowMoneyMenu(playerid)
 {
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.id,f.type FROM factions f JOIN faction_permissions p ON p.faction_id=f.id AND p.rank_level=%d AND p.permission_key='finance.manage' AND p.allowed=1 WHERE f.id=%d AND f.is_active=1 LIMIT 1",
+        "SELECT f.id,f.type FROM factions f WHERE f.id=%d AND f.is_active=1 AND Faction_HasPermission(f.id,%d,'finance.manage')=1 LIMIT 1",
         pData[playerid][pFactionRank],pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FC_OnMoneyAccess","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -2135,7 +2144,7 @@ stock FactionCore_OpenInvite(playerid)
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
     new query[512],tail[160];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p JOIN faction_permissions a ON a.faction_id=p.faction_id AND a.rank_level=%d AND a.permission_key='member.manage' AND a.allowed=1",
+        "SELECT p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p WHERE Faction_HasPermission(p.faction_id,%d,'member.manage')=1",
         pData[playerid][pFactionRank]);
     mysql_format(g_SQL,tail,sizeof(tail),
         " WHERE p.faction_id=%d AND p.point_type='management' LIMIT 1",
