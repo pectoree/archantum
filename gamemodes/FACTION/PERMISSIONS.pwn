@@ -166,6 +166,11 @@ public FP_OnRankAssigned(playerid,playerdbid,ranklevel)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Assign tier ke rank gagal.");
+    new q[256];
+    mysql_format(g_SQL,q,sizeof(q),
+        "UPDATE faction_permission_presence SET tier_id=%d WHERE faction_id=%d AND rank_level=%d",
+        FP_CurrentTier[playerid],FP_Faction[playerid],ranklevel);
+    mysql_tquery(g_SQL,q);
     Info(playerid,"Tier berhasil dipasang ke rank %d.",ranklevel);
     return FP_ShowRankList(playerid);
 }
