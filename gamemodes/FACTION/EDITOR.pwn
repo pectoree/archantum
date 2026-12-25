@@ -14,6 +14,10 @@
 #define FE_ING_INPUT 62012
 #define FE_WEAPON_PREVIEW 62013
 #define FE_WEAPON_AMMO 62014
+#define FE_WEAPON_LIST 62015
+new FE_WeaponConfigCount[MAX_PLAYERS];
+new FE_WeaponConfigIds[MAX_PLAYERS][FE_MAX_WEAPON_PICK];
+new FE_WeaponAmmo[MAX_PLAYERS][FE_MAX_WEAPON_PICK];
 #define FE_MAX_WEAPON_PICK 28
 new FE_WeaponPickIds[MAX_PLAYERS][FE_MAX_WEAPON_PICK];
 new FE_WeaponSelected[MAX_PLAYERS];
@@ -230,10 +234,41 @@ public FE_OnLockerCats(playerid,playerdbid)
 }
 stock FactionEditor_ShowStorageMenu(playerid,factionid)
 {
+    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
     FE_Faction[playerid]=factionid;
     FE_PlayerDbId[playerid]=pData[playerid][pID];
     return ShowPlayerDialog(playerid,FE_STORAGE_MENU,DIALOG_STYLE_LIST,"Faction Storage Settings",
-        "Add / Enable Item\nView Configured Items\nWeapon Models (Preview)","Select","Back");
+        "Add / Enable Item\nView Configured Items\nWeapon Models (Preview)\nManage Weapon List","Select","Back");
+}
+stock FE_LoadWeaponConfigs(playerid)
+{
+    if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]) return Error(playerid,"Akses Storage editor tidak valid.");
+    mysql_format(g_SQL,FE_Query,sizeof(FE_Query),
+        "SELECT weapon_id,ammo_per_take,enabled FROM faction_weapon_settings WHERE faction_id=%d ORDER BY weapon_id LIMIT %d",
+        FE_Faction[playerid],FE_MAX_WEAPON_PICK);
+    mysql_tquery(g_SQL,FE_Query,"FE_OnWeaponConfigs","dd",playerid,FE_PlayerDbId[playerid]);
+    return 1;
+}
+forward FE_OnWeaponConfigs(playerid,playerdbid);
+public FE_OnWeaponConfigs(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat daftar senjata Storage.");
+    new list[2048],line[96];
+    FE_WeaponConfigCount[playerid]=cache_num_rows();
+    format(list,sizeof(list),"WEAPON ID\\tAMMO / TAKE\\tSTATUS\\n");
+    for(new i;i<FE_WeaponConfigCount[playerid]&&i<FE_MAX_WEAPON_PICK;i++)
+    {
+        new enabled;
+        cache_get_value_name_int(i,"weapon_id",FE_WeaponConfigIds[playerid][i]);
+        cache_get_value_name_int(i,"ammo_per_take",FE_WeaponAmmo[playerid][i]);
+        cache_get_value_name_int(i,"enabled",enabled);
+        format(line,sizeof(line),"%d\\t%d\\t%s\\n",FE_WeaponConfigIds[playerid][i],FE_WeaponAmmo[playerid][i],enabled?"ON":"OFF");
+        strcat(list,line,sizeof(list));
+    }
+    if(!FE_WeaponConfigCount[playerid]) return Error(playerid,"Belum ada senjata dalam konfigurasi Storage.");
+    return ShowPlayerDialog(playerid,FE_WEAPON_LIST,DIALOG_STYLE_TABLIST_HEADERS,
+        "Faction Storage - Weapon List",list,"Toggle","Back");
 }
 stock FE_ShowWeaponPreview(playerid)
 {
@@ -570,6 +605,19 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
         if(listitem==0) return FactionEditor_AddStorageItem(playerid);
         if(listitem==1) return FactionEditor_LoadStorageItems(playerid);
         if(listitem==2) return FE_ShowWeaponPreview(playerid);
+        if(listitem==3) return FE_LoadWeaponConfigs(playerid);
+        return 1;
+    }
+    if(dialogid==FE_WEAPON_LIST)
+    {
+        if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||
+            listitem<0||listitem>=FE_WeaponConfigCount[playerid]) return Error(playerid,"Pilihan senjata Storage tidak valid.");
+        new query[256];
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_weapon_settings SET enabled=1-enabled WHERE faction_id=%d AND weapon_id=%d",
+            FE_Faction[playerid],FE_WeaponConfigIds[playerid][listitem]);
+        mysql_tquery(g_SQL,query,"FE_OnWeaponSaved","dd",playerid,FE_PlayerDbId[playerid]);
         return 1;
     }
     if(dialogid==FE_WEAPON_PREVIEW)
