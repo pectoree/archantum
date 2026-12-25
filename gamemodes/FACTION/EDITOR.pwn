@@ -6,6 +6,25 @@
 #define FE_STORAGE_MENU 62004
 #define FE_STORAGE_ADD 62005
 #define FE_STORAGE_ITEMS 62006
+#define FE_TABLE_MENU 62007
+#define FE_TABLE_ACTIONS 62008
+#define FE_RECIPE_INPUT 62009
+#define FE_RECIPE_LIST 62010
+#define FE_RECIPE_ACTIONS 62011
+#define FE_ING_INPUT 62012
+
+#define FE_MAX_RECIPES 32
+new FE_TableType[MAX_PLAYERS][16];
+new FE_RecipeIds[MAX_PLAYERS][FE_MAX_RECIPES];
+new FE_RecipeCount[MAX_PLAYERS];
+new FE_RecipeSelected[MAX_PLAYERS];
+new FE_RecipeActive[MAX_PLAYERS][FE_MAX_RECIPES];
+new FE_NewRecipeType[MAX_PLAYERS][12];
+new FE_NewRecipeStorage[MAX_PLAYERS][32];
+new FE_NewRecipeKey[MAX_PLAYERS][48];
+new FE_NewRecipeModel[MAX_PLAYERS], FE_NewRecipeQty[MAX_PLAYERS], FE_NewRecipeAmmo[MAX_PLAYERS];
+new FE_NewRecipeWeight[MAX_PLAYERS], FE_NewRecipeCooldown[MAX_PLAYERS];
+
 
 #define FE_MAX_POINTS 32
 
@@ -248,8 +267,194 @@ public FactionEditor_OnStorageItems(playerid,playerdbid)
     return ShowPlayerDialog(playerid,FE_STORAGE_ITEMS,DIALOG_STYLE_TABLIST_HEADERS,
         "Faction Storage Catalog",list,"Toggle","Back");
 }
-stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
+
+stock FE_ShowRecipeMenu(playerid,factionid)
 {
+    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
+    FE_Faction[playerid]=factionid;
+    FE_PlayerDbId[playerid]=pData[playerid][pID];
+    return ShowPlayerDialog(playerid,FE_TABLE_MENU,DIALOG_STYLE_LIST,"Faction Table Recipes",
+        "Gun Table\nDrug Table\nFood Table","Select","Back");
+}
+stock FE_ShowTableActions(playerid)
+{
+    new title[64];
+    format(title,sizeof(title),"%s Table - Recipe Settings",FE_TableType[playerid]);
+    return ShowPlayerDialog(playerid,FE_TABLE_ACTIONS,DIALOG_STYLE_LIST,title,
+        "Add Output\nManage Recipes","Select","Back");
+}
+stock FE_ShowRecipeInput(playerid)
+{
+    return ShowPlayerDialog(playerid,FE_RECIPE_INPUT,DIALOG_STYLE_INPUT,"Add Table Output",
+        "Format:\n[KIND] [STORAGE_TYPE] [MODEL] [QTY] [WEIGHT] [AMMO] [COOLDOWN] [OUTPUT KEY]\nExample: ITEM MEDICINE 2709 5 5 0 1 Medicine\nGun: WEAPON WEAPON 0 1 1000 100 3600 24\nArmor: ARMOR ARMOR 0 80 0 0 0 ARMOR",
+        "Save","Cancel");
+}
+stock FE_LoadRecipes(playerid)
+{
+    new query[384];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT id,output_kind,storage_type,output_key,output_quantity,enabled FROM faction_craft_recipes WHERE faction_id=%d AND table_type='%e' ORDER BY id LIMIT %d",
+        FE_Faction[playerid],FE_TableType[playerid],FE_MAX_RECIPES);
+    mysql_tquery(g_SQL,query,"FE_OnRecipesLoaded","dd",playerid,FE_PlayerDbId[playerid]);
+    return 1;
+}
+forward FE_OnRecipesLoaded(playerid,playerdbid);
+public FE_OnRecipesLoaded(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat recipe Table faction.");
+    new list[3072],line[160],kind[12],storage[32],key[48];
+    FE_RecipeCount[playerid]=0;
+    format(list,sizeof(list),"ID\tOUTPUT\tSTOCK TYPE\tQTY\tSTATUS\n");
+    for(new i;i<cache_num_rows()&&i<FE_MAX_RECIPES;i++)
+    {
+        new id,qty,enabled;
+        cache_get_value_name_int(i,"id",id);
+        cache_get_value_name(i,"output_kind",kind,sizeof(kind));
+        cache_get_value_name(i,"storage_type",storage,sizeof(storage));
+        cache_get_value_name(i,"output_key",key,sizeof(key));
+        cache_get_value_name_int(i,"output_quantity",qty);
+        cache_get_value_name_int(i,"enabled",enabled);
+        FE_RecipeIds[playerid][i]=id;
+        FE_RecipeActive[playerid][i]=enabled;
+        FE_RecipeCount[playerid]++;
+        format(line,sizeof(line),"%d\t%s %s\t%s\t%d\t%s\n",id,kind,key,storage,qty,enabled?"ON":"OFF");
+        strcat(list,line,sizeof(list));
+    }
+    if(!FE_RecipeCount[playerid]) return Error(playerid,"Belum ada recipe untuk Table ini.");
+    return ShowPlayerDialog(playerid,FE_RECIPE_LIST,DIALOG_STYLE_TABLIST_HEADERS,
+        "Faction Table Recipes",list,"Manage","Back");
+}
+stock FE_ShowRecipeActions(playerid)
+{
+    new title[64];
+    format(title,sizeof(title),"Recipe #%d",FE_RecipeSelected[playerid]);
+    return ShowPlayerDialog(playerid,FE_RECIPE_ACTIONS,DIALOG_STYLE_LIST,title,
+        "Add Ingredient\nToggle Active\nDelete Recipe","Select","Back");
+}
+stock FE_ShowIngredientInput(playerid)
+{
+    return ShowPlayerDialog(playerid,FE_ING_INPUT,DIALOG_STYLE_INPUT,"Add Recipe Ingredient",
+        "Format: [ITEM_TYPE] [QUANTITY] [ITEM KEY]\nExample: MATERIAL 10 Steel\nExample: FOOD_MATERIAL 2 Beef",
+        "Add","Done");
+}
+forward FE_OnRecipeAdded(playerid,playerdbid);
+public FE_OnRecipeAdded(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Output Table gagal disimpan.");
+    FE_RecipeSelected[playerid]=cache_insert_id();
+    Info(playerid,"Output berhasil disimpan. Tambahkan ingredient satu per satu.");
+    return FE_ShowIngredientInput(playerid);
+}
+forward FE_OnIngredientAdded(playerid,playerdbid);
+public FE_OnIngredientAdded(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Ingredient gagal disimpan.");
+    Info(playerid,"Ingredient ditambahkan.");
+    return FE_ShowIngredientInput(playerid);
+}
+forward FE_OnRecipeSaved(playerid,playerdbid);
+public FE_OnRecipeSaved(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Perubahan recipe gagal disimpan.");
+    Info(playerid,"Recipe faction diperbarui.");
+    return FE_LoadRecipes(playerid);
+}
+\nstock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
+{
+
+    if(dialogid==FE_TABLE_MENU)
+    {
+        if(!response) return FactionCore_ShowEditMenu(playerid,FE_Faction[playerid]);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]) return Error(playerid,"Akses recipe editor tidak valid.");
+        if(listitem==0) format(FE_TableType[playerid],16,"GUN");
+        else if(listitem==1) format(FE_TableType[playerid],16,"DRUG");
+        else if(listitem==2) format(FE_TableType[playerid],16,"FOOD");
+        else return Error(playerid,"Table type tidak valid.");
+        return FE_ShowTableActions(playerid);
+    }
+    if(dialogid==FE_TABLE_ACTIONS)
+    {
+        if(!response) return FE_ShowRecipeMenu(playerid,FE_Faction[playerid]);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]) return Error(playerid,"Akses recipe editor tidak valid.");
+        if(listitem==0) return FE_ShowRecipeInput(playerid);
+        if(listitem==1) return FE_LoadRecipes(playerid);
+        return 1;
+    }
+    if(dialogid==FE_RECIPE_INPUT)
+    {
+        if(!response) return FE_ShowTableActions(playerid);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]) return Error(playerid,"Akses recipe editor tidak valid.");
+        new kind[12],storage[32],key[48],model,qty,weight,ammo,cooldown,query[768];
+        if(sscanf(inputtext,"s[12]s[32]dddddS()[48]",kind,storage,model,qty,weight,ammo,cooldown,key)||
+            isnull(key)||qty<1||qty>100000||model<0||model>20000||weight<0||weight>100000||
+            ammo<0||ammo>10000||cooldown<0||cooldown>86400)
+            return Error(playerid,"Format output tidak valid. Periksa contoh pada dialog.");
+        if(strcmp(kind,"ITEM",true)&&strcmp(kind,"WEAPON",true)&&strcmp(kind,"ARMOR",true))
+            return Error(playerid,"Output hanya ITEM, WEAPON, atau ARMOR.");
+        if(!strcmp(kind,"WEAPON",true)&&(strval(key)<1||strval(key)>46))
+            return Error(playerid,"Output weapon harus berisi weapon ID SA-MP.");
+        format(FE_NewRecipeType[playerid],12,"%s",kind);
+        format(FE_NewRecipeStorage[playerid],32,"%s",storage);
+        format(FE_NewRecipeKey[playerid],48,"%s",key);
+        FE_NewRecipeModel[playerid]=model;
+        FE_NewRecipeQty[playerid]=qty;
+        FE_NewRecipeWeight[playerid]=weight;
+        FE_NewRecipeAmmo[playerid]=ammo;
+        FE_NewRecipeCooldown[playerid]=cooldown;
+        mysql_format(g_SQL,query,sizeof(query),
+            "INSERT INTO faction_craft_recipes(faction_id,table_type,output_kind,storage_type,output_key,output_quantity,output_model,output_weight,ammo_quantity,cooldown_seconds,enabled) SELECT %d,'%e','%e','%e','%e',%d,%d,%d,%d,%d,1 FROM factions WHERE id=%d AND is_active=1",
+            FE_Faction[playerid],FE_TableType[playerid],kind,storage,key,qty,model,weight,ammo,cooldown,FE_Faction[playerid]);
+        mysql_tquery(g_SQL,query,"FE_OnRecipeAdded","dd",playerid,FE_PlayerDbId[playerid]);
+        return 1;
+    }
+    if(dialogid==FE_ING_INPUT)
+    {
+        if(!response) return FE_ShowRecipeActions(playerid);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]) return Error(playerid,"Akses recipe editor tidak valid.");
+        new type[32],key[48],qty,query[512];
+        if(sscanf(inputtext,"s[32]dS()[48]",type,qty,key)||isnull(key)||qty<1||qty>100000)
+            return Error(playerid,"Format ingredient salah. Contoh: MATERIAL 10 Steel");
+        mysql_format(g_SQL,query,sizeof(query),
+            "INSERT INTO faction_craft_ingredients(recipe_id,item_type,item_key,quantity) SELECT %d,'%e','%e',%d FROM faction_craft_recipes WHERE id=%d AND faction_id=%d ON DUPLICATE KEY UPDATE quantity=VALUES(quantity)",
+            FE_RecipeSelected[playerid],type,key,qty,FE_RecipeSelected[playerid],FE_Faction[playerid]);
+        mysql_tquery(g_SQL,query,"FE_OnIngredientAdded","dd",playerid,FE_PlayerDbId[playerid]);
+        return 1;
+    }
+    if(dialogid==FE_RECIPE_LIST)
+    {
+        if(!response) return FE_ShowTableActions(playerid);
+        if(listitem<0||listitem>=FE_RecipeCount[playerid]) return Error(playerid,"Recipe tidak valid.");
+        FE_RecipeSelected[playerid]=FE_RecipeIds[playerid][listitem];
+        return FE_ShowRecipeActions(playerid);
+    }
+    if(dialogid==FE_RECIPE_ACTIONS)
+    {
+        if(!response) return FE_LoadRecipes(playerid);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]) return Error(playerid,"Akses recipe editor tidak valid.");
+        new query[384];
+        if(listitem==0) return FE_ShowIngredientInput(playerid);
+        if(listitem==1)
+        {
+            mysql_format(g_SQL,query,sizeof(query),
+                "UPDATE faction_craft_recipes SET enabled=1-enabled WHERE id=%d AND faction_id=%d",
+                FE_RecipeSelected[playerid],FE_Faction[playerid]);
+            mysql_tquery(g_SQL,query,"FE_OnRecipeSaved","dd",playerid,FE_PlayerDbId[playerid]);
+            return 1;
+        }
+        if(listitem==2)
+        {
+            mysql_format(g_SQL,query,sizeof(query),
+                "DELETE FROM faction_craft_recipes WHERE id=%d AND faction_id=%d",
+                FE_RecipeSelected[playerid],FE_Faction[playerid]);
+            mysql_tquery(g_SQL,query,"FE_OnRecipeSaved","dd",playerid,FE_PlayerDbId[playerid]);
+            return 1;
+        }
+        return 1;
+    }
     if(dialogid==FE_POINT_TYPES)
     {
         if(!response) return 1;
