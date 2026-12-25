@@ -123,21 +123,21 @@ CMD:editgarage(playerid,params[])
     {
         new color1,color2;
         if(sscanf(rest,"dd",color1,color2))
-            return Usage(playerid,"/editfgarage [idgarage] add [color1] [color2] - model dipilih melalui preview");
+            return Usage(playerid,"/editfgarage [idgarage] add [color1] [color2] - model dipilih melalui menu 2D");
         if(color1<0||color1>255||color2<0||color2>255)
             return Error(playerid,"Warna kendaraan harus 0 sampai 255.");
         FG_PreviewGarageId[playerid]=id;
         FG_PreviewColor1[playerid]=color1;
         FG_PreviewColor2[playerid]=color2;
-        new models[16384],line[128],name[32];
+        new list[16384],line[128],name[32];
         for(new model=400;model<=611;model++)
         {
             format(name,sizeof(name),"%s",GetVehicleModelName(model));
-            format(line,sizeof(line),"%d(0.0,0.0,-45.0,1.0)\t%s\n",model,name);
-            strcat(models,line,sizeof(models));
+            format(line,sizeof(line),"ID %d - %s\n",model,name);
+            strcat(list,line,sizeof(list));
         }
-        return ShowPlayerDialog(playerid,FG_DLG_MODEL_PREVIEW,DIALOG_STYLE_PREVIEW_MODEL,
-            "Faction Garage - Select Vehicle Model",models,"Select","Cancel");
+        return ShowPlayerDialog(playerid,FG_DLG_MODEL_PREVIEW,DIALOG_STYLE_LIST,
+            "Faction Garage - Select Vehicle",list,"Select","Cancel");
     }
     if(!strcmp(action,"component",true))
     {
