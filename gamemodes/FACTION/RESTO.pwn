@@ -399,7 +399,7 @@ forward FactionResto_OnCrafted(playerid,dbid);
 public FactionResto_OnCrafted(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    new success,reason,stockCount,output[48],quantity;
+    new success,reason,output[48],quantity;
     if(cache_num_rows())
     {
         cache_get_value_name_int(0,"success",success);

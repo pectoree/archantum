@@ -69,6 +69,11 @@ CMD:pservice(playerid,params[])
     #pragma unused params
     return FactionServices_OpenPoint(playerid);
 }
+CMD:publicservice(playerid,params[])
+{
+    #pragma unused params
+    return FactionServices_OpenPoint(playerid);
+}
 CMD:services(playerid,params[])
 {
     #pragma unused params

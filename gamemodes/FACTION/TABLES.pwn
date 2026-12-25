@@ -7,7 +7,9 @@
 #define FT_MAX_GUNS 32
 #define FT_MAX_CONFIG_RECIPES 32
 #define FT_CONFIG_LIST 61605
+#define FT_ARMOR_UNIT 80
 new FT_ConfigIds[MAX_PLAYERS][FT_MAX_CONFIG_RECIPES],FT_ConfigCount[MAX_PLAYERS];
+new FT_ConfigFaction[MAX_PLAYERS],FT_ConfigDbId[MAX_PLAYERS];
 new Float:FT_PointX[MAX_PLAYERS],Float:FT_PointY[MAX_PLAYERS],Float:FT_PointZ[MAX_PLAYERS];
 new FT_PointWorld[MAX_PLAYERS],FT_PointInterior[MAX_PLAYERS];
 new FT_Weapons[MAX_PLAYERS][FT_MAX_GUNS], FT_WeaponCount[MAX_PLAYERS], FT_SelectedWeapon[MAX_PLAYERS];
@@ -95,21 +97,41 @@ public FT_OnEditAccess(playerid,playerdbid,factionid)
 
 CMD:fguntable(playerid,params[])
 {
+    #pragma unused params
     if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty])
         return Error(playerid,"Kamu harus menjadi anggota PD dan On Duty.");
-    new query[512],Float:x,Float:y,Float:z;
+    new query[512],Float:x,Float:y,Float:z,factionid=pData[playerid][pFaction];
     GetPlayerPos(playerid,x,y,z);
+    FT_ConfigCount[playerid]=0;
+    FT_ConfigFaction[playerid]=factionid;
+    FT_ConfigDbId[playerid]=pData[playerid][pID];
+    printf("[GUN TABLE] request player=%d dbid=%d faction=%d world=%d interior=%d pos=%.3f,%.3f,%.3f",
+        playerid,pData[playerid][pID],factionid,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT id,posx,posy,posz,world,interior FROM faction_points WHERE faction_id=%d AND point_type='gun_table' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=64.0 ORDER BY POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2) LIMIT 1",
-        pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
-    mysql_tquery(g_SQL,query,"FT_OnGunPoint","dd",playerid,pData[playerid][pID]);
+        factionid,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
+    mysql_tquery(g_SQL,query,"FT_OnGunPoint","ddd",playerid,pData[playerid][pID],factionid);
     return 1;
 }
-forward FT_OnGunPoint(playerid,dbid);
-public FT_OnGunPoint(playerid,dbid)
+forward FT_OnGunPoint(playerid,dbid,factionid);
+public FT_OnGunPoint(playerid,dbid,factionid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Gun Table faction.");
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||
+        pData[playerid][pFaction]!=factionid||FT_ConfigFaction[playerid]!=factionid||
+        FT_ConfigDbId[playerid]!=dbid) return 1;
+    if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty])
+        return Error(playerid,"Status PD atau On Duty berubah. Buka kembali /fguntable.");
+    if(mysql_errno(g_SQL))
+    {
+        printf("[GUN TABLE] point query failed player=%d faction=%d errno=%d",playerid,factionid,mysql_errno(g_SQL));
+        return Error(playerid,"Database Gun Table gagal dibaca. Hubungi admin dan periksa server log.");
+    }
+    if(!cache_num_rows())
+    {
+        printf("[GUN TABLE] point missing player=%d faction=%d world=%d interior=%d",
+            playerid,factionid,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
+        return Error(playerid,"Gun Table tidak ditemukan. Pastikan point faction dibuat pada world/interior ini dan kamu berada dalam radius 8 meter.");
+    }
     cache_get_value_name_float(0,"posx",FT_PointX[playerid]);
     cache_get_value_name_float(0,"posy",FT_PointY[playerid]);
     cache_get_value_name_float(0,"posz",FT_PointZ[playerid]);
@@ -119,14 +141,22 @@ public FT_OnGunPoint(playerid,dbid)
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT r.id,r.output_kind,r.storage_type,r.output_key,r.output_quantity,COALESCE(s.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=CASE r.output_kind WHEN 'ITEM' THEN r.storage_type WHEN 'WEAPON' THEN 'WEAPON' ELSE 'ARMOR' END AND s.item_key=CASE r.output_kind WHEN 'ITEM' THEN r.output_key WHEN 'WEAPON' THEN r.output_key ELSE 'ARMOR' END LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('CFG',r.id) WHERE r.faction_id=%d AND r.table_type='GUN' AND r.enabled=1 ORDER BY r.id LIMIT %d",
         pData[playerid][pFaction],FT_MAX_CONFIG_RECIPES);
-    mysql_tquery(g_SQL,query,"FT_OnConfigList","dd",playerid,dbid);
+    mysql_tquery(g_SQL,query,"FT_OnConfigList","ddd",playerid,dbid,factionid);
     return 1;
 }
-forward FT_OnConfigList(playerid,dbid);
-public FT_OnConfigList(playerid,dbid)
+forward FT_OnConfigList(playerid,dbid,factionid);
+public FT_OnConfigList(playerid,dbid,factionid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||!pData[playerid][pOnDuty]) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Database recipe Gun Table gagal dibaca.");
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||
+        pData[playerid][pFaction]!=factionid||FT_ConfigFaction[playerid]!=factionid||
+        FT_ConfigDbId[playerid]!=dbid) return 1;
+    if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty])
+        return Error(playerid,"Status PD atau On Duty berubah. Buka kembali /fguntable.");
+    if(mysql_errno(g_SQL))
+    {
+        printf("[GUN TABLE] recipe query failed player=%d faction=%d errno=%d",playerid,factionid,mysql_errno(g_SQL));
+        return Error(playerid,"Gagal membaca recipe Gun Table. Periksa migrasi crafting dan server log.");
+    }
     FT_ConfigCount[playerid]=cache_num_rows();
     if(!FT_ConfigCount[playerid]) return Error(playerid,"Recipe Gun Table belum diatur melalui /editfaction.");
     new list[3072],line[160],kind[12],key[48],storage[32];
@@ -150,19 +180,29 @@ public FT_OnConfigList(playerid,dbid)
 }
 stock FT_CraftConfigured(playerid,recipeid)
 {
+    if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty]||
+        pData[playerid][pFaction]!=FT_ConfigFaction[playerid]||
+        pData[playerid][pID]!=FT_ConfigDbId[playerid])
+        return Error(playerid,"Sesi Gun Table tidak valid. Buka kembali /fguntable.");
     if(GetPlayerVirtualWorld(playerid)!=FT_PointWorld[playerid]||GetPlayerInterior(playerid)!=FT_PointInterior[playerid]||
         !IsPlayerInRangeOfPoint(playerid,8.0,FT_PointX[playerid],FT_PointY[playerid],FT_PointZ[playerid]))
         return Error(playerid,"Kamu harus tetap berada di Gun Table faction.");
-    new query[256];
+    new query[256],factionid=FT_ConfigFaction[playerid],dbid=FT_ConfigDbId[playerid];
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CraftConfigured(%d,%d,%d)",
-        pData[playerid][pFaction],recipeid,pData[playerid][pID]);
-    mysql_tquery(g_SQL,query,"FT_OnConfiguredCraft","dd",playerid,pData[playerid][pID]);
+        factionid,recipeid,dbid);
+    mysql_tquery(g_SQL,query,"FT_OnConfiguredCraft","ddd",playerid,dbid,factionid);
     return 1;
 }
-forward FT_OnConfiguredCraft(playerid,dbid);
-public FT_OnConfiguredCraft(playerid,dbid)
+forward FT_OnConfiguredCraft(playerid,dbid,factionid);
+public FT_OnConfiguredCraft(playerid,dbid,factionid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||
+        pData[playerid][pFaction]!=factionid) return 1;
+    if(mysql_errno(g_SQL))
+    {
+        printf("[GUN TABLE] craft procedure failed player=%d faction=%d errno=%d",playerid,factionid,mysql_errno(g_SQL));
+        return Error(playerid,"Transaksi Gun Table gagal diproses database. Periksa server log.");
+    }
     new ok,reason,kind[12],key[48],qty;
     if(cache_num_rows())
     {
@@ -272,7 +312,7 @@ stock FT_AskArmor(playerid)
 }
 stock FT_TakeArmor(playerid,amount)
 {
-    if(amount<1||amount>100) return Error(playerid,"Nilai armor harus 1 sampai 100.");
+    if(amount!=FT_ARMOR_UNIT) return Error(playerid,"Pengambilan armor faction ditetapkan 80 value per unit.");
     if(pData[playerid][pFactionArmor]) return Error(playerid,"Kamu masih membawa armor faction.");
     new Float:current; GetPlayerArmour(playerid,current);
     if(current>0.0) return Error(playerid,"Lepas armor lain terlebih dahulu.");
@@ -302,7 +342,10 @@ stock FactionTable_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return 1;
         if(listitem<0||listitem>=FT_ConfigCount[playerid]) return Error(playerid,"Output Gun Table tidak valid.");
-        if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty]) return Error(playerid,"Akses Gun Table memerlukan PD On Duty.");
+        if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty]||
+            pData[playerid][pFaction]!=FT_ConfigFaction[playerid]||
+            pData[playerid][pID]!=FT_ConfigDbId[playerid])
+            return Error(playerid,"Sesi Gun Table tidak valid. Buka kembali /fguntable.");
         return FT_CraftConfigured(playerid,FT_ConfigIds[playerid][listitem]);
     }
     if(dialogid==FT_GUN_LIST)
@@ -367,7 +410,7 @@ stock FactionTable_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==FT_ARMOR_AMOUNT)
     {
         if(!response) return 1;
-        return FT_TakeArmor(playerid,80);
+        return FT_TakeArmor(playerid,FT_ARMOR_UNIT);
     }
     #pragma unused inputtext
     return 0;
