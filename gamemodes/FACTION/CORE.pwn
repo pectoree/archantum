@@ -605,6 +605,7 @@ public FactionCore_OnFactionList(playerid,playerdbid)
 }
 forward FactionEditor_ShowPointTypes(playerid,factionid);
 forward FactionEditor_ShowStorageMenu(playerid,factionid);
+forward FE_ShowRecipeMenu(playerid,factionid);
 forward FE_ShowLockerCats(playerid,factionid);
 
 stock FactionCore_ShowEditMenu(playerid,factionid)
@@ -1524,6 +1525,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==8) return FactionCore_ShowLockerEditor(playerid,id);
         if(listitem==9) return FactionEditor_ShowPointTypes(playerid,id);
         if(listitem==10) return FactionEditor_ShowStorageMenu(playerid,id);
+        if(listitem==11) return FE_ShowRecipeMenu(playerid,id);
         return 1;
     }
     if(dialogid==FC_EDIT_INPUT)
