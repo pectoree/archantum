@@ -12,6 +12,13 @@
 #define FE_RECIPE_LIST 62010
 #define FE_RECIPE_ACTIONS 62011
 #define FE_ING_INPUT 62012
+#define FE_WEAPON_PREVIEW 62013
+#define FE_WEAPON_AMMO 62014
+#define FE_MAX_WEAPON_PICK 28
+new FE_WeaponPickIds[MAX_PLAYERS][FE_MAX_WEAPON_PICK];
+new FE_WeaponSelected[MAX_PLAYERS];
+new const FE_WeaponIds[] = {22,23,24,25,26,27,28,29,30,31,32,33,34,16,17,18,35,36,37,38,39,40,41,42,43,44,45,46};
+new const FE_WeaponModels[] = {346,347,348,349,350,351,352,353,355,356,372,357,358,342,343,344,359,360,361,362,363,364,365,366,367,368,369,371};
 
 #define FE_MAX_RECIPES 32
 new FE_TableType[MAX_PLAYERS][16];
@@ -226,7 +233,69 @@ stock FactionEditor_ShowStorageMenu(playerid,factionid)
     FE_Faction[playerid]=factionid;
     FE_PlayerDbId[playerid]=pData[playerid][pID];
     return ShowPlayerDialog(playerid,FE_STORAGE_MENU,DIALOG_STYLE_LIST,"Faction Storage Settings",
-        "Add / Enable Item\nView Configured Items","Select","Back");
+        "Add / Enable Item\nView Configured Items\nWeapon Models (Preview)","Select","Back");
+}
+stock FE_ShowWeaponPreview(playerid)
+{
+    new models[4096],line[96],label[32];
+    for(new i;i<sizeof(FE_WeaponIds)&&i<FE_MAX_WEAPON_PICK;i++)
+    {
+        FE_WeaponPickIds[playerid][i]=FE_WeaponIds[i];
+        switch(FE_WeaponIds[i])
+        {
+            case 16: format(label,sizeof(label),"Grenade");
+            case 17: format(label,sizeof(label),"Tear Gas");
+            case 18: format(label,sizeof(label),"Molotov");
+            case 22: format(label,sizeof(label),"Pistol");
+            case 23: format(label,sizeof(label),"Silenced Pistol");
+            case 24: format(label,sizeof(label),"Desert Eagle");
+            case 25: format(label,sizeof(label),"Shotgun");
+            case 26: format(label,sizeof(label),"Sawn-Off");
+            case 27: format(label,sizeof(label),"Combat Shotgun");
+            case 28: format(label,sizeof(label),"Micro SMG");
+            case 29: format(label,sizeof(label),"MP5");
+            case 30: format(label,sizeof(label),"AK-47");
+            case 31: format(label,sizeof(label),"M4");
+            case 32: format(label,sizeof(label),"TEC-9");
+            case 33: format(label,sizeof(label),"Rifle");
+            case 34: format(label,sizeof(label),"Sniper Rifle");
+            case 35: format(label,sizeof(label),"Rocket Launcher");
+            case 36: format(label,sizeof(label),"Heat-Seeking");
+            case 37: format(label,sizeof(label),"Flamethrower");
+            case 38: format(label,sizeof(label),"Minigun");
+            case 39: format(label,sizeof(label),"Satchel");
+            case 40: format(label,sizeof(label),"Detonator");
+            case 41: format(label,sizeof(label),"Spray Can");
+            case 42: format(label,sizeof(label),"Fire Extinguisher");
+            case 43: format(label,sizeof(label),"Camera");
+            case 44: format(label,sizeof(label),"Night Vision");
+            case 45: format(label,sizeof(label),"Thermal Goggles");
+            case 46: format(label,sizeof(label),"Parachute");
+            default: format(label,sizeof(label),"Weapon");
+        }
+        format(line,sizeof(line),"%d(0.0,0.0,-45.0,1.0)\\t%s\\n",FE_WeaponModels[i],label);
+        strcat(models,line,sizeof(models));
+    }
+    return ShowPlayerDialog(playerid,FE_WEAPON_PREVIEW,DIALOG_STYLE_PREVIEW_MODEL,
+        "Faction Storage - Weapon List",models,"Select","Cancel");
+}
+stock FE_SaveWeaponConfig(playerid,ammo)
+{
+    if(FE_WeaponSelected[playerid]<1||ammo<0||ammo>10000) return Error(playerid,"Weapon atau ammo tidak valid.");
+    new query[384];
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO faction_weapon_settings(faction_id,weapon_id,ammo_per_take,enabled) VALUES(%d,%d,%d,1) ON DUPLICATE KEY UPDATE ammo_per_take=VALUES(ammo_per_take),enabled=1",
+        FE_Faction[playerid],FE_WeaponSelected[playerid],ammo);
+    mysql_tquery(g_SQL,query,"FE_OnWeaponSaved","dd",playerid,FE_PlayerDbId[playerid]);
+    return 1;
+}
+forward FE_OnWeaponSaved(playerid,playerdbid);
+public FE_OnWeaponSaved(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Konfigurasi senjata gagal disimpan.");
+    Info(playerid,"Senjata ID %d masuk daftar Storage dengan ammo per take diperbarui.",FE_WeaponSelected[playerid]);
+    return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
 }
 stock FactionEditor_AddStorageItem(playerid)
 {
@@ -499,7 +568,23 @@ public FE_OnRecipeSaved(playerid,playerdbid)
         if(!response) return FactionCore_ShowEditMenu(playerid,FE_Faction[playerid]);
         if(listitem==0) return FactionEditor_AddStorageItem(playerid);
         if(listitem==1) return FactionEditor_LoadStorageItems(playerid);
+        if(listitem==2) return FE_ShowWeaponPreview(playerid);
         return 1;
+    }
+    if(dialogid==FE_WEAPON_PREVIEW)
+    {
+        if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
+        if(listitem<0||listitem>=sizeof(FE_WeaponIds)||listitem>=FE_MAX_WEAPON_PICK)
+            return Error(playerid,"Pilihan weapon preview tidak valid.");
+        FE_WeaponSelected[playerid]=FE_WeaponPickIds[playerid][listitem];
+        return ShowPlayerDialog(playerid,FE_WEAPON_AMMO,DIALOG_STYLE_INPUT,"Weapon Ammo Settings",
+            "Masukkan ammo yang diberikan setiap mengambil 1 senjata (0-10000):","Save","Cancel");
+    }
+    if(dialogid==FE_WEAPON_AMMO)
+    {
+        if(!response) return FE_ShowWeaponPreview(playerid);
+        if(!IsNumeric(inputtext)) return Error(playerid,"Ammo harus berupa angka.");
+        return FE_SaveWeaponConfig(playerid,strval(inputtext));
     }
     if(dialogid==FE_STORAGE_ADD)
     {
