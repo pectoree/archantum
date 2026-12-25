@@ -37,7 +37,7 @@ CMD:acmds(playerid)
 	/createfc /editfc /deletefc /checkfc /createfaction /editfaction\n\
 	/listfaction /setfguntable /editfguntable /setfdrugtable\n\
 	/editfdrugtable /createfgarage /editfgarage /deletefgarage\n\
-	/fgarage /fbroke /fdespawn /frepair /publicservice /fservice\n\
+	/fgarage /fbroke /fdespawn /frepair /fservice\n\
 	/pmdc /emdc /listcolor /createfishing /editfishing /deletefishing\n\
 	/restart fishing /restartradar");
 
