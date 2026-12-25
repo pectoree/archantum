@@ -133,7 +133,7 @@ CMD:editgarage(playerid,params[])
         for(new model=400;model<=611;model++)
         {
             format(name,sizeof(name),"%s",GetVehicleModelName(model));
-            format(line,sizeof(line),"%d(0.0,0.0,-45.0,1.0)\\t%s\\n",model,name);
+            format(line,sizeof(line),"%d(0.0,0.0,-45.0,1.0)\t%s\n",model,name);
             strcat(models,line,sizeof(models));
         }
         return ShowPlayerDialog(playerid,FG_DLG_MODEL_PREVIEW,DIALOG_STYLE_PREVIEW_MODEL,
