@@ -10,6 +10,8 @@
 #define FE_MAX_POINTS 32
 
 new FE_Faction[MAX_PLAYERS];
+new FE_PointType[MAX_PLAYERS][24];
+new FE_Query[512];
 new FE_PlayerDbId[MAX_PLAYERS];
 new FE_PointAction[MAX_PLAYERS];
 new FE_PointCount[MAX_PLAYERS];
