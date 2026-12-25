@@ -13,6 +13,7 @@ SELECT
             'service.staff',
             'locker.access',
             'locker.duty',
+            'locker.weapon',
             'locker.uniform',
             'locker.armor',
             'locker.medical',
@@ -36,6 +37,7 @@ CROSS JOIN (
     UNION ALL SELECT 'locker.manage'
     UNION ALL SELECT 'locker.access'
     UNION ALL SELECT 'locker.duty'
+    UNION ALL SELECT 'locker.weapon'
     UNION ALL SELECT 'locker.uniform'
     UNION ALL SELECT 'locker.armor'
     UNION ALL SELECT 'locker.medical'
