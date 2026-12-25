@@ -9,7 +9,7 @@
 #pragma warning disable 239, 214
 
 #define SAMP_COMPAT
-#include <open.mp>
+#include <a_samp>
 #include <strlib>
 #undef MAX_PLAYERS
 #define MAX_PLAYERS	500
