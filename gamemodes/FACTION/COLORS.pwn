@@ -342,7 +342,7 @@ new const FC_VehicleHex[][7] =
     "4A4442",
     "28344E"
 };
-new FC_ColorRows[MAX_PLAYERS][FC_COLOR_PAGE_SIZE];
+new FC_ColorRows[MAX_PLAYERS][FC_COLOR_PAGE_SIZE+2];
 new FC_ColorCount[MAX_PLAYERS], FC_ColorPage[MAX_PLAYERS], FC_ColorMode[MAX_PLAYERS];
 
 stock FactionCore_ColorIdToRGB(id,&color)
@@ -384,11 +384,21 @@ stock FactionColor_ShowVehicles(playerid,page)
     new list[2600],line[96],row=0,start=page*FC_COLOR_PAGE_SIZE,end=start+FC_COLOR_PAGE_SIZE;
     if(end>sizeof(FC_VehicleHex)) end=sizeof(FC_VehicleHex);
     format(list,sizeof(list),"ID\tPreview\tHEX\n");
+    if(page>0)
+    {
+        FC_ColorRows[playerid][row++]=-1;
+        strcat(list,"< Previous Page\t\t\n");
+    }
     for(new i=start;i<end;i++)
     {
         FC_ColorRows[playerid][row++]=i;
         format(line,sizeof(line),"%d\t{%s}██{FFFFFF}\t#%s / 0x%s\n",i,FC_VehicleHex[i],FC_VehicleHex[i],FC_VehicleHex[i]);
         strcat(list,line);
+    }
+    if(page+1<pages)
+    {
+        FC_ColorRows[playerid][row++]=-2;
+        strcat(list,"Next Page >\t\t\n");
     }
     FC_ColorCount[playerid]=row;
     new title[48];
@@ -420,6 +430,8 @@ stock FactionColor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return FactionColor_ShowMain(playerid);
         if(listitem<0||listitem>=FC_ColorCount[playerid]) return Error(playerid,"Vehicle color tidak valid.");
         new id=FC_ColorRows[playerid][listitem],detail[128];
+        if(id==-1) return FactionColor_ShowVehicles(playerid,FC_ColorPage[playerid]-1);
+        if(id==-2) return FactionColor_ShowVehicles(playerid,FC_ColorPage[playerid]+1);
         format(detail,sizeof(detail),"Vehicle Color ID: %d\nPreview: {%s}████████{FFFFFF}\nHEX: #%s\n0xHEX: 0x%s",id,FC_VehicleHex[id],FC_VehicleHex[id],FC_VehicleHex[id]);
         FC_ColorMode[playerid]=1;
         return ShowPlayerDialog(playerid,FC_COLOR_DETAIL,DIALOG_STYLE_MSGBOX,"Vehicle Color Detail",detail,"Back","");

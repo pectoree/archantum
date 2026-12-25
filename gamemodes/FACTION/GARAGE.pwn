@@ -18,7 +18,8 @@ new bool:FG_DespawnPending[MAX_PLAYERS];
 new FG_PendingVehicle[MAX_PLAYERS],FG_PendingAsset[MAX_PLAYERS],FG_PendingFaction[MAX_PLAYERS],FG_PendingDbId[MAX_PLAYERS];
 
 
-new Text3D:FG_GarageLabels[128],FG_GaragePickups[128],FG_GarageLabelCount;
+new Text3D:FG_GarageLabels[128];
+new FG_GaragePickups[128],FG_GarageLabelCount;
 stock FactionGarage_LoadPoints()
 {
     mysql_tquery(g_SQL,"SELECT g.id,g.garage_type,g.name,g.posx,g.posy,g.posz,g.world,g.interior,f.name AS faction_name FROM faction_garages g JOIN factions f ON f.id=g.faction_id WHERE g.active=1 AND f.is_active=1 ORDER BY g.faction_id,g.id","FactionGarage_OnPointsLoaded");
