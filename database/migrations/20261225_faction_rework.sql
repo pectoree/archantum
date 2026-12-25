@@ -215,11 +215,8 @@ BEGIN
     LIMIT 1;
 
     IF v_state IS NULL THEN
-        RETURN IF(EXISTS(
-            SELECT 1 FROM faction_permissions
-            WHERE faction_id = p_faction AND rank_level = p_rank
-              AND permission_key = p_permission AND allowed = 1
-        ), 1, 0);
+        -- An assigned custom tier denies keys that have not been configured yet.
+        RETURN 0;
     END IF;
 
     IF v_state = 1 THEN
