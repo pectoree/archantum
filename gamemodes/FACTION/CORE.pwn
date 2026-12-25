@@ -385,7 +385,7 @@ forward FactionCore_ColorIdToRGB(id,&color);
 stock FactionCore_LoadPoints()
 {
     mysql_tquery(g_SQL,
-        "SELECT p.point_type,p.point_code,p.posx,p.posy,p.posz,p.world,p.interior,f.name AS faction_name FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE f.is_active=1 AND p.point_type IN ('locker','management','gun_table','drug_table','service','services') ORDER BY p.faction_id,p.point_type,p.point_code",
+        "SELECT p.point_type,p.point_code,p.posx,p.posy,p.posz,p.world,p.interior,f.name AS faction_name FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE f.is_active=1 AND p.point_type IN ('locker','management','gun_table','drug_table','food_table','storage','arrest','public_service','faction_service','service','services') ORDER BY p.faction_id,p.point_type,p.point_code",
         "FactionCore_OnPointsLoaded");
     return 1;
 }
@@ -416,6 +416,31 @@ public FactionCore_OnPointsLoaded()
         {
             color=COLOR_LBLUE;
             format(label,sizeof(label),"[FACTION LOCKER - %s]\nLocation %d | /locker",faction,code+1);
+        }
+        else if(!strcmp(type,"public_service",true))
+        {
+            color=COLOR_YELLOW;
+            format(label,sizeof(label),"[PUBLIC SERVICE - %s]\n/pservice",faction);
+        }
+        else if(!strcmp(type,"faction_service",true))
+        {
+            color=COLOR_LBLUE;
+            format(label,sizeof(label),"[FACTION SERVICE - %s]\n/fservice",faction);
+        }
+        else if(!strcmp(type,"arrest",true))
+        {
+            color=COLOR_RED;
+            format(label,sizeof(label),"[ARREST POINT - %s]",faction);
+        }
+        else if(!strcmp(type,"food_table",true))
+        {
+            color=COLOR_GREEN;
+            format(label,sizeof(label),"[FOOD TABLE - %s]\n/foodtable",faction);
+        }
+        else if(!strcmp(type,"storage",true))
+        {
+            color=COLOR_LBLUE;
+            format(label,sizeof(label),"[FACTION STORAGE - %s]",faction);
         }
         else if(!strcmp(type,"management",true))
         {
@@ -514,12 +539,16 @@ public FactionCore_OnFactionList(playerid,playerdbid)
     }
     return ShowPlayerDialog(playerid,FC_EDIT_FACTION_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Pilih Faction",list,"Pilih","Tutup");
 }
+forward FactionEditor_ShowPointTypes(playerid,factionid);
+forward FactionEditor_ShowStorageMenu(playerid,factionid);
+forward FactionEditor_ShowLockerCategories(playerid,factionid);
+
 stock FactionCore_ShowEditMenu(playerid,factionid)
 {
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_EDIT_MENU,DIALOG_STYLE_LIST,"Edit Faction",
-        "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nManagement Locker\nRank Management\nPaycheck Configuration\nLocker Storage Capacity\nFaction Locker (Set/Location/Isi/Delete)",
+        "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nManagement Locker\nRank Management\nPaycheck Configuration\nLocker Storage Capacity\nFaction Locker Settings\nFaction Point Management\nFaction Storage Settings",
         "Pilih","Tutup");
 }
 stock FactionCore_ShowLockerEditor(playerid,factionid)
@@ -535,7 +564,7 @@ stock FactionCore_ShowLockerContents(playerid,factionid)
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_LOCKER_CONTENTS,DIALOG_STYLE_LIST,"Isi Faction Locker",
-        "Skin per Rank\nWeapon / Stock (PD)","Pilih","Kembali");
+        "Skin per Rank\nLocker Take Categories (Items/Weapons/Armor)","Pilih","Kembali");
 }
 stock FactionCore_ShowLockerPoints(playerid,factionid,action)
 {
@@ -1375,7 +1404,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Skin per Rank",
                 "Masukkan format: [rank] [skinid]. Contoh: 7 280","Simpan","Batal");
         }
-        if(listitem==1) return FactionTable_AdminEdit(playerid,id);
+        if(listitem==1) return FactionEditor_ShowLockerCategories(playerid,id);
         return 1;
     }
     if(dialogid==FC_LOCKER_POINTS)
@@ -1429,6 +1458,8 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==6) { FC_EditMode[playerid]=5; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Paycheck Faction","Masukkan format [interval menit] [nominal]. Contoh: 60 500","Simpan","Batal"); }
         if(listitem==7) { FC_EditMode[playerid]=6; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Locker Storage Capacity","Masukkan format [slot 1-30] [kapasitas kg 1-1000]. Contoh: 30 80","Simpan","Batal"); }
         if(listitem==8) return FactionCore_ShowLockerEditor(playerid,id);
+        if(listitem==9) return FactionEditor_ShowPointTypes(playerid,id);
+        if(listitem==10) return FactionEditor_ShowStorageMenu(playerid,id);
         return 1;
     }
     if(dialogid==FC_EDIT_INPUT)
