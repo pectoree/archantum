@@ -153,6 +153,13 @@ public FP_OnPerms(playerid,playerdbid)
     }
     return ShowPlayerDialog(playerid,FP_PERMS,DIALOG_STYLE_TABLIST_HEADERS,"Permission State: ✓ / – / X",list,"Change","Back");
 }
+forward FP_OnPermSaved(playerid,playerdbid);
+public FP_OnPermSaved(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Permission gagal diperbarui.");
+    return FP_ShowPermissions(playerid);
+}
 forward FP_OnTierSaved(playerid,playerdbid);
 public FP_OnTierSaved(playerid,playerdbid)
 {
