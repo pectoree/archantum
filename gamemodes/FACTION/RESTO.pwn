@@ -49,15 +49,8 @@ stock FactionResto_InventoryConsume(playerid,item[],amount)
 
 CMD:setfoodtable(playerid,params[])
 {
-    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
-    new factionid,query[768],Float:x,Float:y,Float:z,Float:a;
-    if(sscanf(params,"d",factionid)) return Usage(playerid,"/setfoodtable [idfaction]");
-    GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
-    mysql_format(g_SQL,query,sizeof(query),
-        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT id,'food_table',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions WHERE id=%d AND type='RESTO' AND is_active=1 ON DUPLICATE KEY UPDATE posx=VALUES(posx),posy=VALUES(posy),posz=VALUES(posz),posa=VALUES(posa),world=VALUES(world),interior=VALUES(interior)",
-        x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid);
-    mysql_tquery(g_SQL,query,"FactionResto_OnPointSaved","dd",playerid,pData[playerid][pID]);
-    return 1;
+    #pragma unused params
+    return Error(playerid,"Pengaturan point dan resep sekarang hanya melalui /editfaction.");
 }
 forward FactionResto_OnPointSaved(playerid,dbid);
 public FactionResto_OnPointSaved(playerid,dbid)
@@ -70,15 +63,8 @@ public FactionResto_OnPointSaved(playerid,dbid)
 
 CMD:editfoodtable(playerid,params[])
 {
-    new factionid,query[256];
-    if(sscanf(params,"d",factionid)) return Usage(playerid,"/editfoodtable [idfaction]");
-    if(factionid!=pData[playerid][pFaction]||!FactionResto_IsMember(playerid))
-        return Error(playerid,"Kamu harus anggota RESTO dari faction yang sama.");
-    mysql_format(g_SQL,query,sizeof(query),
-        "SELECT allowed FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='locker.manage' LIMIT 1",
-        factionid,pData[playerid][pFactionRank]);
-    mysql_tquery(g_SQL,query,"FR_OnEditAccess","ddd",playerid,pData[playerid][pID],factionid);
-    return 1;
+    #pragma unused params
+    return Error(playerid,"Pengaturan point dan resep sekarang hanya melalui /editfaction.");
 }
 forward FR_OnEditAccess(playerid,playerdbid,factionid);
 public FR_OnEditAccess(playerid,playerdbid,factionid)
@@ -94,12 +80,8 @@ public FR_OnEditAccess(playerid,playerdbid,factionid)
 }
 CMD:deletefoodtable(playerid,params[])
 {
-    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
-    new factionid,query[256];
-    if(sscanf(params,"d",factionid)) return Usage(playerid,"/deletefoodtable [idfaction]");
-    mysql_format(g_SQL,query,sizeof(query),"DELETE FROM faction_points WHERE faction_id=%d AND point_type='food_table'",factionid);
-    mysql_tquery(g_SQL,query,"FactionResto_OnPointDeleted","dd",playerid,pData[playerid][pID]);
-    return 1;
+    #pragma unused params
+    return Error(playerid,"Pengaturan point dan resep sekarang hanya melalui /editfaction.");
 }
 forward FactionResto_OnPointDeleted(playerid,dbid);
 public FactionResto_OnPointDeleted(playerid,dbid)
