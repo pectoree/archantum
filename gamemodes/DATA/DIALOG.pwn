@@ -12,6 +12,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if(ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(FactionCore_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(FactionEditor_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
+    if(FactionStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(FactionServices_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(FactionTable_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(FactionMD_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
