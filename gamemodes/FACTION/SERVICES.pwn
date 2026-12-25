@@ -54,6 +54,7 @@ stock FactionServices_OpenPoint(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn])
         return Error(playerid,"Kamu harus login untuk menggunakan Public Service.");
+    Info(playerid,"Memuat Public Service...");
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
@@ -82,7 +83,7 @@ public FactionServices_OnPoint(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Database Public Service gagal dibaca.");
-    if(!cache_num_rows()) return Error(playerid,"Kamu tidak berada di Services faction.");
+    if(!cache_num_rows()) return Error(playerid,"Point Public Service tidak ditemukan di lokasi ini. Pastikan kamu berada di titik Services faction.");
     new Float:x,Float:y,Float:z,world,interior;
     cache_get_value_name_int(0,"faction_id",SVC_Faction[playerid]);
     cache_get_value_name(0,"type",SVC_Type[playerid],sizeof(SVC_Type[]));
@@ -97,8 +98,10 @@ public FactionServices_OnPoint(playerid,playerdbid)
         return Error(playerid,"Kamu harus berada tepat di point Services faction.");
     foreach(new i:Player)
     {
-        if(pData[i][IsLoggedIn]&&pData[i][pFaction]==SVC_Faction[playerid]&&pData[i][pOnDuty])
-            return Error(playerid,"Ada petugas faction yang sedang On Duty. Silakan minta layanan langsung kepada petugas.");
+        if(!pData[i][IsLoggedIn]||pData[i][pFaction]!=SVC_Faction[playerid]||!pData[i][pOnDuty]) continue;
+        if(GetPlayerVirtualWorld(i)!=world||GetPlayerInterior(i)!=interior) continue;
+        if(IsPlayerInRangeOfPoint(i,8.0,x,y,z))
+            return Error(playerid,"Ada petugas faction On Duty di sekitar titik layanan. Silakan minta layanan langsung kepada petugas.");
     }
     SVC_StaffMode[playerid]=0;
     SVC_TargetId[playerid]=playerid;
