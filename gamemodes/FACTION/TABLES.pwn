@@ -235,7 +235,7 @@ stock FT_ShowLockerWeapons(playerid)
 {
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT w.item_key,w.quantity,COALESCE(a.quantity,0) AS ammo,s.ammo_per_take FROM faction_storage w JOIN faction_weapon_settings s ON s.faction_id=w.faction_id AND s.weapon_id=CAST(w.item_key AS UNSIGNED) AND s.enabled=1 LEFT JOIN faction_storage a ON a.faction_id=w.faction_id AND a.item_type='AMMO' AND a.item_key=w.item_key WHERE w.faction_id=%d AND w.item_type='WEAPON' AND w.quantity>0 ORDER BY CAST(w.item_key AS UNSIGNED)",
+        "SELECT w.item_key,w.quantity,s.ammo_per_take AS ammo FROM faction_storage w JOIN faction_weapon_settings s ON s.faction_id=w.faction_id AND s.weapon_id=CAST(w.item_key AS UNSIGNED) AND s.enabled=1 WHERE w.faction_id=%d AND w.item_type='WEAPON' AND w.quantity>0 ORDER BY CAST(w.item_key AS UNSIGNED)",
         pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"FT_OnLockerWeapons","dd",playerid,pData[playerid][pID]);
     return 1;
