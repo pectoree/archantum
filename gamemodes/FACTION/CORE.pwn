@@ -1587,7 +1587,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
                 new skins[16384],line[64];
                 for(new skin=0;skin<=311;skin++)
                 {
-                    format(line,sizeof(line),"%d(0.0,0.0,-45.0,1.0)\\tSkin %d\\n",skin,skin);
+                    format(line,sizeof(line),"%d(0.0,0.0,-45.0,1.0)\tSkin %d\n",skin,skin);
                     strcat(skins,line,sizeof(skins));
                 }
                 return ShowPlayerDialog(playerid,FC_PREVIEW_SKIN,DIALOG_STYLE_PREVIEW_MODEL,
