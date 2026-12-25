@@ -11,46 +11,66 @@ CMD:acmds(playerid)
 	if(pData[playerid][pHelpType] == 1)
 		return HelpDesc_Show(playerid, HELP_DESC_ADMIN);
 
-	new line3[2480];
+	new line3[3500];
 	strcat(line3, ""WHITE_E"Helper Commands:"LB2_E"\n\
- 	/aduty /a /h /asay /togooc /o /goto /gethere /freeze /unfreeze /arevive /spec /slap\n\
- 	/caps /peject /astats /ostats /acuff /auncuff /jetpack /getip /aka /akaip /jail /unjail\n\
-	/gotoint /createint /deleteint /listint\n\
+	/aduty /a /h /asay /togooc /o /goto /gethere\n\
+	/freeze /unfreeze /arevive /spec /slap /caps /peject\n\
+	/astats /ostats /acuff /auncuff /jetpack /getip /aka /akaip\n\
+	/jail /unjail /gotoint /createint /deleteint /listint\n\
 	/kick /ban /unban /respawnjobs /setbooster /asettings\n\
-	/reports /asks /ans /ar /dr /vmodels /vehname /apv /aveh /gotoveh /getveh /aject /setvw /adamagelogs");
+	/reports /asks /ans /ar /dr /vmodels /vehname /apv /aveh\n\
+	/gotoveh /getveh /aject /setvw /adamagelogs");
 
 	strcat(line3, "\n\n"WHITE_E"Junior Admin Commands:"LB2_E"\n\
- 	/sethp /setbone /afuel /agl /clearreports /afix /setskin /akill /ann /cd /settime /setweather /gotows /setstress\n\
-    /ojail /owarn /setam /gotoco /gotohouse /gotobisnis /gotodoor /gotoviplocker /gotogs /banip /unbanip /asalve\n\
-    /gotorent /gotows /sendto /frespawnveh /respawnsamd /respawnsana /respawnsapd /respawnsacf /respawnsags /setfish /radarnotice /listfaction");
+	/sethp /setbone /afuel /agl /clearreports /afix /setskin\n\
+	/akill /ann /cd /settime /setweather /gotows /setstress\n\
+	/ojail /owarn /setam /gotoco /gotohouse /gotobisnis\n\
+	/gotodoor /gotoviplocker /gotogs /banip /unbanip /asalve\n\
+	/gotorent /gotows /sendto /frespawnveh /respawnsamd\n\
+	/respawnsana /respawnsapd /respawnsacf /respawnsags\n\
+	/setfish /radarnotice /listfaction");
 
 	strcat(line3, "\n\n"WHITE_E"Senior Admin Commands:"LB2_E"\n\
-	/oban /banucp /areloadweap /resetweap /sethbe /gotodealer /gotopark /gotoobj /gotopfarm /gotosignal\n\
- 	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven \n\
-    /createfc /editfc /deletefc /checkfc /createfaction /editfaction /listfaction /setfguntable /editfguntable /setfdrugtable /editfdrugtable /createfgarage /editfgarage /deletefgarage /fgarage /fbroke /fdespawn /frepair /publicservice /fservice /pmdc /emdc /listcolor /createfishing /editfishing /deletefishing /restart fishing /restartradar");
+	/oban /banucp /areloadweap /resetweap /sethbe /gotodealer\n\
+	/gotopark /gotoobj /gotopfarm /gotosignal /asignal\n\
+	/gotospeedcam /gotoven /createdoor /editdoor\n\
+	/createfc /editfc /deletefc /checkfc /createfaction /editfaction\n\
+	/listfaction /setfguntable /editfguntable /setfdrugtable\n\
+	/editfdrugtable /createfgarage /editfgarage /deletefgarage\n\
+	/fgarage /fbroke /fdespawn /frepair /publicservice /fservice\n\
+	/pmdc /emdc /listcolor /createfishing /editfishing /deletefishing\n\
+	/restart fishing /restartradar");
 
 	strcat(line3, ""WHITE_E"\n\nExclusive Commands:"LB2_E"\n\
-	/setname /setvip /setfaction /setleader /takemoney /takegold /giveweap\n\
-	/veh /destroysveh");
+	/setname /setvip /setfaction /setleader /takemoney /takegold\n\
+	/giveweap /veh /destroysveh");
 
 	strcat(line3, "\n\n"WHITE_E"Management Commands:"LB2_E"\n\
-	/sethelperlevel /setadminname /setmoney /givemoney /setbankmoney /givebankmoney /setjob1 /setjob2 /setjobtime\n\
-	/setmaterial /setcomponent /createpv /destroypv /explode /makequiz /agive /mappinghelp /setlevel /setgender\n\
-	/mappinghelp /resetrobbank /createsignal /editsignal /editspeedcam /createspeedcam /editven /fcreate /ainv\n\
-	/fedit /fdelete /afkick /awskick /setstock /createnpcfam /deletenpcfam /createviplocker /editviplocker /createpayphone /editpayphone /deletefguntable /deletefdrugtable /setmdc /editmdc /deletemdc");
+	/sethelperlevel /setadminname /setmoney /givemoney\n\
+	/setbankmoney /givebankmoney /setjob1 /setjob2 /setjobtime\n\
+	/setmaterial /setcomponent /createpv /destroypv /explode\n\
+	/makequiz /agive /mappinghelp /setlevel /setgender\n\
+	/mappinghelp /resetrobbank /createsignal /editsignal\n\
+	/editspeedcam /createspeedcam /editven /fcreate /ainv\n\
+	/fedit /fdelete /afkick /awskick /setstock /createnpcfam\n\
+	/deletenpcfam /createviplocker /editviplocker /createpayphone\n\
+	/editpayphone /deletefguntable /deletefdrugtable /setmdc\n\
+	/editmdc /deletemdc");
 
 	strcat(line3,"\n\n"WHITE_E"Founder/Developer Commands:"LB2_E"\n\
-	/setadminlevel /setgold /givegold /setstock /setprice /setpassword /createven /editven\n\
-	/createhouse /edithouse /createbisnis /editbisnis /createdealer /editdealer /setitem(inventory) /itemlist(inventory)\n\
-	/restockalldealer /createpfarm /editpfarm /createrent /editrent /createws /wsdelete /wsedit\n\
-	/spdealerall /spbisnisall /sphouseall /restockalldealer /setjobprice /setarmorall /sethpall /sipbisnisall /sipdealerall\n\
-    /createfc /editfc /deletefc /chcekfc /setfish /restartradar");
+	/setadminlevel /setgold /givegold /setstock /setprice\n\
+	/setpassword /createven /editven /createhouse /edithouse\n\
+	/createbisnis /editbisnis /createdealer /editdealer\n\
+	/setitem(inventory) /itemlist(inventory) /restockalldealer\n\
+	/createpfarm /editpfarm /createrent /editrent /createws\n\
+	/wsdelete /wsedit /spdealerall /spbisnisall /sphouseall\n\
+	/restockalldealer /setjobprice /setarmorall /sethpall\n\
+	/sipbisnisall /sipdealerall /createfc /editfc /deletefc\n\
+	/chcekfc /setfish /restartradar");
 
 	strcat(line3, "\n"BLUE_E"Archantum:RP "WHITE_E"- Anti-Cheat is actived.\n\
 	"PINK_E"NOTE: All admin commands log is saved in database! | Abuse Commands? Kick And Demote Premanent!.");
 	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"Archantum:RP"YELLOW_E"Staff Commands", line3, "OK","");
-	return true;
-}
 
 CMD:wl(playerid, params[])
 {		
