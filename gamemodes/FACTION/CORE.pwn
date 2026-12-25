@@ -622,7 +622,7 @@ stock FactionCore_ShowEditMenu(playerid,factionid)
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_EDIT_MENU,DIALOG_STYLE_LIST,"Edit Faction",
-        "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nManagement Locker\nRank Management\nPaycheck Configuration\nLocker Storage Capacity\nFaction Locker Settings\nFaction Point Management\nFaction Storage Settings",
+        "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nManagement Locker\nRank Management\nPaycheck Configuration\nLocker Storage Capacity\nFaction Locker Settings\nFaction Point Management\nFaction Storage Settings\nTable Recipe Settings",
         "Pilih","Tutup");
 }
 stock FactionCore_ShowLockerEditor(playerid,factionid)
