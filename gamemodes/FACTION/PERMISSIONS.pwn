@@ -175,7 +175,10 @@ stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return 1;
         if(listitem<0||listitem>FP_TierCount[playerid]) return Error(playerid,"Pilihan tier tidak valid.");
         if(listitem==FP_TierCount[playerid])
+        {
+            SetPVarInt(playerid,"FP_TIER_ACTION",1);
             return ShowPlayerDialog(playerid,FP_TIER_NAME,DIALOG_STYLE_INPUT,"Create Permission Tier","Masukkan nama tier baru (maks. 32 karakter):","Create","Cancel");
+        }
         FP_CurrentTier[playerid]=FP_TierIds[playerid][listitem];
         SetPVarInt(playerid,"FP_TIER_INDEX",listitem);
         return FP_ShowTierActions(playerid);
@@ -185,9 +188,18 @@ stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return FactionPerm_ShowTiers(playerid);
         if(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=FP_Faction[playerid]) return Error(playerid,"Akses tier tidak valid.");
         if(isnull(inputtext)||strlen(inputtext)>32) return Error(playerid,"Nama tier wajib diisi, maksimal 32 karakter.");
-        mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
-            "INSERT INTO faction_permission_tiers(faction_id,tier_name,sort_order) VALUES(%d,'%e',(SELECT COALESCE(MAX(sort_order),0)+1 FROM (SELECT sort_order FROM faction_permission_tiers WHERE faction_id=%d) AS t))",
-            FP_Faction[playerid],inputtext,FP_Faction[playerid]);
+        if(GetPVarInt(playerid,"FP_TIER_ACTION")==2)
+        {
+            mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
+                "UPDATE faction_permission_tiers SET tier_name='%e' WHERE id=%d AND faction_id=%d",
+                inputtext,FP_CurrentTier[playerid],FP_Faction[playerid]);
+        }
+        else
+        {
+            mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
+                "INSERT INTO faction_permission_tiers(faction_id,tier_name,sort_order) SELECT %d,'%e',COALESCE(MAX(sort_order),0)+1 FROM faction_permission_tiers WHERE faction_id=%d",
+                FP_Faction[playerid],inputtext,FP_Faction[playerid]);
+        }
         mysql_tquery(g_SQL,FP_Query,"FP_OnTierSaved","dd",playerid,FP_PlayerDbId[playerid]);
         return 1;
     }
@@ -195,7 +207,10 @@ stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return FactionPerm_ShowTiers(playerid);
         if(listitem==0)
+        {
+            SetPVarInt(playerid,"FP_TIER_ACTION",2);
             return ShowPlayerDialog(playerid,FP_TIER_NAME,DIALOG_STYLE_INPUT,"Rename Permission Tier","Masukkan nama tier baru:","Save","Cancel");
+        }
         if(listitem==1) return FP_ShowRankList(playerid);
         if(listitem==2) return FP_ShowPermissions(playerid);
         if(listitem==3)
@@ -226,7 +241,7 @@ stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         mysql_format(g_SQL,q,sizeof(q),
             "UPDATE faction_tier_permissions SET permission_state=CASE permission_state WHEN 1 THEN 0 WHEN 0 THEN -1 ELSE 1 END WHERE tier_id=%d AND permission_key='%e'",
             FP_CurrentTier[playerid],FP_PermKeys[playerid][listitem]);
-        mysql_tquery(g_SQL,q,"FP_OnTierSaved","dd",playerid,FP_PlayerDbId[playerid]);
+        mysql_tquery(g_SQL,q,"FP_OnPermSaved","dd",playerid,FP_PlayerDbId[playerid]);
         return 1;
     }
     return 0;
