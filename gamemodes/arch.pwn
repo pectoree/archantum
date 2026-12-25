@@ -1961,6 +1961,7 @@ public PDialog_OnGameModeInit()
 	SetTimer("FactionCore_AutoPayTick",60000,true);
 	FactionCore_AutoPayTick();
 	FactionCore_LoadPoints();
+	FactionMDC_LoadPoints();
 	FactionGarage_LoadPoints();
 	mysql_tquery(g_SQL, "SELECT * FROM `carstorage`", "VehicleInventoryLoaded");
 	mysql_tquery(g_SQL, "SELECT * FROM `fire`", "Fire_Load");

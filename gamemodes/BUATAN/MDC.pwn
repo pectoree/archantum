@@ -1,3 +1,57 @@
+#define MAX_FACTION_MDC_POINTS 128
+new Text3D:FactionMDCLabels[MAX_FACTION_MDC_POINTS];
+new FactionMDCPickups[MAX_FACTION_MDC_POINTS];
+new FactionMDCLabelCount;
+
+stock FactionMDC_LoadPoints()
+{
+    mysql_tquery(g_SQL,
+        "SELECT m.id,m.posx,m.posy,m.posz,m.world,m.interior,f.name AS faction_name,f.type AS faction_type FROM faction_mdc_points m JOIN factions f ON f.id=m.faction_id WHERE m.active=1 AND f.is_active=1 AND f.type IN ('PD','MD') ORDER BY m.id LIMIT 128",
+        "FactionMDC_OnPointsLoaded");
+    return 1;
+}
+forward FactionMDC_OnPointsLoaded();
+public FactionMDC_OnPointsLoaded()
+{
+    for(new i;i<FactionMDCLabelCount;i++)
+    {
+        if(IsValidDynamic3DTextLabel(FactionMDCLabels[i]))
+            DestroyDynamic3DTextLabel(FactionMDCLabels[i]);
+        if(IsValidDynamicPickup(FactionMDCPickups[i]))
+            DestroyDynamicPickup(FactionMDCPickups[i]);
+    }
+    FactionMDCLabelCount=0;
+
+    new rows=cache_num_rows();
+    for(new i;i<rows && FactionMDCLabelCount<MAX_FACTION_MDC_POINTS;i++)
+    {
+        new faction[48],type[8],world,interior;
+        new Float:x,Float:y,Float:z;
+        cache_get_value_name(i,"faction_name",faction,sizeof(faction));
+        cache_get_value_name(i,"faction_type",type,sizeof(type));
+        cache_get_value_name_int(i,"world",world);
+        cache_get_value_name_int(i,"interior",interior);
+        cache_get_value_name_float(i,"posx",x);
+        cache_get_value_name_float(i,"posy",y);
+        cache_get_value_name_float(i,"posz",z);
+
+        new label[160],color=COLOR_BLUE;
+        if(!strcmp(type,"PD",true))
+            format(label,sizeof(label),"[PD MDC - %s]\\n/pmdc",faction);
+        else
+        {
+            color=COLOR_PINK;
+            format(label,sizeof(label),"[MD MDC - %s]\\n/emdc",faction);
+        }
+        new slot=FactionMDCLabelCount++;
+        FactionMDCLabels[slot]=CreateDynamic3DTextLabel(label,color,x,y,z+0.25,12.0,
+            INVALID_PLAYER_ID,INVALID_VEHICLE_ID,0,world,interior,-1,15.0);
+        FactionMDCPickups[slot]=CreateDynamicPickup(1239,23,x,y,z,world,interior,-1,15.0);
+    }
+    printf("[FACTION MDC] Loaded %d dynamic MDC points.",FactionMDCLabelCount);
+    return 1;
+}
+
 stock FactionMDC_Open(playerid,type[])
 {
     if(pData[playerid][pFaction]<1||!pData[playerid][pOnDuty])
@@ -69,7 +123,11 @@ forward FactionMDC_OnEdit(playerid,dbid);
 public FactionMDC_OnEdit(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    if(cache_affected_rows()>0) Info(playerid,"Faction MDC point berhasil diperbarui.");
+    if(cache_affected_rows()>0)
+    {
+        FactionMDC_LoadPoints();
+        Info(playerid,"Faction MDC point berhasil diperbarui.");
+    }
     else Error(playerid,"MDC point tidak ditemukan atau faction bukan PD/MD.");
     return 1;
 }

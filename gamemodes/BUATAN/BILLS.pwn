@@ -203,19 +203,31 @@ forward LegacyBill_OnAutoPaid(billid);
 public LegacyBill_OnAutoPaid(billid)
 {
     if(!cache_num_rows()) return 1;
-    new success,amount,balance,targetid;
+    new success,reason,amount,balance,targetid;
     cache_get_value_name_int(0,"success",success);
+    cache_get_value_name_int(0,"reason",reason);
     cache_get_value_name_int(0,"amount",amount);
     cache_get_value_name_int(0,"balance",balance);
     cache_get_value_name_int(0,"target",targetid);
-    if(!success) return 1;
-    if(Iter_Contains(tagihan,billid)) Iter_Remove(tagihan,billid);
     foreach(new i:Player)
     {
         if(pData[i][pID]!=targetid) continue;
+        if(!success)
+        {
+            if((reason==2||reason==3) && gettime()-GetPVarInt(i,"BILL_INVOICE_WARN")>=1800)
+            {
+                SetPVarInt(i,"BILL_INVOICE_WARN",gettime());
+                if(reason==2)
+                    Error(i,"Invoice #%d jatuh tempo, tetapi saldo rekening belum mencukupi. Sistem akan mencoba kembali otomatis.",billid);
+                else
+                    Error(i,"Invoice #%d jatuh tempo, tetapi rekening bank belum tersedia. Sistem akan mencoba kembali otomatis.",billid);
+            }
+            break;
+        }
         pData[i][pBankMoney]=balance;
         Info(i,"Invoice #%d jatuh tempo dan otomatis dibayar sebesar %s.",billid,FormatMoney(amount));
         break;
     }
+    if(success && Iter_Contains(tagihan,billid)) Iter_Remove(tagihan,billid);
     return 1;
 }

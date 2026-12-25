@@ -320,9 +320,15 @@ stock FactionCore_ParseColor(const value[],&color)
     new bool:isHexColor=false;
     if((value[0]=='I'||value[0]=='i')&&(value[1]=='D'||value[1]=='d')&&value[2]==':')
     {
-        new idtext[8];
-        strmid(idtext,value,3,strlen(value),sizeof(idtext));
-        return FactionCore_ColorIdToRGB(strval(idtext),color);
+        new paletteid=0,idlength=len-3;
+        if(idlength<1||idlength>2) return 0;
+        for(new i=3;i<len;i++)
+        {
+            if(value[i]<'0'||value[i]>'9') return 0;
+            paletteid=(paletteid*10)+(value[i]-'0');
+            if(paletteid>=36) return 0;
+        }
+        return FactionCore_ColorIdToRGB(paletteid,color);
     }
     if(value[0]=='#')
     {
@@ -499,15 +505,27 @@ forward FactionCore_OnAutoInvoicePaid(invoiceid);
 public FactionCore_OnAutoInvoicePaid(invoiceid)
 {
     if(!cache_num_rows()) return 1;
-    new success,amount,balance,receiver;
+    new success,reason,amount,balance,receiver;
     cache_get_value_name_int(0,"success",success);
+    cache_get_value_name_int(0,"reason",reason);
     cache_get_value_name_int(0,"amount",amount);
     cache_get_value_name_int(0,"balance",balance);
     cache_get_value_name_int(0,"receiver",receiver);
-    if(!success) return 1;
     foreach(new i:Player)
     {
         if(pData[i][pID]!=receiver) continue;
+        if(!success)
+        {
+            if((reason==2||reason==3) && gettime()-GetPVarInt(i,"FC_INVOICE_WARN")>=1800)
+            {
+                SetPVarInt(i,"FC_INVOICE_WARN",gettime());
+                if(reason==2)
+                    Error(i,"Invoice #%d jatuh tempo, tetapi saldo rekening belum mencukupi. Sistem akan mencoba kembali otomatis.",invoiceid);
+                else
+                    Error(i,"Invoice #%d jatuh tempo, tetapi rekening bank belum tersedia. Sistem akan mencoba kembali otomatis.",invoiceid);
+            }
+            break;
+        }
         pData[i][pBankMoney]=balance;
         Info(i,"Invoice #%d jatuh tempo dan otomatis dibayar sebesar %s.",invoiceid,FormatMoney(amount));
         break;

@@ -30,7 +30,9 @@ static const HelpPlayerCommands[][32] =
     "/factionhelp", "/gshop",
     "/myhouse", "/mybis", "/mydealer", "/myvending", "/mypfarm",
     "/buy", "/givehouse", "/givebisnis", "/givedealer",
-    "/inventory", "/items", "/gps", "/calculate", "/whisper", "/sms", "/myfish", "/chechveh"
+    "/inventory", "/items", "/gps", "/calculate", "/whisper", "/sms", "/myfish", "/chechveh",
+    "/listcolor"
+
 };
 
 static const HelpPlayerDescriptions[][128] =
@@ -92,7 +94,9 @@ static const HelpPlayerDescriptions[][128] =
     "Mengirim pesan bisik kepada pemain di sekitar.",
     "Mengirim pesan singkat melalui telepon.",
     "Melihat stok ikan per spesies, jumlah, berat, dan kapasitas tersisa.",
-    "Melihat informasi kendaraan terdekat, pemilik, status, dan cargo ikan."
+    "Melihat informasi kendaraan terdekat, pemilik, status, dan cargo ikan.",
+    "Melihat palet ID Color dan Vehicle Color ID beserta kode HEX dan pratinjau warna."
+
 };
 
 static const HelpPlayerCategory[] =
@@ -105,7 +109,9 @@ static const HelpPlayerCategory[] =
     4,5,
     5,5,5,5,5,
     5,5,5,5,
-    1,1,1,1,1,1,3,1
+    1,1,1,1,1,1,3,1,
+    1
+
 };
 
 // Batas level mengikuti guard permission pada source command yang telah diaudit; command tanpa guard khusus memakai kelompok staff lama:
@@ -150,7 +156,9 @@ static const HelpAdminCommands[][32] =
     "/sipdealerall",
     "/setfish", "/createfishing", "/editfishing", "/deletefishing",
     "/createfc", "/editfc", "/deletefc", "/checkfc",
-    "/createboxitem", "/editboxitem", "/deleteboxitem", "/restart"
+    "/createboxitem", "/editboxitem", "/deleteboxitem", "/restart",
+    "/deletefguntable", "/deletefdrugtable", "/setmdc", "/editmdc", "/deletemdc"
+
 };
 
 static const HelpAdminLevels[] =
@@ -166,7 +174,9 @@ static const HelpAdminLevels[] =
     5, 5, 5, 5, 5, 5, 5, 5, 1, 5, 5, 5, 5, 5, 5, 5,
     5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 5, 6, 6, 6, 6, 6,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-    6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 3
+    6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 3,
+    5, 5, 5, 5, 5
+
 };
 
 static const HelpAdminDescriptions[][128] =
@@ -361,7 +371,9 @@ static const HelpAdminDescriptions[][128] =
     "Membuat titik Box Item baru.",
     "Mengubah lokasi, biaya, atau nama Box Item.",
     "Menghapus titik Box Item yang kosong.",
-    "Mengacak ulang seluruh Fishing Point; gunakan /restart fishing. Jadwal acak berikutnya dimulai ulang selama dua jam."
+    "Mengacak ulang seluruh Fishing Point; gunakan /restart fishing. Jadwal acak berikutnya dimulai ulang selama dua jam.",
+    "Menghapus titik PD Gun Table berdasarkan ID faction.", "Menghapus titik MD Drug Table berdasarkan ID faction.", "Membuat titik MDC dinamis untuk faction PD atau MD.", "Memindahkan titik MDC aktif berdasarkan ID titik.", "Menonaktifkan titik MDC berdasarkan ID titik."
+
 };
 
 
