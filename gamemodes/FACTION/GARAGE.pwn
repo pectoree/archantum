@@ -3,6 +3,7 @@
 #define FG_DLG_BROKE 61201
 #define FG_DLG_BROKE_MENU 61202
 #define FG_DLG_COMPONENT_AMOUNT 61203
+#define FG_DLG_INFO 61204
 #define FG_MAX_CHOICES 40
 
 new FG_ChoiceIds[MAX_PLAYERS][FG_MAX_CHOICES];
@@ -16,6 +17,12 @@ new FG_VehicleFaction[MAX_VEHICLES];
 new FG_VehicleHome[MAX_VEHICLES];
 new bool:FG_DespawnPending[MAX_PLAYERS];
 new FG_PendingVehicle[MAX_PLAYERS],FG_PendingAsset[MAX_PLAYERS],FG_PendingFaction[MAX_PLAYERS],FG_PendingDbId[MAX_PLAYERS];
+
+public FactionGarage_IsFactionVehicle(vehicleid,factionid)
+{
+    if(vehicleid<1||vehicleid>=MAX_VEHICLES||factionid<1||!IsValidVehicle(vehicleid)) return 0;
+    return (FG_VehicleDbId[vehicleid]>0 && FG_VehicleFaction[vehicleid]==factionid && FG_VehicleHome[vehicleid]>0);
+}
 
 
 new Text3D:FG_GarageLabels[128];
@@ -268,7 +275,10 @@ forward FactionGarage_OnMainNear(playerid,playerdbid);
 public FactionGarage_OnMainNear(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(!cache_num_rows()) return Error(playerid,"Kamu tidak berada di point Main Garage faction.");
+    if(!cache_num_rows())
+        return ShowPlayerDialog(playerid,FG_DLG_INFO,DIALOG_STYLE_MSGBOX,"Faction Garage",
+            "Point Main Garage faction tidak ditemukan di sekitar kamu.\nPastikan kamu berada di marker MAIN pada world dan interior yang benar.",
+            "Tutup","");
     cache_get_value_name_int(0,"id",FG_SelectedGarage[playerid]);
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
@@ -282,7 +292,11 @@ public FactionGarage_OnVehicleList(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     FG_ChoiceCount[playerid]=cache_num_rows();
-    if(!FG_ChoiceCount[playerid]) return Error(playerid,"Tidak ada kendaraan yang tersedia di garage ini.");
+    if(!FG_ChoiceCount[playerid])
+        return ShowPlayerDialog(playerid,FG_DLG_INFO,DIALOG_STYLE_MSGBOX,"Faction Garage",
+            "Belum ada kendaraan yang terdaftar pada Main Garage ini.\nAdmin dapat menambahkan kendaraan melalui /editfgarage [idgarage] add.",
+            "Tutup","");
+    if(FG_ChoiceCount[playerid]>FG_MAX_CHOICES) FG_ChoiceCount[playerid]=FG_MAX_CHOICES;
     new list[2048],line[128];
     format(list,sizeof(list),"Model\tStatus\n");
     for(new i;i<FG_ChoiceCount[playerid]&&i<FG_MAX_CHOICES;i++)
@@ -546,7 +560,10 @@ forward FactionGarage_OnBrokeNear(playerid,playerdbid);
 public FactionGarage_OnBrokeNear(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(!cache_num_rows()) return Error(playerid,"Kamu tidak berada di point Broke Garage faction.");
+    if(!cache_num_rows())
+        return ShowPlayerDialog(playerid,FG_DLG_INFO,DIALOG_STYLE_MSGBOX,"Broke Garage",
+            "Point Broke Garage faction tidak ditemukan di sekitar kamu.\nPastikan kamu berada di marker BROKE pada world dan interior yang benar.",
+            "Tutup","");
     cache_get_value_name_int(0,"id",FG_RepairPoint[playerid]);
     cache_get_value_name_float(0,"spawnx",FG_RepairX[playerid]); cache_get_value_name_float(0,"spawny",FG_RepairY[playerid]);
     cache_get_value_name_float(0,"spawnz",FG_RepairZ[playerid]); cache_get_value_name_float(0,"spawna",FG_RepairA[playerid]);
@@ -631,7 +648,12 @@ forward FactionGarage_OnBrokeList(playerid,playerdbid);
 public FactionGarage_OnBrokeList(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    FG_ChoiceCount[playerid]=cache_num_rows(); if(!FG_ChoiceCount[playerid]) return Error(playerid,"Tidak ada kendaraan di Broke Garage.");
+    FG_ChoiceCount[playerid]=cache_num_rows();
+    if(!FG_ChoiceCount[playerid])
+        return ShowPlayerDialog(playerid,FG_DLG_INFO,DIALOG_STYLE_MSGBOX,"Broke Garage",
+            "Tidak ada kendaraan yang menunggu perbaikan di Broke Garage.",
+            "Tutup","");
+    if(FG_ChoiceCount[playerid]>FG_MAX_CHOICES) FG_ChoiceCount[playerid]=FG_MAX_CHOICES;
     new list[4096],line[256],responsibleName[32],brokeTime[24];
     format(list,sizeof(list),"Model\tVehicle ID\tResponsible\tBroke Time\n");
     for(new i;i<FG_ChoiceCount[playerid]&&i<FG_MAX_CHOICES;i++)
@@ -651,6 +673,7 @@ public FactionGarage_OnBrokeList(playerid,playerdbid)
 stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     #pragma unused inputtext
+    if(dialogid==FG_DLG_INFO) return 1;
     if(dialogid==FG_DLG_BROKE_MENU)
     {
         if(!response) return 1;
@@ -730,6 +753,27 @@ stock FactionGarage_HandleKey(playerid,newkeys)
         new vehicleid=GetPlayerVehicleID(playerid);
         if(FG_VehicleDbId[vehicleid]>0)
             return FactionGarage_DespawnVehicle(playerid,vehicleid);
+    }
+    return 1;
+}
+
+
+hook OnVehicleDeath(vehicleid,killerid)
+{
+    #pragma unused killerid
+    if(vehicleid>0&&vehicleid<MAX_VEHICLES&&FG_VehicleDbId[vehicleid]>0)
+    {
+        new assetid=FG_VehicleDbId[vehicleid];
+        new factionid=FG_VehicleFaction[vehicleid];
+        new query[256];
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_vehicles SET is_spawned=0,broke=1,vehicle_health=0,broke_at=NOW() WHERE id=%d AND faction_id=%d AND active=1",
+            assetid,factionid);
+        mysql_tquery(g_SQL,query);
+        FactionGarage_Log(factionid,0,"VEHICLE_DESTROYED","Kendaraan faction hancur dan masuk Broke Garage");
+        FG_VehicleDbId[vehicleid]=0;
+        FG_VehicleFaction[vehicleid]=0;
+        FG_VehicleHome[vehicleid]=0;
     }
     return 1;
 }

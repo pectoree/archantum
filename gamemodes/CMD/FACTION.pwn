@@ -132,9 +132,9 @@ CMD:factionhelp(playerid)
 		new str[3500];
 		strcat(str, ""BLUE_E"SAPD: /locker /or (/r)adio /od /d(epartement) (/gov)ernment (/m)egaphone /invite /uninvite /setrank\n");
 		strcat(str, ""WHITE_E"SAPD: /sapdonline /(un)cuff /tazer /detain /arrest /release /flare /destroyflare /checkveh /takedl\n");
-		strcat(str, ""BLUE_E"SAPD: /takemarijuana /spike /destroyspike /destroyallspike /findphone /services /giveweaplic /takeweaplic\n");
+		strcat(str, ""BLUE_E"SAPD: /takemarijuana /spike /destroyspike /destroyallspike /findphone /publicservice /fservice /giveweaplic /takeweaplic\n");
 		strcat(str, ""BLUE_E"SAPD: /impoundpv /unimpoundpv /pmdc /giveinvoice /invoiceinfo /togspeedcam /takeweapon /roadblock\n");
-		strcat(str, ""WHITE_E"Fasilitas: /locker /management /fguntable /fgarage /fbroke /salary /factionhelp\nNOTE: Gaji masuk otomatis ke Paycheck App dan dapat dicairkan setelah 30 menit (wajib memiliki rekening).\n");
+		strcat(str, ""WHITE_E"Fasilitas: /locker /management /fguntable /fgarage /fbroke /fdespawn /frepair /salary /publicservice /fservice /factionhelp\nNOTE: Gaji masuk otomatis ke Paycheck App dan dapat dicairkan setelah 30 menit (wajib memiliki rekening).\n");
 		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"SAPD", str, "Close", "");
 	}
 	else if(Faction_IsType(playerid,"GOV"))
@@ -142,7 +142,7 @@ CMD:factionhelp(playerid)
 		new str[3500];
 		strcat(str, ""LB_E"SAGS: /locker /or (/r)adio /od /d(epartement) (/gov)ernment (/m)egaphone /invite /uninvite /setrank\n");
 		strcat(str, ""WHITE_E"SAGS: /sagsonline /(un)cuff /sealbisnis /sealhouse /giveinvoice /invoiceinfo\n");
-		strcat(str, ""WHITE_E"Fasilitas: /locker /management /fgarage /fbroke /salary /factionhelp\nNOTE: Gaji masuk otomatis ke Paycheck App dan dapat dicairkan setelah 30 menit (wajib memiliki rekening).\n");
+		strcat(str, ""WHITE_E"Fasilitas: /locker /management /fgarage /fbroke /fdespawn /frepair /salary /publicservice /fservice /factionhelp\nNOTE: Gaji masuk otomatis ke Paycheck App dan dapat dicairkan setelah 30 menit (wajib memiliki rekening).\n");
 		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"SAGS", str, "Close", "");
 	}
 	else if(Faction_IsType(playerid,"MD"))
@@ -150,7 +150,7 @@ CMD:factionhelp(playerid)
 		new str[3500];
 		strcat(str, ""PINK_E"SAMD: /locker /or (/r)adio /od /d(epartement) (/gov)ernment (/m)egaphone /invite /uninvite /setrank\n");
 		strcat(str, ""WHITE_E"SAMD: /samdonline /loadinjured /dropinjured /ems /healbone /revive /salve /rehab /emdc /fdrugtable /giveinvoice /invoiceinfo\n");
-		strcat(str, ""WHITE_E"Fasilitas: /locker /management /fdrugtable /fgarage /fbroke /salary /factionhelp\nNOTE: Gaji masuk otomatis ke Paycheck App dan dapat dicairkan setelah 30 menit (wajib memiliki rekening).\n");
+		strcat(str, ""WHITE_E"Fasilitas: /locker /management /fdrugtable /fgarage /fbroke /fdespawn /frepair /salary /publicservice /fservice /factionhelp\nNOTE: Gaji masuk otomatis ke Paycheck App dan dapat dicairkan setelah 30 menit (wajib memiliki rekening).\n");
 		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"SAMD", str, "Close", "");
 	}
 	else if(Faction_IsType(playerid,"NEWS"))
@@ -158,7 +158,7 @@ CMD:factionhelp(playerid)
 		new str[3500];
 		strcat(str, ""ORANGE_E"SANA: /locker /or (/r)adio /od /d(epartement) (/gov)ernment (/m)egaphone /invite /uninvite /setrank\n");
 		strcat(str, ""WHITE_E"SANA: /sanaonline /broadcast /bc /live /inviteguest /removeguest /giveinvoice /invoiceinfo\n");
-		strcat(str, ""WHITE_E"Fasilitas: /locker /management /fgarage /fbroke /salary /factionhelp\nNOTE: Gaji masuk otomatis ke Paycheck App dan dapat dicairkan setelah 30 menit (wajib memiliki rekening).\n");
+		strcat(str, ""WHITE_E"Fasilitas: /locker /management /fgarage /fbroke /fdespawn /frepair /salary /publicservice /fservice /factionhelp\nNOTE: Gaji masuk otomatis ke Paycheck App dan dapat dicairkan setelah 30 menit (wajib memiliki rekening).\n");
 		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""RED_E"SANEWS", str, "Close", "");
 	}
 	else if(pData[playerid][pFamily] != -1)

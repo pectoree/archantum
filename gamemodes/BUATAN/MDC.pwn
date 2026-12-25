@@ -69,7 +69,8 @@ forward FactionMDC_OnPoint(playerid,dbid);
 public FactionMDC_OnPoint(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    if(!cache_num_rows()) return ShowNotifError(playerid,"Kamu tidak berada di point MDC faction.",5000);
+    if(mysql_errno(g_SQL)) return ShowNotifError(playerid,"Database MDC gagal dibaca. Periksa koneksi database.",5000);
+    if(!cache_num_rows()) return ShowNotifError(playerid,"Kamu tidak berada di point MDC faction yang aktif. Periksa world, interior, dan jarak point.",5000);
     new type[8],list[256];
     GetPVarString(playerid,"MDC_TYPE",type,sizeof(type));
     if(!strcmp(type,"PD",true))

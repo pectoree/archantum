@@ -21,13 +21,13 @@ CMD:acmds(playerid)
 
 	strcat(line3, "\n\n"WHITE_E"Junior Admin Commands:"LB2_E"\n\
  	/sethp /setbone /afuel /agl /clearreports /afix /setskin /akill /ann /cd /settime /setweather /gotows /setstress\n\
-    /ojail /owarn /setam /gotoco /gotohouse /gotobisnis /gotodoor /gotolocker /gotogs /banip /unbanip /asalve\n\
+    /ojail /owarn /setam /gotoco /gotohouse /gotobisnis /gotodoor /gotoviplocker /gotogs /banip /unbanip /asalve\n\
     /gotorent /gotows /sendto /frespawnveh /respawnsamd /respawnsana /respawnsapd /respawnsacf /respawnsags /setfish /radarnotice /listfaction");
 
 	strcat(line3, "\n\n"WHITE_E"Senior Admin Commands:"LB2_E"\n\
 	/oban /banucp /areloadweap /resetweap /sethbe /gotodealer /gotopark /gotoobj /gotopfarm /gotosignal\n\
- 	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven /gotosvpoint\n\
-    /createfc /editfc /deletefc /checkfc /createfaction /editfaction /listfaction /setfguntable /editfguntable /setfdrugtable /editfdrugtable /createfgarage /editfgarage /deletefgarage /listcolor /createfishing /editfishing /deletefishing /restart fishing /restartradar");
+ 	/asignal /gotospeedcam /gotoven/createdoor /editdoor /gotoven \n\
+    /createfc /editfc /deletefc /checkfc /createfaction /editfaction /listfaction /setfguntable /editfguntable /setfdrugtable /editfdrugtable /createfgarage /editfgarage /deletefgarage /fgarage /fbroke /fdespawn /frepair /publicservice /fservice /pmdc /emdc /listcolor /createfishing /editfishing /deletefishing /restart fishing /restartradar");
 
 	strcat(line3, ""WHITE_E"\n\nExclusive Commands:"LB2_E"\n\
 	/setname /setvip /setfaction /setleader /takemoney /takegold /giveweap\n\
@@ -37,7 +37,7 @@ CMD:acmds(playerid)
 	/sethelperlevel /setadminname /setmoney /givemoney /setbankmoney /givebankmoney /setjob1 /setjob2 /setjobtime\n\
 	/setmaterial /setcomponent /createpv /destroypv /explode /makequiz /agive /mappinghelp /setlevel /setgender\n\
 	/mappinghelp /resetrobbank /createsignal /editsignal /editspeedcam /createspeedcam /editven /fcreate /ainv\n\
-	/fedit /fdelete /afkick /awskick /setstock /createnpcfam /deletenpcfam /createsvpoint /deletesvpoint /createpayphone /editpayphone /deletefguntable /deletefdrugtable /setmdc /editmdc /deletemdc");
+	/fedit /fdelete /afkick /awskick /setstock /createnpcfam /deletenpcfam /createviplocker /editviplocker /createpayphone /editpayphone /deletefguntable /deletefdrugtable /setmdc /editmdc /deletemdc");
 
 	strcat(line3,"\n\n"WHITE_E"Founder/Developer Commands:"LB2_E"\n\
 	/setadminlevel /setgold /givegold /setstock /setprice /setpassword /createven /editven\n\

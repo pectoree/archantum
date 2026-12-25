@@ -52,15 +52,20 @@ stock FactionServices_HasIDCard(playerid)
 
 stock FactionServices_OpenPoint(playerid)
 {
-    if(!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn])
-        return 0;
-    new query[640], Float:x, Float:y, Float:z;
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn])
+        return Error(playerid,"Kamu harus login untuk menggunakan Public Service.");
+    new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT p.faction_id,f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.point_type IN ('service','services') AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=12.25 LIMIT 1",
-        GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
+        "SELECT p.faction_id,f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.point_type IN ('service','services') AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=12.25 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
+        GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,query,"FactionServices_OnPoint","dd",playerid,pData[playerid][pID]);
     return 1;
+}
+CMD:publicservice(playerid,params[])
+{
+    #pragma unused params
+    return FactionServices_OpenPoint(playerid);
 }
 CMD:services(playerid,params[])
 {
@@ -76,6 +81,7 @@ forward FactionServices_OnPoint(playerid,playerdbid);
 public FactionServices_OnPoint(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Database Public Service gagal dibaca.");
     if(!cache_num_rows()) return Error(playerid,"Kamu tidak berada di Services faction.");
     new Float:x,Float:y,Float:z,world,interior;
     cache_get_value_name_int(0,"faction_id",SVC_Faction[playerid]);
@@ -136,13 +142,17 @@ stock FactionServices_ShowMenu(playerid)
 
 stock FactionServices_OpenStaff(playerid)
 {
-    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return 0;
-    if(!pData[playerid][pOnDuty]||pData[playerid][pFaction]<1)
-        return 0;
-    new query[192];
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn])
+        return Error(playerid,"Kamu harus login untuk menggunakan /fservice.");
+    if(pData[playerid][pFaction]<1)
+        return Error(playerid,"Kamu bukan anggota faction.");
+    if(!pData[playerid][pOnDuty])
+        return Error(playerid,"Kamu harus On Duty untuk memberikan layanan faction.");
+    new query[768],Float:x,Float:y,Float:z;
+    GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_points p ON p.faction_id=f.id AND p.point_type IN ('service','services') JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=%d AND a.permission_key='service.staff' AND a.allowed=1 WHERE f.id=%d AND f.is_active=1 ORDER BY p.id LIMIT 1",
-        pData[playerid][pFactionRank],pData[playerid][pFaction]);
+        "SELECT f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_points p ON p.faction_id=f.id AND p.point_type IN ('service','services') JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=%d AND a.permission_key='service.staff' AND a.allowed=1 WHERE f.id=%d AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=12.25 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
+        pData[playerid][pFactionRank],pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,query,"FactionServices_OnStaff","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -150,7 +160,8 @@ forward FactionServices_OnStaff(playerid,playerdbid);
 public FactionServices_OnStaff(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||!pData[playerid][pOnDuty]) return 1;
-    if(!cache_num_rows()) return Error(playerid,"Faction kamu tidak aktif.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat point Services atau permission petugas.");
+    if(!cache_num_rows()) return Error(playerid,"Point Services faction belum dibuat atau rank kamu tidak memiliki permission service.staff.");
     cache_get_value_name(0,"type",SVC_Type[playerid],sizeof(SVC_Type[]));
     cache_get_value_name(0,"name",SVC_Name[playerid],sizeof(SVC_Name[]));
     SVC_Faction[playerid]=pData[playerid][pFaction];

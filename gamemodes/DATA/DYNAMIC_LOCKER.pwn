@@ -118,27 +118,22 @@ Locker_Save(lid)
 
 
 //Dynamic Locker System
-CMD:createlocker(playerid, params[])
+CMD:createviplocker(playerid, params[])
 {
-	if(pData[playerid][pAdmin] < 4)
-		return PermissionError(playerid);
-	
-	new lid = Iter_Free(Lockers), query[128];
-	if(lid == -1) return Error(playerid, "You cant create more locker!");
-	new type;
-	if(sscanf(params, "d", type)) return Usage(playerid, "/createlocker [type, 1.SAPD 2.SAGS 3.SAMD 4.SANA 5.SACF 6.VIP Locker]");
-	
-	if(type != 6) return Error(playerid, "Locker faction sekarang menggunakan /editfaction. /createlocker hanya untuk VIP (type 6).");
-	
-	GetPlayerPos(playerid, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]);
-	lData[lid][lInt] = GetPlayerInterior(playerid);
-	lData[lid][lType] = type;
+    #pragma unused params
+    if(pData[playerid][pAdmin]<4) return PermissionError(playerid);
+    new lid=Iter_Free(Lockers),query[192];
+    if(lid==-1) return Error(playerid,"Slot VIP Locker sudah penuh.");
+    GetPlayerPos(playerid,lData[lid][lPosX],lData[lid][lPosY],lData[lid][lPosZ]);
+    lData[lid][lInt]=GetPlayerInterior(playerid);
+    lData[lid][lType]=6;
     Locker_Refresh(lid);
-	Iter_Add(Lockers, lid);
-
-	mysql_format(g_SQL, query, sizeof(query), "INSERT INTO lockers SET id='%d', type='%d', posx='%f', posy='%f', posz='%f'", lid, lData[lid][lType], lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]);
-	mysql_tquery(g_SQL, query, "OnLockerCreated", "i", lid);
-	return 1;
+    Iter_Add(Lockers,lid);
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO lockers SET id=%d,type=6,posx=%f,posy=%f,posz=%f,interior=%d",
+        lid,lData[lid][lPosX],lData[lid][lPosY],lData[lid][lPosZ],lData[lid][lInt]);
+    mysql_tquery(g_SQL,query,"OnLockerCreated","i",lid);
+    return 1;
 }
 
 function OnLockerCreated(lid)
@@ -147,15 +142,15 @@ function OnLockerCreated(lid)
 	return 1;
 }
 
-CMD:gotolocker(playerid, params[])
+CMD:gotoviplocker(playerid, params[])
 {
 	new lid;
 	if(pData[playerid][pAdmin] < 2)
         return PermissionError(playerid);
 		
 	if(sscanf(params, "d", lid))
-		return Usage(playerid, "/gotolocker [id]");
-	if(!Iter_Contains(Lockers, lid)) return Error(playerid, "The locker you specified ID of doesn't exist.");
+		return Usage(playerid, "/gotoviplocker [id]");
+	if(!Iter_Contains(Lockers, lid)||lData[lid][lType]!=6) return Error(playerid, "VIP Locker ID tidak ditemukan.");
 	SetPlayerPosition(playerid, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ], 2.0);
     SetPlayerInterior(playerid, lData[lid][lInt]);
     SetPlayerVirtualWorld(playerid, 0);
@@ -163,7 +158,7 @@ CMD:gotolocker(playerid, params[])
 	return 1;
 }
 
-CMD:editlocker(playerid, params[])
+CMD:editviplocker(playerid, params[])
 {
     static
         lid,
@@ -175,13 +170,12 @@ CMD:editlocker(playerid, params[])
 
     if(sscanf(params, "ds[24]S()[128]", lid, type, string))
     {
-        Usage(playerid, "/editlocker [id] [name]");
-        SendClientMessage(playerid, COLOR_YELLOW, "[NAMES]:{FFFFFF} location, type, delete");
+        Usage(playerid, "/editviplocker [id] [location/delete]");
         return 1;
     }
     if((lid < 0 || lid >= MAX_LOCKERS))
         return Error(playerid, "You have specified an invalid ID.");
-	if(!Iter_Contains(Lockers, lid)) return Error(playerid, "The doors you specified ID of doesn't exist.");
+	if(!Iter_Contains(Lockers, lid)||lData[lid][lType]!=6) return Error(playerid, "VIP Locker ID tidak ditemukan.");
 
     if(!strcmp(type, "location", true))
     {
@@ -191,22 +185,6 @@ CMD:editlocker(playerid, params[])
 		Locker_Refresh(lid);
 
         SendAdminMessage(COLOR_RED, "%s has adjusted the location of locker ID: %d.", pData[playerid][pAdminname], lid);
-    }
-    else if(!strcmp(type, "type", true))
-    {
-        new tipe;
-
-        if(sscanf(string, "d", tipe))
-            return Usage(playerid, "/editlocker [id] [type] [type, 1.SAPD 2.SAGS 3.SAMD 4.SANA 5.SACF 6.VIP Locker]");
-
-        if(tipe < 1 || tipe > 6)
-            return Error(playerid, "You must specify at least 1 - 6.");
-
-        lData[lid][lType] = tipe;
-        Locker_Save(lid);
-		Locker_Refresh(lid);
-
-        SendAdminMessage(COLOR_RED, "%s has set locker ID: %d to type id faction %d.", pData[playerid][pAdminname], lid, tipe);
     }
     else if(!strcmp(type, "delete", true))
     {
