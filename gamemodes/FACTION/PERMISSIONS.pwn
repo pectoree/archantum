@@ -52,7 +52,7 @@ public FP_OnTiers(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat permission tiers faction.");
-    new rows=cache_num_rows(),list[2048],line[96],name[32];
+    new rows=cache_num_rows(),list[2048],line[96];
     FP_TierCount[playerid]=0;
     format(list,sizeof(list),"TIER\tID\n");
     for(new i;i<rows&&i<FP_MAX_TIERS;i++)
@@ -134,12 +134,12 @@ public FP_OnPerms(playerid,playerdbid)
     format(list,sizeof(list),"PERMISSION\tSTATE\n");
     for(new i;i<rows&&i<FP_MAX_PERMS;i++)
     {
-        new state;
+        new permstate;
         cache_get_value_name(i,"permission_key",key,sizeof(key));
-        cache_get_value_name_int(i,"permission_state",state);
+        cache_get_value_name_int(i,"permission_state",permstate);
         format(FP_PermKeys[playerid][i],48,"%s",key);
-        if(state==1) format(status,sizeof(status),"✓");
-        else if(state==0) format(status,sizeof(status),"–");
+        if(permstate==1) format(status,sizeof(status),"✓");
+        else if(permstate==0) format(status,sizeof(status),"–");
         else format(status,sizeof(status),"X");
         format(line,sizeof(line),"%s\t%s\n",key,status);
         strcat(list,line,sizeof(list));
