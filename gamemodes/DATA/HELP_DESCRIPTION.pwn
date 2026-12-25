@@ -436,14 +436,13 @@ stock HelpDesc_Show(playerid, mode)
 stock HelpDesc_ShowCommands(playerid)
 {
     new list[4096], command[32], description[128], row = 0;
-    strcat(list, "Command\tKeterangan\n");
     if(HelpDescDialogMode[playerid] == HELP_DESC_PLAYER)
     {
         for(new i = 0; i < sizeof(HelpPlayerCommands); i++)
         {
             if(HelpPlayerCategory[i] != HelpDescDialogCategory[playerid]) continue;
             HelpDesc_GetPlayerItem(i, command, sizeof(command), description, sizeof(description));
-            format(list, sizeof(list), "%s{FFFFFF}%s\t{C8C8C8}%s\n", list, command, description);
+            format(list, sizeof(list), "%s{FFFFFF}%s\n", list, command);
             HelpDescDialogMap[playerid][row++] = i;
         }
     }
@@ -453,13 +452,13 @@ stock HelpDesc_ShowCommands(playerid)
         {
             if(HelpAdminLevels[i] != HelpDescDialogCategory[playerid]) continue;
             HelpDesc_GetAdminItem(i, command, sizeof(command), description, sizeof(description));
-            format(list, sizeof(list), "%s{FFFFFF}%s\t{C8C8C8}%s\n", list, command, description);
+            format(list, sizeof(list), "%s{FFFFFF}%s\n", list, command);
             HelpDescDialogMap[playerid][row++] = i;
         }
     }
     HelpDescDialogCount[playerid] = row;
     if(row == 0) return ShowPlayerDialog(playerid, DIALOG_HELP_DESC_CATEGORY, DIALOG_STYLE_LIST, "Archantum | Help", "Tidak ada command pada kategori ini.", "Kembali", "Tutup");
-    return ShowPlayerDialog(playerid, DIALOG_HELP_DESC_COMMAND, DIALOG_STYLE_TABLIST_HEADERS, "Archantum | Daftar Command", list, "Detail", "Kembali");
+    return ShowPlayerDialog(playerid, DIALOG_HELP_DESC_COMMAND, DIALOG_STYLE_LIST, "Archantum | Daftar Command", list, "Detail", "Kembali");
 }
 stock HelpDesc_ShowDetail(playerid, item)
 {
