@@ -745,6 +745,29 @@ public FactionGarage_RefreshNow()
     SetTimer("FactionGarage_RefreshWarn",7170000,false);
     return 1;
 }
+stock FactionGarage_RespawnFaction(factionid)
+{
+    if(factionid<1||factionid>5) return 0;
+    new count=0;
+    for(new vehicleid=1;vehicleid<MAX_VEHICLES;vehicleid++)
+    {
+        if(FG_VehicleDbId[vehicleid]<1||FG_VehicleFaction[vehicleid]!=factionid||!IsValidVehicle(vehicleid)) continue;
+        if(FactionGarage_IsOccupied(vehicleid)) continue;
+        new Float:health,assetid=FG_VehicleDbId[vehicleid],query[256];
+        GetVehicleHealth(vehicleid,health);
+        new broke=(health<=350.0)?1:0;
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_vehicles SET is_spawned=0,broke=%d,vehicle_health=%f,broke_at=IF(%d=1,NOW(),NULL),responsible_id=0 WHERE id=%d AND faction_id=%d AND active=1 AND is_spawned=1",
+            broke,health,broke,assetid,factionid);
+        mysql_tquery(g_SQL,query);
+        DestroyVehicle(vehicleid);
+        FG_VehicleDbId[vehicleid]=0;
+        FG_VehicleFaction[vehicleid]=0;
+        FG_VehicleHome[vehicleid]=0;
+        count++;
+    }
+    return count;
+}
 stock FactionGarage_IsOccupied(vehicleid)
 {
     foreach(new i:Player)
