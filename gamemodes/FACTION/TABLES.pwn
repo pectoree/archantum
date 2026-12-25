@@ -264,8 +264,8 @@ public FT_OnWeaponTaken(playerid,dbid,weaponid)
 }
 stock FT_AskArmor(playerid)
 {
-    ShowPlayerDialog(playerid,FT_ARMOR_AMOUNT,DIALOG_STYLE_INPUT,"Faction Armor",
-        "Masukkan nilai armor yang ingin diambil (1-100).\nNilai akan langsung dikurangi dari stok armor Storage faction.",
+    ShowPlayerDialog(playerid,FT_ARMOR_AMOUNT,DIALOG_STYLE_MSGBOX,"Faction Armor",
+        "Ambil 1 unit armor faction?\n\n1 unit armor = 80 armor value.\nStorage akan berkurang 80 value dan kamu menerima 80 armor.",
         "Take","Cancel");
     return 1;
 }
@@ -366,7 +366,7 @@ stock FactionTable_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==FT_ARMOR_AMOUNT)
     {
         if(!response) return 1;
-        return FT_TakeArmor(playerid,strval(inputtext));
+        return FT_TakeArmor(playerid,80);
     }
     #pragma unused inputtext
     return 0;
