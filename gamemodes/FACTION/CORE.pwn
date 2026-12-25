@@ -92,11 +92,12 @@ stock FactionCore_CreditGovTreasury(amount,actorid,source[])
 stock FactionCore_OpenLocker(playerid)
 {
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
+    Info(playerid,"Memeriksa lokasi faction locker...");
     ItemStorage_ClearFactionPoint(playerid);
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.type,p.posx,p.posy,p.posz,p.world,p.interior,f.storage_slots,f.storage_max FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type='locker' AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=6.25 LIMIT 1",
+        "SELECT f.type,p.posx,p.posy,p.posz,p.world,p.interior,f.storage_slots,f.storage_max FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type='locker' AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=12.25 LIMIT 1",
         pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
     mysql_tquery(g_SQL,query,"FactionCore_OnLockerPoint","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -105,7 +106,8 @@ forward FactionCore_OnLockerPoint(playerid,playerdbid);
 public FactionCore_OnLockerPoint(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Locker faction.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"Database faction locker gagal dibaca.");
+    if(!cache_num_rows()) return Error(playerid,"Locker faction tidak ditemukan. Pastikan kamu berada dalam radius 3,5 meter dan interior/world yang benar.");
     cache_get_value_name(0,"type",FC_LockerType[playerid],12);
     format(pData[playerid][pFactionType],12,"%s",FC_LockerType[playerid]);
     new Float:px,Float:py,Float:pz,world,interior,slots,capacity;
@@ -700,7 +702,11 @@ public FactionCore_OnCreate(playerid)
 CMD:editfaction(playerid,params[])
 {
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
-    if(isnull(params)) return FactionCore_ShowFactionList(playerid);
+    if(isnull(params))
+    {
+        Info(playerid,"Memuat daftar faction...");
+        return FactionCore_ShowFactionList(playerid);
+    }
     new id,type[24],value[128],query[1024];
     if(sscanf(params,"dS()[24]S()[128]",id,type,value)) return Usage(playerid,"/editfaction [id] [name/color/gps/paycheck/management/locker/point/rank]");
     if(id<1) return Error(playerid,"ID faction tidak valid.");
