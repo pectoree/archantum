@@ -29,15 +29,8 @@ stock FT_WeaponName(weaponid,name[],len)
 
 CMD:setfguntable(playerid,params[])
 {
-    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
-    new factionid,query[512],Float:x,Float:y,Float:z,Float:a;
-    if(sscanf(params,"d",factionid)) return Usage(playerid,"/setfguntable [idfaction]");
-    GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
-    mysql_format(g_SQL,query,sizeof(query),
-        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT id,'gun_table',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions f WHERE id=%d AND type='PD' AND is_active=1 AND NOT EXISTS(SELECT 1 FROM faction_points WHERE faction_id=%d AND point_type='gun_table')",
-        x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid,factionid);
-    mysql_tquery(g_SQL,query,"FT_OnPointSaved","dd",playerid,pData[playerid][pID]);
-    return 1;
+    #pragma unused params
+    return Error(playerid,"Pengaturan point dan resep sekarang hanya melalui /editfaction.");
 }
 forward FT_OnPointSaved(playerid,dbid);
 public FT_OnPointSaved(playerid,dbid)
@@ -49,12 +42,8 @@ public FT_OnPointSaved(playerid,dbid)
 }
 CMD:deletefguntable(playerid,params[])
 {
-    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
-    new id,query[256];
-    if(sscanf(params,"d",id)) return Usage(playerid,"/deletefguntable [idfaction]");
-    mysql_format(g_SQL,query,sizeof(query),"DELETE FROM faction_points WHERE faction_id=%d AND point_type='gun_table'",id);
-    mysql_tquery(g_SQL,query,"FT_OnPointDeleted","dd",playerid,pData[playerid][pID]);
-    return 1;
+    #pragma unused params
+    return Error(playerid,"Pengaturan point dan resep sekarang hanya melalui /editfaction.");
 }
 forward FT_OnPointDeleted(playerid,dbid);
 public FT_OnPointDeleted(playerid,dbid)
@@ -87,16 +76,8 @@ public FT_OnAdminEditAccess(playerid,playerdbid,factionid)
 }
 CMD:editfguntable(playerid,params[])
 {
-    new id,query[256];
-    if(sscanf(params,"d",id)) return Usage(playerid,"/editfguntable [idfaction]");
-    if(pData[playerid][pAdmin]>=5) return FactionTable_AdminEdit(playerid,id);
-    if(id!=pData[playerid][pFaction]||!Faction_IsType(playerid,"PD"))
-        return Error(playerid,"Kamu harus anggota PD dari faction yang sama.");
-    mysql_format(g_SQL,query,sizeof(query),
-        "SELECT allowed FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='locker.manage' LIMIT 1",
-        id,pData[playerid][pFactionRank]);
-    mysql_tquery(g_SQL,query,"FT_OnEditAccess","ddd",playerid,pData[playerid][pID],id);
-    return 1;
+    #pragma unused params
+    return Error(playerid,"Pengaturan point dan resep sekarang hanya melalui /editfaction.");
 }
 forward FT_OnEditAccess(playerid,playerdbid,factionid);
 public FT_OnEditAccess(playerid,playerdbid,factionid)
