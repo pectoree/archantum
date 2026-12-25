@@ -42,8 +42,8 @@ public FP_OnAccess(playerid,playerdbid)
     else if(cache_num_rows()) cache_get_value_name_int(0,"allowed",allowed);
     if(!allowed) return Error(playerid,"Permission rank.manage diperlukan untuk mengatur tier faction.");
     mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
-        "SELECT id,tier_name FROM faction_permission_tiers WHERE faction_id=%d ORDER BY sort_order,id LIMIT %d",
-        FP_Faction[playerid],FP_MAX_TIERS);
+        "SELECT t.id,t.tier_name FROM faction_permission_tiers t WHERE t.faction_id=%d AND (%d>=5 OR NOT EXISTS(SELECT 1 FROM faction_ranks r WHERE r.faction_id=t.faction_id AND r.permission_tier_id=t.id AND r.rank_level>=%d)) ORDER BY t.sort_order,t.id LIMIT %d",
+        FP_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank],FP_MAX_TIERS);
     mysql_tquery(g_SQL,FP_Query,"FP_OnTiers","dd",playerid,playerdbid);
     return 1;
 }
@@ -76,8 +76,8 @@ stock FP_ShowTierActions(playerid)
 stock FP_ShowRankList(playerid)
 {
     mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
-        "SELECT rank_level,rank_name,COALESCE(permission_tier_id,0) AS tier_id FROM faction_ranks WHERE faction_id=%d ORDER BY rank_level LIMIT %d",
-        FP_Faction[playerid],FP_MAX_RANKS);
+        "SELECT rank_level,rank_name,COALESCE(permission_tier_id,0) AS tier_id FROM faction_ranks WHERE faction_id=%d AND (%d>=5 OR rank_level<%d) ORDER BY rank_level LIMIT %d",
+        FP_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank],FP_MAX_RANKS);
     mysql_tquery(g_SQL,FP_Query,"FP_OnRanks","dd",playerid,FP_PlayerDbId[playerid]);
     return 1;
 }
