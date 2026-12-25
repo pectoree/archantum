@@ -142,7 +142,7 @@ public MD_OnConfigRecipes(playerid,dbid)
     MD_ConfigCount[playerid]=cache_num_rows();
     if(!MD_ConfigCount[playerid]) return Error(playerid,"Recipe Drug Table belum diatur melalui /editfaction.");
     new list[3072],line[160],kind[12],key[48];
-    format(list,sizeof(list),"OUTPUT TYPE\\tITEM\\tSTOCK\\tCOOLDOWN\\n");
+    format(list,sizeof(list),"OUTPUT TYPE\tITEM\tSTOCK\tCOOLDOWN\n");
     for(new i;i<MD_ConfigCount[playerid]&&i<32;i++)
     {
         new qty,stockCount,cooldown;
@@ -152,8 +152,8 @@ public MD_OnConfigRecipes(playerid,dbid)
         cache_get_value_name_int(i,"output_quantity",qty);
         cache_get_value_name_int(i,"stock",stockCount);
         cache_get_value_name_int(i,"cooldown_until",cooldown);
-        if(cooldown>gettime()) format(line,sizeof(line),"%s\\t%s x%d\\t%d\\t%d min\\n",kind,key,qty,stockCount,(cooldown-gettime()+59)/60);
-        else format(line,sizeof(line),"%s\\t%s x%d\\t%d\\tReady\\n",kind,key,qty,stockCount);
+        if(cooldown>gettime()) format(line,sizeof(line),"%s\t%s x%d\t%d\t%d min\n",kind,key,qty,stockCount,(cooldown-gettime()+59)/60);
+        else format(line,sizeof(line),"%s\t%s x%d\t%d\tReady\n",kind,key,qty,stockCount);
         strcat(list,line,sizeof(list));
     }
     return ShowPlayerDialog(playerid,MD_DLG_CONFIG,DIALOG_STYLE_TABLIST_HEADERS,"MD Drug Table",list,"Craft","Close");
