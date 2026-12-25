@@ -54,11 +54,12 @@ stock FactionServices_OpenPoint(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn])
         return Error(playerid,"Kamu harus login untuk menggunakan Public Service.");
+    printf("[PUBLIC SERVICE] request player=%d dbid=%d faction=%d duty=%d world=%d interior=%d",playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pOnDuty],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
     Info(playerid,"Memuat Public Service...");
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT p.faction_id,f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.point_type IN ('service','services') AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=25.0 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
+        "SELECT p.faction_id,f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.point_type IN ('service','services') AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=64.0 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
         GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,query,"FactionServices_OnPoint","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -81,6 +82,7 @@ CMD:fservice(playerid,params[])
 forward FactionServices_OnPoint(playerid,playerdbid);
 public FactionServices_OnPoint(playerid,playerdbid)
 {
+    printf("[PUBLIC SERVICE] callback player=%d dbid=%d current=%d errno=%d rows=%d",playerid,playerdbid,IsPlayerConnected(playerid)?pData[playerid][pID]:0,mysql_errno(g_SQL),cache_num_rows());
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Database Public Service gagal dibaca.");
     if(!cache_num_rows()) return Error(playerid,"Point Public Service tidak ditemukan di lokasi ini. Pastikan kamu berada di titik Services faction.");
@@ -94,11 +96,11 @@ public FactionServices_OnPoint(playerid,playerdbid)
     cache_get_value_name_int(0,"world",world);
     cache_get_value_name_int(0,"interior",interior);
     if(GetPlayerVirtualWorld(playerid)!=world||GetPlayerInterior(playerid)!=interior||
-       !IsPlayerInRangeOfPoint(playerid,5.0,x,y,z))
+       !IsPlayerInRangeOfPoint(playerid,8.0,x,y,z))
         return Error(playerid,"Kamu harus berada tepat di point Services faction.");
     foreach(new i:Player)
     {
-        if(!pData[i][IsLoggedIn]||pData[i][pFaction]!=SVC_Faction[playerid]||!pData[i][pOnDuty]) continue;
+        if(i==playerid||!pData[i][IsLoggedIn]||pData[i][pFaction]!=SVC_Faction[playerid]||!pData[i][pOnDuty]) continue;
         if(GetPlayerVirtualWorld(i)!=world||GetPlayerInterior(i)!=interior) continue;
         if(IsPlayerInRangeOfPoint(i,8.0,x,y,z))
             return Error(playerid,"Ada petugas faction On Duty di sekitar titik layanan. Silakan minta layanan langsung kepada petugas.");
@@ -154,7 +156,7 @@ stock FactionServices_OpenStaff(playerid)
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_points p ON p.faction_id=f.id AND p.point_type IN ('service','services') JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=%d AND a.permission_key='service.staff' AND a.allowed=1 WHERE f.id=%d AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=25.0 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
+        "SELECT f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_points p ON p.faction_id=f.id AND p.point_type IN ('service','services') JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=%d AND a.permission_key='service.staff' AND a.allowed=1 WHERE f.id=%d AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=64.0 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
         pData[playerid][pFactionRank],pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,query,"FactionServices_OnStaff","dd",playerid,pData[playerid][pID]);
     return 1;
