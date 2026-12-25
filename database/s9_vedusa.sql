@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 23, 2026 at 05:16 PM
+-- Generation Time: Dec 25, 2026 at 04:20 AM
 -- Server version: 10.11.14-MariaDB-0ubuntu0.24.04.1
 -- PHP Version: 8.3.6
 
@@ -23,912 +23,96 @@ SET time_zone = "+00:00";
 
 DELIMITER $$
 --
--- Canonical faction procedures synchronized from database/migrations.
--- Obsolete routine removed from export; active Pawn code uses Faction_BankTransfer.
+-- Procedures
 --
-DROP PROCEDURE IF EXISTS `Faction_CreateInvoice`$$
-CREATE PROCEDURE Faction_CreateInvoice(IN p_sender INT UNSIGNED,IN p_receiver INT UNSIGNED,IN p_faction INT UNSIGNED,IN p_amount BIGINT UNSIGNED,IN p_service VARCHAR(64))
-BEGIN
- DECLARE v_slots INT DEFAULT 0; DECLARE v_card INT UNSIGNED DEFAULT 0; DECLARE v_invoice BIGINT UNSIGNED DEFAULT 0;
- START TRANSACTION;
- SELECT invoice_count,bankcard_expiry INTO v_slots,v_card FROM players WHERE reg_id=p_receiver FOR UPDATE;
- IF v_card<=UNIX_TIMESTAMP() THEN ROLLBACK; SELECT 0 AS success,1 AS reason,0 AS invoice_id;
- ELSEIF v_slots>=3 THEN ROLLBACK; SELECT 0 AS success,2 AS reason,0 AS invoice_id;
- ELSE
-  UPDATE players SET invoice_count=invoice_count+1 WHERE reg_id=p_receiver;
-  INSERT INTO faction_invoices(faction_id,sender_id,receiver_id,amount,service,status,created_at) VALUES(p_faction,p_sender,p_receiver,p_amount,p_service,0,NOW());
-  SET v_invoice=LAST_INSERT_ID(); COMMIT; SELECT 1 AS success,0 AS reason,v_invoice AS invoice_id;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Bill_AutoPay` (IN `p_bill` INT UNSIGNED)   BEGIN
+    DECLARE v_found TINYINT DEFAULT 1$$
 
-DROP PROCEDURE IF EXISTS `Faction_AcceptInvoice`$$
-CREATE PROCEDURE Faction_AcceptInvoice(IN p_receiver INT UNSIGNED,IN p_invoice BIGINT UNSIGNED)
-BEGIN
- UPDATE faction_invoices SET status=1,accepted_at=NOW() WHERE id=p_invoice AND receiver_id=p_receiver AND status=0;
- SELECT ROW_COUNT() AS accepted;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Bill_Pay` (IN `p_receiver` INT UNSIGNED, IN `p_bill` INT UNSIGNED)   BEGIN
+    DECLARE v_found TINYINT DEFAULT 1$$
 
-DROP PROCEDURE IF EXISTS `Faction_PayInvoice`$$
-CREATE PROCEDURE Faction_PayInvoice(IN p_receiver INT UNSIGNED,IN p_invoice BIGINT UNSIGNED)
-BEGIN
- DECLARE v_faction INT UNSIGNED DEFAULT 0; DECLARE v_receiver INT UNSIGNED DEFAULT 0;
- DECLARE v_amount BIGINT UNSIGNED DEFAULT 0; DECLARE v_status TINYINT UNSIGNED DEFAULT 0;
- DECLARE v_balance BIGINT DEFAULT 0; DECLARE v_card INT UNSIGNED DEFAULT 0;
- START TRANSACTION;
- SELECT faction_id,receiver_id,amount,status INTO v_faction,v_receiver,v_amount,v_status FROM faction_invoices WHERE id=p_invoice FOR UPDATE;
- IF v_status<>1 OR v_receiver<>p_receiver THEN ROLLBACK; SELECT 0 AS success,1 AS reason,0 AS amount;
- ELSE
-  SELECT bmoney,bankcard_expiry INTO v_balance,v_card FROM players WHERE reg_id=p_receiver FOR UPDATE;
-  IF v_card<=UNIX_TIMESTAMP() THEN ROLLBACK; SELECT 0 AS success,3 AS reason,0 AS amount;
-  ELSEIF v_balance<v_amount THEN ROLLBACK; SELECT 0 AS success,2 AS reason,0 AS amount;
-  ELSE
-   UPDATE players SET bmoney=bmoney-v_amount,invoice_count=IF(invoice_count>0,invoice_count-1,0) WHERE reg_id=p_receiver;
-   UPDATE factions SET bank_balance=bank_balance+v_amount WHERE id=v_faction;
-   UPDATE faction_invoices SET status=2,paid_at=NOW() WHERE id=p_invoice;
-   INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at) VALUES(v_faction,p_receiver,'IN',v_amount,'PUBLIC_INVOICE',p_invoice,NOW());
-   COMMIT; SELECT 1 AS success,0 AS reason,v_amount AS amount;
-  END IF;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `FactionBankTransfer` (IN `p_reg_id` INT UNSIGNED, IN `p_faction_id` TINYINT UNSIGNED, IN `p_amount` BIGINT UNSIGNED, IN `p_deposit` TINYINT UNSIGNED)   proc: BEGIN
+    DECLARE v_money BIGINT DEFAULT NULL$$
 
-DROP PROCEDURE IF EXISTS `Faction_RepairVehicle`$$
-CREATE PROCEDURE Faction_RepairVehicle(IN p_faction INT UNSIGNED,IN p_asset BIGINT UNSIGNED,IN p_actor INT UNSIGNED)
-BEGIN
- DECLARE v_cost INT UNSIGNED DEFAULT 0;
- DECLARE v_broke TINYINT UNSIGNED DEFAULT 0;
- DECLARE v_spawned TINYINT UNSIGNED DEFAULT 0;
- DECLARE v_stock BIGINT UNSIGNED DEFAULT 0;
- DECLARE v_access INT UNSIGNED DEFAULT 0;
- START TRANSACTION;
- SELECT COUNT(*) INTO v_access
-  FROM players pl JOIN faction_permissions a
-   ON a.faction_id=pl.faction AND a.rank_level=pl.factionrank
-  WHERE pl.reg_id=p_actor AND pl.faction=p_faction AND pl.duty=1
-   AND a.permission_key='vehicle.repair' AND a.allowed=1;
- IF v_access=0 THEN
-  ROLLBACK; SELECT 0 AS success,3 AS reason;
- ELSE
-  SELECT component_cost,broke,is_spawned INTO v_cost,v_broke,v_spawned
-   FROM faction_vehicles WHERE id=p_asset AND faction_id=p_faction AND active=1 FOR UPDATE;
-  IF v_broke<>1 OR v_spawned<>1 THEN
-   ROLLBACK; SELECT 0 AS success,1 AS reason;
-  ELSE
-   SELECT COALESCE(MAX(quantity),0) INTO v_stock
-    FROM faction_storage WHERE faction_id=p_faction AND item_type='COMPONENT' AND item_key='COMPONENT';
-   IF v_cost<1 OR v_stock<v_cost THEN
-    ROLLBACK; SELECT 0 AS success,2 AS reason;
-   ELSE
-    UPDATE faction_storage SET quantity=quantity-v_cost,updated_at=NOW()
-     WHERE faction_id=p_faction AND item_type='COMPONENT' AND item_key='COMPONENT' AND quantity>=v_cost;
-    IF ROW_COUNT()=0 THEN
-     ROLLBACK; SELECT 0 AS success,2 AS reason;
-    ELSE
-     UPDATE faction_vehicles SET vehicle_health=1000,broke=0,is_spawned=0,repairing=0
-      WHERE id=p_asset AND faction_id=p_faction;
-     INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-      VALUES(p_faction,p_actor,'VEHICLE_REPAIR',CONCAT('Asset ',p_asset,' repaired; component ',v_cost),NOW());
-     COMMIT; SELECT 1 AS success,0 AS reason;
-    END IF;
-   END IF;
-  END IF;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_AcceptInvoice` (IN `p_receiver` INT UNSIGNED, IN `p_invoice` BIGINT UNSIGNED)   BEGIN
+ UPDATE faction_invoices SET status=1,accepted_at=NOW() WHERE id=p_invoice AND receiver_id=p_receiver AND status=0$$
 
-DROP PROCEDURE IF EXISTS `Faction_CreditGovTreasury`$$
-CREATE PROCEDURE Faction_CreditGovTreasury(IN p_amount BIGINT UNSIGNED,IN p_actor INT UNSIGNED,IN p_source VARCHAR(48))
-BEGIN
- DECLARE v_faction INT UNSIGNED DEFAULT 0;
- START TRANSACTION;
- SELECT MIN(id) INTO v_faction FROM factions WHERE type='GOV' AND is_active=1;
- IF v_faction=0 OR p_amount=0 THEN
-  ROLLBACK; SELECT 0 AS success,0 AS faction_id;
- ELSE
-  UPDATE factions SET bank_balance=bank_balance+p_amount WHERE id=v_faction;
-  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
-    VALUES(v_faction,p_actor,'IN',p_amount,p_source,0,NOW());
-  COMMIT; SELECT 1 AS success,v_faction AS faction_id;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_AutoPayInvoice` (IN `p_invoice` BIGINT UNSIGNED)   BEGIN
+    DECLARE v_found TINYINT DEFAULT 1$$
 
-DROP PROCEDURE IF EXISTS `Faction_CraftGun`$$
-CREATE PROCEDURE Faction_CraftGun(IN p_faction INT UNSIGNED,IN p_recipe VARCHAR(48),IN p_actor INT UNSIGNED)
-BEGIN
- DECLARE v_exists INT DEFAULT 0;
- DECLARE v_component INT UNSIGNED DEFAULT 0;
- DECLARE v_material INT UNSIGNED DEFAULT 0;
- DECLARE v_cooldown INT UNSIGNED DEFAULT 0;
- DECLARE v_until INT UNSIGNED DEFAULT 0;
- DECLARE v_comp_stock BIGINT UNSIGNED DEFAULT 0;
- DECLARE v_mat_stock BIGINT UNSIGNED DEFAULT 0;
- DECLARE v_output VARCHAR(48) DEFAULT '';
- DECLARE v_ammo INT UNSIGNED DEFAULT 0;
- DECLARE v_weight DECIMAL(12,3) DEFAULT 0;
- START TRANSACTION;
- SELECT COUNT(*) INTO v_exists FROM factions WHERE id=p_faction AND type='PD' AND is_active=1 FOR UPDATE;
- SELECT COALESCE(MAX(output_item),''),COALESCE(MAX(component_cost),0),COALESCE(MAX(material_cost),0),COALESCE(MAX(cooldown_seconds),3600)
- INTO v_output,v_component,v_material,v_cooldown
- FROM faction_recipes WHERE faction_id=p_faction AND recipe_key=p_recipe;
- INSERT IGNORE INTO faction_crafting(faction_id,recipe_key,cooldown_until,stock,updated_at)
- VALUES(p_faction,p_recipe,0,0,NOW());
- SELECT cooldown_until INTO v_until FROM faction_crafting WHERE faction_id=p_faction AND recipe_key=p_recipe FOR UPDATE;
- SELECT COALESCE(SUM(quantity),0) INTO v_comp_stock FROM faction_storage WHERE faction_id=p_faction AND item_type='COMPONENT' AND item_key='COMPONENT' FOR UPDATE;
- SELECT COALESCE(SUM(quantity),0) INTO v_mat_stock FROM faction_storage WHERE faction_id=p_faction AND item_type='MATERIAL' AND item_key='MATERIAL' FOR UPDATE;
- IF v_exists=0 OR v_output='' THEN
-  ROLLBACK; SELECT 0 AS success,3 AS reason;
- ELSEIF v_until>UNIX_TIMESTAMP() THEN
-  ROLLBACK; SELECT 0 AS success,1 AS reason;
- ELSEIF v_comp_stock<v_component OR v_mat_stock<v_material THEN
-  ROLLBACK; SELECT 0 AS success,2 AS reason;
- ELSE
-  UPDATE faction_storage SET quantity=quantity-v_component,updated_at=NOW()
-   WHERE faction_id=p_faction AND item_type='COMPONENT' AND item_key='COMPONENT' AND v_component>0;
-  UPDATE faction_storage SET quantity=quantity-v_material,updated_at=NOW()
-   WHERE faction_id=p_faction AND item_type='MATERIAL' AND item_key='MATERIAL' AND v_material>0;
-  SET v_ammo=CASE p_recipe WHEN '24' THEN 100 WHEN '22' THEN 100 WHEN '29' THEN 120 WHEN '31' THEN 120 WHEN '34' THEN 30 ELSE 0 END;
-  SET v_weight=CASE p_recipe WHEN '3' THEN 500 WHEN '24' THEN 1000 WHEN '22' THEN 900 WHEN '29' THEN 3000 WHEN '31' THEN 3500 WHEN '34' THEN 6000 ELSE 0 END;
-  INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
-   VALUES(p_faction,'WEAPON',v_output,1,v_weight,NOW())
-   ON DUPLICATE KEY UPDATE quantity=quantity+1,unit_weight=VALUES(unit_weight),updated_at=NOW();
-  IF v_ammo>0 THEN
-   INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
-    VALUES(p_faction,'AMMO',p_recipe,v_ammo,10,NOW())
-    ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),unit_weight=VALUES(unit_weight),updated_at=NOW();
-  END IF;
-  UPDATE faction_crafting SET cooldown_until=UNIX_TIMESTAMP()+v_cooldown,updated_at=NOW()
-   WHERE faction_id=p_faction AND recipe_key=p_recipe;
-  INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-   VALUES(p_faction,p_actor,'GUN_CRAFT',CONCAT('Crafted weapon ',v_output),NOW());
-  COMMIT; SELECT 1 AS success,0 AS reason;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_BankTransfer` (IN `p_faction` INT UNSIGNED, IN `p_player` INT UNSIGNED, IN `p_amount` BIGINT UNSIGNED, IN `p_direction` TINYINT UNSIGNED)   BEGIN
+ DECLARE v_type VARCHAR(8) DEFAULT ''$$
 
-DROP PROCEDURE IF EXISTS `Faction_TakeWeapon`$$
-CREATE PROCEDURE Faction_TakeWeapon(IN p_faction INT UNSIGNED,IN p_weapon VARCHAR(48),IN p_actor INT UNSIGNED)
-BEGIN
- DECLARE v_ammo INT UNSIGNED DEFAULT 0;
- DECLARE v_exists INT DEFAULT 0;
- START TRANSACTION;
- SET v_ammo=CASE p_weapon WHEN '24' THEN 100 WHEN '22' THEN 100 WHEN '29' THEN 120 WHEN '31' THEN 120 WHEN '34' THEN 30 ELSE 0 END;
- UPDATE faction_storage SET quantity=quantity-1,updated_at=NOW()
-  WHERE faction_id=p_faction AND item_type='WEAPON' AND item_key=p_weapon AND quantity>0;
- IF ROW_COUNT()=0 THEN
-  ROLLBACK; SELECT 0 AS success,0 AS ammo;
- ELSE
-  IF v_ammo>0 THEN
-   UPDATE faction_storage SET quantity=quantity-v_ammo,updated_at=NOW()
-    WHERE faction_id=p_faction AND item_type='AMMO' AND item_key=p_weapon AND quantity>=v_ammo;
-   SET v_exists=ROW_COUNT();
-   IF v_exists=0 THEN
-    ROLLBACK; SELECT 0 AS success,0 AS ammo;
-   ELSE
-    INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-     VALUES(p_faction,p_actor,'WEAPON_TAKE',CONCAT('Weapon ',p_weapon),NOW());
-    COMMIT; SELECT 1 AS success,v_ammo AS ammo;
-   END IF;
-  ELSE
-   INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-    VALUES(p_faction,p_actor,'WEAPON_TAKE',CONCAT('Weapon ',p_weapon),NOW());
-   COMMIT; SELECT 1 AS success,1 AS ammo;
-  END IF;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ClaimVehicle` (IN `p_faction` INT UNSIGNED, IN `p_asset` BIGINT UNSIGNED, IN `p_garage` BIGINT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_repair` TINYINT UNSIGNED)   BEGIN
+ DECLARE v_found TINYINT DEFAULT 1$$
 
-DROP PROCEDURE IF EXISTS `Faction_TakeArmor`$$
-CREATE PROCEDURE Faction_TakeArmor(IN p_faction INT UNSIGNED,IN p_amount INT UNSIGNED,IN p_actor INT UNSIGNED)
-BEGIN
- DECLARE v_stock INT UNSIGNED DEFAULT 0;
- DECLARE v_last INT UNSIGNED DEFAULT 0;
- DECLARE v_now INT UNSIGNED DEFAULT UNIX_TIMESTAMP();
- DECLARE v_added INT UNSIGNED DEFAULT 0;
- START TRANSACTION;
- INSERT IGNORE INTO faction_armor_stock(faction_id,quantity,last_regen) VALUES(p_faction,0,v_now);
- SELECT quantity,last_regen INTO v_stock,v_last FROM faction_armor_stock WHERE faction_id=p_faction FOR UPDATE;
- SET v_added=FLOOR((v_now-v_last)/3600)*200;
- SET v_stock=LEAST(200,v_stock+v_added);
- IF p_amount<1 OR p_amount>80 THEN
-  ROLLBACK; SELECT 0 AS success,0 AS stock;
- ELSEIF v_stock<p_amount THEN
-  UPDATE faction_armor_stock SET quantity=v_stock,last_regen=v_last+FLOOR((v_now-v_last)/3600)*3600 WHERE faction_id=p_faction;
-  COMMIT; SELECT 0 AS success,v_stock AS stock;
- ELSE
-  UPDATE faction_armor_stock SET quantity=v_stock-p_amount,last_regen=v_last+FLOOR((v_now-v_last)/3600)*3600 WHERE faction_id=p_faction;
-  INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
-   VALUES(p_faction,'ARMOR','ARMOR',p_amount,10,NOW())
-   ON DUPLICATE KEY UPDATE quantity=quantity+p_amount,unit_weight=10,updated_at=NOW();
-  INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-   VALUES(p_faction,p_actor,'ARMOR_TAKE',CONCAT('Armor ',p_amount),NOW());
-  COMMIT; SELECT 1 AS success,v_stock-p_amount AS stock;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_CraftDrug` (IN `p_faction` INT UNSIGNED, IN `p_recipe` VARCHAR(48), IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_exists INT DEFAULT 0$$
 
-DROP PROCEDURE IF EXISTS `Faction_ReturnArmor`$$
-CREATE PROCEDURE Faction_ReturnArmor(IN p_faction INT UNSIGNED,IN p_amount INT UNSIGNED,IN p_issued INT UNSIGNED,IN p_actor INT UNSIGNED)
-BEGIN
- DECLARE v_stock INT UNSIGNED DEFAULT 0;
- DECLARE v_last INT UNSIGNED DEFAULT 0;
- DECLARE v_now INT UNSIGNED DEFAULT UNIX_TIMESTAMP();
- DECLARE v_added INT UNSIGNED DEFAULT 0;
- START TRANSACTION;
- INSERT IGNORE INTO faction_armor_stock(faction_id,quantity,last_regen) VALUES(p_faction,0,v_now);
- SELECT quantity,last_regen INTO v_stock,v_last FROM faction_armor_stock WHERE faction_id=p_faction FOR UPDATE;
- SET v_added=FLOOR((v_now-v_last)/3600)*200;
- SET v_stock=LEAST(200,v_stock+v_added+p_amount);
- UPDATE faction_armor_stock SET quantity=v_stock,last_regen=v_last+FLOOR((v_now-v_last)/3600)*3600 WHERE faction_id=p_faction;
- UPDATE faction_storage SET quantity=GREATEST(0,quantity-p_issued),updated_at=NOW()
-  WHERE faction_id=p_faction AND item_type='ARMOR' AND item_key='ARMOR';
- INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-  VALUES(p_faction,p_actor,'ARMOR_RETURN',CONCAT('Returned ',p_amount,' of ',p_issued),NOW());
- COMMIT; SELECT 1 AS success;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_CraftGun` (IN `p_faction` INT UNSIGNED, IN `p_recipe` VARCHAR(48), IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_exists INT DEFAULT 0$$
 
-DROP PROCEDURE IF EXISTS `Faction_CraftDrug`$$
-CREATE PROCEDURE Faction_CraftDrug(IN p_faction INT UNSIGNED,IN p_recipe VARCHAR(48),IN p_actor INT UNSIGNED)
-BEGIN
- DECLARE v_exists INT DEFAULT 0;
- DECLARE v_output VARCHAR(48) DEFAULT '';
- DECLARE v_cost INT UNSIGNED DEFAULT 0;
- DECLARE v_batch INT UNSIGNED DEFAULT 5;
- DECLARE v_cooldown INT UNSIGNED DEFAULT 1;
- DECLARE v_until INT UNSIGNED DEFAULT 0;
- DECLARE v_stock BIGINT UNSIGNED DEFAULT 0;
- START TRANSACTION;
- SELECT COUNT(*) INTO v_exists FROM factions WHERE id=p_faction AND type='MD' AND is_active=1 FOR UPDATE;
- SELECT COALESCE(MAX(output_item),''),COALESCE(MAX(marijuana_cost),0),COALESCE(MAX(batch_size),5),COALESCE(MAX(cooldown_seconds),1)
- INTO v_output,v_cost,v_batch,v_cooldown FROM faction_recipes WHERE faction_id=p_faction AND recipe_key=p_recipe;
- INSERT IGNORE INTO faction_crafting(faction_id,recipe_key,cooldown_until,stock,updated_at)
- VALUES(p_faction,p_recipe,0,0,NOW());
- SELECT cooldown_until INTO v_until FROM faction_crafting WHERE faction_id=p_faction AND recipe_key=p_recipe FOR UPDATE;
- SELECT COALESCE(SUM(quantity),0) INTO v_stock FROM faction_storage
-  WHERE faction_id=p_faction AND item_type='DRUG_RAW' AND item_key='Marijuana' FOR UPDATE;
- IF v_exists=0 OR v_output='' OR v_cost<1 THEN
-  ROLLBACK; SELECT 0 AS success,3 AS reason;
- ELSEIF v_until>UNIX_TIMESTAMP() THEN
-  ROLLBACK; SELECT 0 AS success,1 AS reason;
- ELSEIF v_stock<v_cost THEN
-  ROLLBACK; SELECT 0 AS success,2 AS reason;
- ELSE
-  UPDATE faction_storage SET quantity=quantity-v_cost,updated_at=NOW()
-   WHERE faction_id=p_faction AND item_type='DRUG_RAW' AND item_key='Marijuana' AND quantity>=v_cost;
-  INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
-   VALUES(p_faction,'MEDICINE',v_output,v_batch,5,NOW())
-   ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),unit_weight=VALUES(unit_weight),updated_at=NOW();
-  UPDATE faction_crafting SET cooldown_until=UNIX_TIMESTAMP()+GREATEST(v_cooldown,1),updated_at=NOW()
-   WHERE faction_id=p_faction AND recipe_key=p_recipe;
-  INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-   VALUES(p_faction,p_actor,'DRUG_CRAFT',CONCAT(v_output,' x',v_batch),NOW());
-  COMMIT; SELECT 1 AS success,0 AS reason;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_CreateInvoice` (IN `p_sender` INT UNSIGNED, IN `p_receiver` INT UNSIGNED, IN `p_faction` INT UNSIGNED, IN `p_amount` BIGINT UNSIGNED, IN `p_service` VARCHAR(64))   BEGIN
+    DECLARE v_slots INT DEFAULT 0$$
 
-DROP PROCEDURE IF EXISTS `Faction_TakeMedicine`$$
-CREATE PROCEDURE Faction_TakeMedicine(IN p_faction INT UNSIGNED,IN p_item VARCHAR(48),IN p_amount INT UNSIGNED,IN p_actor INT UNSIGNED)
-BEGIN
- START TRANSACTION;
- UPDATE faction_storage SET quantity=quantity-p_amount,updated_at=NOW()
-  WHERE faction_id=p_faction AND item_type='MEDICINE' AND item_key=p_item AND quantity>=p_amount AND p_amount>0;
- IF ROW_COUNT()=0 THEN
-  ROLLBACK; SELECT 0 AS success;
- ELSE
-  INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-   VALUES(p_faction,p_actor,'MEDICINE_TAKE',CONCAT(p_item,' x',p_amount),NOW());
-  COMMIT; SELECT 1 AS success;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_CreditGovTreasury` (IN `p_amount` BIGINT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_source` VARCHAR(48))   BEGIN
+ DECLARE v_faction INT UNSIGNED DEFAULT 0$$
 
-DROP PROCEDURE IF EXISTS `Faction_ReturnMedicine`$$
-CREATE PROCEDURE Faction_ReturnMedicine(IN p_faction INT UNSIGNED,IN p_item VARCHAR(48),IN p_amount INT UNSIGNED)
-BEGIN
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_DepositComponent` (IN `p_faction` INT UNSIGNED, IN `p_player` INT UNSIGNED, IN `p_amount` INT UNSIGNED)   BEGIN
+ DECLARE v_found TINYINT DEFAULT 1$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_GovBuybackProperty` (IN `p_player` INT UNSIGNED, IN `p_type` TINYINT UNSIGNED, IN `p_asset` INT UNSIGNED, IN `p_business_name` VARCHAR(128))   BEGIN
+ DECLARE v_missing TINYINT DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ImportMarijuana` (IN `p_faction` INT UNSIGNED, IN `p_grams` INT UNSIGNED, IN `p_total` BIGINT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_gov INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_PayInvoice` (IN `p_receiver` INT UNSIGNED, IN `p_invoice` BIGINT UNSIGNED)   BEGIN
+ DECLARE v_faction INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_PayPublicService` (IN `p_player` INT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_service` VARCHAR(40))   BEGIN
+ DECLARE v_found TINYINT DEFAULT 1$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RefundPublicService` (IN `p_player` INT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_amount` BIGINT UNSIGNED, IN `p_service` VARCHAR(40))   BEGIN
+ DECLARE v_found TINYINT DEFAULT 1$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RepairVehicle` (IN `p_faction` INT UNSIGNED, IN `p_asset` BIGINT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_cost INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RestoCraft` (IN `p_faction` INT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_recipe` VARCHAR(32))   BEGIN
+ DECLARE v_missing TINYINT DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RestoDeposit` (IN `p_faction` INT UNSIGNED, IN `p_player` INT UNSIGNED, IN `p_item` VARCHAR(48), IN `p_amount` INT UNSIGNED)   BEGIN
+ DECLARE v_found TINYINT DEFAULT 1$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RestoPurchase` (IN `p_faction` INT UNSIGNED, IN `p_player` INT UNSIGNED, IN `p_recipe` VARCHAR(32), IN `p_actor` INT UNSIGNED, IN `p_staff` TINYINT UNSIGNED)   BEGIN
+ DECLARE v_missing TINYINT DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RestoRefundPurchase` (IN `p_player` INT UNSIGNED, IN `p_faction` INT UNSIGNED, IN `p_recipe` VARCHAR(32), IN `p_amount` BIGINT UNSIGNED, IN `p_quantity` INT UNSIGNED)   BEGIN
+ DECLARE v_gov INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ReturnArmor` (IN `p_faction` INT UNSIGNED, IN `p_amount` INT UNSIGNED, IN `p_issued` INT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_stock INT UNSIGNED DEFAULT 0$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ReturnMedicine` (IN `p_faction` INT UNSIGNED, IN `p_item` VARCHAR(48), IN `p_amount` INT UNSIGNED)   BEGIN
  INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
   VALUES(p_faction,'MEDICINE',p_item,p_amount,5,NOW())
-  ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),updated_at=NOW();
- SELECT 1 AS success;
-END$$
+  ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),updated_at=NOW()$$
 
-DROP PROCEDURE IF EXISTS `Faction_ImportMarijuana`$$
-CREATE PROCEDURE Faction_ImportMarijuana(IN p_faction INT UNSIGNED,IN p_grams INT UNSIGNED,IN p_total BIGINT UNSIGNED,IN p_actor INT UNSIGNED)
-BEGIN
- DECLARE v_gov INT UNSIGNED DEFAULT 0;
- START TRANSACTION;
- SELECT MIN(id) INTO v_gov FROM factions WHERE type='GOV' AND is_active=1;
- UPDATE factions SET bank_balance=bank_balance-p_total WHERE id=p_faction AND type='MD' AND bank_balance>=p_total AND p_grams>=10 AND MOD(p_grams,10)=0;
- IF ROW_COUNT()=0 OR v_gov=0 THEN
-  ROLLBACK; SELECT 0 AS success,1 AS reason;
- ELSE
-  UPDATE factions SET bank_balance=bank_balance+p_total WHERE id=v_gov;
-  INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
-   VALUES(p_faction,'DRUG_RAW','Marijuana',p_grams,1,NOW())
-   ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),unit_weight=1,updated_at=NOW();
-  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
-   VALUES(p_faction,p_actor,'OUT',p_total,'MARIJUANA_IMPORT',0,NOW());
-  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
-   VALUES(v_gov,p_actor,'IN',p_total,'MARIJUANA_IMPORT',0,NOW());
-  INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-   VALUES(p_faction,p_actor,'MARIJUANA_IMPORT',CONCAT(p_grams,' grams'),NOW());
-  COMMIT; SELECT 1 AS success,0 AS reason;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_TakeArmor` (IN `p_faction` INT UNSIGNED, IN `p_amount` INT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_stock INT UNSIGNED DEFAULT 0$$
 
-DROP PROCEDURE IF EXISTS `Faction_BankTransfer`$$
-CREATE PROCEDURE Faction_BankTransfer(IN p_faction INT UNSIGNED,IN p_player INT UNSIGNED,IN p_amount BIGINT UNSIGNED,IN p_direction TINYINT UNSIGNED)
-BEGIN
- DECLARE v_type VARCHAR(8) DEFAULT '';
- DECLARE v_cash BIGINT DEFAULT 0;
- DECLARE v_balance BIGINT DEFAULT 0;
- START TRANSACTION;
- SELECT type,bank_balance INTO v_type,v_balance FROM factions WHERE id=p_faction AND is_active=1 FOR UPDATE;
- SELECT money INTO v_cash FROM players WHERE reg_id=p_player FOR UPDATE;
- IF p_amount<1 OR v_type='' THEN
-  ROLLBACK; SELECT 0 AS success,3 AS reason,0 AS bank_balance;
- ELSEIF p_direction=1 AND v_cash<p_amount THEN
-  ROLLBACK; SELECT 0 AS success,1 AS reason,v_balance AS bank_balance;
- ELSEIF p_direction=2 AND v_balance<p_amount THEN
-  ROLLBACK; SELECT 0 AS success,2 AS reason,v_balance AS bank_balance;
- ELSEIF p_direction=1 THEN
-  UPDATE players SET money=money-p_amount WHERE reg_id=p_player;
-  UPDATE factions SET bank_balance=bank_balance+p_amount WHERE id=p_faction;
-  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
-   VALUES(p_faction,p_player,'IN',p_amount,'MEMBER_DEPOSIT',0,NOW());
-  COMMIT;
-  SELECT 1 AS success,0 AS reason,bank_balance FROM factions WHERE id=p_faction;
- ELSE
-  UPDATE factions SET bank_balance=bank_balance-p_amount WHERE id=p_faction;
-  UPDATE players SET money=money+p_amount WHERE reg_id=p_player;
-  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
-   VALUES(p_faction,p_player,'OUT',p_amount,'MEMBER_WITHDRAW',0,NOW());
-  COMMIT;
-  SELECT 1 AS success,0 AS reason,bank_balance FROM factions WHERE id=p_faction;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_TakeMedicine` (IN `p_faction` INT UNSIGNED, IN `p_item` VARCHAR(48), IN `p_amount` INT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+ START TRANSACTION$$
 
-DROP PROCEDURE IF EXISTS `Faction_PayPublicService`$$
-CREATE PROCEDURE Faction_PayPublicService(
- IN p_player INT UNSIGNED,
- IN p_actor INT UNSIGNED,
- IN p_service VARCHAR(40)
-)
-BEGIN
- DECLARE v_found TINYINT DEFAULT 1;
- DECLARE v_player INT UNSIGNED DEFAULT 0;
- DECLARE v_gov INT UNSIGNED DEFAULT 0;
- DECLARE v_gov_lock INT UNSIGNED DEFAULT 0;
- DECLARE v_price BIGINT DEFAULT -1;
- DECLARE v_cash BIGINT DEFAULT 0;
- DECLARE v_new_cash BIGINT DEFAULT 0;
- DECLARE v_md_duty INT DEFAULT 0;
- DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found=0;
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_TakeWeapon` (IN `p_faction` INT UNSIGNED, IN `p_weapon` VARCHAR(48), IN `p_actor` INT UNSIGNED)   BEGIN
+ DECLARE v_ammo INT UNSIGNED DEFAULT 0$$
 
- START TRANSACTION;
- SELECT reg_id,money INTO v_player,v_cash
-  FROM players WHERE reg_id=p_player FOR UPDATE;
- IF v_found=0 THEN
-  ROLLBACK; SELECT 0 AS success,1 AS reason,0 AS price,0 AS money;
- ELSE
-  SELECT COALESCE(MIN(id),0) INTO v_gov
-   FROM factions WHERE type='GOV' AND is_active=1;
-  SELECT COALESCE(MAX(price),-1) INTO v_price
-   FROM faction_services WHERE faction_id=v_gov AND service_code=p_service AND enabled=1;
-  IF p_service='public_salve' THEN
-   SELECT COUNT(*) INTO v_md_duty FROM players pl JOIN factions fm ON fm.id=pl.faction
-    WHERE fm.type='MD' AND fm.is_active=1 AND pl.duty=1;
-  END IF;
-  IF v_gov<1 THEN
-   ROLLBACK; SELECT 0 AS success,2 AS reason,0 AS price,v_cash AS money;
-  ELSEIF v_price<0 THEN
-   ROLLBACK; SELECT 0 AS success,3 AS reason,0 AS price,v_cash AS money;
-  ELSEIF p_service='public_salve' AND v_md_duty>0 THEN
-   ROLLBACK; SELECT 0 AS success,5 AS reason,v_price AS price,v_cash AS money;
-  ELSEIF v_cash<v_price THEN
-   ROLLBACK; SELECT 0 AS success,4 AS reason,v_price AS price,v_cash AS money;
-  ELSE
-   IF v_price>0 THEN
-    UPDATE players SET money=money-v_price WHERE reg_id=p_player AND money>=v_price;
-    IF ROW_COUNT()=0 THEN
-     ROLLBACK; SELECT 0 AS success,4 AS reason,v_price AS price,v_cash AS money;
-    ELSE
-     UPDATE factions SET bank_balance=bank_balance+v_price WHERE id=v_gov AND is_active=1;
-     IF ROW_COUNT()=0 THEN
-      ROLLBACK; SELECT 0 AS success,2 AS reason,v_price AS price,v_cash AS money;
-     ELSE
-      INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
-       VALUES(v_gov,p_actor,'IN',v_price,'PUBLIC_SERVICE',0,NOW());
-     END IF;
-    END IF;
-   END IF;
-   SELECT money INTO v_new_cash FROM players WHERE reg_id=p_player;
-   COMMIT;
-   SELECT 1 AS success,0 AS reason,v_price AS price,v_new_cash AS money;
-  END IF;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Paycheck_Add` (IN `p_owner` INT UNSIGNED, IN `p_info` VARCHAR(64), IN `p_amount` BIGINT UNSIGNED)   BEGIN
+    DECLARE v_net BIGINT UNSIGNED DEFAULT 0$$
 
-DROP PROCEDURE IF EXISTS `Faction_RefundPublicService`$$
-CREATE PROCEDURE Faction_RefundPublicService(
- IN p_player INT UNSIGNED,
- IN p_actor INT UNSIGNED,
- IN p_amount BIGINT UNSIGNED,
- IN p_service VARCHAR(40)
-)
-BEGIN
- DECLARE v_found TINYINT DEFAULT 1;
- DECLARE v_player INT UNSIGNED DEFAULT 0;
- DECLARE v_gov INT UNSIGNED DEFAULT 0;
- DECLARE v_lock INT UNSIGNED DEFAULT 0;
- DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found=0;
-
- START TRANSACTION;
- SELECT reg_id INTO v_player FROM players WHERE reg_id=p_player FOR UPDATE;
- IF v_found=0 THEN
-  ROLLBACK; SELECT 0 AS success;
- ELSE
-  SELECT COALESCE(MIN(id),0) INTO v_gov FROM factions WHERE type='GOV' AND is_active=1;
-  SET v_found=1;
-  SELECT id INTO v_lock FROM factions WHERE id=v_gov AND is_active=1 FOR UPDATE;
-  IF v_found=0 OR p_amount=0 THEN
-   ROLLBACK; SELECT 0 AS success;
-  ELSE
-   UPDATE factions SET bank_balance=bank_balance-p_amount WHERE id=v_gov AND bank_balance>=p_amount;
-   IF ROW_COUNT()=0 THEN
-    ROLLBACK; SELECT 0 AS success;
-   ELSE
-    UPDATE players SET money=money+p_amount WHERE reg_id=p_player;
-    INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
-     VALUES(v_gov,p_actor,'OUT',p_amount,'PUBLIC_SERVICE_REFUND',0,NOW());
-    COMMIT; SELECT 1 AS success;
-   END IF;
-  END IF;
- END IF;
-END$$
-
-DROP PROCEDURE IF EXISTS `Faction_ClaimVehicle`$$
-CREATE PROCEDURE Faction_ClaimVehicle(
- IN p_faction INT UNSIGNED,
- IN p_asset BIGINT UNSIGNED,
- IN p_garage BIGINT UNSIGNED,
- IN p_actor INT UNSIGNED,
- IN p_repair TINYINT UNSIGNED
-)
-BEGIN
- DECLARE v_found TINYINT DEFAULT 1;
- DECLARE v_lock INT UNSIGNED DEFAULT 0;
- DECLARE v_type VARCHAR(8) DEFAULT '';
- DECLARE v_home BIGINT UNSIGNED DEFAULT 0;
- DECLARE v_broke TINYINT UNSIGNED DEFAULT 0;
- DECLARE v_spawned TINYINT UNSIGNED DEFAULT 0;
- DECLARE v_other INT UNSIGNED DEFAULT 0;
- DECLARE v_access INT UNSIGNED DEFAULT 0;
- DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found=0;
- START TRANSACTION;
- SELECT id INTO v_lock FROM factions WHERE id=p_faction AND is_active=1 FOR UPDATE;
- IF v_found=0 THEN
-  ROLLBACK; SELECT 0 AS success,3 AS reason;
- ELSE
-  SELECT COUNT(*) INTO v_access
-   FROM players pl JOIN faction_permissions a
-    ON a.faction_id=pl.faction AND a.rank_level=pl.factionrank
-   WHERE pl.reg_id=p_actor AND pl.faction=p_faction
-    AND a.permission_key='vehicle.access' AND a.allowed=1;
-  IF v_access=0 THEN
-   ROLLBACK; SELECT 0 AS success,4 AS reason;
-  ELSE
-   SET v_found=1;
-   SELECT garage_type INTO v_type FROM faction_garages
-    WHERE id=p_garage AND faction_id=p_faction AND active=1 FOR UPDATE;
-   IF v_found=0 THEN
-    ROLLBACK; SELECT 0 AS success,3 AS reason;
-   ELSE
-    SET v_found=1;
-    SELECT home_garage_id,broke,is_spawned INTO v_home,v_broke,v_spawned
-     FROM faction_vehicles WHERE id=p_asset AND faction_id=p_faction AND active=1 FOR UPDATE;
-    IF v_found=0 OR v_spawned<>0 THEN
-     ROLLBACK; SELECT 0 AS success,1 AS reason;
-    ELSEIF p_repair=1 AND (v_type<>'BROKE' OR v_broke<>1) THEN
-     ROLLBACK; SELECT 0 AS success,3 AS reason;
-    ELSEIF p_repair=0 AND (v_type<>'MAIN' OR v_home<>p_garage OR v_broke<>0) THEN
-     ROLLBACK; SELECT 0 AS success,3 AS reason;
-    ELSEIF p_repair=1 THEN
-     SELECT COUNT(*) INTO v_other FROM faction_vehicles
-      WHERE faction_id=p_faction AND broke=1 AND is_spawned=1 AND active=1 AND id<>p_asset;
-     IF v_other>0 THEN
-      ROLLBACK; SELECT 0 AS success,2 AS reason;
-     ELSE
-      UPDATE faction_vehicles SET is_spawned=1,responsible_id=p_actor
-       WHERE id=p_asset AND faction_id=p_faction AND is_spawned=0;
-      COMMIT; SELECT 1 AS success,0 AS reason;
-     END IF;
-    ELSE
-     UPDATE faction_vehicles SET is_spawned=1,responsible_id=p_actor
-      WHERE id=p_asset AND faction_id=p_faction AND is_spawned=0;
-     COMMIT; SELECT 1 AS success,0 AS reason;
-    END IF;
-   END IF;
-  END IF;
- END IF;
-END$$
-
-DROP PROCEDURE IF EXISTS `Faction_RestoDeposit`$$
-CREATE PROCEDURE Faction_RestoDeposit(
- IN p_faction INT UNSIGNED,IN p_player INT UNSIGNED,IN p_item VARCHAR(48),IN p_amount INT UNSIGNED
-)
-BEGIN
- DECLARE v_found TINYINT DEFAULT 1;
- DECLARE v_faction INT UNSIGNED DEFAULT 0;
- DECLARE v_duty TINYINT UNSIGNED DEFAULT 0;
- DECLARE v_slot INT UNSIGNED DEFAULT 0;
- DECLARE v_quantity INT UNSIGNED DEFAULT 0;
- DECLARE v_key VARCHAR(32) DEFAULT '';
- DECLARE v_weight INT UNSIGNED DEFAULT 0;
- DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found=0;
- START TRANSACTION;
- SELECT pl.faction,pl.duty INTO v_faction,v_duty
- FROM players pl JOIN factions f ON f.id=pl.faction
- WHERE pl.reg_id=p_player AND pl.faction=p_faction AND f.type='RESTO' AND f.is_active=1
- FOR UPDATE;
- IF v_found=0 OR v_duty=0 OR p_amount<1 THEN
-  ROLLBACK; SELECT 0 AS success,0 AS remaining;
- ELSE
-  IF p_item='Ikan' THEN SET v_key='FISH'; SET v_weight=1000;
-  ELSEIF p_item='Kemasan Daging Sapi' THEN SET v_key='BEEF'; SET v_weight=600;
-  ELSEIF p_item='Water' THEN SET v_key='WATER'; SET v_weight=600;
-  ELSEIF p_item='Milk' THEN SET v_key='MILK'; SET v_weight=1000;
-  ELSEIF p_item='Roti' THEN SET v_key='BREAD'; SET v_weight=250;
-  ELSE SET v_key=''; END IF;
-  IF v_key='' THEN
-   ROLLBACK; SELECT 0 AS success,0 AS remaining;
-  ELSE
-   SET v_found=1;
-   SELECT invID,invQuantity INTO v_slot,v_quantity
-   FROM inventory WHERE ID=p_player AND invItem=p_item LIMIT 1 FOR UPDATE;
-   IF v_found=0 OR v_quantity<p_amount THEN
-    ROLLBACK; SELECT 0 AS success,0 AS remaining;
-   ELSE
-    IF v_quantity=p_amount THEN
-     DELETE FROM inventory WHERE ID=p_player AND invID=v_slot;
-     SET v_quantity=0;
-    ELSE
-     UPDATE inventory SET invQuantity=invQuantity-p_amount WHERE ID=p_player AND invID=v_slot;
-     SET v_quantity=v_quantity-p_amount;
-    END IF;
-    INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
-     VALUES(p_faction,'FOOD_MATERIAL',v_key,p_amount,v_weight,NOW())
-     ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),unit_weight=VALUES(unit_weight),updated_at=NOW();
-    INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-     VALUES(p_faction,p_player,'RESTO_DEPOSIT',CONCAT(p_item,' x',p_amount),NOW());
-    COMMIT; SELECT 1 AS success,v_quantity AS remaining;
-   END IF;
-  END IF;
- END IF;
-END$$
-
-DROP PROCEDURE IF EXISTS `Faction_DepositComponent`$$
-CREATE PROCEDURE Faction_DepositComponent(
- IN p_faction INT UNSIGNED,IN p_player INT UNSIGNED,IN p_amount INT UNSIGNED
-)
-BEGIN
- DECLARE v_found TINYINT DEFAULT 1;
- DECLARE v_duty TINYINT UNSIGNED DEFAULT 0;
- DECLARE v_slot INT UNSIGNED DEFAULT 0;
- DECLARE v_quantity INT UNSIGNED DEFAULT 0;
- DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_found=0;
- START TRANSACTION;
- SELECT pl.duty INTO v_duty FROM players pl JOIN factions f ON f.id=pl.faction
- WHERE pl.reg_id=p_player AND pl.faction=p_faction AND f.is_active=1 FOR UPDATE;
- IF v_found=0 OR v_duty=0 OR p_amount<1 THEN
-  ROLLBACK; SELECT 0 AS success,0 AS remaining;
- ELSE
-  SET v_found=1;
-  SELECT invID,invQuantity INTO v_slot,v_quantity
-  FROM inventory WHERE ID=p_player AND invItem='Component' LIMIT 1 FOR UPDATE;
-  IF v_found=0 OR v_quantity<p_amount THEN
-   ROLLBACK; SELECT 0 AS success,0 AS remaining;
-  ELSE
-   IF v_quantity=p_amount THEN
-    DELETE FROM inventory WHERE ID=p_player AND invID=v_slot;
-    SET v_quantity=0;
-   ELSE
-    UPDATE inventory SET invQuantity=invQuantity-p_amount WHERE ID=p_player AND invID=v_slot;
-    SET v_quantity=v_quantity-p_amount;
-   END IF;
-   INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
-    VALUES(p_faction,'COMPONENT','COMPONENT',p_amount,100,NOW())
-    ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),unit_weight=100,updated_at=NOW();
-   INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-    VALUES(p_faction,p_player,'COMPONENT_DEPOSIT',CONCAT('Component x',p_amount),NOW());
-   COMMIT; SELECT 1 AS success,v_quantity AS remaining;
-  END IF;
- END IF;
-END$$
-
-DROP PROCEDURE IF EXISTS `Faction_RestoCraft`$$
-CREATE PROCEDURE Faction_RestoCraft(IN p_faction INT UNSIGNED,IN p_actor INT UNSIGNED,IN p_recipe VARCHAR(32))
-BEGIN
- DECLARE v_missing TINYINT DEFAULT 0;
- DECLARE v_type VARCHAR(8) DEFAULT '';
- DECLARE v_fish INT UNSIGNED DEFAULT 0;
- DECLARE v_beef INT UNSIGNED DEFAULT 0;
- DECLARE v_water INT UNSIGNED DEFAULT 0;
- DECLARE v_milk INT UNSIGNED DEFAULT 0;
- DECLARE v_bread INT UNSIGNED DEFAULT 0;
- DECLARE v_fish_stock INT UNSIGNED DEFAULT 0;
- DECLARE v_beef_stock INT UNSIGNED DEFAULT 0;
- DECLARE v_water_stock INT UNSIGNED DEFAULT 0;
- DECLARE v_milk_stock INT UNSIGNED DEFAULT 0;
- DECLARE v_bread_stock INT UNSIGNED DEFAULT 0;
- DECLARE v_output VARCHAR(32) DEFAULT '';
- DECLARE v_quantity INT UNSIGNED DEFAULT 1;
- DECLARE v_weight INT UNSIGNED DEFAULT 400;
- DECLARE v_cooldown INT UNSIGNED DEFAULT 5;
- DECLARE v_until INT UNSIGNED DEFAULT 0;
- DECLARE v_stock INT UNSIGNED DEFAULT 0;
- DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_missing=1;
- START TRANSACTION;
- SELECT f.type INTO v_type
- FROM factions f JOIN players p ON p.faction=f.id
- WHERE f.id=p_faction AND f.is_active=1 AND p.reg_id=p_actor AND p.duty=1
- FOR UPDATE;
- IF v_missing=1 OR v_type<>'RESTO' THEN
-  ROLLBACK; SELECT 0 AS success,3 AS reason,0 AS stock;
- ELSE
-  SET v_missing=0;
-  SELECT fish_cost,beef_cost,water_cost,milk_cost,bread_cost,output_item,output_quantity,output_weight,cooldown_seconds
-   INTO v_fish,v_beef,v_water,v_milk,v_bread,v_output,v_quantity,v_weight,v_cooldown
-   FROM faction_food_recipes WHERE faction_id=p_faction AND recipe_key=p_recipe AND active=1 FOR UPDATE;
-  IF v_missing=1 THEN
-   ROLLBACK; SELECT 0 AS success,3 AS reason,0 AS stock;
-  ELSE
-   SET v_fish_stock=COALESCE((SELECT quantity FROM faction_storage WHERE faction_id=p_faction AND item_type='FOOD_MATERIAL' AND item_key='FISH'),0);
-   SET v_beef_stock=COALESCE((SELECT quantity FROM faction_storage WHERE faction_id=p_faction AND item_type='FOOD_MATERIAL' AND item_key='BEEF'),0);
-   SET v_water_stock=COALESCE((SELECT quantity FROM faction_storage WHERE faction_id=p_faction AND item_type='FOOD_MATERIAL' AND item_key='WATER'),0);
-   SET v_milk_stock=COALESCE((SELECT quantity FROM faction_storage WHERE faction_id=p_faction AND item_type='FOOD_MATERIAL' AND item_key='MILK'),0);
-   SET v_bread_stock=COALESCE((SELECT quantity FROM faction_storage WHERE faction_id=p_faction AND item_type='FOOD_MATERIAL' AND item_key='BREAD'),0);
-   SET v_until=COALESCE((SELECT cooldown_until FROM faction_crafting WHERE faction_id=p_faction AND recipe_key=CONCAT('RESTO_',p_recipe)),0);
-   IF v_until>UNIX_TIMESTAMP() THEN
-    ROLLBACK; SELECT 0 AS success,2 AS reason,0 AS stock;
-   ELSEIF v_fish_stock<v_fish OR v_beef_stock<v_beef OR v_water_stock<v_water OR v_milk_stock<v_milk OR v_bread_stock<v_bread THEN
-    ROLLBACK; SELECT 0 AS success,1 AS reason,0 AS stock;
-   ELSE
-    UPDATE faction_storage SET quantity=quantity-v_fish,updated_at=NOW()
-     WHERE faction_id=p_faction AND item_type='FOOD_MATERIAL' AND item_key='FISH' AND v_fish>0;
-    UPDATE faction_storage SET quantity=quantity-v_beef,updated_at=NOW()
-     WHERE faction_id=p_faction AND item_type='FOOD_MATERIAL' AND item_key='BEEF' AND v_beef>0;
-    UPDATE faction_storage SET quantity=quantity-v_water,updated_at=NOW()
-     WHERE faction_id=p_faction AND item_type='FOOD_MATERIAL' AND item_key='WATER' AND v_water>0;
-    UPDATE faction_storage SET quantity=quantity-v_milk,updated_at=NOW()
-     WHERE faction_id=p_faction AND item_type='FOOD_MATERIAL' AND item_key='MILK' AND v_milk>0;
-    UPDATE faction_storage SET quantity=quantity-v_bread,updated_at=NOW()
-     WHERE faction_id=p_faction AND item_type='FOOD_MATERIAL' AND item_key='BREAD' AND v_bread>0;
-    INSERT INTO faction_crafting(faction_id,recipe_key,cooldown_until,stock,updated_at)
-     VALUES(p_faction,CONCAT('RESTO_',p_recipe),0,0,NOW())
-     ON DUPLICATE KEY UPDATE updated_at=NOW();
-    UPDATE faction_crafting SET cooldown_until=UNIX_TIMESTAMP()+GREATEST(v_cooldown,1),updated_at=NOW()
-     WHERE faction_id=p_faction AND recipe_key=CONCAT('RESTO_',p_recipe);
-    INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
-     VALUES(p_faction,'FOOD_READY',p_recipe,v_quantity,v_weight,NOW())
-     ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),unit_weight=VALUES(unit_weight),updated_at=NOW();
-    SELECT COALESCE(MAX(quantity),0) INTO v_stock FROM faction_storage
-     WHERE faction_id=p_faction AND item_type='FOOD_READY' AND item_key=p_recipe;
-    INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-     VALUES(p_faction,p_actor,'RESTO_CRAFT',CONCAT(p_recipe,' x',v_quantity),NOW());
-    COMMIT; SELECT 1 AS success,0 AS reason,v_stock AS stock;
-   END IF;
-  END IF;
- END IF;
-END$$
-
-DROP PROCEDURE IF EXISTS `Faction_RestoPurchase`$$
-CREATE PROCEDURE Faction_RestoPurchase(
- IN p_faction INT UNSIGNED,IN p_player INT UNSIGNED,IN p_recipe VARCHAR(32),
- IN p_actor INT UNSIGNED,IN p_staff TINYINT UNSIGNED
-)
-BEGIN
- DECLARE v_missing TINYINT DEFAULT 0;
- DECLARE v_stock INT UNSIGNED DEFAULT 0;
- DECLARE v_price BIGINT UNSIGNED DEFAULT 0;
- DECLARE v_money BIGINT UNSIGNED DEFAULT 0;
- DECLARE v_gov INT UNSIGNED DEFAULT 0;
- DECLARE v_duty INT UNSIGNED DEFAULT 0;
- DECLARE v_staff_ok INT UNSIGNED DEFAULT 0;
- DECLARE v_item VARCHAR(32) DEFAULT '';
- DECLARE v_model SMALLINT UNSIGNED DEFAULT 0;
- DECLARE v_quantity SMALLINT UNSIGNED DEFAULT 1;
- DECLARE v_weight SMALLINT UNSIGNED DEFAULT 400;
- DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_missing=1;
- START TRANSACTION;
- SELECT money INTO v_money FROM players WHERE reg_id=p_player FOR UPDATE;
- IF v_missing=1 THEN
-  ROLLBACK; SELECT 0 AS success,4 AS reason,'' AS output_item,0 AS output_model,0 AS output_quantity,0 AS price,0 AS money;
- ELSE
-  SELECT COALESCE(MIN(id),0) INTO v_gov FROM factions WHERE type='GOV' AND is_active=1;
-  SELECT COUNT(*) INTO v_duty FROM players pl JOIN factions f ON f.id=pl.faction
-   WHERE f.id=p_faction AND f.type='RESTO' AND f.is_active=1 AND pl.duty=1;
-  SELECT COUNT(*) INTO v_staff_ok FROM players pl JOIN factions f ON f.id=pl.faction
-   WHERE pl.reg_id=p_actor AND pl.faction=p_faction AND pl.duty=1 AND f.type='RESTO' AND f.is_active=1;
-  SET v_missing=0;
-  SELECT r.output_item,r.output_model,r.output_quantity,r.output_weight,
-   CASE WHEN COALESCE(g.price,0)>0 THEN g.price ELSE r.price END
-   INTO v_item,v_model,v_quantity,v_weight,v_price
-   FROM faction_food_recipes r
-   LEFT JOIN faction_services g ON g.faction_id=v_gov AND g.service_code='restaurant_food' AND g.enabled=1
-   WHERE r.faction_id=p_faction AND r.recipe_key=p_recipe AND r.active=1 FOR UPDATE;
-  IF v_missing=1 OR v_gov<1 THEN
-   ROLLBACK; SELECT 0 AS success,4 AS reason,'' AS output_item,0 AS output_model,0 AS output_quantity,0 AS price,v_money AS money;
-  ELSE
-   SET v_missing=0;
-   SELECT quantity INTO v_stock FROM faction_storage
-    WHERE faction_id=p_faction AND item_type='FOOD_READY' AND item_key=p_recipe FOR UPDATE;
-   IF v_missing=1 THEN SET v_stock=0; END IF;
-   IF (p_staff=1 AND v_staff_ok=0) OR (p_staff=0 AND v_duty>0) THEN
-    ROLLBACK; SELECT 0 AS success,3 AS reason,'' AS output_item,0 AS output_model,0 AS output_quantity,0 AS price,v_money AS money;
-   ELSEIF v_stock<v_quantity OR v_price<1 THEN
-    ROLLBACK; SELECT 0 AS success,1 AS reason,'' AS output_item,0 AS output_model,0 AS output_quantity,v_price AS price,v_money AS money;
-   ELSEIF v_money<v_price THEN
-    ROLLBACK; SELECT 0 AS success,2 AS reason,'' AS output_item,0 AS output_model,0 AS output_quantity,v_price AS price,v_money AS money;
-   ELSE
-    UPDATE players SET money=money-v_price WHERE reg_id=p_player AND money>=v_price;
-    IF ROW_COUNT()=0 THEN
-     ROLLBACK; SELECT 0 AS success,2 AS reason,'' AS output_item,0 AS output_model,0 AS output_quantity,v_price AS price,v_money AS money;
-    ELSE
-     UPDATE faction_storage SET quantity=quantity-v_quantity,updated_at=NOW()
-      WHERE faction_id=p_faction AND item_type='FOOD_READY' AND item_key=p_recipe AND quantity>=v_quantity;
-     IF ROW_COUNT()=0 THEN
-      ROLLBACK; SELECT 0 AS success,1 AS reason,'' AS output_item,0 AS output_model,0 AS output_quantity,v_price AS price,v_money AS money;
-     ELSE
-      UPDATE factions SET bank_balance=bank_balance+v_price WHERE id=v_gov;
-      INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
-       VALUES(v_gov,p_actor,'IN',v_price,'RESTO_FOOD',p_faction,NOW());
-      INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-       VALUES(p_faction,p_actor,'RESTO_SALE',CONCAT(p_recipe,' x',v_quantity),NOW());
-      SELECT money INTO v_money FROM players WHERE reg_id=p_player;
-      COMMIT;
-      SELECT 1 AS success,0 AS reason,v_item AS output_item,v_model AS output_model,v_quantity AS output_quantity,v_price AS price,v_money AS money;
-     END IF;
-    END IF;
-   END IF;
-  END IF;
- END IF;
-END$$
-
-DROP PROCEDURE IF EXISTS `Faction_RestoRefundPurchase`$$
-CREATE PROCEDURE Faction_RestoRefundPurchase(
- IN p_player INT UNSIGNED,IN p_faction INT UNSIGNED,IN p_recipe VARCHAR(32),
- IN p_amount BIGINT UNSIGNED,IN p_quantity INT UNSIGNED
-)
-BEGIN
- DECLARE v_gov INT UNSIGNED DEFAULT 0;
- DECLARE v_money BIGINT UNSIGNED DEFAULT 0;
- START TRANSACTION;
- SELECT COALESCE(MIN(id),0) INTO v_gov FROM factions WHERE type='GOV' AND is_active=1;
- IF v_gov<1 OR p_amount<1 OR p_quantity<1 THEN
-  ROLLBACK; SELECT 0 AS success,0 AS money;
- ELSE
-  INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
-   SELECT p_faction,'FOOD_READY',p_recipe,p_quantity,COALESCE(MAX(output_weight),400),NOW()
-   FROM faction_food_recipes WHERE faction_id=p_faction AND recipe_key=p_recipe
-   ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),updated_at=NOW();
-  UPDATE factions SET bank_balance=GREATEST(0,bank_balance-p_amount) WHERE id=v_gov;
-  UPDATE players SET money=money+p_amount WHERE reg_id=p_player;
-  SELECT money INTO v_money FROM players WHERE reg_id=p_player;
-  INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
-   VALUES(v_gov,p_player,'OUT',p_amount,'RESTO_FOOD_REFUND',p_faction,NOW());
-  COMMIT; SELECT 1 AS success,v_money AS money;
- END IF;
-END$$
-
-DROP PROCEDURE IF EXISTS `Faction_GovBuybackProperty`$$
-CREATE PROCEDURE Faction_GovBuybackProperty(
- IN p_player INT UNSIGNED,
- IN p_type TINYINT UNSIGNED,
- IN p_asset INT UNSIGNED,
- IN p_business_name VARCHAR(128)
-)
-BEGIN
- DECLARE v_missing TINYINT DEFAULT 0;
- DECLARE v_username VARCHAR(32) DEFAULT '';
- DECLARE v_player_money BIGINT DEFAULT 0;
- DECLARE v_gov INT UNSIGNED DEFAULT 0;
- DECLARE v_gov_balance BIGINT UNSIGNED DEFAULT 0;
- DECLARE v_owner VARCHAR(50) DEFAULT '';
- DECLARE v_owner2 VARCHAR(50) DEFAULT '';
- DECLARE v_price BIGINT UNSIGNED DEFAULT 0;
- DECLARE v_locked TINYINT UNSIGNED DEFAULT 0;
- DECLARE v_payout BIGINT UNSIGNED DEFAULT 0;
- DECLARE v_new_money BIGINT DEFAULT 0;
- DECLARE v_type TINYINT UNSIGNED DEFAULT 0;
- DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_missing=1;
-
- START TRANSACTION;
- SELECT username,money INTO v_username,v_player_money
- FROM players WHERE reg_id=p_player FOR UPDATE;
- IF v_missing=1 THEN
-  ROLLBACK; SELECT 0 AS success,4 AS reason,0 AS payout,0 AS money;
- ELSE
-  SET v_missing=0;
-  SELECT id,bank_balance INTO v_gov,v_gov_balance
-  FROM factions WHERE type='GOV' AND is_active=1 ORDER BY id ASC LIMIT 1 FOR UPDATE;
-  IF v_missing=1 OR v_gov<1 THEN
-   ROLLBACK; SELECT 0 AS success,3 AS reason,0 AS payout,v_player_money AS money;
-  ELSE
-   IF p_type=1 THEN
-    SET v_missing=0;
-    SELECT owner,owner2,price,locked INTO v_owner,v_owner2,v_price,v_locked
-    FROM houses WHERE ID=p_asset FOR UPDATE;
-   ELSEIF p_type=2 THEN
-    SET v_missing=0;
-    SELECT owner,price,locked,type INTO v_owner,v_price,v_locked,v_type
-    FROM bisnis WHERE ID=p_asset FOR UPDATE;
-   ELSEIF p_type=3 THEN
-    SET v_missing=0;
-    SET v_locked=0;
-    SELECT leader,price INTO v_owner,v_price
-    FROM workshop WHERE ID=p_asset FOR UPDATE;
-   ELSE
-    SET v_missing=1;
-   END IF;
-
-   IF v_missing=1 OR v_owner<>v_username OR v_locked>=2 OR v_price<2 THEN
-    ROLLBACK; SELECT 0 AS success,1 AS reason,0 AS payout,v_player_money AS money;
-   ELSE
-    SET v_payout=FLOOR(v_price/2);
-    IF v_payout<1 OR v_gov_balance<v_payout THEN
-     ROLLBACK; SELECT 0 AS success,2 AS reason,v_payout AS payout,v_player_money AS money;
-    ELSEIF v_player_money>2147483647-v_payout THEN
-     ROLLBACK; SELECT 0 AS success,5 AS reason,v_payout AS payout,v_player_money AS money;
-    ELSE
-     IF p_type=1 THEN
-      UPDATE houses SET owner='-',owner2='-',locked=1,money=0,component=0,material=0,
-       marijuana=0,ephedrine=0,cocaine=0,meth=0,
-       houseWeapon1=0,houseAmmo1=0,houseWeapon2=0,houseAmmo2=0,
-       houseWeapon3=0,houseAmmo3=0,houseWeapon4=0,houseAmmo4=0,
-       houseWeapon5=0,houseAmmo5=0,houseWeapon6=0,houseAmmo6=0,
-       houseWeapon7=0,houseAmmo7=0,houseWeapon8=0,houseAmmo8=0,
-       houseWeapon9=0,houseAmmo9=0,houseWeapon10=0,houseAmmo10=0,visit=0
-      WHERE ID=p_asset AND owner=v_username AND locked<2;
-     ELSEIF p_type=2 THEN
-      UPDATE bisnis SET owner='-',name=LEFT(p_business_name,40),song_url='-',locked=0,
-       money=0,prod=100,visit=0,
-       bprice0=CASE type WHEN 1 THEN 3 WHEN 2 THEN 2 WHEN 3 THEN 9 WHEN 4 THEN 10 WHEN 5 THEN 3000 WHEN 6 THEN 10 ELSE 0 END,
-       bprice1=CASE type WHEN 1 THEN 4 WHEN 2 THEN 2 WHEN 3 THEN 5 WHEN 4 THEN 12 WHEN 5 THEN 5000 WHEN 6 THEN 22 ELSE 0 END,
-       bprice2=CASE type WHEN 1 THEN 5 WHEN 2 THEN 15 WHEN 3 THEN 5 WHEN 4 THEN 13 WHEN 5 THEN 7000 WHEN 6 THEN 13 ELSE 0 END,
-       bprice3=CASE type WHEN 1 THEN 3 WHEN 2 THEN 18 WHEN 3 THEN 7 WHEN 4 THEN 13 WHEN 5 THEN 10000 WHEN 6 THEN 19 ELSE 0 END,
-       bprice4=CASE type WHEN 4 THEN 17 WHEN 5 THEN 3000 WHEN 6 THEN 24 ELSE 0 END,
-       bprice5=CASE type WHEN 2 THEN 6 WHEN 4 THEN 10 WHEN 5 THEN 6000 WHEN 6 THEN 16 ELSE 0 END,
-       bprice6=CASE type WHEN 2 THEN 4 WHEN 4 THEN 11 WHEN 5 THEN 9000 ELSE 0 END,
-       bprice7=CASE type WHEN 2 THEN 8 WHEN 4 THEN 1 ELSE 0 END,
-       bprice8=CASE type WHEN 2 THEN 9 ELSE 0 END,
-       bprice9=CASE type WHEN 2 THEN 5 ELSE 0 END
-      WHERE ID=p_asset AND owner=v_username AND locked<2;
-     ELSE
-      UPDATE workshop SET leader='-',name='No Name',status=1,money=0,component=0
-      WHERE ID=p_asset AND leader=v_username;
-     END IF;
-
-     IF ROW_COUNT()<>1 THEN
-      ROLLBACK; SELECT 0 AS success,1 AS reason,0 AS payout,v_player_money AS money;
-     ELSE
-      IF p_type=1 THEN
-       DELETE FROM house_storage_items WHERE house_id=p_asset;
-      END IF;
-      UPDATE factions SET bank_balance=bank_balance-v_payout
-       WHERE id=v_gov AND bank_balance>=v_payout;
-      IF ROW_COUNT()<>1 THEN
-       ROLLBACK; SELECT 0 AS success,2 AS reason,v_payout AS payout,v_player_money AS money;
-      ELSE
-       UPDATE players SET money=money+v_payout WHERE reg_id=p_player;
-       SELECT money INTO v_new_money FROM players WHERE reg_id=p_player;
-       INSERT INTO faction_finance(faction_id,actor_id,direction,amount,source,reference_id,created_at)
-        VALUES(v_gov,p_player,'OUT',v_payout,
-          IF(p_type=1,'HOUSE_BUYBACK',IF(p_type=2,'BUSINESS_BUYBACK','WORKSHOP_BUYBACK')),p_asset,NOW());
-       INSERT INTO faction_logs(faction_id,actor_id,action,detail,created_at)
-        VALUES(v_gov,p_player,'PROPERTY_BUYBACK',
-          CONCAT(IF(p_type=1,'HOUSE',IF(p_type=2,'BUSINESS','WORKSHOP')),' #',p_asset,' payout ',v_payout),NOW());
-       COMMIT;
-       SELECT 1 AS success,0 AS reason,v_payout AS payout,v_new_money AS money;
-      END IF;
-     END IF;
-    END IF;
-   END IF;
-  END IF;
- END IF;
-END$$
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Paycheck_Claim` (IN `p_owner` INT UNSIGNED, IN `p_paycheck` BIGINT UNSIGNED)   BEGIN
+    DECLARE v_found TINYINT DEFAULT 1$$
 
 DELIMITER ;
 
@@ -1187,20 +371,23 @@ CREATE TABLE `bill` (
   `target` int(11) NOT NULL DEFAULT -1,
   `ammount` int(11) NOT NULL DEFAULT 0,
   `time` int(12) NOT NULL DEFAULT 0,
-  `phonetarget` int(5) NOT NULL DEFAULT 0
-) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+  `phonetarget` int(5) NOT NULL DEFAULT 0,
+  `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `due_time` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `paid_at` int(10) UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
 -- Dumping data for table `bill`
 --
 
-INSERT INTO `bill` (`bid`, `type`, `name`, `oname`, `targetname`, `target`, `ammount`, `time`, `phonetarget`) VALUES
-(0, 1, 'gery', 'Logan_Hernandez', 'Gery_Vito', 321, 1, 0, 0),
-(1, 3, 'Low User Drugs', 'Ajel_Kenword', 'Abraham_Cocchiss', 207, 150, 0, 0),
-(2, 1, 'tidak ak mempunyai SIM saat berkendara ', 'Logan_Hernandez', 'Valkrie_Cunny', 661, 200, 0, 0),
-(4, 1, 'tidak ada plate', 'Logan_Hernandez', 'Diego_Declaruz', 622, 500, 0, 0),
-(5, 1, 'Speeding and no plate', 'Deavon_Harell', 'Robert_Vaqruezz', 940, 500, 1674895687, 5239),
-(3, 1, 'tes', 'Edgardo_Vicentte', 'Lennz', 1, 1000, 1683989801, 4229);
+INSERT INTO `bill` (`bid`, `type`, `name`, `oname`, `targetname`, `target`, `ammount`, `time`, `phonetarget`, `status`, `due_time`, `paid_at`) VALUES
+(0, 1, 'gery', 'Logan_Hernandez', 'Gery_Vito', 321, 1, 0, 0, 0, 1798431478, 0),
+(1, 3, 'Low User Drugs', 'Ajel_Kenword', 'Abraham_Cocchiss', 207, 150, 0, 0, 0, 1798431478, 0),
+(2, 1, 'tidak ak mempunyai SIM saat berkendara ', 'Logan_Hernandez', 'Valkrie_Cunny', 661, 200, 0, 0, 0, 1798431478, 0),
+(4, 1, 'tidak ada plate', 'Logan_Hernandez', 'Diego_Declaruz', 622, 500, 0, 0, 0, 1798431478, 0),
+(5, 1, 'Speeding and no plate', 'Deavon_Harell', 'Robert_Vaqruezz', 940, 500, 1674895687, 5239, 0, 1798431478, 0),
+(3, 1, 'tes', 'Edgardo_Vicentte', 'Lennz', 1, 1000, 1683989801, 4229, 0, 1798431478, 0);
 
 -- --------------------------------------------------------
 
@@ -1273,18 +460,6 @@ CREATE TABLE `box_item_items` (
   `created_at` int(10) UNSIGNED NOT NULL,
   `expires_at` int(10) UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `box_item_items`
---
-
-INSERT INTO `box_item_items` (`id`, `box_id`, `owner_id`, `item_type`, `source_type`, `item_name`, `item_model`, `item_quantity`, `species_key`, `total_weight`, `junk_key`, `created_at`, `expires_at`) VALUES
-(4, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 1, 'barakuda', 63, '', 1797938664, 1798111464),
-(5, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 1, 'kakap_merah', 18, '', 1797938664, 1798111464),
-(6, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 1, 'kerapu', 34, '', 1797938664, 1798111464),
-(7, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 2, 'ekor_kuning', 10, '', 1797938664, 1798111464),
-(8, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 1, 'baronang', 3, '', 1797938664, 1798111464),
-(9, 3, 1, 'fish', 'rental', 'Fish Cargo', 0, 1, 'kembung', 1, '', 1797938664, 1798111464);
 
 -- --------------------------------------------------------
 
@@ -1414,6 +589,13 @@ CREATE TABLE `doors` (
   `intposa` float DEFAULT 0
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
+--
+-- Dumping data for table `doors`
+--
+
+INSERT INTO `doors` (`ID`, `name`, `password`, `icon`, `locked`, `admin`, `vip`, `faction`, `family`, `garage`, `custom`, `extvw`, `extint`, `extposx`, `extposy`, `extposz`, `extposa`, `intvw`, `intint`, `intposx`, `intposy`, `intposz`, `intposa`) VALUES
+(0, 'Arch Police Center', '', 19130, 0, 0, 0, 0, -1, 0, 0, 0, 0, 1555.27, -1675.8, 16.1953, 293.398, 1500000001, 10, 246.163, 107.388, 1003.22, 102.909);
+
 -- --------------------------------------------------------
 
 --
@@ -1441,12 +623,13 @@ CREATE TABLE `factions` (
 -- Dumping data for table `factions`
 --
 
-INSERT INTO `factions` (`id`, `type`, `name`, `color`, `paycheck_interval`, `paycheck_amount`, `bank_balance`, `is_active`, `created_by`, `created_at`, `deleted_at`, `storage_slots`, `storage_max`) VALUES
-(1, 'PD', 'San Andreas Police Department', 255, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
-(2, 'GOV', 'San Andreas Government', 16776960, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
-(3, 'MD', 'San Andreas Medical Department', 16711935, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
-(4, 'NEWS', 'San Andreas News Agency', 16753920, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
-(5, 'RESTO', 'San Andreas Restaurant', 65280, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000);
+INSERT INTO `factions` (`id`, `type`, `name`, `gps_name`, `color`, `paycheck_interval`, `paycheck_amount`, `bank_balance`, `is_active`, `created_by`, `created_at`, `deleted_at`, `storage_slots`, `storage_max`) VALUES
+(1, 'PD', 'San Andreas Police Department', '', 16711935, 60, 1000, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
+(2, 'GOV', 'San Andreas Government', '', 16776960, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
+(3, 'MD', 'San Andreas Medical Department', '', 16711935, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
+(4, 'NEWS', 'San Andreas News Agency', '', 16753920, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
+(5, 'RESTO', 'San Andreas Restaurant', '', 65280, 60, 0, 0, 1, 0, '2026-12-24 00:51:00', NULL, 10, 100000),
+(6, 'PD', 'San Andreas Police Department', '', 16777215, 60, 0, 0, 0, 1, '2026-12-24 18:20:10', '2026-12-24 19:26:55', 10, 100000);
 
 -- --------------------------------------------------------
 
@@ -1585,6 +768,7 @@ CREATE TABLE `faction_invoices` (
   `service` varchar(64) NOT NULL,
   `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=pending acceptance,1=accepted,2=paid,3=cancelled',
   `created_at` datetime NOT NULL,
+  `due_at` datetime NOT NULL,
   `accepted_at` datetime DEFAULT NULL,
   `paid_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -1603,6 +787,26 @@ CREATE TABLE `faction_logs` (
   `detail` varchar(255) NOT NULL DEFAULT '',
   `created_at` datetime NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_logs`
+--
+
+INSERT INTO `faction_logs` (`id`, `faction_id`, `actor_id`, `action`, `detail`, `created_at`) VALUES
+(1, 6, 1, 'FACTION_CREATE', 'Faction baru dibuat', '2026-12-24 18:20:10'),
+(3, 6, 1, 'FACTION_ARCHIVE', 'Faction diarsipkan', '2026-12-24 19:26:55'),
+(4, 1, 1, 'POINT_EDIT', 'type', '2026-12-25 10:23:21'),
+(5, 1, 1, 'POINT_EDIT', 'service', '2026-12-25 10:23:31'),
+(6, 1, 1, 'FACTION_COLOR', '#FF00FF', '2026-12-25 10:26:35'),
+(7, 1, 1, 'POINT_EDIT', 'management', '2026-12-25 10:30:50'),
+(8, 1, 1, 'PAYCHECK_EDIT', '60 1000', '2026-12-25 10:31:24'),
+(9, 1, 1, 'POINT_EDIT', 'service', '2026-12-25 10:31:45'),
+(10, 1, 1, 'POINT_EDIT', 'management', '2026-12-25 10:32:00'),
+(11, 1, 1, 'POINT_EDIT', 'managemen', '2026-12-25 10:32:11'),
+(12, 1, 1, 'POINT_EDIT', 'management', '2026-12-25 10:32:21'),
+(13, 1, 1, 'POINT_EDIT', 'locker', '2026-12-25 10:32:30'),
+(14, 1, 1, 'POINT_EDIT', 'service', '2026-12-25 10:37:19'),
+(15, 1, 1, 'OFF_DUTY', 'Duty ditutup otomatis', '2026-12-25 10:38:01');
 
 -- --------------------------------------------------------
 
@@ -2539,7 +1743,187 @@ INSERT INTO `faction_permissions` (`id`, `faction_id`, `rank_level`, `permission
 (1015, 5, 10, 'locker.medical', 1),
 (1016, 5, 10, 'locker.items', 1),
 (1017, 5, 10, 'vehicle.access', 1),
-(1018, 5, 10, 'vehicle.repair', 1);
+(1018, 5, 10, 'vehicle.repair', 1),
+(1031, 6, 1, 'management.access', 0),
+(1032, 6, 2, 'management.access', 0),
+(1033, 6, 3, 'management.access', 0),
+(1034, 6, 4, 'management.access', 0),
+(1035, 6, 5, 'management.access', 0),
+(1036, 6, 6, 'management.access', 0),
+(1037, 6, 7, 'management.access', 0),
+(1038, 6, 8, 'management.access', 0),
+(1039, 6, 9, 'management.access', 0),
+(1040, 6, 10, 'management.access', 1),
+(1041, 6, 1, 'member.manage', 0),
+(1042, 6, 2, 'member.manage', 0),
+(1043, 6, 3, 'member.manage', 0),
+(1044, 6, 4, 'member.manage', 0),
+(1045, 6, 5, 'member.manage', 0),
+(1046, 6, 6, 'member.manage', 0),
+(1047, 6, 7, 'member.manage', 0),
+(1048, 6, 8, 'member.manage', 0),
+(1049, 6, 9, 'member.manage', 0),
+(1050, 6, 10, 'member.manage', 1),
+(1051, 6, 1, 'finance.manage', 0),
+(1052, 6, 2, 'finance.manage', 0),
+(1053, 6, 3, 'finance.manage', 0),
+(1054, 6, 4, 'finance.manage', 0),
+(1055, 6, 5, 'finance.manage', 0),
+(1056, 6, 6, 'finance.manage', 0),
+(1057, 6, 7, 'finance.manage', 0),
+(1058, 6, 8, 'finance.manage', 0),
+(1059, 6, 9, 'finance.manage', 0),
+(1060, 6, 10, 'finance.manage', 1),
+(1061, 6, 1, 'rank.manage', 0),
+(1062, 6, 2, 'rank.manage', 0),
+(1063, 6, 3, 'rank.manage', 0),
+(1064, 6, 4, 'rank.manage', 0),
+(1065, 6, 5, 'rank.manage', 0),
+(1066, 6, 6, 'rank.manage', 0),
+(1067, 6, 7, 'rank.manage', 0),
+(1068, 6, 8, 'rank.manage', 0),
+(1069, 6, 9, 'rank.manage', 0),
+(1070, 6, 10, 'rank.manage', 1),
+(1071, 6, 1, 'logs.view', 0),
+(1072, 6, 2, 'logs.view', 0),
+(1073, 6, 3, 'logs.view', 0),
+(1074, 6, 4, 'logs.view', 0),
+(1075, 6, 5, 'logs.view', 0),
+(1076, 6, 6, 'logs.view', 0),
+(1077, 6, 7, 'logs.view', 0),
+(1078, 6, 8, 'logs.view', 0),
+(1079, 6, 9, 'logs.view', 0),
+(1080, 6, 10, 'logs.view', 1),
+(1081, 6, 1, 'service.manage', 0),
+(1082, 6, 2, 'service.manage', 0),
+(1083, 6, 3, 'service.manage', 0),
+(1084, 6, 4, 'service.manage', 0),
+(1085, 6, 5, 'service.manage', 0),
+(1086, 6, 6, 'service.manage', 0),
+(1087, 6, 7, 'service.manage', 0),
+(1088, 6, 8, 'service.manage', 0),
+(1089, 6, 9, 'service.manage', 0),
+(1090, 6, 10, 'service.manage', 1),
+(1091, 6, 1, 'service.staff', 1),
+(1092, 6, 2, 'service.staff', 1),
+(1093, 6, 3, 'service.staff', 1),
+(1094, 6, 4, 'service.staff', 1),
+(1095, 6, 5, 'service.staff', 1),
+(1096, 6, 6, 'service.staff', 1),
+(1097, 6, 7, 'service.staff', 1),
+(1098, 6, 8, 'service.staff', 1),
+(1099, 6, 9, 'service.staff', 1),
+(1100, 6, 10, 'service.staff', 1),
+(1101, 6, 1, 'locker.manage', 0),
+(1102, 6, 2, 'locker.manage', 0),
+(1103, 6, 3, 'locker.manage', 0),
+(1104, 6, 4, 'locker.manage', 0),
+(1105, 6, 5, 'locker.manage', 0),
+(1106, 6, 6, 'locker.manage', 0),
+(1107, 6, 7, 'locker.manage', 0),
+(1108, 6, 8, 'locker.manage', 0),
+(1109, 6, 9, 'locker.manage', 0),
+(1110, 6, 10, 'locker.manage', 1),
+(1111, 6, 1, 'locker.access', 1),
+(1112, 6, 2, 'locker.access', 1),
+(1113, 6, 3, 'locker.access', 1),
+(1114, 6, 4, 'locker.access', 1),
+(1115, 6, 5, 'locker.access', 1),
+(1116, 6, 6, 'locker.access', 1),
+(1117, 6, 7, 'locker.access', 1),
+(1118, 6, 8, 'locker.access', 1),
+(1119, 6, 9, 'locker.access', 1),
+(1120, 6, 10, 'locker.access', 1),
+(1121, 6, 1, 'locker.duty', 1),
+(1122, 6, 2, 'locker.duty', 1),
+(1123, 6, 3, 'locker.duty', 1),
+(1124, 6, 4, 'locker.duty', 1),
+(1125, 6, 5, 'locker.duty', 1),
+(1126, 6, 6, 'locker.duty', 1),
+(1127, 6, 7, 'locker.duty', 1),
+(1128, 6, 8, 'locker.duty', 1),
+(1129, 6, 9, 'locker.duty', 1),
+(1130, 6, 10, 'locker.duty', 1),
+(1131, 6, 1, 'locker.uniform', 1),
+(1132, 6, 2, 'locker.uniform', 1),
+(1133, 6, 3, 'locker.uniform', 1),
+(1134, 6, 4, 'locker.uniform', 1),
+(1135, 6, 5, 'locker.uniform', 1),
+(1136, 6, 6, 'locker.uniform', 1),
+(1137, 6, 7, 'locker.uniform', 1),
+(1138, 6, 8, 'locker.uniform', 1),
+(1139, 6, 9, 'locker.uniform', 1),
+(1140, 6, 10, 'locker.uniform', 1),
+(1141, 6, 1, 'locker.weapon', 1),
+(1142, 6, 2, 'locker.weapon', 1),
+(1143, 6, 3, 'locker.weapon', 1),
+(1144, 6, 4, 'locker.weapon', 1),
+(1145, 6, 5, 'locker.weapon', 1),
+(1146, 6, 6, 'locker.weapon', 1),
+(1147, 6, 7, 'locker.weapon', 1),
+(1148, 6, 8, 'locker.weapon', 1),
+(1149, 6, 9, 'locker.weapon', 1),
+(1150, 6, 10, 'locker.weapon', 1),
+(1151, 6, 1, 'locker.armor', 1),
+(1152, 6, 2, 'locker.armor', 1),
+(1153, 6, 3, 'locker.armor', 1),
+(1154, 6, 4, 'locker.armor', 1),
+(1155, 6, 5, 'locker.armor', 1),
+(1156, 6, 6, 'locker.armor', 1),
+(1157, 6, 7, 'locker.armor', 1),
+(1158, 6, 8, 'locker.armor', 1),
+(1159, 6, 9, 'locker.armor', 1),
+(1160, 6, 10, 'locker.armor', 1),
+(1161, 6, 1, 'locker.medical', 1),
+(1162, 6, 2, 'locker.medical', 1),
+(1163, 6, 3, 'locker.medical', 1),
+(1164, 6, 4, 'locker.medical', 1),
+(1165, 6, 5, 'locker.medical', 1),
+(1166, 6, 6, 'locker.medical', 1),
+(1167, 6, 7, 'locker.medical', 1),
+(1168, 6, 8, 'locker.medical', 1),
+(1169, 6, 9, 'locker.medical', 1),
+(1170, 6, 10, 'locker.medical', 1),
+(1171, 6, 1, 'locker.items', 1),
+(1172, 6, 2, 'locker.items', 1),
+(1173, 6, 3, 'locker.items', 1),
+(1174, 6, 4, 'locker.items', 1),
+(1175, 6, 5, 'locker.items', 1),
+(1176, 6, 6, 'locker.items', 1),
+(1177, 6, 7, 'locker.items', 1),
+(1178, 6, 8, 'locker.items', 1),
+(1179, 6, 9, 'locker.items', 1),
+(1180, 6, 10, 'locker.items', 1),
+(1181, 6, 1, 'vehicle.manage', 0),
+(1182, 6, 2, 'vehicle.manage', 0),
+(1183, 6, 3, 'vehicle.manage', 0),
+(1184, 6, 4, 'vehicle.manage', 0),
+(1185, 6, 5, 'vehicle.manage', 0),
+(1186, 6, 6, 'vehicle.manage', 0),
+(1187, 6, 7, 'vehicle.manage', 0),
+(1188, 6, 8, 'vehicle.manage', 0),
+(1189, 6, 9, 'vehicle.manage', 0),
+(1190, 6, 10, 'vehicle.manage', 1),
+(1191, 6, 1, 'vehicle.access', 1),
+(1192, 6, 2, 'vehicle.access', 1),
+(1193, 6, 3, 'vehicle.access', 1),
+(1194, 6, 4, 'vehicle.access', 1),
+(1195, 6, 5, 'vehicle.access', 1),
+(1196, 6, 6, 'vehicle.access', 1),
+(1197, 6, 7, 'vehicle.access', 1),
+(1198, 6, 8, 'vehicle.access', 1),
+(1199, 6, 9, 'vehicle.access', 1),
+(1200, 6, 10, 'vehicle.access', 1),
+(1201, 6, 1, 'vehicle.repair', 1),
+(1202, 6, 2, 'vehicle.repair', 1),
+(1203, 6, 3, 'vehicle.repair', 1),
+(1204, 6, 4, 'vehicle.repair', 1),
+(1205, 6, 5, 'vehicle.repair', 1),
+(1206, 6, 6, 'vehicle.repair', 1),
+(1207, 6, 7, 'vehicle.repair', 1),
+(1208, 6, 8, 'vehicle.repair', 1),
+(1209, 6, 9, 'vehicle.repair', 1),
+(1210, 6, 10, 'vehicle.repair', 1);
 
 -- --------------------------------------------------------
 
@@ -2560,6 +1944,22 @@ CREATE TABLE `faction_points` (
   `interior` int(11) NOT NULL DEFAULT 0,
   `created_at` datetime NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_points`
+--
+
+INSERT INTO `faction_points` (`id`, `faction_id`, `point_type`, `point_code`, `posx`, `posy`, `posz`, `posa`, `world`, `interior`, `created_at`) VALUES
+(1, 1, 'gps', 0, 1542.34, -1675.75, 13.55, 0, 0, 0, '2026-12-24 19:14:54'),
+(2, 3, 'gps', 0, 1184.55, -1323.8, 13.57, 0, 0, 0, '2026-12-24 19:14:54'),
+(3, 2, 'gps', 0, 1481.16, -1771.32, 18.79, 0, 0, 0, '2026-12-24 19:14:54'),
+(4, 4, 'gps', 0, 645.63, -1356.65, 13.56, 0, 0, 0, '2026-12-24 19:14:54'),
+(5, 5, 'gps', 0, 333.95, -1809.59, 4.48, 0, 0, 0, '2026-12-24 19:14:54'),
+(8, 1, 'type', 0, 247.114, 118.536, 1003.24, 41.9491, 1500000001, 10, '2026-12-25 10:23:21'),
+(9, 1, 'service', 0, 1542.55, -1675.45, 13.5533, 278.656, 0, 0, '2026-12-25 10:23:31'),
+(10, 1, 'management', 0, 222.779, 109.18, 1003.22, 188.954, 1500000001, 10, '2026-12-25 10:30:50'),
+(13, 1, 'managemen', 0, 222.779, 109.18, 1003.22, 188.954, 1500000001, 10, '2026-12-25 10:32:11'),
+(15, 1, 'locker', 0, 222.345, 109.184, 1003.22, 351.174, 1500000001, 10, '2026-12-25 10:32:30');
 
 -- --------------------------------------------------------
 
@@ -2629,7 +2029,17 @@ INSERT INTO `faction_ranks` (`id`, `faction_id`, `rank_level`, `rank_name`, `acc
 (65, 2, 10, 'Chief', 3),
 (66, 3, 10, 'Chief', 3),
 (67, 4, 10, 'Chief', 3),
-(68, 5, 10, 'Chief', 3);
+(68, 5, 10, 'Chief', 3),
+(71, 6, 1, 'Trainee', 1),
+(72, 6, 2, 'Junior', 1),
+(73, 6, 3, 'Senior', 1),
+(74, 6, 4, 'Supervisor', 1),
+(75, 6, 5, 'Manager', 1),
+(76, 6, 6, 'Director', 1),
+(77, 6, 7, 'Deputy Manager', 2),
+(78, 6, 8, 'Assistant Director', 2),
+(79, 6, 9, 'Deputy Chief', 2),
+(80, 6, 10, 'Chief', 3);
 
 -- --------------------------------------------------------
 
@@ -2662,7 +2072,13 @@ INSERT INTO `faction_recipes` (`id`, `faction_id`, `recipe_key`, `output_item`, 
 (6, 1, '34', '34', 0, 0, 0, 1, 3600),
 (8, 3, 'MEDICINE', 'Medicine', 0, 0, 0, 5, 1),
 (9, 3, 'ANTIDEPRESSANT', 'Antidepressant', 0, 0, 0, 5, 1),
-(10, 3, 'BANDAGE', 'Bandage', 0, 0, 0, 5, 1);
+(10, 3, 'BANDAGE', 'Bandage', 0, 0, 0, 5, 1),
+(11, 6, '3', '3', 0, 0, 0, 1, 3600),
+(12, 6, '24', '24', 0, 0, 0, 1, 3600),
+(13, 6, '22', '22', 0, 0, 0, 1, 3600),
+(14, 6, '29', '29', 0, 0, 0, 1, 3600),
+(15, 6, '31', '31', 0, 0, 0, 1, 3600),
+(16, 6, '34', '34', 0, 0, 0, 1, 3600);
 
 -- --------------------------------------------------------
 
@@ -2731,6 +2147,19 @@ CREATE TABLE `faction_storage_items` (
   `item_model` int(11) NOT NULL DEFAULT 0,
   `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_uniforms`
+--
+
+CREATE TABLE `faction_uniforms` (
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `rank_level` tinyint(3) UNSIGNED NOT NULL,
+  `skin_id` smallint(5) UNSIGNED NOT NULL,
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -2851,13 +2280,6 @@ CREATE TABLE `familys` (
   `max_gun` tinyint(3) UNSIGNED NOT NULL DEFAULT 15
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
---
--- Dumping data for table `familys`
---
-
-INSERT INTO `familys` (`ID`, `name`, `leader`, `motd`, `color`, `extposx`, `extposy`, `extposz`, `extposa`, `intposx`, `intposy`, `intposz`, `intposa`, `fint`, `Weapon1`, `Ammo1`, `Weapon2`, `Ammo2`, `Weapon3`, `Ammo3`, `Weapon4`, `Ammo4`, `Weapon5`, `Ammo5`, `Weapon6`, `Ammo6`, `Weapon7`, `Ammo7`, `Weapon8`, `Ammo8`, `Weapon9`, `Ammo9`, `Weapon10`, `Ammo10`, `safex`, `safey`, `safez`, `money`, `marijuana`, `component`, `material`, `Weapon11`, `Ammo11`, `Weapon12`, `Ammo12`, `Weapon13`, `Ammo13`, `Weapon14`, `Ammo14`, `Weapon15`, `Ammo15`, `storage_slots`, `storage_max`, `max_gun`) VALUES
-(0, 'ror', 'Thomas_Buscetta', 'None', 0, 367.753, -2045.07, 7.67188, 243.296, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 363.186, -2045.39, 7.83594, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 10000, 10);
-
 -- --------------------------------------------------------
 
 --
@@ -2872,13 +2294,6 @@ CREATE TABLE `family_storage_items` (
   `item_model` int(11) NOT NULL DEFAULT 0,
   `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Dumping data for table `family_storage_items`
---
-
-INSERT INTO `family_storage_items` (`id`, `family_id`, `slot_id`, `item_name`, `item_model`, `quantity`) VALUES
-(1, 0, 0, 'Marijuana', 1580, 10);
 
 -- --------------------------------------------------------
 
@@ -3001,8 +2416,8 @@ CREATE TABLE `fish_points` (
 --
 
 INSERT INTO `fish_points` (`id`, `max_fish_id`, `radius`, `fish_id_a`, `fish_id_b`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `created_by`, `created_at`, `updated_at`) VALUES
-(1, 6, 10, 2, 5, 381.662, -2087.86, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779386, 1798008297),
-(2, 5, 10, 3, 1, 386.93, -2088.1, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779038, 1798008297);
+(1, 6, 10, 1, 3, 381.662, -2087.86, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779386, 1798170818),
+(2, 5, 10, 4, 2, 386.93, -2088.1, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779038, 1798170818);
 
 -- --------------------------------------------------------
 
@@ -3299,6 +2714,27 @@ CREATE TABLE `house_storage_items` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `interior_instances`
+--
+
+CREATE TABLE `interior_instances` (
+  `id` int(10) UNSIGNED NOT NULL,
+  `cid` smallint(5) UNSIGNED NOT NULL,
+  `world` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `created_by` varchar(24) NOT NULL DEFAULT '',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `interior_instances`
+--
+
+INSERT INTO `interior_instances` (`id`, `cid`, `world`, `created_by`, `created_at`) VALUES
+(1, 93, 1500000001, 'pect', '2026-12-25 01:58:32');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `inventory`
 --
 
@@ -3315,8 +2751,8 @@ CREATE TABLE `inventory` (
 --
 
 INSERT INTO `inventory` (`ID`, `invID`, `invItem`, `invModel`, `invQuantity`) VALUES
-(1, 1, 'Sprunk', 2958, 18),
-(1, 2, 'Snack', 2768, 20),
+(1, 1, 'Sprunk', 2958, 28),
+(1, 2, 'Snack', 2768, 30),
 (11, 5, 'Sprunk', 2958, 10),
 (11, 6, 'Snack', 2768, 10),
 (21, 7, 'Sprunk', 2958, 10),
@@ -3649,7 +3085,16 @@ INSERT INTO `loglogin` (`no`, `username`, `reg_id`, `password`, `time`) VALUES
 (304, 'pectoree', 1, 'akunkecil', '2026-12-22 12:53:16'),
 (305, 'pectoree', 1, 'akunkecil', '2026-12-22 16:23:40'),
 (306, 'pectoree', 1, 'akunkecil', '2026-12-22 19:01:01'),
-(307, 'pectoree', 1, 'akunkecil', '2026-12-22 20:46:41');
+(307, 'pectoree', 1, 'akunkecil', '2026-12-22 20:46:41'),
+(308, 'pectoree', 1, 'akunkecil', '2026-12-24 18:16:42'),
+(309, 'pectoree', 1, 'akunkecil', '2026-12-24 18:24:54'),
+(310, 'pectoree', 1, 'akunkecil', '2026-12-24 19:09:53'),
+(311, 'pectoree', 1, 'akunkecil', '2026-12-24 19:26:31'),
+(312, 'pectoree', 1, 'akunkecil', '2026-12-25 00:19:17'),
+(313, 'pectoree', 1, 'akunkecil', '2026-12-25 02:23:42'),
+(314, 'pectoree', 1, 'akunkecil', '2026-12-25 03:40:52'),
+(315, 'pectoree', 1, 'akunkecil', '2026-12-25 03:53:53'),
+(316, 'pectoree', 1, 'akunkecil', '2026-12-25 09:56:43');
 
 -- --------------------------------------------------------
 
@@ -3691,7 +3136,8 @@ INSERT INTO `logstaff` (`command`, `admin`, `adminid`, `player`, `playerid`, `st
 ('SETMONEY', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '10000', 1797401900),
 ('SETMONEY', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '5000', 1797928237),
 ('SETMONEY', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1000', 1797928254),
-('SETMONEY', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '10000', 1797928289);
+('SETMONEY', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '10000', 1797928289),
+('SETLEADER', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1', 1798164161);
 
 -- --------------------------------------------------------
 
@@ -4128,7 +3574,24 @@ CREATE TABLE `players` (
 --
 
 INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `bankcard_expiry`, `invoice_count`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `radarin`, `radar_cooldown_until`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `stress`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `fish_sell_txn`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `helptype`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`, `faction_duty_minutes`, `faction_armor`, `drug_use_count`, `drug_test_value`, `drug_test_time`, `health_cert_time`, `testdrug`, `criminal_cert_time`) VALUES
-(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 10, 9, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-22 20:48:56', 9996, 500, 236852, 0, 0, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 10, 40, 10, 34810, 137, 0, 1, '22/04/1999', -1, -1, 2, 2325.47, -1135.96, 1051.6, 0, 12, 2, 95, 0, 19, 11, 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 13, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 10, 11, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-25 10:38:01', 10496, 500, 236852, 0, 0, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 12, 22, 33, 40953, 137, 0, 1, '22/04/1999', -1, -1, -1, 1543.14, -1673.83, 13.8545, 358.686, 0, 0, 95, 0, 66, 56, 22, 0, 0, 0, 0, 0, 1, 6, 1, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 13, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `player_paychecks`
+--
+
+CREATE TABLE `player_paychecks` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `owner` int(10) UNSIGNED NOT NULL,
+  `info` varchar(64) NOT NULL DEFAULT 'Salary',
+  `amount` bigint(20) UNSIGNED NOT NULL DEFAULT 0,
+  `received_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `available_at` datetime NOT NULL,
+  `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=waiting/ready,1=claimed',
+  `claimed_at` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
 
@@ -4391,7 +3854,7 @@ INSERT INTO `sigenal` (`id`, `status`, `posx`, `posy`, `posz`, `posrx`, `posry`,
 (16, 0, 1944.18, 781.054, 9.82031, 0, 0, 0, 0, 0),
 (17, 0, 2173.31, 1134.28, 21.3359, 0, 0, 0, 0, 0),
 (18, 0, 1695.36, 1187.46, 32.7891, 0, 0, 0, 0, 0),
-(19, 1, 1690.77, 1765.58, 9.82031, 0, 0, 0, 0, 0),
+(19, 0, 1690.77, 1765.58, 9.82031, 0, 0, 0, 0, 0),
 (20, 0, 1379.69, 1584.37, 8.8125, 0, 0, 0, 0, 0),
 (21, 0, -2240.24, 2465.28, 3.98317, 0, 0, 0, 0, 0),
 (22, 0, -2517.7, 1366.37, 6.40939, 0, 0, 0, 0, 0),
@@ -4872,7 +4335,7 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (46, 37, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 96, -529.694, -2217.25, 41.5867, 36.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059870, 0),
 (48, 39, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.796, -1347.27, 12.9561, 111.824, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684060439, 0),
 (49, 38, 515, 'Roadtrain', 1, 4, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 19000, 1915.82, 41, 1180.52, -1338.55, 15.2829, 122.774, 0, 0, 3145762, 131074, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 22.178, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 23.078, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (52, 41, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1882.56, 74, -775.782, -29.2794, 47.7677, 245.323, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071035, 0),
 (53, 42, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1965.42, 86, 1272.36, -1315.27, 13.1862, 77.9766, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071162, 0),
 (54, 40, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1954.77, 56, 1465.91, -1743.07, 13.1359, 265.606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071215, 0),
@@ -4903,7 +4366,8 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (79, 60, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 95, 1135.17, -2034.66, 68.7052, 266.719, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081127, 0),
 (80, 61, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 816.798, -1341.89, 13.2198, 78.8446, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081260, 0),
 (81, 16, 422, 'Bobcat', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10000, 2000, 99, 1124.02, -1385.57, 13.8427, 89.4088, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684082769, 0),
-(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 380.02, -2045.79, 7.8472, 170.787, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 380.02, -2045.79, 8.7472, 170.787, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(93, 1, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1150.55, -2036.63, 69.4071, 90.4882, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1798195348, 0);
 
 -- --------------------------------------------------------
 
@@ -5172,7 +4636,8 @@ ALTER TABLE `faction_invoices`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_invoice_receiver_status` (`receiver_id`,`status`,`id`),
   ADD KEY `idx_invoice_sender` (`sender_id`,`id`),
-  ADD KEY `fk_faction_invoice` (`faction_id`);
+  ADD KEY `fk_faction_invoice` (`faction_id`),
+  ADD KEY `idx_invoice_due` (`status`,`due_at`,`id`);
 
 --
 -- Indexes for table `faction_logs`
@@ -5237,6 +4702,12 @@ ALTER TABLE `faction_storage_items`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uq_faction_storage_slot` (`faction_id`,`slot_id`),
   ADD KEY `idx_faction_storage_item` (`faction_id`,`item_name`);
+
+--
+-- Indexes for table `faction_uniforms`
+--
+ALTER TABLE `faction_uniforms`
+  ADD PRIMARY KEY (`faction_id`,`rank_level`);
 
 --
 -- Indexes for table `faction_vehicles`
@@ -5369,6 +4840,14 @@ ALTER TABLE `house_storage_items`
   ADD KEY `idx_house_storage_item` (`house_id`,`item_name`);
 
 --
+-- Indexes for table `interior_instances`
+--
+ALTER TABLE `interior_instances`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_interior_world` (`world`),
+  ADD KEY `idx_interior_cid` (`cid`);
+
+--
 -- Indexes for table `inventory`
 --
 ALTER TABLE `inventory`
@@ -5445,6 +4924,13 @@ ALTER TABLE `plants`
 --
 ALTER TABLE `players`
   ADD PRIMARY KEY (`reg_id`);
+
+--
+-- Indexes for table `player_paychecks`
+--
+ALTER TABLE `player_paychecks`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_paycheck_owner` (`owner`,`status`,`available_at`,`id`);
 
 --
 -- Indexes for table `privatefarm`
@@ -5631,7 +5117,7 @@ ALTER TABLE `carstorage`
 -- AUTO_INCREMENT for table `factions`
 --
 ALTER TABLE `factions`
-  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `faction_bank_points`
@@ -5673,7 +5159,7 @@ ALTER TABLE `faction_invoices`
 -- AUTO_INCREMENT for table `faction_logs`
 --
 ALTER TABLE `faction_logs`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
 
 --
 -- AUTO_INCREMENT for table `faction_mdc_points`
@@ -5685,25 +5171,25 @@ ALTER TABLE `faction_mdc_points`
 -- AUTO_INCREMENT for table `faction_permissions`
 --
 ALTER TABLE `faction_permissions`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1031;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1286;
 
 --
 -- AUTO_INCREMENT for table `faction_points`
 --
 ALTER TABLE `faction_points`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
 
 --
 -- AUTO_INCREMENT for table `faction_ranks`
 --
 ALTER TABLE `faction_ranks`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=71;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=81;
 
 --
 -- AUTO_INCREMENT for table `faction_recipes`
 --
 ALTER TABLE `faction_recipes`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
 
 --
 -- AUTO_INCREMENT for table `faction_services`
@@ -5778,6 +5264,12 @@ ALTER TABLE `house_storage_items`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `interior_instances`
+--
+ALTER TABLE `interior_instances`
+  MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
 -- AUTO_INCREMENT for table `inventory`
 --
 ALTER TABLE `inventory`
@@ -5787,7 +5279,7 @@ ALTER TABLE `inventory`
 -- AUTO_INCREMENT for table `loglogin`
 --
 ALTER TABLE `loglogin`
-  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=308;
+  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=317;
 
 --
 -- AUTO_INCREMENT for table `phonebook`
@@ -5800,6 +5292,12 @@ ALTER TABLE `phonebook`
 --
 ALTER TABLE `players`
   MODIFY `reg_id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+
+--
+-- AUTO_INCREMENT for table `player_paychecks`
+--
+ALTER TABLE `player_paychecks`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `privatefarm_storage_items`
@@ -5847,7 +5345,7 @@ ALTER TABLE `ucp`
 -- AUTO_INCREMENT for table `vehicle`
 --
 ALTER TABLE `vehicle`
-  MODIFY `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=93;
+  MODIFY `id` int(11) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=94;
 
 --
 -- Constraints for dumped tables
@@ -5950,6 +5448,12 @@ ALTER TABLE `faction_storage_items`
   ADD CONSTRAINT `fk_faction_storage_items` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
 
 --
+-- Constraints for table `faction_uniforms`
+--
+ALTER TABLE `faction_uniforms`
+  ADD CONSTRAINT `fk_faction_uniform_faction` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
 -- Constraints for table `faction_vehicles`
 --
 ALTER TABLE `faction_vehicles`
@@ -5959,18 +5463,3 @@ COMMIT;
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-
-
--- Archantum Interior Instance System
--- Run once against s9_vedusa before deploying the matching gamemode build.
-
-CREATE TABLE IF NOT EXISTS interior_instances (
-    id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    cid SMALLINT UNSIGNED NOT NULL,
-    world INT UNSIGNED NOT NULL DEFAULT 0,
-    created_by VARCHAR(24) NOT NULL DEFAULT '',
-    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    PRIMARY KEY (id),
-    KEY idx_interior_world (world),
-    KEY idx_interior_cid (cid)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
