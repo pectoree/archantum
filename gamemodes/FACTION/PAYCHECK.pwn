@@ -1,5 +1,5 @@
 // Phone Paycheck wallet. Each entry unlocks independently after 30 minutes.
-#define PC_DLG_LIST 61990
+#define PC_DLG_LIST 30090
 #define PC_MAX_LIST 20
 new PC_Ids[MAX_PLAYERS][PC_MAX_LIST], PC_Count[MAX_PLAYERS];
 

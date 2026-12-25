@@ -1,8 +1,8 @@
 // GOV public property buyback service; 50% of original purchase price.
-#define FP_DLG_HOUSE 64100
-#define FP_DLG_BIZ 64101
-#define FP_DLG_CONFIRM 64102
-#define FP_DLG_WS 64103
+#define FP_DLG_HOUSE 30100
+#define FP_DLG_BIZ 30101
+#define FP_DLG_CONFIRM 30102
+#define FP_DLG_WS 30103
 
 new FP_Count[MAX_PLAYERS], FP_Ids[MAX_PLAYERS][LIMIT_PER_PLAYER];
 new FP_Type[MAX_PLAYERS], FP_Actor[MAX_PLAYERS], FP_ActorDb[MAX_PLAYERS];

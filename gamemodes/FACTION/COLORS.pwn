@@ -1,8 +1,8 @@
 // Colour IDs for faction UI and GTA San Andreas vehicles.
-#define FC_COLOR_MAIN 61700
-#define FC_COLOR_PALETTE 61701
-#define FC_COLOR_VEHICLE 61702
-#define FC_COLOR_DETAIL 61703
+#define FC_COLOR_MAIN 30080
+#define FC_COLOR_PALETTE 30081
+#define FC_COLOR_VEHICLE 30082
+#define FC_COLOR_DETAIL 30083
 #define FC_COLOR_PAGE_SIZE 32
 
 new const FC_PaletteName[][20] =

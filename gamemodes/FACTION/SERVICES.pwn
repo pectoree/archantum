@@ -1,14 +1,13 @@
 // Dynamic faction public services. All fees are routed to the primary GOV treasury.
-#define SVC_MENU 62000
-#define SVC_NEARBY 62001
-#define SVC_QUIZ 62002
-#define SVC_NEWS_AD 62003
-#define SVC_NEWS_BROADCAST_TEXT 62004
-#define SVC_NEWS_LIVE_TEXT 62005
+#define SVC_MENU 30050
+#define SVC_NEARBY 30051
+#define SVC_QUIZ 30052
+#define SVC_NEWS_AD 30053
+#define SVC_NEWS_BROADCAST_TEXT 30054
+#define SVC_NEWS_LIVE_TEXT 30055
 #define SVC_MAX_NEAR 20
 #define SVC_QUIZ_COUNT 10
 
-#define SVC_ACT_WEAPON 1
 #define SVC_ACT_DRIVER 2
 #define SVC_ACT_LUMBER 3
 #define SVC_ACT_IDCARD 4
@@ -58,7 +57,7 @@ stock FactionServices_OpenPoint(playerid)
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT p.faction_id,f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.point_type IN ('service','services') AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=12.25 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
+        "SELECT p.faction_id,f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.point_type IN ('service','services') AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=25.0 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
         GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,query,"FactionServices_OnPoint","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -94,7 +93,7 @@ public FactionServices_OnPoint(playerid,playerdbid)
     cache_get_value_name_int(0,"world",world);
     cache_get_value_name_int(0,"interior",interior);
     if(GetPlayerVirtualWorld(playerid)!=world||GetPlayerInterior(playerid)!=interior||
-       !IsPlayerInRangeOfPoint(playerid,3.5,x,y,z))
+       !IsPlayerInRangeOfPoint(playerid,5.0,x,y,z))
         return Error(playerid,"Kamu harus berada tepat di point Services faction.");
     foreach(new i:Player)
     {
@@ -115,9 +114,9 @@ stock FactionServices_ShowMenu(playerid)
     if(!strcmp(SVC_Type[playerid],"PD",true))
     {
         if(SVC_StaffMode[playerid])
-            format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate\nCriminal Clearance Certificate (active status)");
+            format(list,sizeof(list),"Basic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate\nCriminal Clearance Certificate (active status)");
         else
-            format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate");
+            format(list,sizeof(list),"Basic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate");
     }
     else if(!strcmp(SVC_Type[playerid],"GOV",true))
         format(list,sizeof(list),"Arch ID Card\nSell House to Government\nSell Business to Government\nSell Workshop to Government");
@@ -154,7 +153,7 @@ stock FactionServices_OpenStaff(playerid)
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_points p ON p.faction_id=f.id AND p.point_type IN ('service','services') JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=%d AND a.permission_key='service.staff' AND a.allowed=1 WHERE f.id=%d AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=12.25 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
+        "SELECT f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_points p ON p.faction_id=f.id AND p.point_type IN ('service','services') JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=%d AND a.permission_key='service.staff' AND a.allowed=1 WHERE f.id=%d AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=25.0 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
         pData[playerid][pFactionRank],pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,query,"FactionServices_OnStaff","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -470,12 +469,6 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
     GivePlayerMoneyEx(targetid,money);
     switch(SVC_PendingAction[targetid])
     {
-        case SVC_ACT_WEAPON:
-        {
-            pData[targetid][pWeapLic]=1;
-            pData[targetid][pWeapLicTime]=gettime()+(86400*8);
-            Info(targetid,"Weapon License berhasil diterbitkan.");
-        }
         case SVC_ACT_DRIVER:
         {
             if(!FactionServices_StartDriverExam(targetid))
@@ -746,12 +739,11 @@ stock FactionServices_Select(playerid,listitem)
     {
         switch(listitem)
         {
-            case 0: { action=SVC_ACT_WEAPON; format(service,sizeof(service),"weapon_license"); }
-            case 1: { action=SVC_ACT_DRIVER; format(service,sizeof(service),"driver_license"); }
-            case 2: { action=SVC_ACT_LUMBER; format(service,sizeof(service),"lumber_license"); }
-            case 3: { action=SVC_ACT_TRUCK; format(service,sizeof(service),"truck_license"); }
-            case 4: { action=SVC_ACT_PLATE; format(service,sizeof(service),"vehicle_plate"); }
-            case 5:
+            case 0: { action=SVC_ACT_DRIVER; format(service,sizeof(service),"driver_license"); }
+            case 1: { action=SVC_ACT_LUMBER; format(service,sizeof(service),"lumber_license"); }
+            case 2: { action=SVC_ACT_TRUCK; format(service,sizeof(service),"truck_license"); }
+            case 3: { action=SVC_ACT_PLATE; format(service,sizeof(service),"vehicle_plate"); }
+            case 4:
             {
                 if(!SVC_StaffMode[playerid]) return 1;
                 action=SVC_ACT_CRIMINAL_CERT;
@@ -863,12 +855,8 @@ stock FactionServices_Select(playerid,listitem)
             if(pvData[i][cVeh]==vehicleid&&pvData[i][cOwner]==pData[targetid][pID]) owned=1;
         if(!owned) return Error(playerid,"Plate hanya dapat dipasang pada kendaraan pribadi milik player.");
     }
-    if(action==SVC_ACT_WEAPON)
-    {
-        if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");
-        if(pData[targetid][pLevel]<=5) return Error(playerid,"Weapon License hanya tersedia untuk player di atas level 5.");
-        if(pData[targetid][pWeapLic]) return Error(playerid,"Player sudah memiliki Weapon License.");
-    }
+    if(action==0)
+        return Error(playerid,"Layanan tidak valid.");
     else if(action==SVC_ACT_DRIVER)
     {
         if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");

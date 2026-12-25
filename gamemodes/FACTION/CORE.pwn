@@ -1,45 +1,43 @@
 // Dynamic faction and invoice core. Apply database/migrations before enabling.
-#define FC_MANAGE 61000
-#define FC_MEMBERS 61001
-#define FC_MEMBER_ACTION 61002
-#define FC_MEMBER_RANK 61003
-#define FC_RANK_EDIT 61004
-#define FC_INV_TARGET 61005
-#define FC_INV_AMOUNT 61006
-#define FC_INV_SERVICE 61007
-#define FC_INV_ACCEPT 61008
-#define FC_INV_PAY 61009
-#define FC_INV_CONFIRM 61010
-#define FC_INV_LIST 61011
-#define FC_LOCKER 61030
-#define FC_UNIFORM 61031
-#define FC_GOV_PRICES 61012
-#define FC_GOV_PRICE_EDIT 61013
-#define FC_ACCESS_LIST 61014
-#define FC_ACCESS_TOGGLE 61015
-#define FC_LOG_LIST 61016
-#define FC_MONEY_MENU 61017
-#define FC_MONEY_AMOUNT 61018
-#define FC_INVITE_LIST 61019
-#define FC_RANK_LIST 61020
-#define FC_ACCESS_RANKS 61021
-#define FC_MEMBER_CARD 61022
-#define FC_GPS_LIST 61032
-#define FC_EDIT_MENU 61033
-#define FC_EDIT_INPUT 61034
-#define FC_EDIT_LOCKER 61035
-#define FC_EDIT_FACTION_LIST 61036
-#define FC_LOCKER_POINTS 61037
-#define FC_LOCKER_DELETE 61038
-#define FC_LOCKER_CONTENTS 61039
+#define FC_MANAGE 30000
+#define FC_MEMBERS 30001
+#define FC_MEMBER_ACTION 30002
+#define FC_MEMBER_RANK 30003
+#define FC_RANK_EDIT 30004
+#define FC_INV_TARGET 30005
+#define FC_INV_AMOUNT 30006
+#define FC_INV_SERVICE 30007
+#define FC_INV_ACCEPT 30008
+#define FC_INV_PAY 30009
+#define FC_INV_CONFIRM 30010
+#define FC_INV_LIST 30011
+#define FC_LOCKER 30023
+#define FC_UNIFORM 30024
+#define FC_GOV_PRICES 30012
+#define FC_GOV_PRICE_EDIT 30013
+#define FC_ACCESS_LIST 30014
+#define FC_ACCESS_TOGGLE 30015
+#define FC_LOG_LIST 30016
+#define FC_MONEY_MENU 30017
+#define FC_MONEY_AMOUNT 30018
+#define FC_INVITE_LIST 30019
+#define FC_RANK_LIST 30020
+#define FC_ACCESS_RANKS 30021
+#define FC_MEMBER_CARD 30022
+#define FC_GPS_LIST 30025
+#define FC_EDIT_MENU 30026
+#define FC_EDIT_INPUT 30027
+#define FC_EDIT_LOCKER 30028
+#define FC_EDIT_FACTION_LIST 30029
+#define FC_LOCKER_POINTS 30030
+#define FC_LOCKER_DELETE 30031
+#define FC_LOCKER_CONTENTS 30032
 #define FC_MAX_LOCKER_POINTS 32
 
-forward FactionTable_AdminEdit(playerid,factionid);
 #define FC_MAX_GPS 64
 #define FC_LACT_OPEN 0
 #define FC_LACT_DUTY 1
 #define FC_LACT_UNIFORM 2
-#define FC_LACT_WEAPON 3
 #define FC_LACT_ARMOR 4
 #define FC_LACT_MEDICAL 5
 #define FC_LACT_ITEMS 6
@@ -97,7 +95,7 @@ stock FactionCore_OpenLocker(playerid)
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.type,p.posx,p.posy,p.posz,p.world,p.interior,f.storage_slots,f.storage_max FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type='locker' AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=6.25 LIMIT 1",
+        "SELECT f.type,p.posx,p.posy,p.posz,p.world,p.interior,f.storage_slots,f.storage_max FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type='locker' AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=25.0 LIMIT 1",
         pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
     mysql_tquery(g_SQL,query,"FactionCore_OnLockerPoint","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -107,7 +105,7 @@ public FactionCore_OnLockerPoint(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Database faction locker gagal dibaca.");
-    if(!cache_num_rows()) return Error(playerid,"Locker faction tidak ditemukan. Pastikan kamu berada dalam radius 2,5 meter dan interior/world yang benar.");
+    if(!cache_num_rows()) return Error(playerid,"Locker faction tidak ditemukan. Pastikan kamu berada dalam radius 5 meter dan interior/world yang benar.");
     cache_get_value_name(0,"type",FC_LockerType[playerid],12);
     format(pData[playerid][pFactionType],12,"%s",FC_LockerType[playerid]);
     new Float:px,Float:py,Float:pz,world,interior,slots,capacity;
@@ -139,6 +137,7 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
        pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel||
        FC_LockerAction[playerid]!=action) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Database permission faction locker gagal dibaca.");
     new allowed;
     if(!cache_num_rows()) return Error(playerid,"Permission locker belum disetel untuk rank kamu.");
     cache_get_value_name_int(0,"allowed",allowed);
@@ -151,7 +150,7 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
             format(title,sizeof(title),"Faction Locker - %s",FC_LockerType[playerid]);
             if(pData[playerid][pOnDuty]) format(list,sizeof(list),"Off Duty\nSelect Uniform");
             else format(list,sizeof(list),"On Duty\nSelect Uniform");
-            if(!strcmp(FC_LockerType[playerid],"PD",true)) strcat(list,"\nWeapons\nArmor");
+            if(!strcmp(FC_LockerType[playerid],"PD",true)) strcat(list,"\nArmor");
             else if(!strcmp(FC_LockerType[playerid],"MD",true)) strcat(list,"\nMedical Supplies");
             strcat(list,"\nItem Storage");
             ShowPlayerDialog(playerid,FC_LOCKER,DIALOG_STYLE_LIST,title,list,"Select","Close");
@@ -163,11 +162,6 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
             new query[256];
             mysql_format(g_SQL,query,sizeof(query),"SELECT skin_id FROM faction_uniforms WHERE faction_id=%d AND rank_level=%d LIMIT 1",factionid,ranklevel);
             mysql_tquery(g_SQL,query,"FC_OnUniformLoaded","ddd",playerid,playerdbid,factionid);
-        }
-        case FC_LACT_WEAPON:
-        {
-            if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil perlengkapan.");
-            return FT_ShowLockerWeapons(playerid);
         }
         case FC_LACT_ARMOR:
         {
@@ -520,7 +514,7 @@ stock FactionCore_ShowLockerEditor(playerid,factionid)
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_EDIT_LOCKER,DIALOG_STYLE_LIST,"Faction Locker Management",
-        "Set - Tambah lokasi locker\nLocation - Pindahkan lokasi locker\nIsi - Kelola weapon dan skin\nDelete - Hapus lokasi locker",
+        "Set - Tambah lokasi locker\nLocation - Pindahkan lokasi locker\nIsi - Kelola uniform per rank\nDelete - Hapus lokasi locker",
         "Pilih","Kembali");
 }
 stock FactionCore_ShowLockerContents(playerid,factionid)
@@ -528,7 +522,7 @@ stock FactionCore_ShowLockerContents(playerid,factionid)
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_LOCKER_CONTENTS,DIALOG_STYLE_LIST,"Isi Faction Locker",
-        "Skin per Rank\nWeapon / Stock (PD)","Pilih","Kembali");
+        "Skin per Rank","Pilih","Kembali");
 }
 stock FactionCore_ShowLockerPoints(playerid,factionid,action)
 {
@@ -773,7 +767,7 @@ CMD:editfaction(playerid,params[])
     {
         if(isnull(value)) return FactionCore_ShowLockerEditor(playerid,id);
         new action[20],rank,skin;
-        if(sscanf(value,"s[20]D(0)D(0)",action,rank,skin)) return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] [skinid] / weapon]");
+        if(sscanf(value,"s[20]D(0)D(0)",action,rank,skin)) return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] [skinid]]");
         if(!strcmp(action,"add",true)) return FactionCore_AddLockerPoint(playerid,id);
         if(!strcmp(action,"skin",true))
         {
@@ -783,9 +777,8 @@ CMD:editfaction(playerid,params[])
             FactionCore_Log(id,pData[playerid][pID],"LOCKER_SKIN",value);
             return Info(playerid,"Uniform rank %d disimpan dengan Skin ID %d.",rank,skin);
         }
-        if(!strcmp(action,"weapon",true)) return FactionTable_AdminEdit(playerid,id);
         if(isnull(action)||!strcmp(action,"location",true)) return FactionCore_SavePoint(playerid,id,"locker");
-        return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] [skinid] / weapon]");
+        return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] [skinid]]");
     }
     if(!strcmp(type,"point",true))
     {
@@ -1367,7 +1360,6 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Skin per Rank",
                 "Masukkan format: [rank] [skinid]. Contoh: 7 280","Simpan","Batal");
         }
-        if(listitem==1) return FactionTable_AdminEdit(playerid,id);
         return 1;
     }
     if(dialogid==FC_LOCKER_POINTS)
@@ -1491,15 +1483,13 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==2)
         {
             if(!strcmp(FC_LockerType[playerid],"PD",true))
-                return FC_RequestLockerPerm(playerid,"locker.weapon",FC_LACT_WEAPON);
+                return FC_RequestLockerPerm(playerid,"locker.armor",FC_LACT_ARMOR);
             if(!strcmp(FC_LockerType[playerid],"MD",true))
                 return FC_RequestLockerPerm(playerid,"locker.medical",FC_LACT_MEDICAL);
+            return FC_RequestLockerPerm(playerid,"locker.items",FC_LACT_ITEMS);
         }
-        if(listitem==3 && !strcmp(FC_LockerType[playerid],"PD",true))
-            return FC_RequestLockerPerm(playerid,"locker.armor",FC_LACT_ARMOR);
-        new storageIndex=!strcmp(FC_LockerType[playerid],"PD",true)?4:
-            (!strcmp(FC_LockerType[playerid],"MD",true)?3:2);
-        if(listitem==storageIndex)
+        if(listitem==3 &&
+            (!strcmp(FC_LockerType[playerid],"PD",true)||!strcmp(FC_LockerType[playerid],"MD",true)))
             return FC_RequestLockerPerm(playerid,"locker.items",FC_LACT_ITEMS);
         return 1;
     }
