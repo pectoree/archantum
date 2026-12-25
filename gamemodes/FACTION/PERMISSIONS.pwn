@@ -106,13 +106,7 @@ public FP_OnRanks(playerid,playerdbid)
 stock FP_ShowPermissions(playerid)
 {
     new q[2048];
-    format(q,sizeof(q),
-        "INSERT IGNORE INTO faction_tier_permissions(tier_id,permission_key,permission_state) VALUES "
-        "(%d,'management.access',-1),(%d,'member.manage',-1),(%d,'finance.manage',-1),(%d,'rank.manage',-1),(%d,'logs.view',-1),"
-        "(%d,'service.manage',-1),(%d,'service.staff',-1),(%d,'locker.manage',-1),(%d,'locker.access',-1),(%d,'locker.duty',-1),"
-        "(%d,'locker.uniform',-1),(%d,'locker.weapon',-1),(%d,'locker.armor',-1),(%d,'locker.medical',-1),(%d,'locker.items',-1),"
-        "(%d,'vehicle.manage',-1),(%d,'vehicle.access',-1),(%d,'vehicle.repair',-1),(%d,'point.manage',-1),(%d,'table.manage',-1),"
-        "(%d,'storage.manage',-1),(%d,'locker.category.manage',-1),(%d,'weapon.manage',-1),(%d,'armor.manage',-1),(%d,'arrest.use',-1)",
+    format(q,sizeof(q),"INSERT IGNORE INTO faction_tier_permissions(tier_id,permission_key,permission_state) VALUES (%d,'management.access',-1),(%d,'member.manage',-1),(%d,'finance.manage',-1),(%d,'rank.manage',-1),(%d,'logs.view',-1),(%d,'service.manage',-1),(%d,'service.staff',-1),(%d,'locker.manage',-1),(%d,'locker.access',-1),(%d,'locker.duty',-1),(%d,'locker.uniform',-1),(%d,'locker.weapon',-1),(%d,'locker.armor',-1),(%d,'locker.medical',-1),(%d,'locker.items',-1),(%d,'vehicle.manage',-1),(%d,'vehicle.access',-1),(%d,'vehicle.repair',-1),(%d,'point.manage',-1),(%d,'table.manage',-1),(%d,'storage.manage',-1),(%d,'locker.category.manage',-1),(%d,'weapon.manage',-1),(%d,'armor.manage',-1),(%d,'arrest.use',-1)",
         FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],
         FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],
         FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],
