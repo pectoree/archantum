@@ -23,10 +23,22 @@ stock IsValidTimer(timerid) return (timerid > 0);
 #include <a_zones.inc>
 #include <CTime.inc>
 #include <progress2.inc>
+forward PC_OnInit();
 #include <Pawn.CMD.inc>
 #if PAWNCMD_VERSION != 197632
     #error Pawn.CMD include must be version 3.4.0 (197632).
 #endif
+
+public PC_OnInit()
+{
+    printf("[CMD AUDIT] editfaction=%d locker=%d publicservice=%d services=%d acmds=%d",
+        PC_CommandExists("editfaction"),
+        PC_CommandExists("locker"),
+        PC_CommandExists("publicservice"),
+        PC_CommandExists("services"),
+        PC_CommandExists("acmds"));
+    return 1;
+}
 #include <mSelection.inc>
 #include <TimestampToDate.inc>
 #define ENABLE_3D_TRYG_YSI_SUPPORT
