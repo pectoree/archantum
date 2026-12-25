@@ -3164,7 +3164,7 @@ public PDialog_OnPlayerConnect(playerid)
 
 public PDialog_OnPlayerDisconnect(playerid, reason)
 {
-	FactionCore_UpdatePresence(playerid);
+	FactionCore_RemovePresence(playerid);
 	FactionServices_OnDisconnect(playerid);
 	FactionCore_StopDuty(playerid,true);
 	Stress_StopTimer(playerid);
