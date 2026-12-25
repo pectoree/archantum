@@ -4,7 +4,7 @@
 #define FT_RECIPE_LIST 61602
 #define FT_RECIPE_COST 61603
 #define FT_ARMOR_AMOUNT 61604
-#define FT_MAX_GUNS 8
+#define FT_MAX_GUNS 32
 #define FT_MAX_CONFIG_RECIPES 32
 #define FT_CONFIG_LIST 61605
 new FT_ConfigIds[MAX_PLAYERS][FT_MAX_CONFIG_RECIPES],FT_ConfigCount[MAX_PLAYERS];
@@ -226,6 +226,7 @@ public FT_OnLockerWeapons(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     FT_WeaponCount[playerid]=cache_num_rows();
+    if(FT_WeaponCount[playerid]>FT_MAX_GUNS) FT_WeaponCount[playerid]=FT_MAX_GUNS;
     if(!FT_WeaponCount[playerid]) return Error(playerid,"Stok senjata faction kosong.");
     new list[1400],line[128],key[12],name[24];
     format(list,sizeof(list),"Senjata\tStock\tAmmo\n");
