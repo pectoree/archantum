@@ -84,30 +84,30 @@ public FC_OnLockerCats(playerid,playerdbid)
     FC_LockerMenuCount[playerid]=0;
     format(title,sizeof(title),"Faction Locker - %s",FC_LockerType[playerid]);
     FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_DUTY;
-    format(list,sizeof(list),"%s\\n",pData[playerid][pOnDuty]?"Off Duty":"On Duty");
+    format(list,sizeof(list),"%s\n",pData[playerid][pOnDuty]?"Off Duty":"On Duty");
     FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_UNIFORM;
-    strcat(list,"Select Uniform\\n",sizeof(list));
+    strcat(list,"Select Uniform\n",sizeof(list));
     for(new i;i<cache_num_rows()&&FC_LockerMenuCount[playerid]<6;i++)
     {
         cache_get_value_name(i,"category_key",category,sizeof(category));
         if(!strcmp(category,"ITEMS",true))
         {
-            format(line,sizeof(line),"Faction Stock Items\\n");
+            format(line,sizeof(line),"Faction Stock Items\n");
             FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_ITEMS;
         }
         else if(!strcmp(category,"WEAPONS",true))
         {
-            format(line,sizeof(line),"Faction Weapons\\n");
+            format(line,sizeof(line),"Faction Weapons\n");
             FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_WEAPON;
         }
         else if(!strcmp(category,"ARMOR",true))
         {
-            format(line,sizeof(line),"Faction Armor Value\\n");
+            format(line,sizeof(line),"Faction Armor Value\n");
             FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_ARMOR;
         }
         else if(!strcmp(category,"MEDICAL",true))
         {
-            format(line,sizeof(line),"Medical Supplies\\n");
+            format(line,sizeof(line),"Medical Supplies\n");
             FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_MEDICAL;
         }
         else continue;
@@ -2226,7 +2226,7 @@ public FC_OnBalance(playerid,playerdbid)
     new name[48],balance,message[128];
     cache_get_value_name(0,"name",name,sizeof(name));
     cache_get_value_name_int(0,"bank_balance",balance);
-    format(message,sizeof(message),"%s\\nBalance: %s",name,FormatMoney(balance));
+    format(message,sizeof(message),"%s\nBalance: %s",name,FormatMoney(balance));
     ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Faction Balance",message,"Close","");
     return 1;
 }
