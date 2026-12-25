@@ -272,7 +272,7 @@ public FE_OnWeaponConfigs(playerid,playerdbid)
 }
 stock FE_ShowWeaponPreview(playerid)
 {
-    new models[4096],line[96],label[32];
+    new list[4096],line[96],label[32];
     for(new i;i<sizeof(FE_WeaponIds)&&i<FE_MAX_WEAPON_PICK;i++)
     {
         FE_WeaponPickIds[playerid][i]=FE_WeaponIds[i];
@@ -308,11 +308,11 @@ stock FE_ShowWeaponPreview(playerid)
             case 46: format(label,sizeof(label),"Parachute");
             default: format(label,sizeof(label),"Weapon");
         }
-        format(line,sizeof(line),"%d(0.0,0.0,-45.0,1.0)\\t%s\\n",FE_WeaponModels[i],label);
-        strcat(models,line,sizeof(models));
+        format(line,sizeof(line),"ID %d - %s\n",FE_WeaponIds[i],label);
+        strcat(list,line,sizeof(list));
     }
-    return ShowPlayerDialog(playerid,FE_WEAPON_PREVIEW,DIALOG_STYLE_PREVIEW_MODEL,
-        "Faction Storage - Weapon List",models,"Select","Cancel");
+    return ShowPlayerDialog(playerid,FE_WEAPON_PREVIEW,DIALOG_STYLE_LIST,
+        "Faction Storage - Select Weapon",list,"Select","Cancel");
 }
 stock FE_SaveWeaponConfig(playerid,ammo)
 {
