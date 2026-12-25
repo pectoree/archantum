@@ -7,6 +7,8 @@
 #define MD_DLG_IMPORT 61705
 #define MD_DLG_IMPORT_AMOUNT 61706
 #define MD_DLG_SALVE_CONFIRM 61707
+#define MD_DLG_CONFIG 61708
+new MD_ConfigIds[MAX_PLAYERS][32],MD_ConfigCount[MAX_PLAYERS];
 
 new MD_RecipeIndex[MAX_PLAYERS][3], MD_LockerIndex[MAX_PLAYERS][3];
 new MD_RecipeCount[MAX_PLAYERS];
@@ -108,12 +110,13 @@ public MD_OnEditAccess(playerid,playerdbid,factionid)
 
 CMD:fdrugtable(playerid,params[])
 {
+    #pragma unused params
     if(!MD_IsMember(playerid)||!pData[playerid][pOnDuty])
         return Error(playerid,"Kamu harus menjadi petugas MD dan On Duty.");
     new query[512],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id FROM faction_points WHERE faction_id=%d AND point_type='drug_table' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=9 LIMIT 1",
+        "SELECT id FROM faction_points WHERE faction_id=%d AND point_type='drug_table' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=64.0 LIMIT 1",
         pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
     mysql_tquery(g_SQL,query,"MD_OnDrugPoint","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -122,42 +125,67 @@ forward MD_OnDrugPoint(playerid,dbid);
 public MD_OnDrugPoint(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!pData[playerid][pOnDuty]||!MD_IsMember(playerid)) return Error(playerid,"Status faction berubah. Buka kembali /fdrugtable.");
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di MD Drug Table.");
-    new query[768],factionText[16];
-    format(query,sizeof(query),"SELECT r.recipe_key,r.marijuana_cost,COALESCE(s.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until FROM faction_recipes r ");
-    strcat(query,"LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type='MEDICINE' AND s.item_key=r.output_item ");
-    strcat(query,"LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=r.recipe_key WHERE r.faction_id=");
-    format(factionText,sizeof(factionText),"%d",pData[playerid][pFaction]);
-    strcat(query,factionText);
-    strcat(query," AND r.recipe_key IN ('MEDICINE','ANTIDEPRESSANT','BANDAGE') ORDER BY r.recipe_key");
-    mysql_tquery(g_SQL,query,"MD_OnRecipeList","dd",playerid,dbid);
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT r.id,r.output_kind,r.output_key,r.output_quantity,COALESCE(s.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=CASE r.output_kind WHEN 'ITEM' THEN r.storage_type WHEN 'WEAPON' THEN 'WEAPON' ELSE 'ARMOR' END AND s.item_key=CASE r.output_kind WHEN 'ITEM' THEN r.output_key WHEN 'WEAPON' THEN r.output_key ELSE 'ARMOR' END LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('CFG',r.id) WHERE r.faction_id=%d AND r.table_type='DRUG' AND r.enabled=1 ORDER BY r.id LIMIT 32",
+        pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"MD_OnConfigRecipes","dd",playerid,dbid);
     return 1;
 }
-forward MD_OnRecipeList(playerid,dbid);
-public MD_OnRecipeList(playerid,dbid)
+forward MD_OnConfigRecipes(playerid,dbid);
+public MD_OnConfigRecipes(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||!pData[playerid][pOnDuty]) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Database recipe Drug Table gagal dibaca.");
+    MD_ConfigCount[playerid]=cache_num_rows();
+    if(!MD_ConfigCount[playerid]) return Error(playerid,"Recipe Drug Table belum diatur melalui /editfaction.");
+    new list[3072],line[160],kind[12],key[48];
+    format(list,sizeof(list),"OUTPUT TYPE\\tITEM\\tSTOCK\\tCOOLDOWN\\n");
+    for(new i;i<MD_ConfigCount[playerid]&&i<32;i++)
+    {
+        new qty,stockCount,cooldown;
+        cache_get_value_name_int(i,"id",MD_ConfigIds[playerid][i]);
+        cache_get_value_name(i,"output_kind",kind,sizeof(kind));
+        cache_get_value_name(i,"output_key",key,sizeof(key));
+        cache_get_value_name_int(i,"output_quantity",qty);
+        cache_get_value_name_int(i,"stock",stockCount);
+        cache_get_value_name_int(i,"cooldown_until",cooldown);
+        if(cooldown>gettime()) format(line,sizeof(line),"%s\\t%s x%d\\t%d\\t%d min\\n",kind,key,qty,stockCount,(cooldown-gettime()+59)/60);
+        else format(line,sizeof(line),"%s\\t%s x%d\\t%d\\tReady\\n",kind,key,qty,stockCount);
+        strcat(list,line,sizeof(list));
+    }
+    return ShowPlayerDialog(playerid,MD_DLG_CONFIG,DIALOG_STYLE_TABLIST_HEADERS,"MD Drug Table",list,"Craft","Close");
+}
+stock MD_CraftConfigured(playerid,recipeid)
+{
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CraftConfigured(%d,%d,%d)",
+        pData[playerid][pFaction],recipeid,pData[playerid][pID]);
+    mysql_tquery(g_SQL,query,"MD_OnConfiguredCraft","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward MD_OnConfiguredCraft(playerid,dbid);
+public MD_OnConfiguredCraft(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    MD_RecipeCount[playerid]=cache_num_rows();
-    if(!MD_RecipeCount[playerid]) return Error(playerid,"Recipe MD belum dikonfigurasi.");
-    new list[2048],line[128],key[32],name[32];
-    format(list,sizeof(list),"Obat\tMJ/Batch\tStock\tCooldown\n");
-    for(new i;i<MD_RecipeCount[playerid]&&i<3;i++)
+    new ok,reason,key[48],qty;
+    if(cache_num_rows())
     {
-        new cost,stockCount,cooldownEnd,index;
-        cache_get_value_name(i,"recipe_key",key,sizeof(key));
-        cache_get_value_name_int(i,"marijuana_cost",cost);
-        cache_get_value_name_int(i,"stock",stockCount);
-        cache_get_value_name_int(i,"cooldown_until",cooldownEnd);
-        if(!strcmp(key,"MEDICINE",true)) index=0;
-        else if(!strcmp(key,"ANTIDEPRESSANT",true)) index=1;
-        else index=2;
-        MD_RecipeIndex[playerid][i]=index;
-        MD_MedicineName(index,name,sizeof(name));
-        if(cooldownEnd>gettime()) format(line,sizeof(line),"%s\t%d g\t%d\t%d sec\n",name,cost,stockCount,cooldownEnd-gettime());
-        else format(line,sizeof(line),"%s\t%d g\t%d\tReady\n",name,cost,stockCount);
-        strcat(list,line);
+        cache_get_value_name_int(0,"success",ok);
+        cache_get_value_name_int(0,"reason",reason);
+        cache_get_value_name(0,"output_key",key,sizeof(key));
+        cache_get_value_name_int(0,"output_quantity",qty);
     }
-    ShowPlayerDialog(playerid,MD_DLG_RECIPES,DIALOG_STYLE_TABLIST_HEADERS,"MD Drug Table - Batch 5",list,"Craft","Close");
+    if(!ok)
+    {
+        if(reason==1) return Error(playerid,"Recipe masih cooldown.");
+        if(reason==2) return Error(playerid,"Bahan Storage faction tidak mencukupi.");
+        return Error(playerid,"Recipe tidak aktif atau tidak sesuai untuk MD.");
+    }
+    Info(playerid,"Output %s x%d berhasil dibuat dan otomatis masuk Faction Storage.",key,qty);
+    FactionCore_Log(pData[playerid][pFaction],dbid,"DRUG_CRAFT",key);
     return 1;
 }
 stock MD_CraftMedicine(playerid,index)
@@ -646,6 +674,13 @@ public MD_OnPointMoved(playerid,playerdbid)
 }
 stock FactionMD_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    if(dialogid==MD_DLG_CONFIG)
+    {
+        if(!response) return 1;
+        if(listitem<0||listitem>=MD_ConfigCount[playerid]) return Error(playerid,"Recipe Drug Table tidak valid.");
+        if(!MD_IsMember(playerid)||!pData[playerid][pOnDuty]) return Error(playerid,"Akses Drug Table memerlukan MD On Duty.");
+        return MD_CraftConfigured(playerid,MD_ConfigIds[playerid][listitem]);
+    }
     if(dialogid==MD_DLG_SALVE_CONFIRM)
     {
         if(!response) return 1;
