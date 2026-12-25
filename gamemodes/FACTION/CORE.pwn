@@ -1954,14 +1954,10 @@ public FC_OnRankList(playerid,playerdbid,factionid)
     return 1;
 }
 
+forward FactionPerm_ShowTiers(playerid);
 stock FactionCore_ShowAccess(playerid)
 {
-    new query[512];
-    mysql_format(g_SQL,query,sizeof(query),
-        "SELECT r.rank_level,r.rank_name,r.access_tier FROM faction_ranks r WHERE r.faction_id=%d AND EXISTS(SELECT 1 FROM faction_permissions a WHERE a.faction_id=r.faction_id AND a.rank_level=%d AND a.permission_key='rank.manage' AND a.allowed=1) ORDER BY r.rank_level LIMIT %d",
-        pData[playerid][pFaction],pData[playerid][pFactionRank],FC_MAX_RANKS);
-    mysql_tquery(g_SQL,query,"FC_OnAccessRanks","dd",playerid,pData[playerid][pID]);
-    return 1;
+    return FactionPerm_ShowTiers(playerid);
 }
 forward FC_OnAccessRanks(playerid,playerdbid);
 public FC_OnAccessRanks(playerid,playerdbid)
