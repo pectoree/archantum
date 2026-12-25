@@ -460,7 +460,7 @@ forward FactionCore_ColorIdToRGB(id,&color);
 stock FactionCore_LoadPoints()
 {
     mysql_tquery(g_SQL,
-        "SELECT p.point_type,p.point_code,p.posx,p.posy,p.posz,p.world,p.interior,f.name AS faction_name FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE f.is_active=1 AND p.point_type IN ('locker','management','gun_table','drug_table','food_table','storage','arrest','public_service','faction_service','service','services') ORDER BY p.faction_id,p.point_type,p.point_code",
+        "SELECT p.point_type,p.point_code,p.posx,p.posy,p.posz,p.world,p.interior,f.name AS faction_name FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE f.is_active=1 AND p.point_type IN ('locker','management','gun_table','drug_table','food_table','storage','arrest','public_service','faction_service') ORDER BY p.faction_id,p.point_type,p.point_code",
         "FactionCore_OnPointsLoaded");
     return 1;
 }
@@ -515,7 +515,7 @@ public FactionCore_OnPointsLoaded()
         else if(!strcmp(type,"storage",true))
         {
             color=COLOR_LBLUE;
-            format(label,sizeof(label),"[FACTION STORAGE - %s]\\n/locker",faction);
+            format(label,sizeof(label),"[FACTION STORAGE - %s]\n/locker",faction);
         }
         else if(!strcmp(type,"management",true))
         {
