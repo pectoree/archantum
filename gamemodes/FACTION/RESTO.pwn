@@ -185,8 +185,8 @@ public FactionResto_OnCraftList(playerid,dbid)
         format(FR_RecipeItems[playerid][i],32,"%s",item);
         FR_RecipeModels[playerid][i]=model;
         FR_RecipeQty[playerid][i]=quantity;
-        if(cooldown>gettime()) format(line,sizeof(line),"%s %s x%d\\t%d\\t%d sec\\n",name,key,quantity,stockCount,cooldown-gettime());
-        else format(line,sizeof(line),"%s %s x%d\\t%d\\tReady\\n",name,key,quantity,stockCount);
+        if(cooldown>gettime()) format(line,sizeof(line),"%s %s x%d\t%d\t%d sec\n",name,key,quantity,stockCount,cooldown-gettime());
+        else format(line,sizeof(line),"%s %s x%d\t%d\tReady\n",name,key,quantity,stockCount);
         strcat(list,line);
     }
     ShowPlayerDialog(playerid,FR_DLG_CRAFT,DIALOG_STYLE_TABLIST_HEADERS,"Craft Food",list,"Craft","Close");
