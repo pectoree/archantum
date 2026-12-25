@@ -263,12 +263,14 @@ public FactionGarage_OnDeleted(playerid,playerdbid)
 CMD:fgarage(playerid,params[])
 {
     #pragma unused params
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk menggunakan Faction Garage.");
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
+    printf("[FACTION GARAGE] main request player=%d dbid=%d faction=%d rank=%d world=%d interior=%d",playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
     Info(playerid,"Memeriksa lokasi Main Garage faction...");
     new query[512],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id,spawnx,spawny,spawnz,spawna,world,interior FROM faction_garages WHERE faction_id=%d AND garage_type='MAIN' AND active=1 AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=64.0 ORDER BY POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2) LIMIT 1",
+        "SELECT id,spawnx,spawny,spawnz,spawna,world,interior FROM faction_garages WHERE faction_id=%d AND garage_type='MAIN' AND active=1 AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=144.0 ORDER BY POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2) LIMIT 1",
         pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,query,"FactionGarage_OnMainNear","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -276,12 +278,11 @@ CMD:fgarage(playerid,params[])
 forward FactionGarage_OnMainNear(playerid,playerdbid);
 public FactionGarage_OnMainNear(playerid,playerdbid)
 {
+    printf("[FACTION GARAGE] main callback player=%d dbid=%d current=%d errno=%d rows=%d",playerid,playerdbid,IsPlayerConnected(playerid)?pData[playerid][pID]:0,mysql_errno(g_SQL),cache_num_rows());
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Database Main Garage gagal dibaca.");
     if(!cache_num_rows())
-        return ShowPlayerDialog(playerid,FG_DLG_INFO,DIALOG_STYLE_MSGBOX,"Faction Garage",
-            "Point Main Garage faction tidak ditemukan di sekitar kamu.\nPastikan kamu berada di marker MAIN pada world dan interior yang benar.",
-            "Tutup","");
+        return Error(playerid,"Main Garage faction tidak ditemukan dalam radius 12 meter. Datangi marker MAIN pada world dan interior yang sesuai.");
     cache_get_value_name_int(0,"id",FG_SelectedGarage[playerid]);
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
@@ -297,9 +298,7 @@ public FactionGarage_OnVehicleList(playerid,playerdbid)
     if(mysql_errno(g_SQL)) return Error(playerid,"Database kendaraan faction gagal dibaca.");
     FG_ChoiceCount[playerid]=cache_num_rows();
     if(!FG_ChoiceCount[playerid])
-        return ShowPlayerDialog(playerid,FG_DLG_INFO,DIALOG_STYLE_MSGBOX,"Faction Garage",
-            "Belum ada kendaraan yang terdaftar pada Main Garage ini.\nAdmin dapat menambahkan kendaraan melalui /editfgarage [idgarage] add.",
-            "Tutup","");
+        return Error(playerid,"Belum ada kendaraan aktif pada Main Garage ini. Admin dapat menambahkan melalui /editfgarage [idgarage] add.");
     if(FG_ChoiceCount[playerid]>FG_MAX_CHOICES) FG_ChoiceCount[playerid]=FG_MAX_CHOICES;
     new list[2048],line[128];
     format(list,sizeof(list),"Model\tStatus\n");
@@ -383,7 +382,7 @@ public FactionGarage_OnSpawnData(playerid,playerdbid,assetid,repair)
     cache_get_value_name_int(0,"world",world); cache_get_value_name_int(0,"interior",interior);
     cache_get_value_name_float(0,"posx",px); cache_get_value_name_float(0,"posy",py); cache_get_value_name_float(0,"posz",pz);
     if(GetPlayerVirtualWorld(playerid)!=world||GetPlayerInterior(playerid)!=interior||
-       !IsPlayerInRangeOfPoint(playerid,4.5,px,py,pz))
+       !IsPlayerInRangeOfPoint(playerid,6.0,px,py,pz))
     {
         FactionGarage_ReleaseClaim(assetid,playerdbid);
         return Error(playerid,"Kamu harus tetap berada di point garage saat mengambil kendaraan.");
@@ -552,12 +551,14 @@ public FactionGarage_OnRepaired(playerid,playerdbid,vehicleid)
 CMD:fbroke(playerid,params[])
 {
     #pragma unused params
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk menggunakan Broke Garage.");
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
+    printf("[FACTION GARAGE] broke request player=%d dbid=%d faction=%d rank=%d world=%d interior=%d",playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
     Info(playerid,"Memeriksa lokasi Broke Garage faction...");
     new query[512],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id,spawnx,spawny,spawnz,spawna,world,interior FROM faction_garages WHERE faction_id=%d AND garage_type='BROKE' AND active=1 AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=64.0 ORDER BY POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2) LIMIT 1",
+        "SELECT id,spawnx,spawny,spawnz,spawna,world,interior FROM faction_garages WHERE faction_id=%d AND garage_type='BROKE' AND active=1 AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=144.0 ORDER BY POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2) LIMIT 1",
         pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,query,"FactionGarage_OnBrokeNear","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -565,12 +566,11 @@ CMD:fbroke(playerid,params[])
 forward FactionGarage_OnBrokeNear(playerid,playerdbid);
 public FactionGarage_OnBrokeNear(playerid,playerdbid)
 {
+    printf("[FACTION GARAGE] broke callback player=%d dbid=%d current=%d errno=%d rows=%d",playerid,playerdbid,IsPlayerConnected(playerid)?pData[playerid][pID]:0,mysql_errno(g_SQL),cache_num_rows());
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Database Broke Garage gagal dibaca.");
     if(!cache_num_rows())
-        return ShowPlayerDialog(playerid,FG_DLG_INFO,DIALOG_STYLE_MSGBOX,"Broke Garage",
-            "Point Broke Garage faction tidak ditemukan di sekitar kamu.\nPastikan kamu berada di marker BROKE pada world dan interior yang benar.",
-            "Tutup","");
+        return Error(playerid,"Broke Garage faction tidak ditemukan dalam radius 12 meter. Datangi marker BROKE pada world dan interior yang sesuai.");
     cache_get_value_name_int(0,"id",FG_RepairPoint[playerid]);
     cache_get_value_name_float(0,"spawnx",FG_RepairX[playerid]); cache_get_value_name_float(0,"spawny",FG_RepairY[playerid]);
     cache_get_value_name_float(0,"spawnz",FG_RepairZ[playerid]); cache_get_value_name_float(0,"spawna",FG_RepairA[playerid]);
