@@ -1,6 +1,6 @@
 // ================================================================
 // ARCHANTUM HELP DESCRIPTION
-// Tampilan bantuan menggunakan dialog native SA-MP.
+// Tampilan bantuan menggunakan dialog native SA-MP dengan daftar satu kolom agar scroll vertikal.
 // Tidak mengubah validasi atau permission command yang sebenarnya.
 // ================================================================
 
