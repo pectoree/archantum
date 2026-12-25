@@ -71,6 +71,8 @@ CMD:acmds(playerid)
 	strcat(line3, "\n"BLUE_E"Archantum:RP "WHITE_E"- Anti-Cheat is actived.\n\
 	"PINK_E"NOTE: All admin commands log is saved in database! | Abuse Commands? Kick And Demote Premanent!.");
 	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"Archantum:RP"YELLOW_E"Staff Commands", line3, "OK","");
+	return true;
+}
 
 CMD:wl(playerid, params[])
 {		
