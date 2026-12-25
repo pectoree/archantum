@@ -11,6 +11,7 @@ new FS_ItemCount[MAX_PLAYERS];
 new FS_ItemType[MAX_PLAYERS][FS_MAX_ITEMS][32];
 new FS_ItemKey[MAX_PLAYERS][FS_MAX_ITEMS][48];
 new FS_ItemModel[MAX_PLAYERS][FS_MAX_ITEMS];
+new Float:FS_ItemWeight[MAX_PLAYERS][FS_MAX_ITEMS];
 new FS_ItemStock[MAX_PLAYERS][FS_MAX_ITEMS];
 new FS_SelectedItem[MAX_PLAYERS];
 new FS_Query[1024];
@@ -30,7 +31,7 @@ stock FactionStorage_LoadItems(playerid)
 {
     if(FS_Faction[playerid]<1||FS_PlayerDbId[playerid]!=pData[playerid][pID]) return Error(playerid,"Sesi Storage tidak valid.");
     mysql_format(g_SQL,FS_Query,sizeof(FS_Query),
-        "SELECT s.item_type,s.item_key,s.quantity,COALESCE(c.item_model,0) AS item_model FROM faction_storage s JOIN faction_storage_catalog c ON c.faction_id=s.faction_id AND c.item_type=s.item_type AND c.item_key=s.item_key AND c.enabled=1 WHERE s.faction_id=%d AND s.quantity>0 AND s.item_type NOT IN ('WEAPON','AMMO','ARMOR') ORDER BY s.item_type,s.item_key LIMIT %d",
+        "SELECT s.item_type,s.item_key,s.quantity,s.unit_weight,COALESCE(c.item_model,0) AS item_model FROM faction_storage s JOIN faction_storage_catalog c ON c.faction_id=s.faction_id AND c.item_type=s.item_type AND c.item_key=s.item_key AND c.enabled=1 WHERE s.faction_id=%d AND s.quantity>0 AND s.item_type NOT IN ('WEAPON','AMMO','ARMOR') ORDER BY s.item_type,s.item_key LIMIT %d",
         FS_Faction[playerid],FS_MAX_ITEMS);
     mysql_tquery(g_SQL,FS_Query,"FactionStorage_OnItems","dd",playerid,FS_PlayerDbId[playerid]);
     return 1;
@@ -49,6 +50,7 @@ public FactionStorage_OnItems(playerid,playerdbid)
         cache_get_value_name(i,"item_key",FS_ItemKey[playerid][i],48);
         cache_get_value_name_int(i,"quantity",FS_ItemStock[playerid][i]);
         cache_get_value_name_int(i,"item_model",FS_ItemModel[playerid][i]);
+        cache_get_value_name_float(i,"unit_weight",FS_ItemWeight[playerid][i]);
         format(line,sizeof(line),"%s\t%s\t%d\n",
             FS_ItemType[playerid][i],FS_ItemKey[playerid][i],FS_ItemStock[playerid][i]);
         strcat(list,line,sizeof(list));
@@ -81,8 +83,8 @@ public FactionStorage_OnItemTaken(playerid,playerdbid,index,amount)
     if(Inventory_Add(playerid,FS_ItemKey[playerid][index],FS_ItemModel[playerid][index],amount)==-1)
     {
         mysql_format(g_SQL,FS_Query,sizeof(FS_Query),
-            "CALL Faction_ReturnStorageItem(%d,'%e','%e',%d)",
-            FS_Faction[playerid],FS_ItemType[playerid][index],FS_ItemKey[playerid][index],amount);
+            "CALL Faction_ReturnStorageItem(%d,'%e','%e',%d,%f)",
+            FS_Faction[playerid],FS_ItemType[playerid][index],FS_ItemKey[playerid][index],amount,FS_ItemWeight[playerid][index]);
         mysql_tquery(g_SQL,FS_Query);
         return Error(playerid,"Inventory penuh. Stok item dikembalikan ke Storage faction.");
     }
