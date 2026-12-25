@@ -1452,6 +1452,7 @@ public LoadLunarSystem(playerid)
 #include "JOB\JOB_FORKLIFT.pwn"
 #include "DATA\VOUCHER.pwn"
 #include "DATA\SALARY.pwn"
+#include "FACTION\PAYCHECK.pwn"
 #include "DATA\ATM.pwn"
 #include "DATA\GATE.pwn"
 #include "BUATAN\DEALER.pwn"
@@ -1953,7 +1954,9 @@ public PDialog_OnGameModeInit()
 	mysql_tquery(g_SQL, "SELECT * FROM `payphone`", "LoadPayphone");
 	mysql_tquery(g_SQL, "SELECT * FROM `pedagang`", "LoadPedagang");
 	mysql_tquery(g_SQL, "SELECT * FROM `911calls`", "Emergency_Load", "");
-	mysql_tquery(g_SQL, "SELECT * FROM `bill`", "LoadBill");
+	mysql_tquery(g_SQL, "SELECT * FROM `bill` WHERE status=0", "LoadBill");
+	SetTimer("LegacyBill_AutoPayTick",60000,true);
+	LegacyBill_AutoPayTick();
 	mysql_tquery(g_SQL, "SELECT * FROM `carstorage`", "VehicleInventoryLoaded");
 	mysql_tquery(g_SQL, "SELECT * FROM `fire`", "Fire_Load");
 	

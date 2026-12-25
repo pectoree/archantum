@@ -9,7 +9,9 @@ enum billing
     bilTarget,
     bilTime,
     bilPtarget,
-    bilammount
+    bilammount,
+    bilStatus,
+    bilDueTime
 }
 
 enum
@@ -44,8 +46,9 @@ function LoadBill()
             cache_get_value_name_int(i, "time", bilData[tagid][bilTime]);
             cache_get_value_name_int(i, "phonetarget", bilData[tagid][bilPtarget]);
             cache_get_value_name_int(i, "ammount", bilData[tagid][bilammount]);
-            
-            Iter_Add(tagihan, tagid);
+            cache_get_value_name_int(i, "status", bilData[tagid][bilStatus]);
+            cache_get_value_name_int(i, "due_time", bilData[tagid][bilDueTime]);
+            if(bilData[tagid][bilStatus] == 0) Iter_Add(tagihan, tagid);
         }
         printf("[BILL] %d Loaded.", rows);
     }
@@ -76,7 +79,10 @@ CMD:giveinvoice(playerid, params[])
     if(biid == -1) return Error(playerid, "Kamu tidak bisa memberi tagihan lagi");
     if(sscanf(params, "dds[128]", id, ammount, namebil)) return Usage(playerid, "/giveinvoice <playerid> <ammount> <Nama Invoice>");
     if(ammount < 1 || ammount > 500000) return Error(playerid, "Ammount is only can $1-$500000");
-    if(1 > strlen(namebil) < 128) return Error(playerid, "Tidak bisa kurang dari 1 dan lebih dari 128 karakter");
+    if(id < 0 || !IsPlayerConnected(id) || !pData[id][IsLoggedIn] || pData[id][pID] < 1)
+        return Error(playerid, "Target invoice harus pemain yang sedang online dan sudah login.");
+    if(strlen(namebil) < 1 || strlen(namebil) > 127)
+        return Error(playerid, "Nama invoice harus 1 sampai 127 karakter.");
 
     new bill[3400];
     bilData[biid][bilType] = pData[playerid][pFaction];
@@ -85,11 +91,13 @@ CMD:giveinvoice(playerid, params[])
     bilData[biid][billTargetName] = pData[id][pName];
     bilData[biid][bilPtarget] = pData[id][pPhone];
     bilData[biid][bilammount] = ammount;
+    bilData[biid][bilStatus] = 0;
+    bilData[biid][bilDueTime] = gettime() + 259200;
     format(bilData[biid][billoName], MAX_PLAYER_NAME, ReturnName(playerid));
     format(bilData[biid][billTargetName], MAX_PLAYER_NAME, ReturnName(id));
     bilData[biid][bilTime] = gettime();
     Iter_Add(tagihan, biid);
-    mysql_format(g_SQL, bill, sizeof(bill), "INSERT INTO `bill` (`bid`,`type`,`name`,`oname`,`targetname`,`time`,`target`,`ammount`,`phonetarget`) VALUES ('%d','%d','%s','%s','%s','%d','%d','%d','%d')",
+    mysql_format(g_SQL, bill, sizeof(bill), "INSERT INTO `bill` (`bid`,`type`,`name`,`oname`,`targetname`,`time`,`target`,`ammount`,`phonetarget`,`status`,`due_time`) VALUES ('%d','%d','%e','%e','%e','%d','%d','%d','%d',0,'%d')",
     biid,
     bilData[biid][bilType],
     bilData[biid][bilName],
@@ -98,7 +106,8 @@ CMD:giveinvoice(playerid, params[])
     bilData[biid][bilTime],
     bilData[biid][bilTarget],
     bilData[biid][bilammount],
-    bilData[biid][bilPtarget]);
+    bilData[biid][bilPtarget],
+    bilData[biid][bilDueTime]);
     mysql_tquery(g_SQL, bill);
     Info(id, "You received an invoice from %s for {00ff00}%s{ffffff}, please check your bill on /phone", ReturnName(playerid), FormatMoney(bilData[biid][bilammount]));
     Info(playerid, "You successfully give %s Bill of {00ff00}%s", ReturnName(id), FormatMoney(bilData[biid][bilammount]));
@@ -136,5 +145,77 @@ stock ShowInvoiceDetails(playerid, id)
     strcat(str, sprintf("Bill Time: %02d/%02d\n", date[0], date[1]));
     strcat(str, sprintf("Bill Date: %i/%02d:%02d", date[2], date[3], date[4]));
     ShowPlayerDialog(playerid, DIALOG_INVOICE_RETURN, DIALOG_STYLE_LIST, "Invoice Information", str, "Return", "");
+    return 1;
+}
+stock LegacyBill_Pay(playerid,billid)
+{
+    if(pData[playerid][pBankRek] < 1) return Error(playerid,"Kamu harus memiliki rekening bank untuk membayar invoice.");
+    if(!Iter_Contains(tagihan,billid)||bilData[billid][bilTarget]!=pData[playerid][pID])
+        return Error(playerid,"Invoice tidak valid atau sudah dibayar.");
+    new query[192];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Bill_Pay(%d,%d)",pData[playerid][pID],billid);
+    mysql_tquery(g_SQL,query,"LegacyBill_OnPaid","ddd",playerid,pData[playerid][pID],billid);
+    return 1;
+}
+forward LegacyBill_OnPaid(playerid,playerdbid,billid);
+public LegacyBill_OnPaid(playerid,playerdbid,billid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    new success,reason,amount,balance;
+    if(!cache_num_rows()) return Error(playerid,"Pembayaran invoice gagal diproses.");
+    cache_get_value_name_int(0,"success",success);
+    cache_get_value_name_int(0,"reason",reason);
+    cache_get_value_name_int(0,"amount",amount);
+    cache_get_value_name_int(0,"balance",balance);
+    if(!success)
+    {
+        if(reason==1) Error(playerid,"Invoice tidak ditemukan atau sudah dibayar.");
+        else if(reason==2) Error(playerid,"Saldo rekening tidak mencukupi.");
+        else if(reason==3) Error(playerid,"Kamu belum memiliki rekening bank.");
+        else Error(playerid,"Pembayaran invoice gagal.");
+        return 1;
+    }
+    pData[playerid][pBankMoney]=balance;
+    if(Iter_Contains(tagihan,billid)) Iter_Remove(tagihan,billid);
+    Info(playerid,"Invoice %s berhasil dibayar sebesar %s.",bilData[billid][bilName],FormatMoney(amount));
+    SendFactionMessage(bilData[billid][bilType],COLOR_WHITE,""LB_E"[Pay Invoice] "WHITE_E"%s telah membayar invoice "YELLOW_E"%s "WHITE_E"sebesar "GREEN_E"%s",bilData[billid][billTargetName],bilData[billid][bilName],FormatMoney(amount));
+    return 1;
+}
+stock LegacyBill_AutoPayTick()
+{
+    mysql_tquery(g_SQL,"SELECT bid FROM bill WHERE status=0 AND due_time>0 AND due_time<=UNIX_TIMESTAMP() ORDER BY due_time,bid LIMIT 25","LegacyBill_OnDueList");
+    return 1;
+}
+forward LegacyBill_OnDueList();
+public LegacyBill_OnDueList()
+{
+    new rows=cache_num_rows();
+    for(new i;i<rows;i++)
+    {
+        new billid,query[128];
+        cache_get_value_name_int(i,"bid",billid);
+        mysql_format(g_SQL,query,sizeof(query),"CALL Bill_AutoPay(%d)",billid);
+        mysql_tquery(g_SQL,query,"LegacyBill_OnAutoPaid","d",billid);
+    }
+    return 1;
+}
+forward LegacyBill_OnAutoPaid(billid);
+public LegacyBill_OnAutoPaid(billid)
+{
+    if(!cache_num_rows()) return 1;
+    new success,amount,balance,targetid;
+    cache_get_value_name_int(0,"success",success);
+    cache_get_value_name_int(0,"amount",amount);
+    cache_get_value_name_int(0,"balance",balance);
+    cache_get_value_name_int(0,"target",targetid);
+    if(!success) return 1;
+    if(Iter_Contains(tagihan,billid)) Iter_Remove(tagihan,billid);
+    foreach(new i:Player)
+    {
+        if(pData[i][pID]!=targetid) continue;
+        pData[i][pBankMoney]=balance;
+        Info(i,"Invoice #%d jatuh tempo dan otomatis dibayar sebesar %s.",billid,FormatMoney(amount));
+        break;
+    }
     return 1;
 }

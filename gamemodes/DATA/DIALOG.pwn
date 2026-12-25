@@ -5,6 +5,7 @@ forward BoxItem_ShowNearestGPS(playerid);
 //----------[ Dialog Login Register]----------
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(Paycheck_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Interior_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Backpack_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
@@ -15565,7 +15566,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new myInvoiceItem = 5 + (pData[playerid][pGpsIns] > 0 ? 1 : 0) +
                 (pData[playerid][pTwtIns] > 0 ? 1 : 0) + (pData[playerid][pAonaIns] > 0 ? 1 : 0);
             if(listitem == myInvoiceItem) return FactionCore_ShowInvoices(playerid);
-            new radarItem = myInvoiceItem + 1;
+            if(listitem == myInvoiceItem + 1) return Paycheck_ShowApp(playerid);
+            new radarItem = myInvoiceItem + 2;
             if(pData[playerid][pRadarIns] > 0 && listitem == radarItem)
             {
                 ShowPlayerDialog(playerid, 0x7F54, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");
@@ -20853,41 +20855,19 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
-			new step = 0, idtag;
-			new bt[128];
+			new step = 0, idtag = -1;
 			foreach(new ib: tagihan)
 			{
-				if(ib != -1)
+				if(ib != -1 && bilData[ib][bilTarget] == pData[playerid][pID] && bilData[ib][bilStatus] == 0)
 				{
-					if(bilData[ib][bilTarget] == pData[playerid][pID])
-					{
-						if(step == listitem)
-						{
-							idtag = ib;
-						}
-						step++;
-					}
+					if(step == listitem) idtag = ib;
+					step++;
 				}
 			}
-			if(pData[playerid][pBankMoney] < bilData[idtag][bilammount])
-			{
-				Error(playerid, "your bank money is not enough");
-			}
-			else
-			{
-			pData[playerid][pBankMoney] -= bilData[idtag][bilammount];
-			Info(playerid, "You paid bill %s for %s", bilData[idtag][bilName], FormatMoney(bilData[idtag][bilammount]));
-			SendFactionMessage(bilData[idtag][bilType], COLOR_WHITE, ""LB_E"[Pay Invoice] "WHITE_E"%s Telah membayar invoice "YELLOW_E"%s "WHITE_E"sebesar "GREEN_E"%s", bilData[idtag][billTargetName], bilData[idtag][bilName], FormatMoney(bilData[idtag][bilammount]));
-			Iter_Remove(tagihan, idtag);
-			mysql_format(g_SQL, bt, sizeof(bt), "DELETE FROM `bill` WHERE `bid`='%d'", idtag);
-			mysql_tquery(g_SQL, bt);
-			}
+			if(idtag < 0) return Error(playerid, "Invoice tidak lagi tersedia.");
+			return LegacyBill_Pay(playerid, idtag);
 		}
-		else
-		{	
-			return callcmd::phone(playerid, "");
-		}
-		return 1;
+		return callcmd::phone(playerid, "");
 	}
 	if(dialogid == DIALOG_FMENU)
 	{

@@ -2913,7 +2913,7 @@ CMD:t(playerid, params[])
 stock Phone_ShowMenu(playerid, const baseMenu[])
 {
     new menu[512];
-    format(menu, sizeof(menu), "%s\nMyInvoice%s", baseMenu, pData[playerid][pRadarIns] > 0 ? ("\nFishing") : (""));
+    format(menu, sizeof(menu), "%s\nMyInvoice\nPaycheck%s", baseMenu, pData[playerid][pRadarIns] > 0 ? ("\nFishing") : (""));
     return ShowPlayerDialog(playerid, DIALOG_PHONE, DIALOG_STYLE_LIST, "Phone", menu, "Select", "Exit");
 }
 
