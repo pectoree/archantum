@@ -147,7 +147,8 @@ public FactionEditor_OnPointChanged(playerid,playerdbid,factionid,pointid,action
     if(cache_affected_rows()<1) return Error(playerid,"Point tidak berubah; mungkin sudah dihapus atau dipindahkan.");
     FactionCore_LoadPoints();
     FactionCore_Log(factionid,playerdbid,action==1?"POINT_MOVE":"POINT_DELETE",FE_PointType[playerid]);
-    Info(playerid,action==1?"Lokasi point berhasil dipindahkan.":"Point berhasil dihapus.");
+    if(action==1) Info(playerid,"Lokasi point berhasil dipindahkan.");
+    else Info(playerid,"Point berhasil dihapus.");
     return FactionEditor_ShowPointActions(playerid);
 }
 stock FactionEditor_ChangePoint(playerid, pointid)
@@ -169,18 +170,18 @@ stock FactionEditor_ChangePoint(playerid, pointid)
     mysql_tquery(g_SQL,query,"FactionEditor_OnPointChanged","ddddd",playerid,FE_PlayerDbId[playerid],factionid,pointid,action);
     return 1;
 }
-stock FactionEditor_ShowLockerCategories(playerid, factionid)
+stock FE_ShowLockerCats(playerid, factionid)
 {
     FE_Faction[playerid]=factionid;
     FE_PlayerDbId[playerid]=pData[playerid][pID];
     mysql_format(g_SQL,FE_Query,sizeof(FE_Query),
         "SELECT category_key,enabled FROM faction_locker_access WHERE faction_id=%d ORDER BY FIELD(category_key,'ITEMS','WEAPONS','ARMOR','MEDICAL')",
         factionid);
-    mysql_tquery(g_SQL,FE_Query,"FactionEditor_OnLockerCategories","dd",playerid,pData[playerid][pID]);
+    mysql_tquery(g_SQL,FE_Query,"FE_OnLockerCats","dd",playerid,pData[playerid][pID]);
     return 1;
 }
-forward FactionEditor_OnLockerCategories(playerid,playerdbid);
-public FactionEditor_OnLockerCategories(playerid,playerdbid)
+forward FE_OnLockerCats(playerid,playerdbid);
+public FE_OnLockerCats(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat kategori Locker.");
@@ -285,7 +286,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
         mysql_format(g_SQL,query,sizeof(query),
             "UPDATE faction_locker_access SET enabled=1-enabled WHERE faction_id=%d AND category_key='%e'",
             FE_Faction[playerid],key);
-        mysql_tquery(g_SQL,query,"FactionEditor_OnLockerCategorySaved","dd",playerid,FE_PlayerDbId[playerid]);
+        mysql_tquery(g_SQL,query,"FE_OnLockerCatSaved","dd",playerid,FE_PlayerDbId[playerid]);
         return 1;
     }
     if(dialogid==FE_STORAGE_MENU)
@@ -321,12 +322,12 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     return 0;
 }
-forward FactionEditor_OnLockerCategorySaved(playerid,playerdbid);
-public FactionEditor_OnLockerCategorySaved(playerid,playerdbid)
+forward FE_OnLockerCatSaved(playerid,playerdbid);
+public FE_OnLockerCatSaved(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     Info(playerid,"Kategori Locker diperbarui.");
-    return FactionEditor_ShowLockerCategories(playerid,FE_Faction[playerid]);
+    return FE_ShowLockerCats(playerid,FE_Faction[playerid]);
 }
 forward FactionEditor_OnStorageSaved(playerid,playerdbid);
 public FactionEditor_OnStorageSaved(playerid,playerdbid)
