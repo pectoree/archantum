@@ -42,28 +42,13 @@ stock MD_IsMember(playerid)
 
 CMD:setfdrugtable(playerid,params[])
 {
-    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
-    new factionid,query[512],factionText[16],Float:x,Float:y,Float:z,Float:a;
-    if(sscanf(params,"d",factionid)) return Usage(playerid,"/setfdrugtable [idfaction]");
-    GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
-    mysql_format(g_SQL,query,sizeof(query),
-        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT id,'drug_table',0,%f,%f,%f,%f,%d,%d,NOW() FROM factions WHERE id=%d AND type='MD' AND is_active=1",
-        x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid);
-    format(factionText,sizeof(factionText),"%d",factionid);
-    strcat(query," AND NOT EXISTS(SELECT 1 FROM faction_points WHERE faction_id=");
-    strcat(query,factionText);
-    strcat(query," AND point_type='drug_table')");
-    mysql_tquery(g_SQL,query,"MD_OnPointCreated","dd",playerid,pData[playerid][pID]);
-    return 1;
+    #pragma unused params
+    return Error(playerid,"Pengaturan point dan resep sekarang hanya melalui /editfaction.");
 }
 CMD:deletefdrugtable(playerid,params[])
 {
-    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
-    new id,query[256];
-    if(sscanf(params,"d",id)) return Usage(playerid,"/deletefdrugtable [idfaction]");
-    mysql_format(g_SQL,query,sizeof(query),"DELETE FROM faction_points WHERE faction_id=%d AND point_type='drug_table'",id);
-    mysql_tquery(g_SQL,query,"MD_OnPointDeleted","dd",playerid,pData[playerid][pID]);
-    return 1;
+    #pragma unused params
+    return Error(playerid,"Pengaturan point dan resep sekarang hanya melalui /editfaction.");
 }
 forward MD_OnPointCreated(playerid,dbid);
 public MD_OnPointCreated(playerid,dbid)
@@ -83,15 +68,8 @@ public MD_OnPointDeleted(playerid,dbid)
 }
 CMD:editfdrugtable(playerid,params[])
 {
-    new id,query[256];
-    if(sscanf(params,"d",id)) return Usage(playerid,"/editfdrugtable [idfaction]");
-    if(id!=pData[playerid][pFaction]||!Faction_IsType(playerid,"MD"))
-        return Error(playerid,"Kamu harus anggota MD dari faction yang sama.");
-    mysql_format(g_SQL,query,sizeof(query),
-        "SELECT allowed FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='locker.manage' LIMIT 1",
-        id,pData[playerid][pFactionRank]);
-    mysql_tquery(g_SQL,query,"MD_OnEditAccess","ddd",playerid,pData[playerid][pID],id);
-    return 1;
+    #pragma unused params
+    return Error(playerid,"Pengaturan point dan resep sekarang hanya melalui /editfaction.");
 }
 forward MD_OnEditAccess(playerid,playerdbid,factionid);
 public MD_OnEditAccess(playerid,playerdbid,factionid)
