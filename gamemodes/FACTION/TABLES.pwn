@@ -149,7 +149,7 @@ public FT_OnConfigList(playerid,dbid)
     FT_ConfigCount[playerid]=cache_num_rows();
     if(!FT_ConfigCount[playerid]) return Error(playerid,"Recipe Gun Table belum diatur melalui /editfaction.");
     new list[3072],line[160],kind[12],key[48],storage[32];
-    format(list,sizeof(list),"OUTPUT TYPE\\tITEM / WEAPON\\tSTOCK\\tCOOLDOWN\\n");
+    format(list,sizeof(list),"OUTPUT TYPE\tITEM / WEAPON\tSTOCK\tCOOLDOWN\n");
     for(new i;i<FT_ConfigCount[playerid]&&i<FT_MAX_CONFIG_RECIPES;i++)
     {
         new id,qty,stockCount,cooldown;
@@ -161,8 +161,8 @@ public FT_OnConfigList(playerid,dbid)
         cache_get_value_name_int(i,"stock",stockCount);
         cache_get_value_name_int(i,"cooldown_until",cooldown);
         FT_ConfigIds[playerid][i]=id;
-        if(cooldown>gettime()) format(line,sizeof(line),"%s\\t%s\\t%d\\t%d min\\n",kind,key,stockCount,(cooldown-gettime()+59)/60);
-        else format(line,sizeof(line),"%s\\t%s\\t%d\\tReady\\n",kind,key,stockCount);
+        if(cooldown>gettime()) format(line,sizeof(line),"%s\t%s\t%d\t%d min\n",kind,key,stockCount,(cooldown-gettime()+59)/60);
+        else format(line,sizeof(line),"%s\t%s\t%d\tReady\n",kind,key,stockCount);
         strcat(list,line,sizeof(list));
     }
     return ShowPlayerDialog(playerid,FT_CONFIG_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Faction Gun Table",list,"Craft","Close");
