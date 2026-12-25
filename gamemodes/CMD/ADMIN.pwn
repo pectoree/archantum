@@ -2027,234 +2027,54 @@ CMD:unwarn(playerid, params[])
 	return 1;
 }*/
 
-CMD:frespawnveh(playerid, params[])
+forward FactionGarage_RespawnFaction(factionid);
+stock Admin_RespawnFaction(playerid,factionid,label[])
 {
-	for(new i = 0; i < MAX_FACTIONVEH; i++)
-	{
-		if(Iter_Contains(FactionVeh, i))
-		{
-			if(fvData[i][fvFaction] == 1)
-			{
-				if(IsVehicleEmpty(fvData[i][fvVeh]))
-				{
-					Delete3DTextLabel(fvData[i][fvLabel]);
-					fvData[i][fvLabel] = Text3D: -1;
-
-					if(IsValidVehicle(fvData[i][fvVeh]))
-						DestroyVehicle(fvData[i][fvVeh]);
-
-					fvData[i][fvVeh] = 0;
-					fvData[i][fvFaction] = 0;
-
-					Iter_Remove(FactionVeh, i);
-				}
-			}
-		}
-		if(Iter_Contains(FactionVeh, i))
-		{
-			if(fvData[i][fvFaction] == 2)
-			{
-				if(IsVehicleEmpty(fvData[i][fvVeh]))
-				{
-					Delete3DTextLabel(fvData[i][fvLabel]);
-					fvData[i][fvLabel] = Text3D: -1;
-
-					if(IsValidVehicle(fvData[i][fvVeh]))
-						DestroyVehicle(fvData[i][fvVeh]);
-
-					fvData[i][fvVeh] = 0;
-					fvData[i][fvFaction] = 0;
-
-					Iter_Remove(FactionVeh, i);
-				}
-			}
-		}
-		if(Iter_Contains(FactionVeh, i))
-		{
-			if(fvData[i][fvFaction] == 3)
-			{
-				if(IsVehicleEmpty(fvData[i][fvVeh]))
-				{
-					Delete3DTextLabel(fvData[i][fvLabel]);
-					fvData[i][fvLabel] = Text3D: -1;
-
-					if(IsValidVehicle(fvData[i][fvVeh]))
-						DestroyVehicle(fvData[i][fvVeh]);
-
-					fvData[i][fvVeh] = 0;
-					fvData[i][fvFaction] = 0;
-
-					Iter_Remove(FactionVeh, i);
-				}
-			}
-		}
-		if(Iter_Contains(FactionVeh, i))
-		{
-			if(fvData[i][fvFaction] == 4)
-			{
-				if(IsVehicleEmpty(fvData[i][fvVeh]))
-				{
-					Delete3DTextLabel(fvData[i][fvLabel]);
-					fvData[i][fvLabel] = Text3D: -1;
-
-					if(IsValidVehicle(fvData[i][fvVeh]))
-						DestroyVehicle(fvData[i][fvVeh]);
-
-					fvData[i][fvVeh] = 0;
-					fvData[i][fvFaction] = 0;
-
-					Iter_Remove(FactionVeh, i);
-				}
-			}
-		}
-	}
-	SendClientMessageToAllEx(COLOR_RED, "AdmCmd: %s telah merespawn all kendaraan faction", pData[playerid][pAdminname]);
-	return 1;
+    if(pData[playerid][pAdmin]<2) return PermissionError(playerid);
+    new count=FactionGarage_RespawnFaction(factionid);
+    SendClientMessageToAllEx(COLOR_RED,"AdmCmd: %s merespawn %d kendaraan kosong faction %s. Kendaraan yang masih ditempati dilewati.",pData[playerid][pAdminname],count,label);
+    return 1;
 }
-
-CMD:respawnsags(playerid, params[])
+CMD:frespawnveh(playerid,params[])
 {
-	for(new i = 0; i < MAX_FACTIONVEH; i++)
-	{
-		if(Iter_Contains(FactionVeh, i))
-		{
-			if(fvData[i][fvFaction] == 2)
-			{
-				if(IsVehicleEmpty(fvData[i][fvVeh]))
-				{
-					Delete3DTextLabel(fvData[i][fvLabel]);
-					fvData[i][fvLabel] = Text3D: -1;
-
-					if(IsValidVehicle(fvData[i][fvVeh]))
-						DestroyVehicle(fvData[i][fvVeh]);
-
-					fvData[i][fvVeh] = 0;
-					fvData[i][fvFaction] = 0;
-
-					Iter_Remove(FactionVeh, i);
-				}
-			}
-		}
-	}
-	SendClientMessageToAllEx(COLOR_RED, "AdmCmd: %s telah merespawn kendaraan faction SAGS", pData[playerid][pAdminname]);
-
-	return 1;
+    #pragma unused params
+    if(pData[playerid][pAdmin]<2) return PermissionError(playerid);
+    new total=0;
+    for(new factionid=1;factionid<=5;factionid++) total+=FactionGarage_RespawnFaction(factionid);
+    SendClientMessageToAllEx(COLOR_RED,"AdmCmd: %s merespawn %d kendaraan faction kosong.",pData[playerid][pAdminname],total);
+    return 1;
 }
-
-CMD:respawnsapd(playerid, params[])
+CMD:respawnsapd(playerid,params[])
 {
-	for(new i = 0; i < MAX_FACTIONVEH; i++)
-	{
-		if(Iter_Contains(FactionVeh, i))
-		{
-			if(fvData[i][fvFaction] == 1)
-			{
-				if(IsVehicleEmpty(fvData[i][fvVeh]))
-				{
-					Delete3DTextLabel(fvData[i][fvLabel]);
-					fvData[i][fvLabel] = Text3D: -1;
-
-					if(IsValidVehicle(fvData[i][fvVeh]))
-						DestroyVehicle(fvData[i][fvVeh]);
-
-					fvData[i][fvVeh] = 0;
-					fvData[i][fvFaction] = 0;
-
-					Iter_Remove(FactionVeh, i);
-				}
-			}
-		}
-	}
-	SendClientMessageToAllEx(COLOR_RED, "AdmCmd: %s telah merespawn kendaraan faction SAPD", pData[playerid][pAdminname]);
-	return 1;
+    #pragma unused params
+    return Admin_RespawnFaction(playerid,1,"SAPD");
 }
-
-CMD:respawnsamd(playerid, params[])
+CMD:respawnsags(playerid,params[])
 {
-	for(new i = 0; i < MAX_FACTIONVEH; i++)
-	{
-		if(Iter_Contains(FactionVeh, i))
-		{
-			if(fvData[i][fvFaction] == 3)
-			{
-				if(IsVehicleEmpty(fvData[i][fvVeh]))
-				{
-					Delete3DTextLabel(fvData[i][fvLabel]);
-					fvData[i][fvLabel] = Text3D: -1;
-
-					if(IsValidVehicle(fvData[i][fvVeh]))
-						DestroyVehicle(fvData[i][fvVeh]);
-
-					fvData[i][fvVeh] = 0;
-					fvData[i][fvFaction] = 0;
-
-					Iter_Remove(FactionVeh, i);
-				}
-			}
-		}
-	}
-	SendClientMessageToAllEx(COLOR_RED, "AdmCmd: %s telah merespawn kendaraan faction SAMD", pData[playerid][pAdminname]);
-	return 1;
+    #pragma unused params
+    return Admin_RespawnFaction(playerid,2,"SAGS");
 }
-
-CMD:respawnsacf(playerid, params[])
+CMD:respawnsamd(playerid,params[])
 {
-	for(new i = 0; i < MAX_FACTIONVEH; i++)
-	{
-		if(Iter_Contains(FactionVeh, i))
-		{
-			if(fvData[i][fvFaction] == 5)
-			{
-				if(IsVehicleEmpty(fvData[i][fvVeh]))
-				{
-					Delete3DTextLabel(fvData[i][fvLabel]);
-					fvData[i][fvLabel] = Text3D: -1;
-
-					if(IsValidVehicle(fvData[i][fvVeh]))
-						DestroyVehicle(fvData[i][fvVeh]);
-
-					fvData[i][fvVeh] = 0;
-					fvData[i][fvFaction] = 0;
-
-					Iter_Remove(FactionVeh, i);
-				}
-			}
-		}
-	}
-	SendClientMessageToAllEx(COLOR_RED, "AdmCmd: %s telah merespawn kendaraan faction SACF", pData[playerid][pAdminname]);
-
-	return 1;
+    #pragma unused params
+    return Admin_RespawnFaction(playerid,3,"SAMD");
 }
-
-CMD:respawnsana(playerid, params[])
+CMD:respawnsana(playerid,params[])
 {
-	for(new i = 0; i < MAX_FACTIONVEH; i++)
-	{
-		if(Iter_Contains(FactionVeh, i))
-		{
-			if(fvData[i][fvFaction] == 4)
-			{
-				if(IsVehicleEmpty(fvData[i][fvVeh]))
-				{
-					Delete3DTextLabel(fvData[i][fvLabel]);
-					fvData[i][fvLabel] = Text3D: -1;
-
-					if(IsValidVehicle(fvData[i][fvVeh]))
-						DestroyVehicle(fvData[i][fvVeh]);
-
-					fvData[i][fvVeh] = 0;
-					fvData[i][fvFaction] = 0;
-
-					Iter_Remove(FactionVeh, i);
-				}
-			}
-		}
-	}
-	SendClientMessageToAllEx(COLOR_RED, "AdmCmd: %s telah merespawn kendaraan faction SANA", pData[playerid][pAdminname]);
-
-	return 1;
+    #pragma unused params
+    return Admin_RespawnFaction(playerid,4,"SANA / SANEWS");
 }
-
+CMD:respawnsresto(playerid,params[])
+{
+    #pragma unused params
+    return Admin_RespawnFaction(playerid,5,"RESTO");
+}
+CMD:respawnsacf(playerid,params[])
+{
+    #pragma unused params
+    if(pData[playerid][pAdmin]<2) return PermissionError(playerid);
+    return Error(playerid,"SACF sudah tidak menjadi ID faction aktif. Gunakan /respawnsresto untuk kendaraan RESTO.");
+}
 
 CMD:respawnjobs(playerid, params[])
 {
