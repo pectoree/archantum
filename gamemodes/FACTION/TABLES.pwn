@@ -5,6 +5,11 @@
 #define FT_RECIPE_COST 61603
 #define FT_ARMOR_AMOUNT 61604
 #define FT_MAX_GUNS 8
+#define FT_MAX_CONFIG_RECIPES 32
+#define FT_CONFIG_LIST 61605
+new FT_ConfigIds[MAX_PLAYERS][FT_MAX_CONFIG_RECIPES],FT_ConfigCount[MAX_PLAYERS];
+new Float:FT_PointX[MAX_PLAYERS],Float:FT_PointY[MAX_PLAYERS],Float:FT_PointZ[MAX_PLAYERS];
+new FT_PointWorld[MAX_PLAYERS],FT_PointInterior[MAX_PLAYERS];
 new FT_Weapons[MAX_PLAYERS][FT_MAX_GUNS], FT_WeaponCount[MAX_PLAYERS], FT_SelectedWeapon[MAX_PLAYERS];
 
 stock FT_WeaponName(weaponid,name[],len)
@@ -114,8 +119,8 @@ CMD:fguntable(playerid,params[])
     new query[512],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id FROM faction_points WHERE faction_id=%d AND point_type='gun_table' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=9 LIMIT 1",
-        pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
+        "SELECT id,posx,posy,posz,world,interior FROM faction_points WHERE faction_id=%d AND point_type='gun_table' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=64.0 ORDER BY POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2) LIMIT 1",
+        pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,query,"FT_OnGunPoint","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -124,39 +129,79 @@ public FT_OnGunPoint(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Gun Table faction.");
-    new query[768];
+    cache_get_value_name_float(0,"posx",FT_PointX[playerid]);
+    cache_get_value_name_float(0,"posy",FT_PointY[playerid]);
+    cache_get_value_name_float(0,"posz",FT_PointZ[playerid]);
+    cache_get_value_name_int(0,"world",FT_PointWorld[playerid]);
+    cache_get_value_name_int(0,"interior",FT_PointInterior[playerid]);
+    new query[1024];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT r.recipe_key,COALESCE(w.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until,LEAST(200,COALESCE(a.quantity,0)+FLOOR((UNIX_TIMESTAMP()-COALESCE(a.last_regen,UNIX_TIMESTAMP()))/3600)*200) AS armor_stock FROM faction_recipes r LEFT JOIN faction_storage w ON w.faction_id=r.faction_id AND w.item_type='WEAPON' AND w.item_key=r.output_item LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=r.recipe_key LEFT JOIN faction_armor_stock a ON a.faction_id=r.faction_id WHERE r.faction_id=%d ORDER BY CAST(r.recipe_key AS UNSIGNED)",
-        pData[playerid][pFaction]);
-    mysql_tquery(g_SQL,query,"FT_OnGunList","dd",playerid,dbid);
+        "SELECT r.id,r.output_kind,r.storage_type,r.output_key,r.output_quantity,COALESCE(s.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=CASE r.output_kind WHEN 'ITEM' THEN r.storage_type WHEN 'WEAPON' THEN 'WEAPON' ELSE 'ARMOR' END AND s.item_key=CASE r.output_kind WHEN 'ITEM' THEN r.output_key WHEN 'WEAPON' THEN r.output_key ELSE 'ARMOR' END LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('CFG',r.id) WHERE r.faction_id=%d AND r.table_type='GUN' AND r.enabled=1 ORDER BY r.id LIMIT %d",
+        pData[playerid][pFaction],FT_MAX_CONFIG_RECIPES);
+    mysql_tquery(g_SQL,query,"FT_OnConfigList","dd",playerid,dbid);
     return 1;
 }
-forward FT_OnGunList(playerid,dbid);
-public FT_OnGunList(playerid,dbid)
+forward FT_OnConfigList(playerid,dbid);
+public FT_OnConfigList(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||!pData[playerid][pOnDuty]) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Database recipe Gun Table gagal dibaca.");
+    FT_ConfigCount[playerid]=cache_num_rows();
+    if(!FT_ConfigCount[playerid]) return Error(playerid,"Recipe Gun Table belum diatur melalui /editfaction.");
+    new list[3072],line[160],kind[12],key[48],storage[32];
+    format(list,sizeof(list),"OUTPUT TYPE\\tITEM / WEAPON\\tSTOCK\\tCOOLDOWN\\n");
+    for(new i;i<FT_ConfigCount[playerid]&&i<FT_MAX_CONFIG_RECIPES;i++)
+    {
+        new id,qty,stockCount,cooldown;
+        cache_get_value_name_int(i,"id",id);
+        cache_get_value_name(i,"output_kind",kind,sizeof(kind));
+        cache_get_value_name(i,"storage_type",storage,sizeof(storage));
+        cache_get_value_name(i,"output_key",key,sizeof(key));
+        cache_get_value_name_int(i,"output_quantity",qty);
+        cache_get_value_name_int(i,"stock",stockCount);
+        cache_get_value_name_int(i,"cooldown_until",cooldown);
+        FT_ConfigIds[playerid][i]=id;
+        if(cooldown>gettime()) format(line,sizeof(line),"%s\\t%s\\t%d\\t%d min\\n",kind,key,stockCount,(cooldown-gettime()+59)/60);
+        else format(line,sizeof(line),"%s\\t%s\\t%d\\tReady\\n",kind,key,stockCount);
+        strcat(list,line,sizeof(list));
+    }
+    return ShowPlayerDialog(playerid,FT_CONFIG_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Faction Gun Table",list,"Craft","Close");
+}
+stock FT_CraftConfigured(playerid,recipeid)
+{
+    if(GetPlayerVirtualWorld(playerid)!=FT_PointWorld[playerid]||GetPlayerInterior(playerid)!=FT_PointInterior[playerid]||
+        !IsPlayerInRangeOfPoint(playerid,8.0,FT_PointX[playerid],FT_PointY[playerid],FT_PointZ[playerid]))
+        return Error(playerid,"Kamu harus tetap berada di Gun Table faction.");
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CraftConfigured(%d,%d,%d)",
+        pData[playerid][pFaction],recipeid,pData[playerid][pID]);
+    mysql_tquery(g_SQL,query,"FT_OnConfiguredCraft","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FT_OnConfiguredCraft(playerid,dbid);
+public FT_OnConfiguredCraft(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    FT_WeaponCount[playerid]=cache_num_rows();
-    if(!FT_WeaponCount[playerid]) return Error(playerid,"Recipe Gun Table belum diatur.");
-    new list[2048],line[128],name[24],armorStock;
-    format(list,sizeof(list),"Weapon\tStock\tCooldown\n");
-    for(new i;i<FT_WeaponCount[playerid]&&i<FT_MAX_GUNS;i++)
+    new ok,reason,kind[12],key[48],qty;
+    if(cache_num_rows())
     {
-        new id,stockCount,cooldownEnd;
-        cache_get_value_name_int(i,"recipe_key",id);
-        cache_get_value_name_int(i,"stock",stockCount);
-        cache_get_value_name_int(i,"cooldown_until",cooldownEnd);
-        cache_get_value_name_int(i,"armor_stock",armorStock);
-        FT_Weapons[playerid][i]=id;
-        FT_WeaponName(id,name,sizeof(name));
-        if(cooldownEnd>gettime()) format(line,sizeof(line),"%s\t%d\t%d min\n",name,stockCount,(cooldownEnd-gettime()+59)/60);
-        else format(line,sizeof(line),"%s\t%d\tReady\n",name,stockCount);
-        strcat(list,line);
+        cache_get_value_name_int(0,"success",ok);
+        cache_get_value_name_int(0,"reason",reason);
+        cache_get_value_name(0,"output_kind",kind,sizeof(kind));
+        cache_get_value_name(0,"output_key",key,sizeof(key));
+        cache_get_value_name_int(0,"output_quantity",qty);
     }
-    format(line,sizeof(line),"Armor Pool\t%d/200\t200/hour\n",armorStock);
-    strcat(list,line);
-    ShowPlayerDialog(playerid,FT_GUN_LIST,DIALOG_STYLE_TABLIST_HEADERS,"PD Gun Table",list,"Craft","Close");
+    if(!ok)
+    {
+        if(reason==1) return Error(playerid,"Recipe ini masih cooldown.");
+        if(reason==2) return Error(playerid,"Bahan pada Storage faction tidak mencukupi.");
+        return Error(playerid,"Recipe tidak aktif atau tidak sesuai dengan faction ini.");
+    }
+    Info(playerid,"Output %s x%d berhasil dibuat dan otomatis masuk Faction Storage.",key,qty);
+    FactionCore_Log(pData[playerid][pFaction],dbid,"TABLE_CRAFT",key);
     return 1;
 }
+
 stock FT_CraftGun(playerid,weaponid)
 {
     if(weaponid<1) return Info(playerid,"Armor diambil melalui PD Locker.");
