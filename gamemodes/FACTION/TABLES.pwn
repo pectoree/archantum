@@ -316,6 +316,13 @@ public FT_OnArmorTaken(playerid,dbid,amount)
 
 stock FactionTable_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    if(dialogid==FT_CONFIG_LIST)
+    {
+        if(!response) return 1;
+        if(listitem<0||listitem>=FT_ConfigCount[playerid]) return Error(playerid,"Output Gun Table tidak valid.");
+        if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty]) return Error(playerid,"Akses Gun Table memerlukan PD On Duty.");
+        return FT_CraftConfigured(playerid,FT_ConfigIds[playerid][listitem]);
+    }
     if(dialogid==FT_GUN_LIST)
     {
         if(!response) { DeletePVar(playerid,"FT_TAKE_FROM_LOCKER"); return 1; }
