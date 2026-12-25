@@ -64,6 +64,58 @@ new FC_ServiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_ServiceCount[MAX_PLAYERS], FC_Se
 new bool:FC_IsGovManage[MAX_PLAYERS];
 new FC_LockerType[MAX_PLAYERS][12];
 new FC_LockerAction[MAX_PLAYERS];
+new FC_LockerMenuAction[MAX_PLAYERS][6], FC_LockerMenuCount[MAX_PLAYERS];
+forward FactionStorage_OpenItems(playerid);
+stock FactionCore_ShowLockerMenu(playerid)
+{
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT category_key FROM faction_locker_access WHERE faction_id=%d AND enabled=1 ORDER BY FIELD(category_key,'ITEMS','WEAPONS','ARMOR','MEDICAL')",
+        pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FactionCore_OnLockerMenuCategories","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionCore_OnLockerMenuCategories(playerid,playerdbid);
+public FactionCore_OnLockerMenuCategories(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]<1) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat kategori locker faction.");
+    new list[512],line[96],title[64],category[16];
+    FC_LockerMenuCount[playerid]=0;
+    format(title,sizeof(title),"Faction Locker - %s",FC_LockerType[playerid]);
+    FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_DUTY;
+    format(list,sizeof(list),"%s\\n",pData[playerid][pOnDuty]?"Off Duty":"On Duty");
+    FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_UNIFORM;
+    strcat(list,"Select Uniform\\n",sizeof(list));
+    for(new i;i<cache_num_rows()&&FC_LockerMenuCount[playerid]<6;i++)
+    {
+        cache_get_value_name(i,"category_key",category,sizeof(category));
+        if(!strcmp(category,"ITEMS",true))
+        {
+            format(line,sizeof(line),"Faction Stock Items\\n");
+            FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_ITEMS;
+        }
+        else if(!strcmp(category,"WEAPONS",true))
+        {
+            format(line,sizeof(line),"Faction Weapons\\n");
+            FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_WEAPON;
+        }
+        else if(!strcmp(category,"ARMOR",true))
+        {
+            format(line,sizeof(line),"Faction Armor Value\\n");
+            FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_ARMOR;
+        }
+        else if(!strcmp(category,"MEDICAL",true))
+        {
+            format(line,sizeof(line),"Medical Supplies\\n");
+            FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_MEDICAL;
+        }
+        else continue;
+        strcat(list,line,sizeof(list));
+    }
+    return ShowPlayerDialog(playerid,FC_LOCKER,DIALOG_STYLE_LIST,title,list,"Select","Close");
+}
+
 new FactionDutyTimer[MAX_PLAYERS];
 new FC_BankFaction[MAX_PLAYERS], FC_BankDirection[MAX_PLAYERS];
 new FC_InviteTargets[MAX_PLAYERS][FC_MAX_LIST], FC_InviteCount[MAX_PLAYERS];
@@ -152,14 +204,7 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
     {
         case FC_LACT_OPEN:
         {
-            new title[64],list[192];
-            format(title,sizeof(title),"Faction Locker - %s",FC_LockerType[playerid]);
-            if(pData[playerid][pOnDuty]) format(list,sizeof(list),"Off Duty\nSelect Uniform");
-            else format(list,sizeof(list),"On Duty\nSelect Uniform");
-            if(!strcmp(FC_LockerType[playerid],"PD",true)) strcat(list,"\nWeapons\nArmor");
-            else if(!strcmp(FC_LockerType[playerid],"MD",true)) strcat(list,"\nMedical Supplies");
-            strcat(list,"\nItem Storage");
-            ShowPlayerDialog(playerid,FC_LOCKER,DIALOG_STYLE_LIST,title,list,"Select","Close");
+            return FactionCore_ShowLockerMenu(playerid);
         }
         case FC_LACT_DUTY:
             return FactionCore_SetDuty(playerid,!pData[playerid][pOnDuty]);
@@ -185,7 +230,7 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
             return MD_ShowLocker(playerid);
         }
         case FC_LACT_ITEMS:
-            return ItemStorage_Open(playerid,ITEM_STORAGE_FACTION,factionid);
+            return FactionStorage_OpenItems(playerid);
     }
     return 1;
 }
@@ -1525,21 +1570,17 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==FC_LOCKER)
     {
         if(!response) return 1;
-        if(listitem==0) return FC_RequestLockerPerm(playerid,"locker.duty",FC_LACT_DUTY);
-        if(listitem==1) return FC_RequestLockerPerm(playerid,"locker.uniform",FC_LACT_UNIFORM);
-        if(listitem==2)
+        if(listitem<0||listitem>=FC_LockerMenuCount[playerid])
+            return Error(playerid,"Kategori locker tidak valid. Buka kembali /locker.");
+        switch(FC_LockerMenuAction[playerid][listitem])
         {
-            if(!strcmp(FC_LockerType[playerid],"PD",true))
-                return FC_RequestLockerPerm(playerid,"locker.weapon",FC_LACT_WEAPON);
-            if(!strcmp(FC_LockerType[playerid],"MD",true))
-                return FC_RequestLockerPerm(playerid,"locker.medical",FC_LACT_MEDICAL);
+            case FC_LACT_DUTY: return FC_RequestLockerPerm(playerid,"locker.duty",FC_LACT_DUTY);
+            case FC_LACT_UNIFORM: return FC_RequestLockerPerm(playerid,"locker.uniform",FC_LACT_UNIFORM);
+            case FC_LACT_WEAPON: return FC_RequestLockerPerm(playerid,"locker.weapon",FC_LACT_WEAPON);
+            case FC_LACT_ARMOR: return FC_RequestLockerPerm(playerid,"locker.armor",FC_LACT_ARMOR);
+            case FC_LACT_MEDICAL: return FC_RequestLockerPerm(playerid,"locker.medical",FC_LACT_MEDICAL);
+            case FC_LACT_ITEMS: return FC_RequestLockerPerm(playerid,"locker.items",FC_LACT_ITEMS);
         }
-        if(listitem==3 && !strcmp(FC_LockerType[playerid],"PD",true))
-            return FC_RequestLockerPerm(playerid,"locker.armor",FC_LACT_ARMOR);
-        new storageIndex=!strcmp(FC_LockerType[playerid],"PD",true)?4:
-            (!strcmp(FC_LockerType[playerid],"MD",true)?3:2);
-        if(listitem==storageIndex)
-            return FC_RequestLockerPerm(playerid,"locker.items",FC_LACT_ITEMS);
         return 1;
     }
     if(dialogid==FC_UNIFORM)
