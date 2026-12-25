@@ -579,8 +579,8 @@ public FactionCore_OnLockerPointMoved(playerid,playerdbid,factionid,pointid)
     Info(playerid,"Lokasi locker ID %d berhasil dipindahkan.",pointid);
     return FactionCore_ShowLockerEditor(playerid,factionid);
 }
-forward FactionCore_OnLockerPointDeleted(playerid,playerdbid,factionid,pointid);
-public FactionCore_OnLockerPointDeleted(playerid,playerdbid,factionid,pointid)
+forward FC_OnLockerPointDel(playerid,playerdbid,factionid,pointid);
+public FC_OnLockerPointDel(playerid,playerdbid,factionid,pointid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FC_LockerEditFaction[playerid]!=factionid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Gagal menghapus lokasi locker. Periksa MySQL log.");
@@ -1398,7 +1398,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         mysql_format(g_SQL,query,sizeof(query),
             "DELETE FROM faction_points WHERE id=%d AND faction_id=%d AND point_type='locker'",
             pointid,factionid);
-        mysql_tquery(g_SQL,query,"FactionCore_OnLockerPointDeleted","dddd",playerid,pData[playerid][pID],factionid,pointid);
+        mysql_tquery(g_SQL,query,"FC_OnLockerPointDel","dddd",playerid,pData[playerid][pID],factionid,pointid);
         return 1;
     }
     if(dialogid==FC_EDIT_MENU)

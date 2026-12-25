@@ -4631,7 +4631,7 @@ public OnPlayerKeyStateChange(playerid, newkeys, oldkeys){
 	#endif
 	
 	#if defined T3DV4_OnPlayerKeyStateChange
-		Tryg3D::OnPlayerKeyStateChange(playerid,newkeys,oldkeys);
+		Tryg3D::OnPlayerKeyStateChange(playerid,KEY:newkeys,KEY:oldkeys);
 	#endif
 	return 1;
 }

@@ -1730,9 +1730,9 @@ new const Float:EVF::WeaponDamage[] = {
 
 
 //Keys
-#define EVF_KeyPressed(%0) 						(((newkeys & (%0)) == (%0)) && ((oldkeys & (%0)) != (%0)))
-#define EVF_KeyReleased(%0)						(((newkeys & (%0)) != (%0)) && ((oldkeys & (%0)) == (%0)))
-#define EVF_KeyHolding(%0) 						((newkeys & (%0)) == (%0))
+#define EVF_KeyPressed(%0) 						(((_:newkeys & _:%0) == _:%0) && ((_:oldkeys & _:%0) != _:%0))
+#define EVF_KeyReleased(%0)						(((_:newkeys & _:%0) != _:%0) && ((_:oldkeys & _:%0) == _:%0))
+#define EVF_KeyHolding(%0) 						((_:newkeys & _:%0) == _:%0)
 
 //extra names:
 #define GetVehicleDoorAmountByModelid			GetVehicleModelDoorAmount
@@ -3337,7 +3337,7 @@ public OnPlayerStateChange(playerid, newstate, oldstate){
 
 //Hook: OnPlayerKeyStateChange
 public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys){
-	if(newkeys & KEY_CROUCH){
+	if(_:newkeys & _:KEY_CROUCH){
 		if(GetPlayerState(playerid) == PLAYER_STATE_DRIVER){
 			new horn = GetVehicleHorn(GetPlayerVehicleID(playerid));
 			if(horn != 0){

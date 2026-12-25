@@ -548,6 +548,7 @@ CMD:listint(playerid, params[])
 
 stock Interior_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
 {
+    #pragma unused inputtext
     if(dialogid == DIALOG_INTERIOR_CATALOG)
     {
         if(!response) return 1;
