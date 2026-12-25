@@ -156,8 +156,8 @@ stock FactionServices_OpenStaff(playerid)
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_points p ON p.faction_id=f.id AND p.point_type='faction_service' JOIN faction_permissions a ON a.faction_id=f.id AND a.rank_level=%d AND a.permission_key='service.staff' AND a.allowed=1 WHERE f.id=%d AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=64.0 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
-        pData[playerid][pFactionRank],pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
+        "SELECT f.type,f.name,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_points p ON p.faction_id=f.id AND p.point_type='faction_service' WHERE f.id=%d AND f.is_active=1 AND Faction_HasPermission(f.id,%d,'service.staff')=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=64.0 ORDER BY POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2),p.id LIMIT 1",
+        pData[playerid][pFaction],pData[playerid][pFactionRank],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,query,"FactionServices_OnStaff","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -177,7 +177,7 @@ public FactionServices_OnStaff(playerid,playerdbid)
     cache_get_value_name_int(0,"world",pointWorld);
     cache_get_value_name_int(0,"interior",pointInterior);
     if(GetPlayerVirtualWorld(playerid)!=pointWorld||GetPlayerInterior(playerid)!=pointInterior||
-       !IsPlayerInRangeOfPoint(playerid,3.5,pointX,pointY,pointZ))
+       !IsPlayerInRangeOfPoint(playerid,8.0,pointX,pointY,pointZ))
         return Error(playerid,"Petugas harus berada di point Services faction.");
     SVC_TargetCount[playerid]=0;
     new Float:x,Float:y,Float:z,list[2048],line[96];
