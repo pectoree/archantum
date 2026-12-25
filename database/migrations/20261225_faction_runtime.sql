@@ -115,28 +115,11 @@ BEGIN
         IF ROW_COUNT() = 0 THEN
             ROLLBACK;
             SELECT 0 AS success, 0 AS ammo;
-        ELSEIF v_ammo > 0 THEN
-            UPDATE faction_storage
-               SET quantity = quantity - v_ammo, updated_at = NOW()
-             WHERE faction_id = p_faction
-               AND item_type = 'AMMO'
-               AND item_key = p_weapon
-               AND quantity >= v_ammo;
-
-            IF ROW_COUNT() = 0 THEN
-                ROLLBACK;
-                SELECT 0 AS success, 0 AS ammo;
-            ELSE
-                INSERT INTO faction_logs (faction_id, actor_id, action, detail, created_at)
-                VALUES (p_faction, p_actor, 'WEAPON_TAKE', CONCAT('Weapon ', p_weapon, ' ammo ', v_ammo), NOW());
-                COMMIT;
-                SELECT 1 AS success, v_ammo AS ammo;
-            END IF;
         ELSE
             INSERT INTO faction_logs (faction_id, actor_id, action, detail, created_at)
-            VALUES (p_faction, p_actor, 'WEAPON_TAKE', CONCAT('Weapon ', p_weapon), NOW());
+            VALUES (p_faction, p_actor, 'WEAPON_TAKE', CONCAT('Weapon ', p_weapon, ' ammo ', v_ammo), NOW());
             COMMIT;
-            SELECT 1 AS success, 1 AS ammo;
+            SELECT 1 AS success, v_ammo AS ammo;
         END IF;
     END IF;
 END$$
