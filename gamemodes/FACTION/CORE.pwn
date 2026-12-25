@@ -181,8 +181,8 @@ stock FactionCore_OpenLocker(playerid)
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.type,p.posx,p.posy,p.posz,p.world,p.interior,f.storage_slots,f.storage_max FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type='locker' AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=64.0 LIMIT 1",
-        pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
+        "SELECT f.type,p.posx,p.posy,p.posz,p.world,p.interior,f.storage_slots,f.storage_max,p.point_type FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type IN ('locker','storage') AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=64.0 ORDER BY CASE p.point_type WHEN 'locker' THEN 0 ELSE 1 END,POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2) LIMIT 1",
+        pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,query,"FactionCore_OnLockerPoint","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -192,7 +192,7 @@ public FactionCore_OnLockerPoint(playerid,playerdbid)
     printf("[FACTION LOCKER] point callback player=%d dbid=%d errno=%d rows=%d",playerid,playerdbid,mysql_errno(g_SQL),cache_num_rows());
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Database faction locker gagal dibaca.");
-    if(!cache_num_rows()) return Error(playerid,"Locker faction tidak ditemukan. Pastikan kamu berada dalam radius 5 meter dan interior/world yang benar.");
+    if(!cache_num_rows()) return Error(playerid,"Locker/Storage faction tidak ditemukan. Pastikan kamu berada dalam radius 8 meter dan interior/world yang benar.");
     cache_get_value_name(0,"type",FC_LockerType[playerid],12);
     format(pData[playerid][pFactionType],12,"%s",FC_LockerType[playerid]);
     new Float:px,Float:py,Float:pz,world,interior,slots,capacity;
@@ -515,7 +515,7 @@ public FactionCore_OnPointsLoaded()
         else if(!strcmp(type,"storage",true))
         {
             color=COLOR_LBLUE;
-            format(label,sizeof(label),"[FACTION STORAGE - %s]",faction);
+            format(label,sizeof(label),"[FACTION STORAGE - %s]\\n/locker",faction);
         }
         else if(!strcmp(type,"management",true))
         {
