@@ -804,7 +804,10 @@ public FactionCore_OnCreate(playerid)
     format(query,sizeof(query),"INSERT IGNORE INTO faction_services(faction_id,service_code,service_name,price,enabled) SELECT %d,'import_marijuana','Import Marijuana',0,1 FROM factions WHERE id=%d AND type='MD'",factionid,factionid);
     mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT %d,r.rank_level,p.permission_key,IF(p.permission_key IN ('service.staff','locker.access','locker.duty','locker.uniform','locker.weapon','locker.armor','locker.medical','locker.items','vehicle.access','vehicle.repair'),1,IF(r.rank_level>=10,1,0)) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'service.staff' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'locker.access' UNION ALL SELECT 'locker.duty' UNION ALL SELECT 'locker.uniform' UNION ALL SELECT 'locker.weapon' UNION ALL SELECT 'locker.armor' UNION ALL SELECT 'locker.medical' UNION ALL SELECT 'locker.items' UNION ALL SELECT 'vehicle.manage' UNION ALL SELECT 'vehicle.access' UNION ALL SELECT 'vehicle.repair') p WHERE r.faction_id=%d",factionid,factionid);
-    mysql_tquery(g_SQL,query); FactionCore_Log(factionid,pData[playerid][pID],"FACTION_CREATE","Faction baru dibuat");
+    mysql_tquery(g_SQL,query);
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_SyncRankTiers(%d,0)",factionid);
+    mysql_tquery(g_SQL,query);
+    FactionCore_Log(factionid,pData[playerid][pID],"FACTION_CREATE","Faction baru dibuat");
     Info(playerid,"Faction baru berhasil dibuat dengan ID %d. Lokasi GPS otomatis disimpan.",factionid);
     return 1;
 }
@@ -1927,9 +1930,9 @@ stock FactionCore_ShowRankEditor(playerid)
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     if(pData[playerid][pAdmin]>=5)
-        mysql_format(g_SQL,query,sizeof(query),"SELECT rank_level,rank_name,access_tier FROM faction_ranks WHERE faction_id=%d ORDER BY rank_level LIMIT %d",factionid,FC_MAX_RANKS);
+        mysql_format(g_SQL,query,sizeof(query),"SELECT r.rank_level,r.rank_name,COALESCE(t.tier_name,'Unassigned') AS tier_name FROM faction_ranks r LEFT JOIN faction_permission_tiers t ON t.id=r.permission_tier_id WHERE r.faction_id=%d ORDER BY r.rank_level LIMIT %d",factionid,FC_MAX_RANKS);
     else
-        mysql_format(g_SQL,query,sizeof(query),"SELECT r.rank_level,r.rank_name,r.access_tier FROM faction_ranks r WHERE r.faction_id=%d AND EXISTS(SELECT 1 FROM faction_permissions a WHERE a.faction_id=r.faction_id AND a.rank_level=%d AND a.permission_key='rank.manage' AND a.allowed=1) ORDER BY r.rank_level LIMIT %d",factionid,pData[playerid][pFactionRank],FC_MAX_RANKS);
+        mysql_format(g_SQL,query,sizeof(query),"SELECT r.rank_level,r.rank_name,COALESCE(t.tier_name,'Unassigned') AS tier_name FROM faction_ranks r LEFT JOIN faction_permission_tiers t ON t.id=r.permission_tier_id WHERE r.faction_id=%d AND Faction_HasPermission(r.faction_id,%d,'rank.manage')=1 ORDER BY r.rank_level LIMIT %d",factionid,pData[playerid][pFactionRank],FC_MAX_RANKS);
     mysql_tquery(g_SQL,query,"FC_OnRankList","ddd",playerid,pData[playerid][pID],factionid);
     return 1;
 }
@@ -1949,12 +1952,12 @@ public FC_OnRankList(playerid,playerdbid,factionid)
     format(list,sizeof(list),"Level\tRank\tTier\n");
     for(new i;i<FC_RankCount[playerid]&&i<FC_MAX_RANKS;i++)
     {
-        new level,tier;
+        new level,tiername[32];
         cache_get_value_name_int(i,"rank_level",level);
-        cache_get_value_name_int(i,"access_tier",tier);
+        cache_get_value_name(i,"tier_name",tiername,sizeof(tiername));
         cache_get_value_name(i,"rank_name",rankname,sizeof(rankname));
         FC_RankLevels[playerid][i]=level;
-        format(line,sizeof(line),"%d\t%s\t%s\n",level,rankname,(tier==3)?"High":((tier==2)?"Medium":"Basic"));
+        format(line,sizeof(line),"%d\t%s\t%s\n",level,rankname,tiername);
         strcat(list,line);
     }
     strcat(list,"NEW\tAdd Rank\t-\n");
@@ -2364,6 +2367,15 @@ public FC_OnRankSaved(playerid,playerdbid)
 }
 forward FC_OnRankPermSeed(playerid,playerdbid);
 public FC_OnRankPermSeed(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    new query[128],factionid=GetPVarInt(playerid,"FC_EDIT_FACTION"),rank=GetPVarInt(playerid,"FC_RANK_NEW_LEVEL");
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_SyncRankTiers(%d,%d)",factionid,rank);
+    mysql_tquery(g_SQL,query,"FC_OnRankTierSync","dd",playerid,playerdbid);
+    return 1;
+}
+forward FC_OnRankTierSync(playerid,playerdbid);
+public FC_OnRankTierSync(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     return FactionCore_RankSaveFinish(playerid,playerdbid);
