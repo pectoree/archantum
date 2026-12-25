@@ -432,7 +432,8 @@ public FE_OnRecipeSaved(playerid,playerdbid)
     Info(playerid,"Recipe faction diperbarui.");
     return FE_LoadRecipes(playerid);
 }
-\nstock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
+
+stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
 
     if(dialogid==FE_TABLE_MENU)
