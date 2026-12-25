@@ -23,7 +23,7 @@ public Paycheck_OnList(playerid,playerdbid)
     PC_Count[playerid]=cache_num_rows();
     if(!PC_Count[playerid])
         return ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Paycheck","Belum ada paycheck yang menunggu pencairan.","Close","");
-    new list[2048],line[160],info[64],state[12],ready[24];
+    new list[2048],line[160],info[64],statusText[12],ready[24];
     format(list,sizeof(list),"ID\tSumber\tNominal\tStatus\n");
     for(new i;i<PC_Count[playerid]&&i<PC_MAX_LIST;i++)
     {
@@ -31,9 +31,9 @@ public Paycheck_OnList(playerid,playerdbid)
         cache_get_value_name_int(i,"id",PC_Ids[playerid][i]);
         cache_get_value_name_int(i,"amount",amount);
         cache_get_value_name(i,"info",info,sizeof(info));
-        cache_get_value_name(i,"state",state,sizeof(state));
+        cache_get_value_name(i,"state",statusText,sizeof(statusText));
         cache_get_value_name(i,"ready_at",ready,sizeof(ready));
-        if(!strcmp(state,"READY",true))
+        if(!strcmp(statusText,"READY",true))
             format(line,sizeof(line),"%d\t%s\t%s\tReady\n",PC_Ids[playerid][i],info,FormatMoney(amount));
         else
             format(line,sizeof(line),"%d\t%s\t%s\tTunggu %s\n",PC_Ids[playerid][i],info,FormatMoney(amount),ready);

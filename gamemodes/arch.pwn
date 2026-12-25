@@ -1957,6 +1957,10 @@ public PDialog_OnGameModeInit()
 	mysql_tquery(g_SQL, "SELECT * FROM `bill` WHERE status=0", "LoadBill");
 	SetTimer("LegacyBill_AutoPayTick",60000,true);
 	LegacyBill_AutoPayTick();
+	SetTimer("FactionCore_AutoPayTick",60000,true);
+	FactionCore_AutoPayTick();
+	FactionCore_LoadPoints();
+	FactionGarage_LoadPoints();
 	mysql_tquery(g_SQL, "SELECT * FROM `carstorage`", "VehicleInventoryLoaded");
 	mysql_tquery(g_SQL, "SELECT * FROM `fire`", "Fire_Load");
 	

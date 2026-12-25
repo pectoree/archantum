@@ -35,8 +35,7 @@ stock MD_MedicineModel(index)
 }
 stock MD_IsMember(playerid)
 {
-    if(pData[playerid][pFaction]<1) return 0;
-    return 1;
+    return Faction_IsType(playerid,"MD");
 }
 
 CMD:setfdrugtable(playerid,params[])
@@ -68,7 +67,7 @@ forward MD_OnPointCreated(playerid,dbid);
 public MD_OnPointCreated(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    if(cache_affected_rows()) Info(playerid,"MD Drug Table berhasil dibuat.");
+    if(cache_affected_rows()) { Info(playerid,"MD Drug Table berhasil dibuat."); FactionCore_LoadPoints(); }
     else Error(playerid,"Faction MD tidak ditemukan atau Drug Table sudah ada.");
     return 1;
 }
@@ -76,7 +75,7 @@ forward MD_OnPointDeleted(playerid,dbid);
 public MD_OnPointDeleted(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    if(cache_affected_rows()) Info(playerid,"MD Drug Table berhasil dihapus.");
+    if(cache_affected_rows()) { Info(playerid,"MD Drug Table berhasil dihapus."); FactionCore_LoadPoints(); }
     else Error(playerid,"Drug Table tidak ditemukan.");
     return 1;
 }

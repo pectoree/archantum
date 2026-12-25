@@ -38,7 +38,7 @@ forward FT_OnPointSaved(playerid,dbid);
 public FT_OnPointSaved(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    if(cache_affected_rows()) Info(playerid,"PD Gun Table berhasil dibuat.");
+    if(cache_affected_rows()) { Info(playerid,"PD Gun Table berhasil dibuat."); FactionCore_LoadPoints(); }
     else Error(playerid,"Faction PD tidak ditemukan atau Gun Table sudah ada.");
     return 1;
 }
@@ -55,7 +55,7 @@ forward FT_OnPointDeleted(playerid,dbid);
 public FT_OnPointDeleted(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    if(cache_affected_rows()) Info(playerid,"PD Gun Table berhasil dihapus.");
+    if(cache_affected_rows()) { Info(playerid,"PD Gun Table berhasil dihapus."); FactionCore_LoadPoints(); }
     else Error(playerid,"Gun Table tidak ditemukan.");
     return 1;
 }
@@ -87,7 +87,7 @@ public FT_OnEditAccess(playerid,playerdbid,factionid)
 
 CMD:fguntable(playerid,params[])
 {
-    if(pData[playerid][pFaction]<1||!pData[playerid][pOnDuty])
+    if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty])
         return Error(playerid,"Kamu harus menjadi anggota PD dan On Duty.");
     new query[512],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);

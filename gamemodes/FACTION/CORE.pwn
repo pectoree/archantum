@@ -25,6 +25,8 @@
 #define FC_ACCESS_RANKS 61021
 #define FC_MEMBER_CARD 61022
 #define FC_GPS_LIST 61032
+#define FC_EDIT_MENU 61033
+#define FC_EDIT_INPUT 61034
 #define FC_MAX_GPS 64
 #define FC_LACT_OPEN 0
 #define FC_LACT_DUTY 1
@@ -38,6 +40,11 @@
 #define FC_MAX_LIST 20
 #define FC_MAX_MEMBERS 50
 new FC_Target[MAX_PLAYERS], FC_Amount[MAX_PLAYERS], FC_Service[MAX_PLAYERS][64];
+new FC_EditFaction[MAX_PLAYERS], FC_EditMode[MAX_PLAYERS];
+new FC_AddLockerFaction[MAX_PLAYERS], FC_AddLockerDbId[MAX_PLAYERS];
+new Float:FC_AddLockerX[MAX_PLAYERS], Float:FC_AddLockerY[MAX_PLAYERS], Float:FC_AddLockerZ[MAX_PLAYERS], Float:FC_AddLockerA[MAX_PLAYERS];
+new FC_AddLockerWorld[MAX_PLAYERS], FC_AddLockerInterior[MAX_PLAYERS];
+new Text3D:FC_PointLabels[256], FC_PointPickups[256], FC_PointLabelCount;
 new FC_InvoiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_InvoiceCount[MAX_PLAYERS];
 new FC_PayId[MAX_PLAYERS], FC_PayAmount[MAX_PLAYERS];
 new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_MemberTarget[MAX_PLAYERS];
@@ -138,8 +145,11 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
         case FC_LACT_DUTY:
             return FactionCore_SetDuty(playerid,!pData[playerid][pOnDuty]);
         case FC_LACT_UNIFORM:
-            return ShowPlayerDialog(playerid,FC_UNIFORM,DIALOG_STYLE_INPUT,"Select Faction Uniform",
-                "Masukkan Skin ID 0-311 untuk uniform On Duty:","Save","Cancel");
+        {
+            new query[256];
+            mysql_format(g_SQL,query,sizeof(query),"SELECT skin_id FROM faction_uniforms WHERE faction_id=%d AND rank_level=%d LIMIT 1",factionid,ranklevel);
+            mysql_tquery(g_SQL,query,"FC_OnUniformLoaded","ddd",playerid,playerdbid,factionid);
+        }
         case FC_LACT_WEAPON:
         {
             if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk mengambil perlengkapan.");
@@ -160,6 +170,25 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
     }
     return 1;
 }
+forward FC_OnUniformLoaded(playerid,playerdbid,factionid);
+public FC_OnUniformLoaded(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid) return 1;
+    if(cache_num_rows())
+    {
+        new skin; cache_get_value_name_int(0,"skin_id",skin);
+        if(skin>=0&&skin<=311)
+        {
+            pData[playerid][pFacSkin]=skin;
+            if(pData[playerid][pOnDuty]) SetPlayerSkin(playerid,skin);
+            UpdatePlayerData(playerid);
+            Info(playerid,"Uniform sesuai rank berhasil diterapkan.");
+            return 1;
+        }
+    }
+    return ShowPlayerDialog(playerid,FC_UNIFORM,DIALOG_STYLE_INPUT,"Select Faction Uniform","Uniform rank belum disetel. Masukkan Skin ID 0-311:","Save","Cancel");
+}
+
 stock FT_ReturnArmor(playerid)
 {
     if(!pData[playerid][pFactionArmor]) return 0;
@@ -285,6 +314,8 @@ stock FactionCore_ParseColor(const value[],&color)
 {
     new len=strlen(value),start=0,digit;
     new bool:isHexColor=false;
+    if((value[0]=='I'||value[0]=='i')&&(value[1]=='D'||value[1]=='d')&&value[2]==':')
+        return FactionCore_ColorIdToRGB(strval(value[3]),color);
     if(value[0]=='#')
     {
         start=1;
@@ -320,6 +351,154 @@ stock FactionCore_ParseColor(const value[],&color)
     return 1;
 }
 
+
+forward FactionCore_ColorIdToRGB(id,&color);
+stock FactionCore_LoadPoints()
+{
+    mysql_tquery(g_SQL,
+        "SELECT p.point_type,p.point_code,p.posx,p.posy,p.posz,p.world,p.interior,f.name AS faction_name FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE f.is_active=1 AND p.point_type IN ('locker','management','gun_table','drug_table','service') ORDER BY p.faction_id,p.point_type,p.point_code",
+        "FactionCore_OnPointsLoaded");
+    return 1;
+}
+forward FactionCore_OnPointsLoaded();
+public FactionCore_OnPointsLoaded()
+{
+    for(new i;i<FC_PointLabelCount;i++)
+    {
+        if(IsValidDynamic3DTextLabel(FC_PointLabels[i])) DestroyDynamic3DTextLabel(FC_PointLabels[i]);
+        if(FC_PointPickups[i]>0) DestroyDynamicPickup(FC_PointPickups[i]);
+    }
+    FC_PointLabelCount=0;
+    new rows=cache_num_rows();
+    for(new i;i<rows && FC_PointLabelCount<sizeof(FC_PointLabels);i++)
+    {
+        new type[24],faction[48],code,world,interior;
+        new Float:x,Float:y,Float:z;
+        cache_get_value_name(i,"point_type",type,sizeof(type));
+        cache_get_value_name(i,"faction_name",faction,sizeof(faction));
+        cache_get_value_name_int(i,"point_code",code);
+        cache_get_value_name_int(i,"world",world);
+        cache_get_value_name_int(i,"interior",interior);
+        cache_get_value_name_float(i,"posx",x);
+        cache_get_value_name_float(i,"posy",y);
+        cache_get_value_name_float(i,"posz",z);
+        new label[192],color=COLOR_WHITE;
+        if(!strcmp(type,"locker",true))
+        {
+            color=COLOR_LBLUE;
+            format(label,sizeof(label),"[FACTION LOCKER - %s]\nLocation %d | /locker",faction,code+1);
+        }
+        else if(!strcmp(type,"management",true))
+        {
+            color=COLOR_GOLD;
+            format(label,sizeof(label),"[MANAGEMENT LOCKER - %s]\n/management",faction);
+        }
+        else if(!strcmp(type,"gun_table",true))
+        {
+            color=COLOR_BLUE;
+            format(label,sizeof(label),"[PD GUN TABLE - %s]\n/fguntable",faction);
+        }
+        else if(!strcmp(type,"drug_table",true))
+        {
+            color=COLOR_PINK;
+            format(label,sizeof(label),"[MD DRUG TABLE - %s]\n/fdrugtable",faction);
+        }
+        else
+        {
+            color=COLOR_YELLOW;
+            format(label,sizeof(label),"[FACTION SERVICE - %s]",faction);
+        }
+        new slot=FC_PointLabelCount++;
+        FC_PointLabels[slot]=CreateDynamic3DTextLabel(label,color,x,y,z+0.25,12.0,INVALID_PLAYER_ID,INVALID_VEHICLE_ID,0,world,interior,-1,15.0);
+        FC_PointPickups[slot]=CreateDynamicPickup(1239,23,x,y,z,world,interior,-1,15.0);
+    }
+    printf("[FACTION] Loaded %d dynamic faction points.",FC_PointLabelCount);
+    return 1;
+}
+forward FactionCore_OnPointSaved(playerid,factionid,playerdbid);
+public FactionCore_OnPointSaved(playerid,factionid,playerdbid)
+{
+    FactionCore_LoadPoints();
+    if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid)
+        Info(playerid,"Faction point lokasi berhasil diperbarui.");
+    return 1;
+}
+stock FactionCore_AddLockerPoint(playerid,factionid)
+{
+    GetPlayerPos(playerid,FC_AddLockerX[playerid],FC_AddLockerY[playerid],FC_AddLockerZ[playerid]);
+    GetPlayerFacingAngle(playerid,FC_AddLockerA[playerid]);
+    FC_AddLockerWorld[playerid]=GetPlayerVirtualWorld(playerid);
+    FC_AddLockerInterior[playerid]=GetPlayerInterior(playerid);
+    FC_AddLockerFaction[playerid]=factionid;
+    FC_AddLockerDbId[playerid]=pData[playerid][pID];
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT COALESCE(MAX(point_code),-1)+1 AS next_code FROM faction_points WHERE faction_id=%d AND point_type='locker'",
+        factionid);
+    mysql_tquery(g_SQL,query,"FactionCore_OnNextLockerPoint","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionCore_OnNextLockerPoint(playerid,playerdbid);
+public FactionCore_OnNextLockerPoint(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FC_AddLockerDbId[playerid]!=playerdbid) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Gagal membaca nomor lokasi locker.");
+    new code,query[512];
+    cache_get_value_name_int(0,"next_code",code);
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT id,'locker',%d,%f,%f,%f,%f,%d,%d,NOW() FROM factions WHERE id=%d AND is_active=1",
+        code,FC_AddLockerX[playerid],FC_AddLockerY[playerid],FC_AddLockerZ[playerid],FC_AddLockerA[playerid],
+        FC_AddLockerWorld[playerid],FC_AddLockerInterior[playerid],FC_AddLockerFaction[playerid]);
+    mysql_tquery(g_SQL,query,"FactionCore_OnPointSaved","ddd",playerid,FC_AddLockerFaction[playerid],playerdbid);
+    FactionCore_Log(FC_AddLockerFaction[playerid],playerdbid,"LOCKER_ADD","Lokasi locker baru ditambahkan");
+    return 1;
+}
+stock FactionCore_ShowEditMenu(playerid,factionid)
+{
+    FC_EditFaction[playerid]=factionid;
+    SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
+    return ShowPlayerDialog(playerid,FC_EDIT_MENU,DIALOG_STYLE_LIST,"Edit Faction",
+        "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nLocker Location 1\nTambah Locker Location\nSkin per Rank\nManagement Locker\nRank Management\nPaycheck Configuration",
+        "Pilih","Tutup");
+}
+stock FactionCore_AutoPayTick()
+{
+    mysql_tquery(g_SQL,"SELECT id FROM faction_invoices WHERE status IN (0,1) AND due_at<=NOW() ORDER BY due_at,id LIMIT 25","FactionCore_OnDueInvoices");
+    return 1;
+}
+forward FactionCore_OnDueInvoices();
+public FactionCore_OnDueInvoices()
+{
+    new rows=cache_num_rows();
+    for(new i;i<rows;i++)
+    {
+        new invoiceid,query[128];
+        cache_get_value_name_int(i,"id",invoiceid);
+        mysql_format(g_SQL,query,sizeof(query),"CALL Faction_AutoPayInvoice(%d)",invoiceid);
+        mysql_tquery(g_SQL,query,"FactionCore_OnAutoInvoicePaid","d",invoiceid);
+    }
+    return 1;
+}
+forward FactionCore_OnAutoInvoicePaid(invoiceid);
+public FactionCore_OnAutoInvoicePaid(invoiceid)
+{
+    if(!cache_num_rows()) return 1;
+    new success,amount,balance,receiver;
+    cache_get_value_name_int(0,"success",success);
+    cache_get_value_name_int(0,"amount",amount);
+    cache_get_value_name_int(0,"balance",balance);
+    cache_get_value_name_int(0,"receiver",receiver);
+    if(!success) return 1;
+    foreach(new i:Player)
+    {
+        if(pData[i][pID]!=receiver) continue;
+        pData[i][pBankMoney]=balance;
+        Info(i,"Invoice #%d jatuh tempo dan otomatis dibayar sebesar %s.",invoiceid,FormatMoney(amount));
+        break;
+    }
+    return 1;
+}
+
 stock FactionCore_SavePoint(playerid,factionid,pointtype[])
 {
     new query[768],Float:x,Float:y,Float:z,Float:a;
@@ -327,9 +506,9 @@ stock FactionCore_SavePoint(playerid,factionid,pointtype[])
     mysql_format(g_SQL,query,sizeof(query),
         "INSERT INTO faction_points (faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) VALUES (%d,'%e',0,%f,%f,%f,%f,%d,%d,NOW()) ON DUPLICATE KEY UPDATE posx=VALUES(posx),posy=VALUES(posy),posz=VALUES(posz),posa=VALUES(posa),world=VALUES(world),interior=VALUES(interior)",
         factionid,pointtype,x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
-    mysql_tquery(g_SQL,query); FactionCore_Log(factionid,pData[playerid][pID],"POINT_EDIT",pointtype);
-    return 1;
-}
+    mysql_tquery(g_SQL,query,"FactionCore_OnPointSaved","ddd",playerid,factionid,pData[playerid][pID]);
+    FactionCore_Log(factionid,pData[playerid][pID],"POINT_EDIT",pointtype);
+    return 1;}
 
 CMD:createfaction(playerid,params[])
 {
@@ -379,7 +558,9 @@ CMD:editfaction(playerid,params[])
 {
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
     new id,type[24],value[128],query[1024];
-    if(sscanf(params,"ds[24]S()[128]",id,type,value)) return Usage(playerid,"/editfaction [id] [name/color/gps/paycheck/management/locker/point/rank]");
+    if(sscanf(params,"dS()[24]S()[128]",id,type,value)) return Usage(playerid,"/editfaction [id] [name/color/gps/paycheck/management/locker/point/rank]");
+    if(id<1) return Error(playerid,"ID faction tidak valid.");
+    if(isnull(type)) return FactionCore_ShowEditMenu(playerid,id);
     if(!strcmp(type,"name",true))
     {
         if(!strlen(value)) return Usage(playerid,"/editfaction [id] name [nama]");
@@ -438,7 +619,23 @@ CMD:editfaction(playerid,params[])
         return Info(playerid,"Kapasitas Item Storage faction diperbarui: %d slot / %d kg.",slots,kg);
     }
     if(!strcmp(type,"management",true)) return FactionCore_SavePoint(playerid,id,"management");
-    if(!strcmp(type,"locker",true)) return FactionCore_SavePoint(playerid,id,"locker");
+    if(!strcmp(type,"locker",true))
+    {
+        new action[20],rank,skin;
+        if(sscanf(value,"s[20]D(0)D(0)",action,rank,skin)) return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] [skinid] / weapon]");
+        if(!strcmp(action,"add",true)) return FactionCore_AddLockerPoint(playerid,id);
+        if(!strcmp(action,"skin",true))
+        {
+            if(rank<1||rank>20||skin<0||skin>311) return Error(playerid,"Rank 1-20 dan Skin ID 0-311.");
+            mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_uniforms(faction_id,rank_level,skin_id) VALUES(%d,%d,%d) ON DUPLICATE KEY UPDATE skin_id=VALUES(skin_id)",id,rank,skin);
+            mysql_tquery(g_SQL,query);
+            FactionCore_Log(id,pData[playerid][pID],"LOCKER_SKIN",value);
+            return Info(playerid,"Uniform rank %d disimpan dengan Skin ID %d.",rank,skin);
+        }
+        if(!strcmp(action,"weapon",true)) return Info(playerid,"Isi weapon diatur melalui /editfguntable [idfaction].");
+        if(isnull(action)||!strcmp(action,"location",true)) return FactionCore_SavePoint(playerid,id,"locker");
+        return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] [skinid] / weapon]");
+    }
     if(!strcmp(type,"point",true))
     {
         new subtype[24];
@@ -448,10 +645,8 @@ CMD:editfaction(playerid,params[])
     if(!strcmp(type,"rank",true))
     {
         SetPVarInt(playerid,"FC_EDIT_FACTION",id);
-        SetPVarInt(playerid,"FC_RANK_EDIT_LEVEL",0);
         DeletePVar(playerid,"FC_RANK_UI");
-        ShowPlayerDialog(playerid,FC_RANK_EDIT,DIALOG_STYLE_INPUT,"Faction Rank","Masukkan level dan nama rank, contoh: 7 Commissioner","Save","Cancel");
-        return 1;
+        return FactionCore_ShowRankEditor(playerid);
     }
     return Error(playerid,"Pilihan edit faction tidak dikenal.");
 }
@@ -990,6 +1185,66 @@ stock FactionCore_StartInvoice(playerid,targetid)
 
 stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    if(dialogid==FC_EDIT_MENU)
+    {
+        if(!response) return 1;
+        new id=FC_EditFaction[playerid];
+        if(id<1) return Error(playerid,"Faction edit tidak valid.");
+        if(listitem==0) { FC_EditMode[playerid]=1; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Nama Faction","Masukkan nama baru faction (maksimal 47 karakter).","Simpan","Batal"); }
+        if(listitem==1) { FC_EditMode[playerid]=2; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Warna Faction","Masukkan #RRGGBB, 0xRRGGBB, ID:<0-36>, atau angka RGB.","Simpan","Batal"); }
+        if(listitem==2) { FC_EditMode[playerid]=3; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Nama GPS","Masukkan nama GPS faction.","Simpan","Batal"); }
+        if(listitem==3) return FactionCore_SaveGpsCheckpoint(playerid,id);
+        if(listitem==4) return FactionCore_SavePoint(playerid,id,"locker");
+        if(listitem==5) return FactionCore_AddLockerPoint(playerid,id);
+        if(listitem==6) { FC_EditMode[playerid]=4; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Skin per Rank","Masukkan format: [rank] [skinid]. Contoh: 7 280","Simpan","Batal"); }
+        if(listitem==7) return FactionCore_SavePoint(playerid,id,"management");
+        if(listitem==8) return FactionCore_ShowRankEditor(playerid);
+        if(listitem==9) { FC_EditMode[playerid]=5; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Paycheck Faction","Masukkan format [interval menit] [nominal]. Contoh: 60 500","Simpan","Batal"); }
+        return 1;
+    }
+    if(dialogid==FC_EDIT_INPUT)
+    {
+        if(!response) return 1;
+        new id=FC_EditFaction[playerid],query[768],color;
+        if(id<1||isnull(inputtext)) return Error(playerid,"Data edit faction tidak valid.");
+        switch(FC_EditMode[playerid])
+        {
+            case 1:
+            {
+                if(strlen(inputtext)>47) return Error(playerid,"Nama faction maksimal 47 karakter.");
+                mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET name='%e' WHERE id=%d AND is_active=1",inputtext,id);
+            }
+            case 2:
+            {
+                if(!FactionCore_ParseColor(inputtext,color)) return Error(playerid,"Format warna tidak valid. Lihat /listcolor.");
+                mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET color=%d WHERE id=%d AND is_active=1",color,id);
+            }
+            case 3:
+            {
+                if(strlen(inputtext)>47) return Error(playerid,"Nama GPS maksimal 47 karakter.");
+                return FactionCore_SaveGpsName(playerid,id,inputtext);
+            }
+            case 4:
+            {
+                new rank,skin;
+                if(sscanf(inputtext,"dd",rank,skin)||rank<1||rank>20||skin<0||skin>311)
+                    return Error(playerid,"Format harus [rank 1-20] [skinid 0-311].");
+                mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_uniforms(faction_id,rank_level,skin_id) VALUES(%d,%d,%d) ON DUPLICATE KEY UPDATE skin_id=VALUES(skin_id)",id,rank,skin);
+            }
+            case 5:
+            {
+                new minutes,amount;
+                if(sscanf(inputtext,"dd",minutes,amount)||minutes<1||minutes>1440||amount<0)
+                    return Error(playerid,"Format harus [interval 1-1440 menit] [nominal >= 0].");
+                mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET paycheck_interval=%d,paycheck_amount=%d WHERE id=%d AND is_active=1",minutes,amount,id);
+            }
+            default: return 1;
+        }
+        mysql_tquery(g_SQL,query);
+        FactionCore_Log(id,pData[playerid][pID],"FACTION_EDIT",inputtext);
+        Info(playerid,"Pengaturan faction berhasil disimpan.");
+        return 1;
+    }
     if(dialogid==FC_GPS_LIST)
     {
         if(!response) return ShowPlayerDialog(playerid,DIALOG_GPS,DIALOG_STYLE_LIST,"GPS Menu","Disable GPS\nPublic GPS\nFaction GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job","Select","Close");
@@ -1155,7 +1410,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             new query[256]; mysql_format(g_SQL,query,sizeof(query),"SELECT paycheck_interval,paycheck_amount FROM factions WHERE id=%d",pData[playerid][pFaction]);
             mysql_tquery(g_SQL,query,"FactionCore_OnPaycheck","d",playerid);
         }
-        else if(listitem==2) return FactionCore_ShowRankEditor(playerid);
+        else if(listitem==2) { SetPVarInt(playerid,"FC_EDIT_FACTION",pData[playerid][pFaction]); return FactionCore_ShowRankEditor(playerid); }
         else if(listitem==3) FactionCore_ShowAccess(playerid);
         else if(listitem==4) FactionCore_ShowLogs(playerid);
         else if(listitem==5) FactionCore_ShowMoneyMenu(playerid);
@@ -1224,7 +1479,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return 1;
         if(listitem<0||listitem>FC_RankCount[playerid]) return Error(playerid,"Pilihan rank tidak valid.");
-        SetPVarInt(playerid,"FC_EDIT_FACTION",pData[playerid][pFaction]);
+        if(GetPVarInt(playerid,"FC_EDIT_FACTION")<1) SetPVarInt(playerid,"FC_EDIT_FACTION",pData[playerid][pFaction]);
         if(listitem==FC_RankCount[playerid])
         {
             SetPVarInt(playerid,"FC_RANK_EDIT_LEVEL",0);
@@ -1318,17 +1573,22 @@ public FactionCore_OnGovPrices(playerid,playerdbid)
 
 stock FactionCore_ShowRankEditor(playerid)
 {
-    new query[512];
-    mysql_format(g_SQL,query,sizeof(query),
-        "SELECT r.rank_level,r.rank_name,r.access_tier FROM faction_ranks r WHERE r.faction_id=%d AND EXISTS(SELECT 1 FROM faction_permissions a WHERE a.faction_id=r.faction_id AND a.rank_level=%d AND a.permission_key='rank.manage' AND a.allowed=1) ORDER BY r.rank_level LIMIT %d",
-        pData[playerid][pFaction],pData[playerid][pFactionRank],FC_MAX_RANKS);
-    mysql_tquery(g_SQL,query,"FC_OnRankList","dd",playerid,pData[playerid][pID]);
+    new query[512],factionid=GetPVarInt(playerid,"FC_EDIT_FACTION");
+    if(pData[playerid][pAdmin]<5) factionid=pData[playerid][pFaction];
+    else if(factionid<1) factionid=pData[playerid][pFaction];
+    if(factionid<1) return Error(playerid,"Faction rank tidak valid.");
+    SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
+    if(pData[playerid][pAdmin]>=5)
+        mysql_format(g_SQL,query,sizeof(query),"SELECT rank_level,rank_name,access_tier FROM faction_ranks WHERE faction_id=%d ORDER BY rank_level LIMIT %d",factionid,FC_MAX_RANKS);
+    else
+        mysql_format(g_SQL,query,sizeof(query),"SELECT r.rank_level,r.rank_name,r.access_tier FROM faction_ranks r WHERE r.faction_id=%d AND EXISTS(SELECT 1 FROM faction_permissions a WHERE a.faction_id=r.faction_id AND a.rank_level=%d AND a.permission_key='rank.manage' AND a.allowed=1) ORDER BY r.rank_level LIMIT %d",factionid,pData[playerid][pFactionRank],FC_MAX_RANKS);
+    mysql_tquery(g_SQL,query,"FC_OnRankList","ddd",playerid,pData[playerid][pID],factionid);
     return 1;
 }
-forward FC_OnRankList(playerid,playerdbid);
-public FC_OnRankList(playerid,playerdbid)
+forward FC_OnRankList(playerid,playerdbid,factionid);
+public FC_OnRankList(playerid,playerdbid,factionid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||GetPVarInt(playerid,"FC_EDIT_FACTION")!=factionid) return 1;
     FC_RankCount[playerid]=cache_num_rows();
     if(!FC_RankCount[playerid]) return Error(playerid,"Rank kamu tidak memiliki izin rank.manage.");
     new list[2048],line[128],rankname[32];
