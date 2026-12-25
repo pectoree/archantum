@@ -10,6 +10,9 @@
 
 #define SAMP_COMPAT
 #include <a_samp>
+
+// SA-MP has no native timer-handle query. Timer IDs returned by SetTimer/SetTimerEx are positive; 0 means no timer assigned.
+stock IsValidTimer(timerid) return (timerid > 0);
 #include <strlib>
 #undef MAX_PLAYERS
 #define MAX_PLAYERS	500

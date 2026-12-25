@@ -3290,7 +3290,7 @@ public OnPlayerUpdate(playerid){
 #define OnPlayerUpdate EVF_OnPlayerUpdate
 
 //Hook: OnPlayerStateChange
-public OnPlayerStateChange(playerid, PLAYER_STATE:newstate, PLAYER_STATE:oldstate){
+public OnPlayerStateChange(playerid, newstate, oldstate){
 	if(newstate == PLAYER_STATE_DRIVER){
 		new vehicleid = GetPlayerVehicleID(playerid);
 		if(IsVehicleBombed(vehicleid)){
