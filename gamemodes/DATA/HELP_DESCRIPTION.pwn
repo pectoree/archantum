@@ -31,7 +31,7 @@ static const HelpPlayerCommands[][32] =
     "/myhouse", "/mybis", "/mydealer", "/myvending", "/mypfarm",
     "/buy", "/givehouse", "/givebisnis", "/givedealer",
     "/inventory", "/items", "/gps", "/calculate", "/whisper", "/sms", "/myfish", "/chechveh",
-    "/listcolor"
+    "/listcolor", "/publicservice"
 
 };
 
@@ -95,7 +95,8 @@ static const HelpPlayerDescriptions[][128] =
     "Mengirim pesan singkat melalui telepon.",
     "Melihat stok ikan per spesies, jumlah, berat, dan kapasitas tersisa.",
     "Melihat informasi kendaraan terdekat, pemilik, status, dan cargo ikan.",
-    "Melihat palet ID Color dan Vehicle Color ID beserta kode HEX dan pratinjau warna."
+    "Melihat palet ID Color dan Vehicle Color ID beserta kode HEX dan pratinjau warna.",
+    "Membuka layanan publik faction yang tersedia di titik Services."
 
 };
 
@@ -110,7 +111,7 @@ static const HelpPlayerCategory[] =
     5,5,5,5,5,
     5,5,5,5,
     1,1,1,1,1,1,3,1,
-    1
+    1,4
 
 };
 
