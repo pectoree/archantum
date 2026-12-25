@@ -854,85 +854,78 @@ CMD:uncuff(playerid, params[])
     return 1;
 }
 
+new FA_ArrestTarget[MAX_PLAYERS],FA_ArrestCell[MAX_PLAYERS],FA_ArrestTime[MAX_PLAYERS],FA_ArrestFine[MAX_PLAYERS];
+new FA_ReleaseTarget[MAX_PLAYERS];
+
+stock FA_CheckArrestPoint(playerid,callback[])
+{
+    new query[512],Float:x,Float:y,Float:z;
+    if(!Faction_IsType(playerid,"PD")) return Error(playerid,"Kamu harus menjadi police officer.");
+    GetPlayerPos(playerid,x,y,z);
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT id FROM faction_points WHERE faction_id=%d AND point_type='arrest' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=64.0 LIMIT 1",
+        pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
+    mysql_tquery(g_SQL,query,callback,"dd",playerid,pData[playerid][pID]);
+    return 1;
+}
 CMD:release(playerid, params[])
 {
-	if(!Faction_IsType(playerid,"PD"))
-        return Error(playerid, "Kamu harus menjadi police officer.");
-	
-	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 1529.44, -1683.79, 5.89))
-		return Error(playerid, "You must be near an arrest point.");
-
-	new otherid;
-	if(sscanf(params, "u", otherid))
-	{
-	    Usage(playerid, "/release <ID/Name>");
-	    return true;
-	}
-
-    if(otherid == INVALID_PLAYER_ID)
-        return Error(playerid, "Player tersebut belum masuk!");
-	
-	if(otherid == playerid)
-		return Error(playerid, "You cant release yourself!");
-
-	if(pData[otherid][pArrest] == 0)
-	    return Error(playerid, "The player isn't in arrest!");
-
-	pData[otherid][pArrest] = 0;
-	pData[otherid][pArrestTime] = 0;
-	SetPlayerInterior(otherid, 0);
-	SetPlayerVirtualWorld(otherid, 0);
-	SetPlayerPositionEx(otherid,  -1606.2198 ,718.9774 ,12.0896, 6.9493, 2000);
-	SetPlayerSpecialAction(otherid, SPECIAL_ACTION_NONE);
-
-	SendClientMessageToAllEx(COLOR_BLUE, "[PRISON]"WHITE_E"Officer %s telah membebaskan %s dari penjara.", ReturnName(playerid), ReturnName(otherid));
-	return true;
+    new otherid;
+    if(sscanf(params,"u",otherid)) return Usage(playerid,"/release <ID/Name>");
+    if(otherid==INVALID_PLAYER_ID) return Error(playerid,"Player tersebut belum masuk!");
+    if(otherid==playerid) return Error(playerid,"You cant release yourself!");
+    if(pData[otherid][pArrest]==0) return Error(playerid,"The player isn't in arrest!");
+    FA_ReleaseTarget[playerid]=otherid;
+    return FA_CheckArrestPoint(playerid,"FA_OnReleasePoint");
 }
-
-
+forward FA_OnReleasePoint(playerid,playerdbid);
+public FA_OnReleasePoint(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Database arrest point gagal dibaca.");
+    if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Arrest Point faction.");
+    new otherid=FA_ReleaseTarget[playerid];
+    if(!IsPlayerConnected(otherid)||pData[otherid][pArrest]==0)
+        return Error(playerid,"Target sudah tidak berada dalam tahanan.");
+    pData[otherid][pArrest]=0;
+    pData[otherid][pArrestTime]=0;
+    SetPlayerInterior(otherid,0);
+    SetPlayerVirtualWorld(otherid,0);
+    SetPlayerPositionEx(otherid,-1606.2198,718.9774,12.0896,6.9493,2000);
+    SetPlayerSpecialAction(otherid,SPECIAL_ACTION_NONE);
+    SendClientMessageToAllEx(COLOR_BLUE,"[PRISON]"WHITE_E"Officer %s telah membebaskan %s dari penjara.",ReturnName(playerid),ReturnName(otherid));
+    return 1;
+}
 CMD:arrest(playerid, params[])
 {
-    static
-        denda,
-		cellid,
-        times,
-		otherid;
-
-    if(!Faction_IsType(playerid,"PD"))
-        return Error(playerid, "Kamu harus menjadi police officer.");
-		
-	if(!IsPlayerInRangeOfPoint(playerid, 3.0, 1529.44, -1683.79, 5.89))
-		return Error(playerid, "You must be near an arrest point.");
-
-    if(sscanf(params, "uddd", otherid, cellid, times, denda))
-        return Usage(playerid, "/arrest [playerid/PartOfName] [cell id] [minutes] [denda]");
-
-    if(otherid == INVALID_PLAYER_ID || !NearPlayer(playerid, otherid, 5.0))
-        return Error(playerid, "The player is disconnected or not near you.");
-		
-	/*if(otherid == playerid)
-		return Error(playerid, "You cant arrest yourself!");*/
-
-    if(times < 1 || times > 120)
-        return Error(playerid, "The specified time can't be below 1 or above 120.");
-		
-	if(cellid < 1 || cellid > 4)
-        return Error(playerid, "The specified cell id can't be below 1 or above 4.");
-		
-	if(denda < 100 || denda > 20000)
-        return Error(playerid, "The specified denda can't be below 100 or above 20,000.");
-
-    /*if(!IsPlayerNearArrest(playerid))
-        return Error(playerid, "You must be near an arrest point.");*/
-
-	GivePlayerMoneyEx(otherid, -denda);
-    pData[otherid][pArrest] = cellid;
-    pData[otherid][pArrestTime] = times * 60;
-	
-	SetPlayerArrest(otherid, cellid);
-
-    
-    SendClientMessageToAllEx(COLOR_BLUE, "[PRISON]"WHITE_E" %s telah ditangkap dan dipenjarakan oleh polisi selama %d hari dengan denda "GREEN_E"%s.", ReturnName(otherid), times, FormatMoney(denda));
+    new otherid,cellid,times,denda;
+    if(sscanf(params,"uddd",otherid,cellid,times,denda))
+        return Usage(playerid,"/arrest [playerid/PartOfName] [cell id] [minutes] [denda]");
+    if(otherid==INVALID_PLAYER_ID||!NearPlayer(playerid,otherid,5.0))
+        return Error(playerid,"The player is disconnected or not near you.");
+    if(times<1||times>120) return Error(playerid,"The specified time can't be below 1 or above 120.");
+    if(cellid<1||cellid>4) return Error(playerid,"The specified cell id can't be below 1 or above 4.");
+    if(denda<100||denda>20000) return Error(playerid,"The specified denda can't be below 100 or above 20,000.");
+    FA_ArrestTarget[playerid]=otherid;
+    FA_ArrestCell[playerid]=cellid;
+    FA_ArrestTime[playerid]=times;
+    FA_ArrestFine[playerid]=denda;
+    return FA_CheckArrestPoint(playerid,"FA_OnArrestPoint");
+}
+forward FA_OnArrestPoint(playerid,playerdbid);
+public FA_OnArrestPoint(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Database arrest point gagal dibaca.");
+    if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Arrest Point faction.");
+    new otherid=FA_ArrestTarget[playerid],cellid=FA_ArrestCell[playerid],times=FA_ArrestTime[playerid],denda=FA_ArrestFine[playerid];
+    if(!IsPlayerConnected(otherid)||!NearPlayer(playerid,otherid,5.0))
+        return Error(playerid,"Target sudah tidak berada di dekatmu.");
+    GivePlayerMoneyEx(otherid,-denda);
+    pData[otherid][pArrest]=cellid;
+    pData[otherid][pArrestTime]=times*60;
+    SetPlayerArrest(otherid,cellid);
+    SendClientMessageToAllEx(COLOR_BLUE,"[PRISON]"WHITE_E" %s telah ditangkap dan dipenjarakan oleh polisi selama %d hari dengan denda "GREEN_E"%s.",ReturnName(otherid),times,FormatMoney(denda));
     return 1;
 }
 
