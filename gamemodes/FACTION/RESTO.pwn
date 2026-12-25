@@ -14,6 +14,7 @@
 
 new FR_Faction[MAX_PLAYERS], FR_Target[MAX_PLAYERS], FR_TargetDbId[MAX_PLAYERS];
 new FR_ActorDbId[MAX_PLAYERS], FR_RecipeCount[MAX_PLAYERS];
+new FR_ConfigIds[MAX_PLAYERS][FR_MAX_RECIPES];
 new FR_RecipeKeys[MAX_PLAYERS][FR_MAX_RECIPES][32];
 new FR_RecipeNames[MAX_PLAYERS][FR_MAX_RECIPES][48];
 new FR_RecipeItems[MAX_PLAYERS][FR_MAX_RECIPES][32];
@@ -154,7 +155,7 @@ stock FactionResto_ShowCraftList(playerid)
 {
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT r.recipe_key,r.food_name,r.output_item,r.output_model,r.output_quantity,COALESCE(s.quantity,0) AS ready_stock,COALESCE(c.cooldown_until,0) AS cooldown_until FROM faction_food_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type='FOOD_READY' AND s.item_key=r.recipe_key LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('RESTO_',r.recipe_key) WHERE r.faction_id=%d AND r.active=1 ORDER BY r.id LIMIT %d",
+        "SELECT r.id,r.output_kind,r.output_key,r.storage_type,r.output_model,r.output_quantity,COALESCE(s.quantity,0) AS ready_stock,COALESCE(c.cooldown_until,0) AS cooldown_until FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=CASE r.output_kind WHEN 'ITEM' THEN r.storage_type WHEN 'WEAPON' THEN 'WEAPON' ELSE 'ARMOR' END AND s.item_key=CASE r.output_kind WHEN 'ITEM' THEN r.output_key WHEN 'WEAPON' THEN r.output_key ELSE 'ARMOR' END LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('CFG',r.id) WHERE r.faction_id=%d AND r.table_type='FOOD' AND r.enabled=1 ORDER BY r.id LIMIT %d",
         FR_Faction[playerid],FR_MAX_RECIPES);
     mysql_tquery(g_SQL,query,"FactionResto_OnCraftList","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -169,21 +170,23 @@ public FactionResto_OnCraftList(playerid,dbid)
     format(list,sizeof(list),"Food\tReady Stock\tCooldown\n");
     for(new i;i<FR_RecipeCount[playerid]&&i<FR_MAX_RECIPES;i++)
     {
-        new model,quantity,stockCount,cooldown;
-        cache_get_value_name(i,"recipe_key",key,sizeof(key));
-        cache_get_value_name(i,"food_name",name,sizeof(name));
-        cache_get_value_name(i,"output_item",item,sizeof(item));
+        new model,quantity,stockCount,cooldown,recipeid;
+        cache_get_value_name_int(i,"id",recipeid);
+        cache_get_value_name(i,"output_key",key,sizeof(key));
+        cache_get_value_name(i,"output_kind",name,sizeof(name));
+        cache_get_value_name(i,"storage_type",item,sizeof(item));
         cache_get_value_name_int(i,"output_model",model);
         cache_get_value_name_int(i,"output_quantity",quantity);
         cache_get_value_name_int(i,"ready_stock",stockCount);
         cache_get_value_name_int(i,"cooldown_until",cooldown);
+        FR_ConfigIds[playerid][i]=recipeid;
         format(FR_RecipeKeys[playerid][i],32,"%s",key);
         format(FR_RecipeNames[playerid][i],48,"%s",name);
         format(FR_RecipeItems[playerid][i],32,"%s",item);
         FR_RecipeModels[playerid][i]=model;
         FR_RecipeQty[playerid][i]=quantity;
-        if(cooldown>gettime()) format(line,sizeof(line),"%s x%d\t%d\t%d sec\n",name,quantity,stockCount,cooldown-gettime());
-        else format(line,sizeof(line),"%s x%d\t%d\tReady\n",name,quantity,stockCount);
+        if(cooldown>gettime()) format(line,sizeof(line),"%s %s x%d\\t%d\\t%d sec\\n",name,key,quantity,stockCount,cooldown-gettime());
+        else format(line,sizeof(line),"%s %s x%d\\t%d\\tReady\\n",name,key,quantity,stockCount);
         strcat(list,line);
     }
     ShowPlayerDialog(playerid,FR_DLG_CRAFT,DIALOG_STYLE_TABLIST_HEADERS,"Craft Food",list,"Craft","Close");
@@ -405,8 +408,8 @@ stock FactionResto_CraftSelected(playerid,listitem)
         return Error(playerid,"Recipe tidak valid.");
     format(FR_SelectedRecipe[playerid],32,"%s",FR_RecipeKeys[playerid][listitem]);
     new query[256];
-    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RestoCraft(%d,%d,'%e')",
-        pData[playerid][pFaction],pData[playerid][pID],FR_SelectedRecipe[playerid]);
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CraftConfigured(%d,%d,%d)",
+        pData[playerid][pFaction],FR_ConfigIds[playerid][listitem],pData[playerid][pID]);
     mysql_tquery(g_SQL,query,"FactionResto_OnCrafted","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -414,21 +417,22 @@ forward FactionResto_OnCrafted(playerid,dbid);
 public FactionResto_OnCrafted(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    new success,reason,stockCount;
+    new success,reason,stockCount,output[48],quantity;
     if(cache_num_rows())
     {
         cache_get_value_name_int(0,"success",success);
         cache_get_value_name_int(0,"reason",reason);
-        cache_get_value_name_int(0,"stock",stockCount);
+        cache_get_value_name_int(0,"output_quantity",quantity);
+        cache_get_value_name(0,"output_key",output,sizeof(output));
     }
     if(!success)
     {
-        if(reason==1) return Error(playerid,"Bahan Food Material faction tidak mencukupi.");
-        if(reason==2) return Error(playerid,"Recipe makanan sedang cooldown.");
+        if(reason==1) return Error(playerid,"Recipe makanan sedang cooldown.");
+        if(reason==2) return Error(playerid,"Bahan Storage faction tidak mencukupi.");
         return Error(playerid,"Recipe Food Table tidak ditemukan atau faction tidak aktif.");
     }
-    SendClientMessageEx(playerid,COLOR_WHITEP,"Food berhasil dibuat. Stok %s sekarang %d.",FR_SelectedRecipe[playerid],stockCount);
-    FactionCore_Log(pData[playerid][pFaction],dbid,"RESTO_CRAFT",FR_SelectedRecipe[playerid]);
+    SendClientMessageEx(playerid,COLOR_WHITEP,"Output %s x%d berhasil dibuat dan otomatis masuk Faction Storage.",output,quantity);
+    FactionCore_Log(pData[playerid][pFaction],dbid,"RESTO_CRAFT",output);
     return 1;
 }
 
