@@ -1854,7 +1854,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             if(pData[playerid][pAdmin]>=5)
                 mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_ranks SET rank_name='%e' WHERE faction_id=%d AND rank_level=%d",rankname,id,rank);
             else
-                mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_ranks r SET r.rank_name='%e' WHERE r.faction_id=%d AND r.rank_level=%d AND Faction_HasPermission(r.faction_id,%d,'rank.manage')=1 AND %d=%d",pData[playerid][pFactionRank],rankname,id,rank,id,pData[playerid][pFaction]);
+                mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_ranks r SET r.rank_name='%e' WHERE r.faction_id=%d AND r.rank_level=%d AND Faction_HasPermission(r.faction_id,%d,'rank.manage')=1 AND %d=%d",rankname,id,rank,pData[playerid][pFactionRank],id,pData[playerid][pFaction]);
         }
         else
         {
@@ -1865,7 +1865,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             if(pData[playerid][pAdmin]>=5)
                 mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) VALUES(%d,%d,'%e',%d) ON DUPLICATE KEY UPDATE rank_name=VALUES(rank_name)",id,rank,rankname,tier);
             else
-                mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT f.id,%d,'%e',1 FROM factions f WHERE f.id=%d AND f.id=%d AND f.is_active=1 AND Faction_HasPermission(f.id,%d,'rank.manage')=1 ON DUPLICATE KEY UPDATE rank_name=VALUES(rank_name)",rank,rankname,tier,pData[playerid][pFactionRank],id,pData[playerid][pFaction]);
+                mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_ranks(faction_id,rank_level,rank_name,access_tier) SELECT f.id,%d,'%e',1 FROM factions f WHERE f.id=%d AND f.is_active=1 AND Faction_HasPermission(f.id,%d,'rank.manage')=1 ON DUPLICATE KEY UPDATE rank_name=VALUES(rank_name)",rank,rankname,id,pData[playerid][pFactionRank]);
         }
         mysql_tquery(g_SQL,query,"FC_OnRankSaved","dd",playerid,pData[playerid][pID]);
         return 1;
@@ -2244,7 +2244,7 @@ stock FC_OpenMemberMgmt(playerid)
         return Error(playerid,"Kamu bukan anggota faction.");
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='member.manage' AND allowed=1 LIMIT 1",
+        "SELECT Faction_HasPermission(%d,%d,'member.manage') AS allowed",
         pData[playerid][pFaction],pData[playerid][pFactionRank]);
     mysql_tquery(g_SQL,query,"FC_OnMemberManageAccess","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -2254,7 +2254,9 @@ forward FC_OnMemberManageAccess(playerid,playerdbid);
 public FC_OnMemberManageAccess(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(!cache_num_rows()) return Error(playerid,"Rank kamu tidak memiliki permission member.manage.");
+    new allowed;
+    if(cache_num_rows()) cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission member.manage.");
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT reg_id,username,factionrank,dutytime FROM players WHERE faction=%d ORDER BY factionrank DESC,username ASC LIMIT %d",
