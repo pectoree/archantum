@@ -31,7 +31,7 @@ static const HelpPlayerCommands[][32] =
     "/myhouse", "/mybis", "/mydealer", "/myvending", "/mypfarm",
     "/buy", "/givehouse", "/givebisnis", "/givedealer",
     "/inventory", "/items", "/gps", "/calculate", "/whisper", "/sms", "/myfish", "/chechveh",
-    "/listcolor", "/publicservice"
+    "/listcolor", "/pservice"
 
 };
 
