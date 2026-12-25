@@ -432,7 +432,7 @@ stock FactionGarage_DespawnVehicle(playerid,vehicleid)
     FG_PendingDbId[playerid]=pData[playerid][pID];
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT allowed FROM faction_permissions WHERE faction_id=%d AND rank_level=%d AND permission_key='vehicle.access' LIMIT 1",
+        "SELECT Faction_HasPermission(%d,%d,'vehicle.access') AS allowed",
         pData[playerid][pFaction],pData[playerid][pFactionRank]);
     if(!mysql_tquery(g_SQL,query,"FG_OnDespawnPermit","dd",playerid,pData[playerid][pID]))
     {
