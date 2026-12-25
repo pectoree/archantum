@@ -635,6 +635,15 @@ public FactionMD_GiveServiceItem(playerid,action)
     return (Inventory_Add(playerid,item,model,1)!=-1);
 }
 
+forward MD_OnPointMoved(playerid,playerdbid);
+public MD_OnPointMoved(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memindahkan Drug Table.");
+    FactionCore_LoadPoints();
+    Info(playerid,"Lokasi Drug Table berhasil diperbarui dan marker dimuat ulang.");
+    return 1;
+}
 stock FactionMD_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     if(dialogid==MD_DLG_SALVE_CONFIRM)
@@ -658,7 +667,7 @@ stock FactionMD_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             GetPlayerPos(playerid,x,y,z);GetPlayerFacingAngle(playerid,a);
             mysql_format(g_SQL,q,sizeof(q),"UPDATE faction_points SET posx=%f,posy=%f,posz=%f,posa=%f,world=%d,interior=%d WHERE faction_id=%d AND point_type='drug_table'",
                 x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),id);
-            mysql_tquery(g_SQL,q); Info(playerid,"Lokasi MD Drug Table diperbarui.");
+            mysql_tquery(g_SQL,q,"MD_OnPointMoved","dd",playerid,pData[playerid][pID]);
         }
         else
         {

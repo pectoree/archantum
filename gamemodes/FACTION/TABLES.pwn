@@ -59,10 +59,32 @@ public FT_OnPointDeleted(playerid,dbid)
     else Error(playerid,"Gun Table tidak ditemukan.");
     return 1;
 }
+stock FactionTable_AdminEdit(playerid,factionid)
+{
+    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
+    if(factionid<1) return Error(playerid,"ID faction tidak valid.");
+    new query[192];
+    mysql_format(g_SQL,query,sizeof(query),"SELECT type FROM factions WHERE id=%d AND is_active=1 LIMIT 1",factionid);
+    mysql_tquery(g_SQL,query,"FT_OnAdminEditAccess","ddd",playerid,pData[playerid][pID],factionid);
+    return 1;
+}
+forward FT_OnAdminEditAccess(playerid,playerdbid,factionid);
+public FT_OnAdminEditAccess(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pAdmin]<5) return 1;
+    if(!cache_num_rows()) return Error(playerid,"Faction tidak ditemukan atau tidak aktif.");
+    new type[12];
+    cache_get_value_name(0,"type",type,sizeof(type));
+    if(strcmp(type,"PD",true)) return Error(playerid,"Gun Table hanya dapat dikelola faction tipe PD.");
+    SetPVarInt(playerid,"FT_EDIT_FACTION",factionid);
+    return ShowPlayerDialog(playerid,FT_EDIT_MENU,DIALOG_STYLE_LIST,"Edit PD Gun Table",
+        "Move Gun Table Location\nWeapon Recipe Cost\nArmor Stock Status","Select","Close");
+}
 CMD:editfguntable(playerid,params[])
 {
     new id,query[256];
     if(sscanf(params,"d",id)) return Usage(playerid,"/editfguntable [idfaction]");
+    if(pData[playerid][pAdmin]>=5) return FactionTable_AdminEdit(playerid,id);
     if(id!=pData[playerid][pFaction]||!Faction_IsType(playerid,"PD"))
         return Error(playerid,"Kamu harus anggota PD dari faction yang sama.");
     mysql_format(g_SQL,query,sizeof(query),
@@ -264,14 +286,14 @@ stock FactionTable_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     if(dialogid==FT_EDIT_MENU)
     {
-        if(!response) return 1;
+        if(!response) { DeletePVar(playerid,"FT_EDIT_FACTION"); return 1; }
         if(listitem==0)
         {
             new query[512],id=GetPVarInt(playerid,"FT_EDIT_FACTION"),Float:x,Float:y,Float:z,Float:a;
             GetPlayerPos(playerid,x,y,z); GetPlayerFacingAngle(playerid,a);
             mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_points SET posx=%f,posy=%f,posz=%f,posa=%f,world=%d,interior=%d WHERE faction_id=%d AND point_type='gun_table'",
                 x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),id);
-            mysql_tquery(g_SQL,query); Info(playerid,"Lokasi Gun Table diperbarui.");
+            mysql_tquery(g_SQL,query,"FT_OnPointMoved","dd",playerid,pData[playerid][pID]);
         }
         else if(listitem==1)
             ShowPlayerDialog(playerid,FT_RECIPE_LIST,DIALOG_STYLE_LIST,"Weapon Recipe Cost","Nightstick\nDeagle\nColt45\nMP5\nM4\nSniper","Edit","Close");
@@ -315,6 +337,15 @@ stock FactionTable_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     #pragma unused inputtext
     return 0;
+}
+forward FT_OnPointMoved(playerid,playerdbid);
+public FT_OnPointMoved(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memindahkan Gun Table.");
+    FactionCore_LoadPoints();
+    Info(playerid,"Lokasi Gun Table berhasil diperbarui dan marker dimuat ulang.");
+    return 1;
 }
 forward FT_OnArmorStatus(playerid);
 public FT_OnArmorStatus(playerid)

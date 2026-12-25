@@ -370,7 +370,7 @@ stock FactionColor_ShowPalette(playerid)
     for(new i;i<FC_ColorCount[playerid];i++)
     {
         format(hex,sizeof(hex),"%06X",FC_PaletteRGB[i]);
-        format(line,sizeof(line),"%d\t{%s}██{FFFFFF}\t%s\t#%s\t0x%s\n",i,hex,FC_PaletteName[i],hex,hex);
+        format(line,sizeof(line),"%d\t{%s}####{FFFFFF}\t%s\t#%s\t0x%s\n",i,hex,FC_PaletteName[i],hex,hex);
         strcat(list,line);
     }
     return ShowPlayerDialog(playerid,FC_COLOR_PALETTE,DIALOG_STYLE_TABLIST_HEADERS,"Server Color IDs",list,"Detail","Back");
@@ -392,7 +392,7 @@ stock FactionColor_ShowVehicles(playerid,page)
     for(new i=start;i<end;i++)
     {
         FC_ColorRows[playerid][row++]=i;
-        format(line,sizeof(line),"%d\t{%s}██{FFFFFF}\t#%s / 0x%s\n",i,FC_VehicleHex[i],FC_VehicleHex[i],FC_VehicleHex[i]);
+        format(line,sizeof(line),"%d\t{%s}####{FFFFFF}\t#%s / 0x%s\n",i,FC_VehicleHex[i],FC_VehicleHex[i],FC_VehicleHex[i]);
         strcat(list,line);
     }
     if(page+1<pages)
@@ -421,7 +421,7 @@ stock FactionColor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem<0||listitem>=sizeof(FC_PaletteRGB)) return Error(playerid,"ID warna tidak valid.");
         new hex[7],detail[160];
         format(hex,sizeof(hex),"%06X",FC_PaletteRGB[listitem]);
-        format(detail,sizeof(detail),"ID Color: %d\nPreview: {%s}████████{FFFFFF}\nName: %s\nHEX: #%s\n0xHEX: 0x%s",listitem,hex,FC_PaletteName[listitem],hex,hex);
+        format(detail,sizeof(detail),"ID Color: %d\nPreview: {%s}########{FFFFFF}\nName: %s\nHEX: #%s\n0xHEX: 0x%s",listitem,hex,FC_PaletteName[listitem],hex,hex);
         FC_ColorMode[playerid]=0;
         return ShowPlayerDialog(playerid,FC_COLOR_DETAIL,DIALOG_STYLE_MSGBOX,"Color Detail",detail,"Back","");
     }
@@ -432,7 +432,7 @@ stock FactionColor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         new id=FC_ColorRows[playerid][listitem],detail[128];
         if(id==-1) return FactionColor_ShowVehicles(playerid,FC_ColorPage[playerid]-1);
         if(id==-2) return FactionColor_ShowVehicles(playerid,FC_ColorPage[playerid]+1);
-        format(detail,sizeof(detail),"Vehicle Color ID: %d\nPreview: {%s}████████{FFFFFF}\nHEX: #%s\n0xHEX: 0x%s",id,FC_VehicleHex[id],FC_VehicleHex[id],FC_VehicleHex[id]);
+        format(detail,sizeof(detail),"Vehicle Color ID: %d\nPreview: {%s}########{FFFFFF}\nHEX: #%s\n0xHEX: 0x%s",id,FC_VehicleHex[id],FC_VehicleHex[id],FC_VehicleHex[id]);
         FC_ColorMode[playerid]=1;
         return ShowPlayerDialog(playerid,FC_COLOR_DETAIL,DIALOG_STYLE_MSGBOX,"Vehicle Color Detail",detail,"Back","");
     }

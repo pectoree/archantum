@@ -10,15 +10,50 @@ enum E_SALARY
 new SalData[MAX_SALARY][E_SALARY];*/
 
 forward Paycheck_ShowApp(playerid);
+forward Paycheck_OnSalaryInserted(playerid,playerdbid);
+public Paycheck_OnSalaryInserted(playerid,playerdbid)
+{
+    if(mysql_errno(g_SQL))
+    {
+        printf("[PAYCHECK] Failed to store salary entry for account %d.",playerdbid);
+        return 1;
+    }
+    new salaryid=cache_insert_id(),query[160];
+    if(salaryid<1) return 1;
+    mysql_format(g_SQL,query,sizeof(query),"CALL Paycheck_AddSalary(%d,%d)",playerdbid,salaryid);
+    mysql_tquery(g_SQL,query);
+    if(IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid)
+        Info(playerid,"Gaji masuk ke Paycheck App. Setiap gaji dapat dicairkan setelah menunggu 30 menit.");
+    return 1;
+}
 AddPlayerSalary(playerid, info[], money)
 {
-	if(pData[playerid][pID] < 1 || money < 1) return false;
-	new query[512];
-	mysql_format(g_SQL, query, sizeof(query), "INSERT INTO salary(owner, info, money, date) VALUES ('%d', '%e', '%d', CURRENT_TIMESTAMP())", pData[playerid][pID], info, money);
-	mysql_tquery(g_SQL, query);
-	mysql_format(g_SQL, query, sizeof(query), "CALL Paycheck_Add(%d,'%e',%d)", pData[playerid][pID], info, money);
-	mysql_tquery(g_SQL, query);
-	return true;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]<1||money<1) return false;
+    new query[512],playerdbid=pData[playerid][pID];
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO salary(owner, info, money, date) VALUES ('%d', '%e', '%d', CURRENT_TIMESTAMP())",
+        playerdbid,info,money);
+    mysql_tquery(g_SQL,query,"Paycheck_OnSalaryInserted","dd",playerid,playerdbid);
+    return true;
+}
+stock Paycheck_ProcessOnline(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pPaycheck]<3600)
+        return 0;
+    new amount=pData[playerid][pOnDutyTime]+pData[playerid][pTaxiTime];
+    if(amount>600) amount=600;
+    pData[playerid][pPaycheck]=0;
+    pData[playerid][pOnDutyTime]=0;
+    pData[playerid][pTaxiTime]=0;
+    UpdatePlayerData(playerid);
+    if(amount>0)
+    {
+        AddPlayerSalary(playerid,"Duty/Taxi Paycheck",amount);
+        PlayerPlaySound(playerid,1139,0.0,0.0,0.0);
+    }
+    else
+        Info(playerid,"Periode paycheck selesai. Belum ada pendapatan duty/taxi untuk ditambahkan.");
+    return 1;
 }
 
 alias:salary("mysalary")

@@ -27,6 +27,9 @@
 #define FC_GPS_LIST 61032
 #define FC_EDIT_MENU 61033
 #define FC_EDIT_INPUT 61034
+#define FC_EDIT_LOCKER 61035
+
+forward FactionTable_AdminEdit(playerid,factionid);
 #define FC_MAX_GPS 64
 #define FC_LACT_OPEN 0
 #define FC_LACT_DUTY 1
@@ -361,7 +364,7 @@ forward FactionCore_ColorIdToRGB(id,&color);
 stock FactionCore_LoadPoints()
 {
     mysql_tquery(g_SQL,
-        "SELECT p.point_type,p.point_code,p.posx,p.posy,p.posz,p.world,p.interior,f.name AS faction_name FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE f.is_active=1 AND p.point_type IN ('locker','management','gun_table','drug_table','service') ORDER BY p.faction_id,p.point_type,p.point_code",
+        "SELECT p.point_type,p.point_code,p.posx,p.posy,p.posz,p.world,p.interior,f.name AS faction_name FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE f.is_active=1 AND p.point_type IN ('locker','management','gun_table','drug_table','service','services') ORDER BY p.faction_id,p.point_type,p.point_code",
         "FactionCore_OnPointsLoaded");
     return 1;
 }
@@ -463,8 +466,16 @@ stock FactionCore_ShowEditMenu(playerid,factionid)
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_EDIT_MENU,DIALOG_STYLE_LIST,"Edit Faction",
-        "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nLocker Location 1\nTambah Locker Location\nSkin per Rank\nManagement Locker\nRank Management\nPaycheck Configuration",
+        "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nLocker Location 1\nTambah Locker Location\nSkin per Rank\nManagement Locker\nRank Management\nPaycheck Configuration\nLocker Contents (Weapon/Skin)",
         "Pilih","Tutup");
+}
+stock FactionCore_ShowLockerEditor(playerid,factionid)
+{
+    FC_EditFaction[playerid]=factionid;
+    SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
+    return ShowPlayerDialog(playerid,FC_EDIT_LOCKER,DIALOG_STYLE_LIST,"Faction Locker Contents",
+        "Main Locker Location\nAdd Locker Location\nSkin per Rank\nPD Weapon Table",
+        "Pilih","Kembali");
 }
 stock FactionCore_AutoPayTick()
 {
@@ -626,6 +637,7 @@ CMD:editfaction(playerid,params[])
     if(!strcmp(type,"management",true)) return FactionCore_SavePoint(playerid,id,"management");
     if(!strcmp(type,"locker",true))
     {
+        if(isnull(value)) return FactionCore_ShowLockerEditor(playerid,id);
         new action[20],rank,skin;
         if(sscanf(value,"s[20]D(0)D(0)",action,rank,skin)) return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] [skinid] / weapon]");
         if(!strcmp(action,"add",true)) return FactionCore_AddLockerPoint(playerid,id);
@@ -637,7 +649,7 @@ CMD:editfaction(playerid,params[])
             FactionCore_Log(id,pData[playerid][pID],"LOCKER_SKIN",value);
             return Info(playerid,"Uniform rank %d disimpan dengan Skin ID %d.",rank,skin);
         }
-        if(!strcmp(action,"weapon",true)) return Info(playerid,"Isi weapon diatur melalui /editfguntable [idfaction].");
+        if(!strcmp(action,"weapon",true)) return FactionTable_AdminEdit(playerid,id);
         if(isnull(action)||!strcmp(action,"location",true)) return FactionCore_SavePoint(playerid,id,"locker");
         return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] [skinid] / weapon]");
     }
@@ -650,7 +662,7 @@ CMD:editfaction(playerid,params[])
     if(!strcmp(type,"rank",true))
     {
         SetPVarInt(playerid,"FC_EDIT_FACTION",id);
-        DeletePVar(playerid,"FC_RANK_UI");
+        SetPVarInt(playerid,"FC_RANK_UI",1);
         return FactionCore_ShowRankEditor(playerid);
     }
     return Error(playerid,"Pilihan edit faction tidak dikenal.");
@@ -1190,21 +1202,38 @@ stock FactionCore_StartInvoice(playerid,targetid)
 
 stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    if(dialogid==FC_EDIT_LOCKER)
+    {
+        new id=FC_EditFaction[playerid];
+        if(id<1) return Error(playerid,"Faction locker tidak valid.");
+        if(!response) return FactionCore_ShowEditMenu(playerid,id);
+        if(listitem==0) return FactionCore_SavePoint(playerid,id,"locker");
+        if(listitem==1) return FactionCore_AddLockerPoint(playerid,id);
+        if(listitem==2)
+        {
+            FC_EditMode[playerid]=4;
+            return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Skin per Rank",
+                "Masukkan format: [rank] [skinid]. Contoh: 7 280","Simpan","Batal");
+        }
+        if(listitem==3) return FactionTable_AdminEdit(playerid,id);
+        return 1;
+    }
     if(dialogid==FC_EDIT_MENU)
     {
         if(!response) return 1;
         new id=FC_EditFaction[playerid];
         if(id<1) return Error(playerid,"Faction edit tidak valid.");
         if(listitem==0) { FC_EditMode[playerid]=1; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Nama Faction","Masukkan nama baru faction (maksimal 47 karakter).","Simpan","Batal"); }
-        if(listitem==1) { FC_EditMode[playerid]=2; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Warna Faction","Masukkan #RRGGBB, 0xRRGGBB, ID:<0-36>, atau angka RGB.","Simpan","Batal"); }
+        if(listitem==1) { FC_EditMode[playerid]=2; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Warna Faction","Masukkan #RRGGBB, 0xRRGGBB, ID:<0-35>, atau angka RGB.","Simpan","Batal"); }
         if(listitem==2) { FC_EditMode[playerid]=3; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Nama GPS","Masukkan nama GPS faction.","Simpan","Batal"); }
         if(listitem==3) return FactionCore_SaveGpsCheckpoint(playerid,id);
         if(listitem==4) return FactionCore_SavePoint(playerid,id,"locker");
         if(listitem==5) return FactionCore_AddLockerPoint(playerid,id);
         if(listitem==6) { FC_EditMode[playerid]=4; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Skin per Rank","Masukkan format: [rank] [skinid]. Contoh: 7 280","Simpan","Batal"); }
         if(listitem==7) return FactionCore_SavePoint(playerid,id,"management");
-        if(listitem==8) return FactionCore_ShowRankEditor(playerid);
+        if(listitem==8) { SetPVarInt(playerid,"FC_RANK_UI",1); return FactionCore_ShowRankEditor(playerid); }
         if(listitem==9) { FC_EditMode[playerid]=5; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Paycheck Faction","Masukkan format [interval menit] [nominal]. Contoh: 60 500","Simpan","Batal"); }
+        if(listitem==10) return FactionCore_ShowLockerEditor(playerid,id);
         return 1;
     }
     if(dialogid==FC_EDIT_INPUT)
@@ -1482,7 +1511,16 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     if(dialogid==FC_RANK_LIST)
     {
-        if(!response) return 1;
+        if(!response)
+        {
+            new factionid=GetPVarInt(playerid,"FC_EDIT_FACTION");
+            DeletePVar(playerid,"FC_RANK_UI");
+            DeletePVar(playerid,"FC_RANK_EDIT_LEVEL");
+            DeletePVar(playerid,"FC_RANK_NEW_LEVEL");
+            if(pData[playerid][pAdmin]>=5 && factionid>0) return FactionCore_ShowEditMenu(playerid,factionid);
+            DeletePVar(playerid,"FC_EDIT_FACTION");
+            return 1;
+        }
         if(listitem<0||listitem>FC_RankCount[playerid]) return Error(playerid,"Pilihan rank tidak valid.");
         if(GetPVarInt(playerid,"FC_EDIT_FACTION")<1) SetPVarInt(playerid,"FC_EDIT_FACTION",pData[playerid][pFaction]);
         if(listitem==FC_RankCount[playerid])
@@ -1981,12 +2019,14 @@ public FactionCore_OnPaycheck(playerid)
 }
 stock FactionCore_RankSaveFinish(playerid,playerdbid)
 {
-    FactionCore_Log(pData[playerid][pFaction],playerdbid,"RANK_EDIT","Konfigurasi rank diperbarui");
+    new factionid=GetPVarInt(playerid,"FC_EDIT_FACTION");
+    if(factionid<1) factionid=pData[playerid][pFaction];
+    FactionCore_Log(factionid,playerdbid,"RANK_EDIT","Konfigurasi rank diperbarui");
     Info(playerid,"Rank berhasil disimpan.");
-    DeletePVar(playerid,"FC_EDIT_FACTION");
     DeletePVar(playerid,"FC_RANK_EDIT_LEVEL");
     DeletePVar(playerid,"FC_RANK_NEW_LEVEL");
     if(GetPVarInt(playerid,"FC_RANK_UI")) return FactionCore_ShowRankEditor(playerid);
+    DeletePVar(playerid,"FC_EDIT_FACTION");
     return 1;
 }
 forward FC_OnRankSaved(playerid,playerdbid);

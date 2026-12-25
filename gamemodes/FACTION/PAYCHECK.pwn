@@ -74,6 +74,7 @@ public Paycheck_OnClaim(playerid,playerdbid,paycheckid)
         return Paycheck_ShowApp(playerid);
     }
     pData[playerid][pBankMoney]=balance;
+    Server_MinMoney(amount);
     Info(playerid,"Paycheck #%d berhasil dicairkan: %s masuk ke rekening.",paycheckid,FormatMoney(amount));
     Info(playerid,"Saldo rekening sekarang: %s.",FormatMoney(balance));
     return Paycheck_ShowApp(playerid);

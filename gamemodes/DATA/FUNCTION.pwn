@@ -1,3 +1,4 @@
+forward Paycheck_ProcessOnline(playerid);
 
 //----------[ Function Login Register]----------
 function LoadUcpAccount(playerid, race_check)
@@ -1213,6 +1214,7 @@ function onlineTimer()
 		if(pData[ii][IsLoggedIn] == true /*&& cAFK[ii] == 0*/)
 		{
 			pData[ii][pPaycheck] ++;
+            Paycheck_ProcessOnline(ii);
 			/*if(pData[ii][pPaycheck] >= 3600)
 			{
 				Info(ii, "Waktunya mengambil paycheck!");
@@ -1266,22 +1268,12 @@ function onlineTimer()
 						{
 							pData[ii][pPaycheck] = 3601;
 						}
-						if(pData[ii][pPaycheck] >= 3600)
-						{
-							Info(ii, "Waktunya mengambil paycheck!");
-							Servers(ii, "silahkan pergi ke bank atau ATM terdekat untuk mengambil paycheck.");
-							PlayerPlaySound(ii, 1139, 0.0, 0.0, 0.0);
-						}
+						
 						Servers(ii, "Gunakan "YELLOW_E"'/claimsp'"WHITE_E" untuk mendapatkan starter pack");
 					}
 					case 60:
 					{
-						if(pData[ii][pPaycheck] >= 3600)
-						{
-							Info(ii, "Waktunya mengambil paycheck!");
-							Servers(ii, "silahkan pergi ke bank atau ATM terdekat untuk mengambil paycheck.");
-							PlayerPlaySound(ii, 1139, 0.0, 0.0, 0.0);
-						}
+						
 						
 						pData[ii][pHours] ++;
 						pData[ii][pLevelUp] += 1;

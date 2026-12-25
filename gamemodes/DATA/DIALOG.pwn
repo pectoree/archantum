@@ -15363,78 +15363,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 		return 1;
 	}*/
 	if(dialogid == DIALOG_PAYCHECK)
-	{
-		if(response)
-		{
-			if(pData[playerid][pPaycheck] < 3600) return Error(playerid, "Sekarang belum waktunya anda mengambil paycheck.");
-			
-			new query[512];
-			mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM salary WHERE owner='%d' ORDER BY id ASC LIMIT 30", pData[playerid][pID]);
-			mysql_query(g_SQL, query);
-			new rows = cache_num_rows();
-			if(rows) 
-			{
-				new list[2000], date[30], info[16], money, totalduty, gajiduty, totalsal, total, pajak, hasil;
-				
-				totalduty = pData[playerid][pOnDutyTime] + pData[playerid][pTaxiTime];
-				for(new i; i < rows; ++i)
-				{
-					cache_get_value_name(i, "info", info);
-					cache_get_value_name(i, "date", date);
-					cache_get_value_name_int(i, "money", money);
-					totalsal += money;
-				}
-				
-				if(totalduty > 600)
-				{
-					gajiduty = 600;
-				}
-				else
-				{
-					gajiduty = totalduty;
-				}
-				total = gajiduty + totalsal;
-				pajak = total / 100 * 10;
-				hasil = total - pajak;
-				
-				format(list, sizeof(list), "Total gaji yang masuk ke rekening bank anda adalah: "LG_E"%s", FormatMoney(hasil));
-				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Paycheck", list, "Close", "");
-				pData[playerid][pBankMoney] += hasil;
-				Server_MinMoney(hasil);
-				pData[playerid][pPaycheck] = 0;
-				pData[playerid][pOnDutyTime] = 0;
-				pData[playerid][pTaxiTime] = 0;
-				mysql_format(g_SQL, query, sizeof(query), "DELETE FROM salary WHERE owner='%d'", pData[playerid][pID]);
-				mysql_query(g_SQL, query);
-			}
-			else
-			{
-				new list[2000], totalduty, gajiduty, total, pajak, hasil;
-				
-				totalduty = pData[playerid][pOnDutyTime] + pData[playerid][pTaxiTime];
-				
-				if(totalduty > 600)
-				{
-					gajiduty = 600;
-				}
-				else
-				{
-					gajiduty = totalduty;
-				}
-				total = gajiduty;
-				pajak = total / 100 * 10;
-				hasil = total - pajak;
-				
-				format(list, sizeof(list), "Total gaji yang masuk ke rekening bank anda adalah: "LG_E"%s", FormatMoney(hasil));
-				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Paycheck", list, "Close", "");
-				pData[playerid][pBankMoney] += hasil;
-				Server_MinMoney(hasil);
-				pData[playerid][pPaycheck] = 0;
-				pData[playerid][pOnDutyTime] = 0;
-				pData[playerid][pTaxiTime] = 0;
-			}
-		}
-	}
+    {
+        if(response) return Paycheck_ShowApp(playerid);
+        return 1;
+    }
 	if(dialogid == DIALOG_SWEEPER)
 	{
 		new vehicleid = GetPlayerVehicleID(playerid);
@@ -15567,8 +15499,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             new myInvoiceItem = 5 + (pData[playerid][pGpsIns] > 0 ? 1 : 0) +
                 (pData[playerid][pTwtIns] > 0 ? 1 : 0) + (pData[playerid][pAonaIns] > 0 ? 1 : 0);
             if(listitem == myInvoiceItem) return FactionCore_ShowInvoices(playerid);
-            if(listitem == myInvoiceItem + 1) return Paycheck_ShowApp(playerid);
-            new radarItem = myInvoiceItem + 2;
+            new radarItem=myInvoiceItem+1;
+            if(pData[playerid][pBankRek]>0)
+            {
+                if(listitem==radarItem) return Paycheck_ShowApp(playerid);
+                radarItem++;
+            }
             if(pData[playerid][pRadarIns] > 0 && listitem == radarItem)
             {
                 ShowPlayerDialog(playerid, 0x7F54, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");
@@ -15635,7 +15571,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 3:
 				{
-					ShowPlayerDialog(playerid, DIALOG_MBANK, DIALOG_STYLE_LIST, "{bab8a2}MBanking", "Check Balance\nTransfer Money\nSign Paycheck", "Select", "Back");
+					new bankMenu[96];
+                    if(pData[playerid][pBankRek]>0)
+                        format(bankMenu,sizeof(bankMenu),"Check Balance\nTransfer Money\nPaycheck App");
+                    else
+                        format(bankMenu,sizeof(bankMenu),"Check Balance\nTransfer Money");
+                    ShowPlayerDialog(playerid,DIALOG_MBANK,DIALOG_STYLE_LIST,"{bab8a2}MBanking",bankMenu,"Select","Back");
 				}
 				case 4:
 				{
@@ -15835,9 +15776,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					ShowPlayerDialog(playerid, DIALOG_BANKREKENING, DIALOG_STYLE_INPUT, ""LB_E"MBanking", "Masukan jumlah uang:", "Transfer", "Cancel");
 				}
 				case 2:
-				{
-					DisplayPaycheck(playerid);
-				}
+                {
+                    if(pData[playerid][pBankRek]<1) return Error(playerid,"Paycheck App hanya tersedia jika kamu memiliki rekening bank.");
+                    return Paycheck_ShowApp(playerid);
+                }
 			}
 		}
 		else
