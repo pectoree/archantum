@@ -3410,7 +3410,7 @@ public OnPlayerKeyStateChange(playerid, KEY:newkeys, KEY:oldkeys){
 	#endif
 	
 	#if defined EVF_OnPlayerKeyStateChange
-		EVF::OnPlayerKeyStateChange(playerid, newkeys, oldkeys);
+		EVF::OnPlayerKeyStateChange(playerid, _:newkeys, _:oldkeys);
 	#endif
 	return 1;
 }
