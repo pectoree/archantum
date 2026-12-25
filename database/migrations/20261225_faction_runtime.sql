@@ -66,21 +66,23 @@ BEGIN
     END IF;
 END$$
 
-DROP PROCEDURE IF EXISTS Faction_ReturnStorageItem$$
+DROP PROCEDURE IF EXISTS Faction_ReturnStorageItem$
 CREATE PROCEDURE Faction_ReturnStorageItem(
     IN p_faction INT UNSIGNED,
     IN p_type VARCHAR(32),
     IN p_item VARCHAR(48),
-    IN p_amount INT UNSIGNED
+    IN p_amount INT UNSIGNED,
+    IN p_weight DECIMAL(12,3)
 )
 BEGIN
     IF p_amount > 0 AND p_type NOT IN ('WEAPON', 'AMMO', 'ARMOR') THEN
         INSERT INTO faction_storage (faction_id, item_type, item_key, quantity, unit_weight, updated_at)
-        VALUES (p_faction, p_type, p_item, p_amount, 0, NOW())
-        ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity), updated_at = NOW();
+        VALUES (p_faction, p_type, p_item, p_amount, p_weight, NOW())
+        ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity),
+            unit_weight = VALUES(unit_weight), updated_at = NOW();
     END IF;
     SELECT 1 AS success;
-END$$
+END$
 
 DROP PROCEDURE IF EXISTS Faction_TakeWeapon$$
 CREATE PROCEDURE Faction_TakeWeapon(
