@@ -72,11 +72,11 @@ stock FactionCore_ShowLockerMenu(playerid)
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT category_key FROM faction_locker_access WHERE faction_id=%d AND enabled=1 ORDER BY FIELD(category_key,'ITEMS','WEAPONS','ARMOR','MEDICAL')",
         pData[playerid][pFaction]);
-    mysql_tquery(g_SQL,query,"FactionCore_OnLockerMenuCategories","dd",playerid,pData[playerid][pID]);
+    mysql_tquery(g_SQL,query,"FC_OnLockerCats","dd",playerid,pData[playerid][pID]);
     return 1;
 }
-forward FactionCore_OnLockerMenuCategories(playerid,playerdbid);
-public FactionCore_OnLockerMenuCategories(playerid,playerdbid)
+forward FC_OnLockerCats(playerid,playerdbid);
+public FC_OnLockerCats(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]<1) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat kategori locker faction.");
@@ -586,7 +586,7 @@ public FactionCore_OnFactionList(playerid,playerdbid)
 }
 forward FactionEditor_ShowPointTypes(playerid,factionid);
 forward FactionEditor_ShowStorageMenu(playerid,factionid);
-forward FactionEditor_ShowLockerCategories(playerid,factionid);
+forward FE_ShowLockerCats(playerid,factionid);
 
 stock FactionCore_ShowEditMenu(playerid,factionid)
 {
@@ -1449,7 +1449,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Skin per Rank",
                 "Masukkan format: [rank] [skinid]. Contoh: 7 280","Simpan","Batal");
         }
-        if(listitem==1) return FactionEditor_ShowLockerCategories(playerid,id);
+        if(listitem==1) return FE_ShowLockerCats(playerid,id);
         return 1;
     }
     if(dialogid==FC_LOCKER_POINTS)
