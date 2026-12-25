@@ -1547,6 +1547,7 @@ public LoadLunarSystem(playerid)
 #include "CMD\ADMIN.pwn"
 #include "DATA\INTERIOR.pwn"
 #include "FACTION\CORE.pwn"
+#include "FACTION\PERMISSIONS.pwn"
 #include "FACTION\EDITOR.pwn"
 #include "FACTION\STORAGE.pwn"
 #include "FACTION\COLORS.pwn"
