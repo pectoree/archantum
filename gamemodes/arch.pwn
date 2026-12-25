@@ -1532,6 +1532,7 @@ public LoadLunarSystem(playerid)
 #include "CMD\ADMIN.pwn"
 #include "DATA\INTERIOR.pwn"
 #include "FACTION\CORE.pwn"
+#include "FACTION\COLORS.pwn"
 #include "FACTION\TABLES.pwn"
 #include "FACTION\MD.pwn"
 #include "FACTION\GARAGE.pwn"
@@ -2029,10 +2030,6 @@ public PDialog_OnGameModeInit()
 	format(strings, sizeof(strings), "[Veh Insurance]\n{FFFFFF}/sellpv - sell vehicle\n/buyinsu - buy insurance\n/claimpv - claim insurance\n/unrentpv - unrent you rent vehicle");
 	CreateDynamic3DTextLabel(strings, COLOR_LBLUE, 1508.22, -2163.84, 13.69, 3.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1); // Veh insurance
 	
-	CreateDynamicPickup(1239, 23, 1579.78, -1632.09, 13.38, -1);
-	format(strings, sizeof(strings), "[PLATE MAKER]\n{FFFFFF}/createplate - create new plate to vehicle");
-	CreateDynamic3DTextLabel(strings, COLOR_YELLOW, 1579.78, -1632.09, 13.38, 10.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1); // Plate
-	
 	CreateDynamicPickup(1247, 23, 1529.44, -1683.79, 5.89, -1);
 	format(strings, sizeof(strings), "[ARREST POINT]\n{FFFFFF}/arrest - arrest wanted player");
 	CreateDynamic3DTextLabel(strings, COLOR_BLUE, 1529.44, -1683.79, 5.89, 3.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1); // arrest
@@ -2060,16 +2057,6 @@ public PDialog_OnGameModeInit()
 	CreateDynamicPickup(1239, 23, 242.1874,118.5328,1003.2188, -1);
 	format(strings, sizeof(strings), "[Lumber Jack License]\n{FFFFFF}/newlumberlic - create new license");
 	CreateDynamic3DTextLabel(strings, COLOR_BLUE, 242.1874,118.5328,1003.2188, 3.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1); // Lumber Lic
-	
-	//MDC POLICE DEPARTEMENT
-	CreateDynamicPickup(1239, 23, 234.44, 111.30, 1003.22, -1);
-	format(strings, sizeof(strings), "[MDC]\n{FFFFFF}/pmdc - for check mdc information");
-	CreateDynamic3DTextLabel(strings, COLOR_YELLOW, 234.44, 111.30, 1003.22, 5.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1); // Police MDC
-
-	//MDC POLICE DEPARTEMENT
-	CreateDynamicPickup(1239, 23, 1161.97, -1325.55, -35.40, -1, 4);
-	format(strings, sizeof(strings), "[MDC]\n{FFFFFF}/emdc - for check mdc information");
-	CreateDynamic3DTextLabel(strings, COLOR_YELLOW, 1161.97, -1325.55, -35.40, 5.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1); // Repairkit
 	
 	//MEKANIK CITY
 	CreateDynamicPickup(1239, 23, -103.02, -1563.78, 2.69, -1);

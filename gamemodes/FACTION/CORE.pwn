@@ -315,7 +315,11 @@ stock FactionCore_ParseColor(const value[],&color)
     new len=strlen(value),start=0,digit;
     new bool:isHexColor=false;
     if((value[0]=='I'||value[0]=='i')&&(value[1]=='D'||value[1]=='d')&&value[2]==':')
-        return FactionCore_ColorIdToRGB(strval(value[3]),color);
+    {
+        new idtext[8];
+        strmid(idtext,value,3,strlen(value),sizeof(idtext));
+        return FactionCore_ColorIdToRGB(strval(idtext),color);
+    }
     if(value[0]=='#')
     {
         start=1;

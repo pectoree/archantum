@@ -17,6 +17,54 @@ new FG_VehicleHome[MAX_VEHICLES];
 new bool:FG_DespawnPending[MAX_PLAYERS];
 new FG_PendingVehicle[MAX_PLAYERS],FG_PendingAsset[MAX_PLAYERS],FG_PendingFaction[MAX_PLAYERS],FG_PendingDbId[MAX_PLAYERS];
 
+
+new Text3D:FG_GarageLabels[128],FG_GaragePickups[128],FG_GarageLabelCount;
+stock FactionGarage_LoadPoints()
+{
+    mysql_tquery(g_SQL,"SELECT g.id,g.garage_type,g.name,g.posx,g.posy,g.posz,g.world,g.interior,f.name AS faction_name FROM faction_garages g JOIN factions f ON f.id=g.faction_id WHERE g.active=1 AND f.is_active=1 ORDER BY g.faction_id,g.id","FactionGarage_OnPointsLoaded");
+    return 1;
+}
+forward FactionGarage_OnPointsLoaded();
+public FactionGarage_OnPointsLoaded()
+{
+    for(new i;i<FG_GarageLabelCount;i++)
+    {
+        if(IsValidDynamic3DTextLabel(FG_GarageLabels[i])) DestroyDynamic3DTextLabel(FG_GarageLabels[i]);
+        if(FG_GaragePickups[i]>0) DestroyDynamicPickup(FG_GaragePickups[i]);
+    }
+    FG_GarageLabelCount=0;
+    new rows=cache_num_rows();
+    for(new i;i<rows&&FG_GarageLabelCount<sizeof(FG_GarageLabels);i++)
+    {
+        new id,world,interior,type[8],name[48],faction[48],label[192],color;
+        new Float:x,Float:y,Float:z;
+        cache_get_value_name_int(i,"id",id);
+        cache_get_value_name_int(i,"world",world);
+        cache_get_value_name_int(i,"interior",interior);
+        cache_get_value_name(i,"garage_type",type,sizeof(type));
+        cache_get_value_name(i,"name",name,sizeof(name));
+        cache_get_value_name(i,"faction_name",faction,sizeof(faction));
+        cache_get_value_name_float(i,"posx",x);
+        cache_get_value_name_float(i,"posy",y);
+        cache_get_value_name_float(i,"posz",z);
+        if(!strcmp(type,"BROKE",true))
+        {
+            color=COLOR_RED;
+            format(label,sizeof(label),"[FACTION BROKE GARAGE]\n%s - %s\nID %d | /fbroke",faction,name,id);
+        }
+        else
+        {
+            color=COLOR_LBLUE;
+            format(label,sizeof(label),"[FACTION MAIN GARAGE]\n%s - %s\nID %d | /fgarage",faction,name,id);
+        }
+        new slot=FG_GarageLabelCount++;
+        FG_GarageLabels[slot]=CreateDynamic3DTextLabel(label,color,x,y,z+0.25,15.0,INVALID_PLAYER_ID,INVALID_VEHICLE_ID,0,world,interior,-1,20.0);
+        FG_GaragePickups[slot]=CreateDynamicPickup(1239,23,x,y,z,world,interior,-1,20.0);
+    }
+    printf("[FACTION GARAGE] Loaded %d garage markers.",FG_GarageLabelCount);
+    return 1;
+}
+
 stock FactionGarage_Log(factionid, actorid, action[], detail[])
 {
     new query[512];
@@ -44,15 +92,23 @@ public FactionGarage_OnCreated(playerid,playerdbid)
     new id=cache_insert_id();
     if(id<1) return Error(playerid,"Garage gagal dibuat. Pastikan ID faction aktif.");
     SendClientMessageEx(playerid,COLOR_WHITEP,"Garage berhasil dibuat. ID Garage: %d",id);
+    FactionGarage_LoadPoints();
     return 1;
 }
 
+alias:editgarage("editfgarage")
 CMD:editgarage(playerid,params[])
 {
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
     new id,action[16],rest[64],query[768];
     if(sscanf(params,"ds[16]S()[64]",id,action,rest))
-        return Usage(playerid,"/editgarage [idgarage] [add/spawnveh/brokeveh/save/component]");
+        return Usage(playerid,"/editfgarage [idgarage] [add/listveh/spawnveh/brokeveh/save/component]");
+    if(!strcmp(action,"listveh",true))
+    {
+        mysql_format(g_SQL,query,sizeof(query),"SELECT id,model_id,color1,color2,broke,is_spawned,vehicle_health FROM faction_vehicles WHERE home_garage_id=%d AND active=1 ORDER BY id LIMIT 40",id);
+        mysql_tquery(g_SQL,query,"FactionGarage_OnListVehicles","dd",playerid,pData[playerid][pID]);
+        return 1;
+    }
     if(!strcmp(action,"add",true))
     {
         new modelText[32],model,color1,color2;
@@ -143,11 +199,35 @@ public FactionGarage_OnVehicleAdded(playerid,playerdbid)
     else Error(playerid,"Garage utama tidak ditemukan.");
     return 1;
 }
+forward FactionGarage_OnListVehicles(playerid,playerdbid);
+public FactionGarage_OnListVehicles(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    new rows=cache_num_rows(),list[3000],line[160];
+    format(list,sizeof(list),"Asset ID\tModel\tColor\tStatus\tHealth\n");
+    for(new i;i<rows&&i<40;i++)
+    {
+        new id,model,color1,color2,broke,spawned;
+        new Float:health;
+        cache_get_value_name_int(i,"id",id);
+        cache_get_value_name_int(i,"model_id",model);
+        cache_get_value_name_int(i,"color1",color1);
+        cache_get_value_name_int(i,"color2",color2);
+        cache_get_value_name_int(i,"broke",broke);
+        cache_get_value_name_int(i,"is_spawned",spawned);
+        cache_get_value_name_float(i,"vehicle_health",health);
+        format(line,sizeof(line),"%d\t%d\t%d/%d\t%s\t%.0f\n",id,model,color1,color2,broke?"Broke":(spawned?"Spawned":"Ready"),health);
+        strcat(list,line);
+    }
+    if(!rows) return Error(playerid,"Garage ini belum memiliki kendaraan terdaftar.");
+    ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_TABLIST_HEADERS,"Faction Garage - Vehicle List",list,"Tutup","");
+    return 1;
+}
 forward FactionGarage_OnEdited(playerid,playerdbid);
 public FactionGarage_OnEdited(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(cache_affected_rows()>0) Info(playerid,"Lokasi spawn garage berhasil diperbarui.");
+    if(cache_affected_rows()>0) { Info(playerid,"Lokasi spawn garage berhasil diperbarui."); FactionGarage_LoadPoints(); }
     else Error(playerid,"Garage tidak ditemukan.");
     return 1;
 }
@@ -167,7 +247,7 @@ forward FactionGarage_OnDeleted(playerid,playerdbid);
 public FactionGarage_OnDeleted(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(cache_affected_rows()>0) Info(playerid,"Garage berhasil dinonaktifkan.");
+    if(cache_affected_rows()>0) { Info(playerid,"Garage berhasil dinonaktifkan."); FactionGarage_LoadPoints(); }
     else Error(playerid,"Garage tidak ditemukan atau masih memiliki kendaraan.");
     return 1;
 }

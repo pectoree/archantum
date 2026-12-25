@@ -6,6 +6,7 @@ forward BoxItem_ShowNearestGPS(playerid);
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     if(Paycheck_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
+    if(FactionColor_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Interior_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Backpack_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
