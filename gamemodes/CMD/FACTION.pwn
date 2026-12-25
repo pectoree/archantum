@@ -854,13 +854,45 @@ CMD:uncuff(playerid, params[])
     return 1;
 }
 
+#define FA_ARREST_USE 1
+#define FA_RELEASE_USE 2
 new FA_ArrestTarget[MAX_PLAYERS],FA_ArrestCell[MAX_PLAYERS],FA_ArrestTime[MAX_PLAYERS],FA_ArrestFine[MAX_PLAYERS];
 new FA_ReleaseTarget[MAX_PLAYERS];
 
+forward FA_CheckArrestPoint(playerid,callback[]);
+stock FA_RequestArrestPermission(playerid,action)
+{
+    if(!Faction_IsType(playerid,"PD")) return Error(playerid,"Kamu harus menjadi anggota SAPD.");
+    if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk menggunakan Arrest Point.");
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT Faction_HasPermission(%d,%d,'arrest.use') AS allowed",
+        pData[playerid][pFaction],pData[playerid][pFactionRank]);
+    mysql_tquery(g_SQL,query,"FA_OnArrestPermission","ddddd",
+        playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],action);
+    return 1;
+}
+forward FA_OnArrestPermission(playerid,playerdbid,factionid,ranklevel,action);
+public FA_OnArrestPermission(playerid,playerdbid,factionid,ranklevel,action)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel) return 1;
+    if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty])
+        return Error(playerid,"Status SAPD atau On Duty berubah. Ulangi perintah.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memeriksa permission arrest.use.");
+    new allowed;
+    if(!cache_num_rows()) return Error(playerid,"Permission arrest.use belum tersedia. Jalankan migrasi faction arrest permission.");
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission arrest.use.");
+    if(action==FA_ARREST_USE) return FA_CheckArrestPoint(playerid,"FA_OnArrestPoint");
+    if(action==FA_RELEASE_USE) return FA_CheckArrestPoint(playerid,"FA_OnReleasePoint");
+    return 1;
+}
 stock FA_CheckArrestPoint(playerid,callback[])
 {
     new query[512],Float:x,Float:y,Float:z;
-    if(!Faction_IsType(playerid,"PD")) return Error(playerid,"Kamu harus menjadi police officer.");
+    if(!Faction_IsType(playerid,"PD")) return Error(playerid,"Kamu harus menjadi anggota SAPD.");
+    if(!pData[playerid][pOnDuty]) return Error(playerid,"Kamu harus On Duty untuk menggunakan Arrest Point.");
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT id FROM faction_points WHERE faction_id=%d AND point_type='arrest' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=64.0 LIMIT 1",
@@ -876,12 +908,13 @@ CMD:release(playerid, params[])
     if(otherid==playerid) return Error(playerid,"You cant release yourself!");
     if(pData[otherid][pArrest]==0) return Error(playerid,"The player isn't in arrest!");
     FA_ReleaseTarget[playerid]=otherid;
-    return FA_CheckArrestPoint(playerid,"FA_OnReleasePoint");
+    return FA_RequestArrestPermission(playerid,FA_RELEASE_USE);
 }
 forward FA_OnReleasePoint(playerid,playerdbid);
 public FA_OnReleasePoint(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty]) return Error(playerid,"Status SAPD atau On Duty berubah.");
     if(mysql_errno(g_SQL)) return Error(playerid,"Database arrest point gagal dibaca.");
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Arrest Point faction.");
     new otherid=FA_ReleaseTarget[playerid];
@@ -906,26 +939,29 @@ CMD:arrest(playerid, params[])
     if(times<1||times>120) return Error(playerid,"The specified time can't be below 1 or above 120.");
     if(cellid<1||cellid>4) return Error(playerid,"The specified cell id can't be below 1 or above 4.");
     if(denda<100||denda>20000) return Error(playerid,"The specified denda can't be below 100 or above 20,000.");
+    if(pData[otherid][pArrest]>0) return Error(playerid,"Player tersebut sudah berada dalam tahanan.");
     FA_ArrestTarget[playerid]=otherid;
     FA_ArrestCell[playerid]=cellid;
     FA_ArrestTime[playerid]=times;
     FA_ArrestFine[playerid]=denda;
-    return FA_CheckArrestPoint(playerid,"FA_OnArrestPoint");
+    return FA_RequestArrestPermission(playerid,FA_ARREST_USE);
 }
 forward FA_OnArrestPoint(playerid,playerdbid);
 public FA_OnArrestPoint(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty]) return Error(playerid,"Status SAPD atau On Duty berubah.");
     if(mysql_errno(g_SQL)) return Error(playerid,"Database arrest point gagal dibaca.");
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Arrest Point faction.");
     new otherid=FA_ArrestTarget[playerid],cellid=FA_ArrestCell[playerid],times=FA_ArrestTime[playerid],denda=FA_ArrestFine[playerid];
     if(!IsPlayerConnected(otherid)||!NearPlayer(playerid,otherid,5.0))
         return Error(playerid,"Target sudah tidak berada di dekatmu.");
+    if(pData[otherid][pArrest]>0) return Error(playerid,"Target sudah berada dalam tahanan.");
     GivePlayerMoneyEx(otherid,-denda);
     pData[otherid][pArrest]=cellid;
     pData[otherid][pArrestTime]=times*60;
     SetPlayerArrest(otherid,cellid);
-    SendClientMessageToAllEx(COLOR_BLUE,"[PRISON]"WHITE_E" %s telah ditangkap dan dipenjarakan oleh polisi selama %d hari dengan denda "GREEN_E"%s.",ReturnName(otherid),times,FormatMoney(denda));
+    SendClientMessageToAllEx(COLOR_BLUE,"[PRISON]"WHITE_E" %s telah ditangkap dan dipenjarakan oleh polisi selama %d menit dengan denda "GREEN_E"%s.",ReturnName(otherid),times,FormatMoney(denda));
     return 1;
 }
 
