@@ -1215,11 +1215,7 @@ function onlineTimer()
 		{
 			pData[ii][pPaycheck] ++;
             Paycheck_ProcessOnline(ii);
-			/*if(pData[ii][pPaycheck] >= 3600)
-			{
-				Info(ii, "Waktunya mengambil paycheck!");
-				Servers(ii, "silahkan pergi ke bank atau ATM terdekat untuk mengambil paycheck.");
-			}*/
+			
 			
 			pData[ii][pSeconds] ++, pData[ii][pCurrSeconds] ++;
 			if(pData[ii][pOnDuty] >= 1)

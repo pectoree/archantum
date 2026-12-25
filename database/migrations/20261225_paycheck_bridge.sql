@@ -5,20 +5,27 @@ ALTER TABLE player_paychecks
 ALTER TABLE player_paychecks
     ADD UNIQUE INDEX IF NOT EXISTS uq_paycheck_salary(source_salary_id);
 
+-- Snapshot existing wallet rows before importing. This avoids querying the
+-- target table from the INSERT statement itself.
+DROP TEMPORARY TABLE IF EXISTS tmp_paycheck_import;
+CREATE TEMPORARY TABLE tmp_paycheck_import AS
+SELECT owner,info,amount,received_at FROM player_paychecks;
+
 INSERT IGNORE INTO player_paychecks
     (owner,info,amount,received_at,available_at,status,source_salary_id)
 SELECT s.owner,LEFT(s.info,64),s.money-FLOOR(s.money/10),NOW(),
        DATE_ADD(NOW(),INTERVAL 30 MINUTE),0,s.id
 FROM salary s
+LEFT JOIN tmp_paycheck_import p
+  ON p.owner=s.owner
+ AND p.info=LEFT(s.info,64)
+ AND p.amount=s.money-FLOOR(s.money/10)
+ AND p.received_at BETWEEN s.date AND DATE_ADD(s.date,INTERVAL 1 DAY)
 WHERE s.money>0
   AND s.money-FLOOR(s.money/10)>0
-  AND NOT EXISTS (
-      SELECT 1 FROM player_paychecks p
-      WHERE p.owner=s.owner
-        AND p.info=LEFT(s.info,64)
-        AND p.amount=s.money-FLOOR(s.money/10)
-        AND p.received_at BETWEEN s.date AND DATE_ADD(s.date,INTERVAL 1 DAY)
-  );
+  AND p.owner IS NULL;
+
+DROP TEMPORARY TABLE tmp_paycheck_import;
 
 DELIMITER $$
 DROP PROCEDURE IF EXISTS Paycheck_AddSalary$$

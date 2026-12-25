@@ -275,7 +275,7 @@ public FactionCore_OnDutyPaycheck(playerid,playerdbid,factionid)
     {
         if(amount>0) AddPlayerSalary(playerid,"Faction Duty",amount);
         pData[playerid][pFactionDutyMinutes]-=interval;
-        Info(playerid,"Paycheck duty masuk ke Salary: %s.",FormatMoney(amount));
+        Info(playerid,"Paycheck duty otomatis masuk ke Paycheck App: %s.",FormatMoney(amount));
         FactionCore_Log(factionid,playerdbid,"DUTY_PAYCHECK","Paycheck duty ditambahkan");
     }
     mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET faction_duty_minutes=%d,dutytime=%d,duty=%d WHERE reg_id=%d",
