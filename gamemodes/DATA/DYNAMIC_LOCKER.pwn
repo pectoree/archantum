@@ -59,9 +59,23 @@ Locker_Refresh(lid)
 			type= "Unknown";
 		}
 
-		format(string, sizeof(string), "[ID: %d]\n"WHITE_E"Type: "YELLOW_E"%s\n"WHITE_E"Type '"RED_E"/locker"WHITE_E"' to open", lid, type);
-		lData[lid][lPickup] = CreateDynamicPickup(1239, 23, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]+0.2, 0, lData[lid][lInt], _, 4);
-		lData[lid][lLabel] = CreateDynamic3DTextLabel(string, COLOR_BLUE, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]+0.5, 2.5);
+        // Legacy faction lockers are retired; faction locker points now come from faction_points.
+        // Keep only VIP lockers from this legacy table, scoped to their actual interior.
+        if(lData[lid][lType] == 6)
+        {
+            format(string, sizeof(string), "[ID: %d]\n"WHITE_E"Type: "YELLOW_E"%s\n"WHITE_E"Type '"RED_E"/locker"WHITE_E"' to open", lid, type);
+            lData[lid][lPickup] = CreateDynamicPickup(1239, 23,
+                lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]+0.2,
+                0, lData[lid][lInt], INVALID_PLAYER_ID, 4.0);
+            lData[lid][lLabel] = CreateDynamic3DTextLabel(string, COLOR_BLUE,
+                lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]+0.5, 2.5,
+                INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 0, 0, lData[lid][lInt], INVALID_PLAYER_ID, 4.0);
+        }
+        else
+        {
+            lData[lid][lPickup] = -1;
+            lData[lid][lLabel] = Text3D: INVALID_3DTEXT_ID;
+        }
 	}
     return 1;
 }
@@ -114,7 +128,7 @@ CMD:createlocker(playerid, params[])
 	new type;
 	if(sscanf(params, "d", type)) return Usage(playerid, "/createlocker [type, 1.SAPD 2.SAGS 3.SAMD 4.SANA 5.SACF 6.VIP Locker]");
 	
-	if(type < 1 || type > 5) return Error(playerid, "Invalid type.");
+	if(type != 6) return Error(playerid, "Locker faction sekarang menggunakan /editfaction. /createlocker hanya untuk VIP (type 6).");
 	
 	GetPlayerPos(playerid, lData[lid][lPosX], lData[lid][lPosY], lData[lid][lPosZ]);
 	lData[lid][lInt] = GetPlayerInterior(playerid);

@@ -316,6 +316,12 @@ stock Interior_ShowCatalog(playerid, page)
         strcat(list, "<< Halaman sebelumnya\n", sizeof(list));
         InteriorCatalogDialog[playerid][row++] = -1;
     }
+    else
+    {
+        format(line, sizeof(line), "-\tInterior Instance (%d)\tBuka daftar\n", InteriorInstanceCount);
+        strcat(list, line, sizeof(list));
+        InteriorCatalogDialog[playerid][row++] = -3;
+    }
 
     new start = page * INTERIOR_PAGE_SIZE;
     new end = start + INTERIOR_PAGE_SIZE;
@@ -553,6 +559,8 @@ stock Interior_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
             return Interior_ShowCatalog(playerid, InteriorCatalogPage[playerid] - 1);
         if(selected == -2)
             return Interior_ShowCatalog(playerid, InteriorCatalogPage[playerid] + 1);
+        if(selected == -3)
+            return Interior_ShowInstances(playerid, 0);
         if(selected < 0 || selected >= sizeof(InteriorCatalog))
             return 1;
 

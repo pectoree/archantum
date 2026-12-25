@@ -2051,13 +2051,7 @@ public PDialog_OnGameModeInit()
 	format(strings, sizeof(strings), "[IKLAN]\n{FFFFFF}/ads - public ads");
 	CreateDynamic3DTextLabel(strings, COLOR_ORANGE2, 2360.01, -284.87, 1303.75, 3.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1); // iklan
 
-	CreateDynamicPickup(1239, 23, 250.3115,118.5369,1003.2188, -1);
-	format(strings, sizeof(strings), "[Truck License]\n{FFFFFF}/newtrucklic - create new license");
-	CreateDynamic3DTextLabel(strings, COLOR_BLUE, 250.3115,118.5369,1003.2188, 3.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1); // truck Lic
-
-	CreateDynamicPickup(1239, 23, 242.1874,118.5328,1003.2188, -1);
-	format(strings, sizeof(strings), "[Lumber Jack License]\n{FFFFFF}/newlumberlic - create new license");
-	CreateDynamic3DTextLabel(strings, COLOR_BLUE, 242.1874,118.5328,1003.2188, 3.0, INVALID_PLAYER_ID, INVALID_VEHICLE_ID, 1); // Lumber Lic
+	// Truck dan Lumber License sekarang dilayani melalui faction Services PD.
 	
 	//MEKANIK CITY
 	CreateDynamicPickup(1239, 23, -103.02, -1563.78, 2.69, -1);
