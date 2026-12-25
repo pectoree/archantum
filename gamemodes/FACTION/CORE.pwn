@@ -91,13 +91,15 @@ stock FactionCore_CreditGovTreasury(amount,actorid,source[])
 
 stock FactionCore_OpenLocker(playerid)
 {
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk menggunakan faction locker.");
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
+    printf("[FACTION LOCKER] request player=%d dbid=%d faction=%d rank=%d world=%d interior=%d",playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
     Info(playerid,"Memeriksa lokasi faction locker...");
     ItemStorage_ClearFactionPoint(playerid);
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.type,p.posx,p.posy,p.posz,p.world,p.interior,f.storage_slots,f.storage_max FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type='locker' AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=25.0 LIMIT 1",
+        "SELECT f.type,p.posx,p.posy,p.posz,p.world,p.interior,f.storage_slots,f.storage_max FROM faction_points p JOIN factions f ON f.id=p.faction_id WHERE p.faction_id=%d AND p.point_type='locker' AND f.is_active=1 AND p.world=%d AND p.interior=%d AND POW(p.posx-(%f),2)+POW(p.posy-(%f),2)+POW(p.posz-(%f),2)<=64.0 LIMIT 1",
         pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
     mysql_tquery(g_SQL,query,"FactionCore_OnLockerPoint","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -105,6 +107,7 @@ stock FactionCore_OpenLocker(playerid)
 forward FactionCore_OnLockerPoint(playerid,playerdbid);
 public FactionCore_OnLockerPoint(playerid,playerdbid)
 {
+    printf("[FACTION LOCKER] point callback player=%d dbid=%d errno=%d rows=%d",playerid,playerdbid,mysql_errno(g_SQL),cache_num_rows());
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Database faction locker gagal dibaca.");
     if(!cache_num_rows()) return Error(playerid,"Locker faction tidak ditemukan. Pastikan kamu berada dalam radius 5 meter dan interior/world yang benar.");
@@ -136,6 +139,7 @@ stock FC_RequestLockerPerm(playerid,const permission[],action)
 forward FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action);
 public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
 {
+    printf("[FACTION LOCKER] permission callback player=%d dbid=%d faction=%d rank=%d action=%d errno=%d rows=%d",playerid,playerdbid,factionid,ranklevel,action,mysql_errno(g_SQL),cache_num_rows());
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
        pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel||
        FC_LockerAction[playerid]!=action) return 1;
@@ -480,6 +484,7 @@ public FactionCore_OnNextLockerPoint(playerid,playerdbid)
 }
 stock FactionCore_ShowFactionList(playerid)
 {
+    printf("[FACTION EDIT] load list player=%d dbid=%d admin=%d",playerid,pData[playerid][pID],pData[playerid][pAdmin]);
     FC_EditFactionCount[playerid]=0;
     FC_EditFactionDbId[playerid]=pData[playerid][pID];
     new query[192];
@@ -490,6 +495,7 @@ stock FactionCore_ShowFactionList(playerid)
 forward FactionCore_OnFactionList(playerid,playerdbid);
 public FactionCore_OnFactionList(playerid,playerdbid)
 {
+    printf("[FACTION EDIT] list callback player=%d dbid=%d current=%d admin=%d errno=%d rows=%d",playerid,playerdbid,IsPlayerConnected(playerid)?pData[playerid][pID]:0,IsPlayerConnected(playerid)?pData[playerid][pAdmin]:0,mysql_errno(g_SQL),cache_num_rows());
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pAdmin]<5||FC_EditFactionDbId[playerid]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat daftar faction dari database.");
     new rows=cache_num_rows(),list[2048],line[112],name[48],type[12];
@@ -702,7 +708,8 @@ public FactionCore_OnCreate(playerid)
 
 CMD:editfaction(playerid,params[])
 {
-    if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
+    printf("[FACTION EDIT] command player=%d dbid=%d admin=%d params=%s",playerid,pData[playerid][pID],pData[playerid][pAdmin],params);
+    if(pData[playerid][pAdmin]<5) return Error(playerid,"/editfaction memerlukan Admin Level 5 atau lebih tinggi.");
     if(isnull(params))
     {
         Info(playerid,"Memuat daftar faction...");
