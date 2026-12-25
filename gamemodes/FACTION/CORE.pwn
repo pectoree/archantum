@@ -245,7 +245,7 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
         {
             new query[256];
             mysql_format(g_SQL,query,sizeof(query),"SELECT skin_id FROM faction_uniforms WHERE faction_id=%d AND rank_level=%d LIMIT 1",factionid,ranklevel);
-            mysql_tquery(g_SQL,query,"FC_OnUniformLoaded","ddd",playerid,playerdbid,factionid);
+            mysql_tquery(g_SQL,query,"FC_OnUniformLoaded","dddd",playerid,playerdbid,factionid,ranklevel);
         }
         case FC_LACT_WEAPON:
         {
@@ -267,10 +267,10 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
     }
     return 1;
 }
-forward FC_OnUniformLoaded(playerid,playerdbid,factionid);
-public FC_OnUniformLoaded(playerid,playerdbid,factionid)
+forward FC_OnUniformLoaded(playerid,playerdbid,factionid,ranklevel);
+public FC_OnUniformLoaded(playerid,playerdbid,factionid,ranklevel)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel) return 1;
     if(cache_num_rows())
     {
         new skin,line[128],title[64];
@@ -280,7 +280,7 @@ public FC_OnUniformLoaded(playerid,playerdbid,factionid)
             FC_PendingUniformSkin[playerid]=skin;
             FC_PendingUniformDbId[playerid]=playerdbid;
             FC_PendingUniformFaction[playerid]=factionid;
-            FC_PendingUniformRank[playerid]=pData[playerid][pFactionRank];
+            FC_PendingUniformRank[playerid]=ranklevel;
             format(title,sizeof(title),"Faction Uniform - Rank %d",FC_PendingUniformRank[playerid]);
             format(line,sizeof(line),"%d(0.0,0.0,-45.0,1.0)\tUniform Rank\tSkin %d\n",skin,skin);
             return ShowPlayerDialog(playerid,FC_UNIFORM_PREVIEW,DIALOG_STYLE_PREVIEW_MODEL,
