@@ -37,8 +37,7 @@ CMD:acmds(playerid)
 	/sethelperlevel /setadminname /setmoney /givemoney /setbankmoney /givebankmoney /setjob1 /setjob2 /setjobtime\n\
 	/setmaterial /setcomponent /createpv /destroypv /explode /makequiz /agive /mappinghelp /setlevel /setgender\n\
 	/mappinghelp /resetrobbank /createsignal /editsignal /editspeedcam /createspeedcam /editven /fcreate /ainv\n\
-	/fedit /fdelete /afkick /awskick /setstock /createnpcfam /deletenpcfam /createsvpoint /deletesvpoint /createpayphone /editpayphone\n\\
-	/deletefguntable /deletefdrugtable /setmdc /editmdc /deletemdc");
+	/fedit /fdelete /afkick /awskick /setstock /createnpcfam /deletenpcfam /createsvpoint /deletesvpoint /createpayphone /editpayphone /deletefguntable /deletefdrugtable /setmdc /editmdc /deletemdc");
 
 	strcat(line3,"\n\n"WHITE_E"Founder/Developer Commands:"LB2_E"\n\
 	/setadminlevel /setgold /givegold /setstock /setprice /setpassword /createven /editven\n\

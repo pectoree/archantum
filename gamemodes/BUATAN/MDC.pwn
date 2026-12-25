@@ -37,11 +37,11 @@ public FactionMDC_OnPointsLoaded()
 
         new label[160],color=COLOR_BLUE;
         if(!strcmp(type,"PD",true))
-            format(label,sizeof(label),"[PD MDC - %s]\\n/pmdc",faction);
+            format(label,sizeof(label),"[PD MDC - %s]\n/pmdc",faction);
         else
         {
             color=COLOR_PINK;
-            format(label,sizeof(label),"[MD MDC - %s]\\n/emdc",faction);
+            format(label,sizeof(label),"[MD MDC - %s]\n/emdc",faction);
         }
         new slot=FactionMDCLabelCount++;
         FactionMDCLabels[slot]=CreateDynamic3DTextLabel(label,color,x,y,z+0.25,12.0,

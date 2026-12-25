@@ -859,7 +859,7 @@ forward FactionCore_OnManage(playerid,dbid);
 public FactionCore_OnManage(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    if(!cache_num_rows()) return Error(playerid,"Management Locker tidak tersedia untuk rank kamu.");
+    if(!cache_num_rows()) return Error(playerid,"Management Locker belum dibuat atau rank kamu belum memiliki izin management.access. Admin dapat mengatur titik melalui /editfaction.");
     new Float:x,Float:y,Float:z,world,interior,name[48],title[96];
     cache_get_value_name_float(0,"posx",x); cache_get_value_name_float(0,"posy",y); cache_get_value_name_float(0,"posz",z);
     cache_get_value_name_int(0,"world",world); cache_get_value_name_int(0,"interior",interior); cache_get_value_name(0,"name",name,sizeof(name));
@@ -1651,7 +1651,12 @@ public FC_OnRankList(playerid,playerdbid,factionid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||GetPVarInt(playerid,"FC_EDIT_FACTION")!=factionid) return 1;
     FC_RankCount[playerid]=cache_num_rows();
-    if(!FC_RankCount[playerid]) return Error(playerid,"Rank kamu tidak memiliki izin rank.manage.");
+    if(!FC_RankCount[playerid])
+    {
+        if(pData[playerid][pAdmin]>=5)
+            return Error(playerid,"Rank faction belum tersedia di database. Periksa migration faction core dan seed rank.");
+        return Error(playerid,"Rank kamu belum memiliki izin rank.manage atau daftar rank belum tersedia.");
+    }
     new list[2048],line[128],rankname[32];
     format(list,sizeof(list),"Level\tRank\tTier\n");
     for(new i;i<FC_RankCount[playerid]&&i<FC_MAX_RANKS;i++)
