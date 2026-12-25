@@ -1,0 +1,336 @@
+// Faction editor: generalized point, locker-category and storage catalog controls.
+#define FE_POINT_TYPES 62000
+#define FE_POINT_ACTIONS 62001
+#define FE_POINT_LIST 62002
+#define FE_LOCKER_CATEGORIES 62003
+#define FE_STORAGE_MENU 62004
+#define FE_STORAGE_ADD 62005
+#define FE_STORAGE_ITEMS 62006
+
+#define FE_MAX_POINTS 32
+
+new FE_Faction[MAX_PLAYERS];
+new FE_PlayerDbId[MAX_PLAYERS];
+new FE_PointAction[MAX_PLAYERS];
+new FE_PointCount[MAX_PLAYERS];
+new FE_PointIds[MAX_PLAYERS][FE_MAX_POINTS];
+new FE_PointCodes[MAX_PLAYERS][FE_MAX_POINTS];
+new FE_CategoryCount[MAX_PLAYERS];
+new FE_CategoryKey[MAX_PLAYERS][4][16];
+new FE_CategoryEnabled[MAX_PLAYERS][4];
+new FE_StorageCount[MAX_PLAYERS];
+new FE_StorageType[MAX_PLAYERS][40];
+new FE_StorageKey[MAX_PLAYERS][48];
+
+stock FactionEditor_PointTypeName(index, type[], size)
+{
+    switch(index)
+    {
+        case 0: format(type,size,"public_service");
+        case 1: format(type,size,"faction_service");
+        case 2: format(type,size,"arrest");
+        case 3: format(type,size,"drug_table");
+        case 4: format(type,size,"gun_table");
+        case 5: format(type,size,"food_table");
+        case 6: format(type,size,"storage");
+        case 7: format(type,size,"locker");
+        case 8: format(type,size,"management");
+        default: return 0;
+    }
+    return 1;
+}
+stock FactionEditor_PointLabel(index, label[], size)
+{
+    switch(index)
+    {
+        case 0: format(label,size,"Public Service");
+        case 1: format(label,size,"Faction Service");
+        case 2: format(label,size,"Arrest Point");
+        case 3: format(label,size,"Drug Table");
+        case 4: format(label,size,"Gun Table");
+        case 5: format(label,size,"Food Table");
+        case 6: format(label,size,"Storage Point");
+        case 7: format(label,size,"Faction Locker");
+        case 8: format(label,size,"Management Locker");
+        default: format(label,size,"Unknown");
+    }
+    return 1;
+}
+stock FactionEditor_ShowPointTypes(playerid, factionid)
+{
+    if(pData[playerid][pAdmin] < 5) return PermissionError(playerid);
+    FE_Faction[playerid]=factionid;
+    FE_PlayerDbId[playerid]=pData[playerid][pID];
+    return ShowPlayerDialog(playerid,FE_POINT_TYPES,DIALOG_STYLE_LIST,"Faction Point Management",
+        "Public Service\nFaction Service\nArrest Point\nDrug Table\nGun Table\nFood Table\nStorage Point\nFaction Locker\nManagement Locker",
+        "Open","Back");
+}
+stock FactionEditor_ShowPointActions(playerid)
+{
+    new label[48],title[80],type[24];
+    FactionEditor_PointLabel(GetPVarInt(playerid,"FE_POINT_INDEX"),label,sizeof(label));
+    FactionEditor_PointTypeName(GetPVarInt(playerid,"FE_POINT_INDEX"),type,sizeof(type));
+    format(title,sizeof(title),"%s - Point Management",label);
+    format(FE_PointType[playerid],24,"%s",type);
+    return ShowPlayerDialog(playerid,FE_POINT_ACTIONS,DIALOG_STYLE_LIST,title,
+        "Set - Tambah point di posisi sekarang\nLocation - Pindahkan point\nDelete - Hapus point",
+        "Pilih","Kembali");
+}
+stock FactionEditor_AddPoint(playerid)
+{
+    new query[768],type[24],factionid=FE_Faction[playerid],Float:x,Float:y,Float:z,Float:a;
+    if(factionid<1||pData[playerid][pID]!=FE_PlayerDbId[playerid]) return Error(playerid,"Data editor faction tidak valid.");
+    format(type,sizeof(type),"%s",FE_PointType[playerid]);
+    GetPlayerPos(playerid,x,y,z);
+    GetPlayerFacingAngle(playerid,a);
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT f.id,'%e',(SELECT COALESCE(MAX(point_code),-1)+1 FROM faction_points WHERE faction_id=f.id AND point_type='%e'),%f,%f,%f,%f,%d,%d,NOW() FROM factions f WHERE f.id=%d AND f.is_active=1",
+        type,type,x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid);
+    mysql_tquery(g_SQL,query,"FactionEditor_OnPointWrite","ddd",playerid,FE_PlayerDbId[playerid],factionid);
+    return 1;
+}
+forward FactionEditor_OnPointWrite(playerid,playerdbid,factionid);
+public FactionEditor_OnPointWrite(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_Faction[playerid]!=factionid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal menyimpan faction point. Periksa MySQL log.");
+    if(cache_affected_rows()<1) return Error(playerid,"Faction tidak aktif atau point gagal disimpan.");
+    FactionCore_LoadPoints();
+    FactionCore_Log(factionid,playerdbid,"POINT_ADD",FE_PointType[playerid]);
+    Info(playerid,"Point %s berhasil ditambahkan.",FE_PointType[playerid]);
+    return FactionEditor_ShowPointActions(playerid);
+}
+stock FactionEditor_LoadPoints(playerid, action)
+{
+    new query[384];
+    if(FE_Faction[playerid]<1||pData[playerid][pID]!=FE_PlayerDbId[playerid]) return Error(playerid,"Data faction point tidak valid.");
+    FE_PointAction[playerid]=action;
+    FE_PointCount[playerid]=0;
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT id,point_code FROM faction_points WHERE faction_id=%d AND point_type='%e' ORDER BY point_code LIMIT %d",
+        FE_Faction[playerid],FE_PointType[playerid],FE_MAX_POINTS);
+    mysql_tquery(g_SQL,query,"FactionEditor_OnPointsLoaded","dd",playerid,FE_PlayerDbId[playerid]);
+    return 1;
+}
+forward FactionEditor_OnPointsLoaded(playerid,playerdbid);
+public FactionEditor_OnPointsLoaded(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat daftar faction point.");
+    new rows=cache_num_rows(),list[2048],line[96],label[48];
+    FE_PointCount[playerid]=0;
+    FactionEditor_PointLabel(GetPVarInt(playerid,"FE_POINT_INDEX"),label,sizeof(label));
+    format(list,sizeof(list),"POINT\tCODE\tDB ID\n");
+    for(new i;i<rows&&i<FE_MAX_POINTS;i++)
+    {
+        new id,code;
+        cache_get_value_name_int(i,"id",id);
+        cache_get_value_name_int(i,"point_code",code);
+        FE_PointIds[playerid][FE_PointCount[playerid]]=id;
+        FE_PointCodes[playerid][FE_PointCount[playerid]]=code;
+        FE_PointCount[playerid]++;
+        format(line,sizeof(line),"%s %d\t%d\t%d\n",label,code+1,code,id);
+        strcat(list,line,sizeof(list));
+    }
+    if(!FE_PointCount[playerid]) return Error(playerid,"Belum ada point pada kategori ini. Gunakan Set terlebih dahulu.");
+    return ShowPlayerDialog(playerid,FE_POINT_LIST,DIALOG_STYLE_TABLIST_HEADERS,
+        FE_PointAction[playerid]==1?"Pilih Point untuk Dipindah":"Pilih Point untuk Dihapus",
+        list,"Pilih","Kembali");
+}
+forward FactionEditor_OnPointChanged(playerid,playerdbid,factionid,pointid,action);
+public FactionEditor_OnPointChanged(playerid,playerdbid,factionid,pointid,action)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_Faction[playerid]!=factionid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Perubahan point gagal. Periksa MySQL log.");
+    if(cache_affected_rows()<1) return Error(playerid,"Point tidak berubah; mungkin sudah dihapus atau dipindahkan.");
+    FactionCore_LoadPoints();
+    FactionCore_Log(factionid,playerdbid,action==1?"POINT_MOVE":"POINT_DELETE",FE_PointType[playerid]);
+    Info(playerid,action==1?"Lokasi point berhasil dipindahkan.":"Point berhasil dihapus.");
+    return FactionEditor_ShowPointActions(playerid);
+}
+stock FactionEditor_ChangePoint(playerid, pointid)
+{
+    new query[512],action=FE_PointAction[playerid],factionid=FE_Faction[playerid];
+    if(action==1)
+    {
+        new Float:x,Float:y,Float:z,Float:a;
+        GetPlayerPos(playerid,x,y,z);
+        GetPlayerFacingAngle(playerid,a);
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_points SET posx=%f,posy=%f,posz=%f,posa=%f,world=%d,interior=%d WHERE id=%d AND faction_id=%d AND point_type='%e'",
+            x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),pointid,factionid,FE_PointType[playerid]);
+    }
+    else
+        mysql_format(g_SQL,query,sizeof(query),
+            "DELETE FROM faction_points WHERE id=%d AND faction_id=%d AND point_type='%e'",
+            pointid,factionid,FE_PointType[playerid]);
+    mysql_tquery(g_SQL,query,"FactionEditor_OnPointChanged","ddddd",playerid,FE_PlayerDbId[playerid],factionid,pointid,action);
+    return 1;
+}
+stock FactionEditor_ShowLockerCategories(playerid, factionid)
+{
+    FE_Faction[playerid]=factionid;
+    FE_PlayerDbId[playerid]=pData[playerid][pID];
+    mysql_format(g_SQL,FE_Query,sizeof(FE_Query),
+        "SELECT category_key,enabled FROM faction_locker_access WHERE faction_id=%d ORDER BY FIELD(category_key,'ITEMS','WEAPONS','ARMOR','MEDICAL')",
+        factionid);
+    mysql_tquery(g_SQL,FE_Query,"FactionEditor_OnLockerCategories","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionEditor_OnLockerCategories(playerid,playerdbid);
+public FactionEditor_OnLockerCategories(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat kategori Locker.");
+    new rows=cache_num_rows(),list[512],line[96],key[16];
+    FE_CategoryCount[playerid]=0;
+    format(list,sizeof(list),"CATEGORY\tSTATUS\n");
+    for(new i;i<rows&&i<4;i++)
+    {
+        new enabled;
+        cache_get_value_name(i,"category_key",key,sizeof(key));
+        cache_get_value_name_int(i,"enabled",enabled);
+        format(FE_CategoryKey[playerid][i],16,"%s",key);
+        FE_CategoryEnabled[playerid][i]=enabled;
+        format(line,sizeof(line),"%s\t%s\n",key,enabled?"✓":"X");
+        strcat(list,line,sizeof(list));
+        FE_CategoryCount[playerid]++;
+    }
+    return ShowPlayerDialog(playerid,FE_LOCKER_CATEGORIES,DIALOG_STYLE_TABLIST_HEADERS,
+        "Locker - Take Categories",list,"Toggle","Back");
+}
+stock FactionEditor_ShowStorageMenu(playerid,factionid)
+{
+    FE_Faction[playerid]=factionid;
+    FE_PlayerDbId[playerid]=pData[playerid][pID];
+    return ShowPlayerDialog(playerid,FE_STORAGE_MENU,DIALOG_STYLE_LIST,"Faction Storage Settings",
+        "Add / Enable Item\nView Configured Items","Select","Back");
+}
+stock FactionEditor_AddStorageItem(playerid)
+{
+    return ShowPlayerDialog(playerid,FE_STORAGE_ADD,DIALOG_STYLE_INPUT,"Add Storage Item",
+        "Format: [ITEM_TYPE] [MODEL_ID] [ITEM_KEY]\nExample: MEDICINE 2709 Medicine\nGun and armor are configured separately.",
+        "Save","Cancel");
+}
+stock FactionEditor_LoadStorageItems(playerid)
+{
+    new query[384];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT item_type,item_key,enabled FROM faction_storage_catalog WHERE faction_id=%d ORDER BY item_type,item_key LIMIT 40",
+        FE_Faction[playerid]);
+    mysql_tquery(g_SQL,query,"FactionEditor_OnStorageItems","dd",playerid,FE_PlayerDbId[playerid]);
+    return 1;
+}
+forward FactionEditor_OnStorageItems(playerid,playerdbid);
+public FactionEditor_OnStorageItems(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat katalog Storage.");
+    new rows=cache_num_rows(),list[3000],line[128],type[40],key[48];
+    FE_StorageCount[playerid]=0;
+    format(list,sizeof(list),"TYPE\tITEM\tSTATUS\n");
+    for(new i;i<rows&&i<40;i++)
+    {
+        new enabled;
+        cache_get_value_name(i,"item_type",type,sizeof(type));
+        cache_get_value_name(i,"item_key",key,sizeof(key));
+        cache_get_value_name_int(i,"enabled",enabled);
+        format(FE_StorageType[playerid][i],40,"%s",type);
+        format(FE_StorageKey[playerid][i],48,"%s",key);
+        format(line,sizeof(line),"%s\t%s\t%s\n",type,key,enabled?"ON":"OFF");
+        strcat(list,line,sizeof(list));
+        FE_StorageCount[playerid]++;
+    }
+    if(!rows) return Error(playerid,"Belum ada item dalam katalog Storage.");
+    return ShowPlayerDialog(playerid,FE_STORAGE_ITEMS,DIALOG_STYLE_TABLIST_HEADERS,
+        "Faction Storage Catalog",list,"Toggle","Back");
+}
+stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
+{
+    if(dialogid==FE_POINT_TYPES)
+    {
+        if(!response) return 1;
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID])
+            return Error(playerid,"Akses editor faction tidak valid.");
+        if(listitem<0||listitem>=9) return Error(playerid,"Kategori point tidak valid.");
+        SetPVarInt(playerid,"FE_POINT_INDEX",listitem);
+        return FactionEditor_ShowPointActions(playerid);
+    }
+    if(dialogid==FE_POINT_ACTIONS)
+    {
+        if(!response) return FactionEditor_ShowPointTypes(playerid,FE_Faction[playerid]);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID])
+            return Error(playerid,"Akses editor faction tidak valid.");
+        if(listitem==0) return FactionEditor_AddPoint(playerid);
+        if(listitem==1) return FactionEditor_LoadPoints(playerid,1);
+        if(listitem==2) return FactionEditor_LoadPoints(playerid,2);
+        return 1;
+    }
+    if(dialogid==FE_POINT_LIST)
+    {
+        if(!response) return FactionEditor_ShowPointActions(playerid);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||
+            listitem<0||listitem>=FE_PointCount[playerid]) return Error(playerid,"Point selection tidak valid.");
+        return FactionEditor_ChangePoint(playerid,FE_PointIds[playerid][listitem]);
+    }
+    if(dialogid==FE_LOCKER_CATEGORIES)
+    {
+        if(!response) return FactionCore_ShowLockerEditor(playerid,FE_Faction[playerid]);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||
+            listitem<0||listitem>=FE_CategoryCount[playerid]) return Error(playerid,"Kategori Locker tidak valid.");
+        new query[256],key[16];
+        format(key,sizeof(key),"%s",FE_CategoryKey[playerid][listitem]);
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_locker_access SET enabled=1-enabled WHERE faction_id=%d AND category_key='%e'",
+            FE_Faction[playerid],key);
+        mysql_tquery(g_SQL,query,"FactionEditor_OnLockerCategorySaved","dd",playerid,FE_PlayerDbId[playerid]);
+        return 1;
+    }
+    if(dialogid==FE_STORAGE_MENU)
+    {
+        if(!response) return FactionCore_ShowEditMenu(playerid,FE_Faction[playerid]);
+        if(listitem==0) return FactionEditor_AddStorageItem(playerid);
+        if(listitem==1) return FactionEditor_LoadStorageItems(playerid);
+        return 1;
+    }
+    if(dialogid==FE_STORAGE_ADD)
+    {
+        if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
+        new type[32],key[48],model,query[512];
+        if(sscanf(inputtext,"s[32]dS()[48]",type,model,key)||isnull(key)||model<0||model>20000)
+            return Error(playerid,"Format salah. Contoh: MEDICINE 2709 Medicine");
+        mysql_format(g_SQL,query,sizeof(query),
+            "INSERT INTO faction_storage_catalog(faction_id,item_type,item_key,item_model,display_name,enabled,source_table) VALUES(%d,'%e','%e',%d,'%e',1,'MANUAL') ON DUPLICATE KEY UPDATE item_model=VALUES(item_model),display_name=VALUES(display_name),enabled=1,source_table='MANUAL'",
+            FE_Faction[playerid],type,key,model,key);
+        mysql_tquery(g_SQL,query,"FactionEditor_OnStorageSaved","dd",playerid,FE_PlayerDbId[playerid]);
+        return 1;
+    }
+    if(dialogid==FE_STORAGE_ITEMS)
+    {
+        if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||
+            listitem<0||listitem>=FE_StorageCount[playerid]) return Error(playerid,"Item Storage tidak valid.");
+        new query[256];
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_storage_catalog SET enabled=1-enabled WHERE faction_id=%d AND item_type='%e' AND item_key='%e'",
+            FE_Faction[playerid],FE_StorageType[playerid][listitem],FE_StorageKey[playerid][listitem]);
+        mysql_tquery(g_SQL,query,"FactionEditor_OnStorageSaved","dd",playerid,FE_PlayerDbId[playerid]);
+        return 1;
+    }
+    return 0;
+}
+forward FactionEditor_OnLockerCategorySaved(playerid,playerdbid);
+public FactionEditor_OnLockerCategorySaved(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    Info(playerid,"Kategori Locker diperbarui.");
+    return FactionEditor_ShowLockerCategories(playerid,FE_Faction[playerid]);
+}
+forward FactionEditor_OnStorageSaved(playerid,playerdbid);
+public FactionEditor_OnStorageSaved(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Pengaturan Storage gagal disimpan.");
+    Info(playerid,"Katalog Storage diperbarui.");
+    return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
+}
