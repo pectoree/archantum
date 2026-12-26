@@ -291,8 +291,8 @@ public FactionResto_OnRefunded(playerid,buyer,buyerDbId,actorDbId)
     return 1;
 }
 
-forward FactionResto_OnServicePermission(playerid,playerdbid,factionid,targetdbid,listitem);
-public FactionResto_OnServicePermission(playerid,playerdbid,factionid,targetdbid,listitem)
+forward FR_OnServicePermission(playerid,playerdbid,factionid,targetdbid,listitem);
+public FR_OnServicePermission(playerid,playerdbid,factionid,targetdbid,listitem)
 {
     if(playerid<0||playerid>=MAX_PLAYERS) return 1;
     FR_PermPending[playerid]=false;
@@ -329,7 +329,7 @@ stock FactionResto_BuySelected(playerid,listitem)
         mysql_format(g_SQL,query,sizeof(query),
             "SELECT Faction_HasPermission(%d,%d,'service.restaurant_food') AS allowed",
             pData[playerid][pFaction],pData[playerid][pFactionRank]);
-        mysql_tquery(g_SQL,query,"FactionResto_OnServicePermission","ddddd",
+        mysql_tquery(g_SQL,query,"FR_OnServicePermission","ddddd",
             playerid,FR_PermDbId[playerid],FR_PermFaction[playerid],
             FR_PermTarget[playerid],listitem);
         return 1;
