@@ -856,8 +856,8 @@ CMD:uncuff(playerid, params[])
 
 #define FA_ARREST_USE 1
 #define FA_RELEASE_USE 2
-new FA_ArrestTarget[MAX_PLAYERS],FA_ArrestCell[MAX_PLAYERS],FA_ArrestTime[MAX_PLAYERS],FA_ArrestFine[MAX_PLAYERS];
-new FA_ReleaseTarget[MAX_PLAYERS];
+new FA_ArrestTarget[MAX_PLAYERS],FA_ArrestTargetDbId[MAX_PLAYERS],FA_ArrestCell[MAX_PLAYERS],FA_ArrestTime[MAX_PLAYERS],FA_ArrestFine[MAX_PLAYERS];
+new FA_ReleaseTarget[MAX_PLAYERS],FA_ReleaseTargetDbId[MAX_PLAYERS];
 
 forward FA_CheckArrestPoint(playerid,callback[]);
 stock FA_RequestArrestPermission(playerid,action)
@@ -908,6 +908,7 @@ CMD:release(playerid, params[])
     if(otherid==playerid) return Error(playerid,"You cant release yourself!");
     if(pData[otherid][pArrest]==0) return Error(playerid,"The player isn't in arrest!");
     FA_ReleaseTarget[playerid]=otherid;
+    FA_ReleaseTargetDbId[playerid]=pData[otherid][pID];
     return FA_RequestArrestPermission(playerid,FA_RELEASE_USE);
 }
 forward FA_OnReleasePoint(playerid,playerdbid);
@@ -918,8 +919,8 @@ public FA_OnReleasePoint(playerid,playerdbid)
     if(mysql_errno(g_SQL)) return Error(playerid,"Database arrest point gagal dibaca.");
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Arrest Point faction.");
     new otherid=FA_ReleaseTarget[playerid];
-    if(!IsPlayerConnected(otherid)||pData[otherid][pArrest]==0)
-        return Error(playerid,"Target sudah tidak berada dalam tahanan.");
+    if(!IsPlayerConnected(otherid)||pData[otherid][pID]!=FA_ReleaseTargetDbId[playerid]||pData[otherid][pArrest]==0)
+        return Error(playerid,"Target sudah tidak berada dalam tahanan atau sesi pemain berubah.");
     pData[otherid][pArrest]=0;
     pData[otherid][pArrestTime]=0;
     SetPlayerInterior(otherid,0);
@@ -941,6 +942,7 @@ CMD:arrest(playerid, params[])
     if(denda<100||denda>20000) return Error(playerid,"The specified denda can't be below 100 or above 20,000.");
     if(pData[otherid][pArrest]>0) return Error(playerid,"Player tersebut sudah berada dalam tahanan.");
     FA_ArrestTarget[playerid]=otherid;
+    FA_ArrestTargetDbId[playerid]=pData[otherid][pID];
     FA_ArrestCell[playerid]=cellid;
     FA_ArrestTime[playerid]=times;
     FA_ArrestFine[playerid]=denda;
@@ -954,8 +956,8 @@ public FA_OnArrestPoint(playerid,playerdbid)
     if(mysql_errno(g_SQL)) return Error(playerid,"Database arrest point gagal dibaca.");
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di Arrest Point faction.");
     new otherid=FA_ArrestTarget[playerid],cellid=FA_ArrestCell[playerid],times=FA_ArrestTime[playerid],denda=FA_ArrestFine[playerid];
-    if(!IsPlayerConnected(otherid)||!NearPlayer(playerid,otherid,5.0))
-        return Error(playerid,"Target sudah tidak berada di dekatmu.");
+    if(!IsPlayerConnected(otherid)||pData[otherid][pID]!=FA_ArrestTargetDbId[playerid]||!NearPlayer(playerid,otherid,5.0))
+        return Error(playerid,"Target sudah tidak berada di dekatmu atau sesi pemain berubah.");
     if(pData[otherid][pArrest]>0) return Error(playerid,"Target sudah berada dalam tahanan.");
     GivePlayerMoneyEx(otherid,-denda);
     pData[otherid][pArrest]=cellid;
