@@ -128,7 +128,6 @@ public FactionStorage_OnCatalog(playerid,playerdbid)
         cache_get_value_name_int(i,"item_model",model);
         cache_get_value_name_int(i,"stored_quantity",stored);
         available=Inventory_Count(playerid,key);
-        if(available<1) continue;
         weight=Inventory_GetItemWeight(key);
         if(weight<0) weight=0;
         format(FS_ItemType[playerid][FS_ItemCount[playerid]],32,"%s",type);
