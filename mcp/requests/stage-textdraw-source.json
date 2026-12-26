@@ -1,0 +1,8 @@
+{
+  "request_id": "tdstage-20261227-write01",
+  "tool_name": "file_write",
+  "confirm": true,
+  "arguments": {
+    "path": "staging/TEXTDRAW.pwn"
+  }
+}
