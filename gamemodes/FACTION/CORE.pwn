@@ -728,7 +728,10 @@ public FC_OnConfigAccess(playerid,playerdbid,factionid,ranklevel)
             return FE_ShowLockerCats(playerid,factionid);
         }
         case 5:
+        {
+            FactionEditor_SetPermission(playerid,permission);
             return FE_ShowArmorStock(playerid);
+        }
         case 6:
         {
             FactionEditor_SetPermission(playerid,permission);
