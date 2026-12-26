@@ -292,6 +292,12 @@ public FactionStorage_OnDeposited(playerid,playerdbid,factionid,index,amount)
     return FactionStorage_LoadCatalog(playerid);
 }
 
+CMD:fstorage(playerid,params[])
+{
+    #pragma unused params
+    return FactionStorage_OpenItems(playerid);
+}
+
 stock FactionStorage_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     if(dialogid==FS_ITEM_LIST)
