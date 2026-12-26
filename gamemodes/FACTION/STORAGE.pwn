@@ -168,7 +168,7 @@ stock FactionStorage_ShowAmount(playerid,index)
         "Deposit Faction Item",prompt,"Deposit","Cancel");
 }
 
-stock FactionStorage_ApplyInventoryRemoval(playerid,const item[],amount)
+stock FS_ApplyInventoryRemoval(playerid,item[],amount)
 {
     new slot=Inventory_GetItemID(playerid,item);
     if(slot<0||amount<1||InventoryData[playerid][slot][invQuantity]<amount) return 0;
@@ -205,7 +205,7 @@ stock FactionStorage_DepositItem(playerid,index,amount)
     mysql_format(g_SQL,FS_Query,sizeof(FS_Query),
         "SELECT Faction_HasPermission(%d,%d,'locker.items') AS allowed",
         FS_Faction[playerid],pData[playerid][pFactionRank]);
-    mysql_tquery(g_SQL,FS_Query,"FactionStorage_OnDepositPermission","ddddd",
+    mysql_tquery(g_SQL,FS_Query,"FS_OnDepositPermission","ddddd",
         playerid,FS_PlayerDbId[playerid],FS_Faction[playerid],pData[playerid][pFactionRank],amount);
     return 1;
 }
@@ -267,7 +267,7 @@ public FactionStorage_OnDeposited(playerid,playerdbid,factionid,index,amount)
         if(reason==4) return Error(playerid,"Slot Faction Storage penuh.");
         return Error(playerid,"Faction tidak aktif atau transaksi deposit tidak valid.");
     }
-    if(!FactionStorage_ApplyInventoryRemoval(playerid,FS_ItemKey[playerid][index],amount))
+    if(!FS_ApplyInventoryRemoval(playerid,FS_ItemKey[playerid][index],amount))
     {
         printf("[FACTION STORAGE] committed deposit but memory inventory sync failed player=%d dbid=%d item=%s amount=%d",
             playerid,playerdbid,FS_ItemKey[playerid][index],amount);
@@ -277,7 +277,7 @@ public FactionStorage_OnDeposited(playerid,playerdbid,factionid,index,amount)
         return Error(playerid,"Deposit tersimpan. Inventory disinkronkan ulang.");
     }
     FS_StorageWeight[playerid]=weight;
-    Info(playerid,"%d %s berhasil disetor ke Faction Storage. Total tersimpan: %d.",
+    SendClientMessageEx(playerid,COLOR_WHITEP,"%d %s berhasil disetor ke Faction Storage. Total tersimpan: %d.",
         amount,FS_ItemKey[playerid][index],stored);
     FactionCore_Log(factionid,playerdbid,"STORAGE_DEPOSIT",FS_ItemKey[playerid][index]);
     return FactionStorage_LoadCatalog(playerid);
