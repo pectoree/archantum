@@ -650,7 +650,7 @@ stock FactionCore_ShowConfigMenu(playerid)
         "Faction Points\nLocker Skin Settings\nStorage Catalog\nLocker Categories\nWeapon Configuration\nArmor Stock\nTable Recipes\nVehicle Fleet",
         "Open","Close");
 }
-stock FactionCore_RequestConfigAccess(playerid,action)
+stock FC_RequestConfigAccess(playerid,action)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pFaction]<1||action<0||action>7)
@@ -1984,7 +1984,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             FC_IsGovManage[playerid]?"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration\nPublic Service Prices":"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration",
             "Select","Close");
         if(listitem<0||listitem>7) return Error(playerid,"Pilihan konfigurasi faction tidak valid.");
-        return FactionCore_RequestConfigAccess(playerid,listitem);
+        return FC_RequestConfigAccess(playerid,listitem);
     }
     if(dialogid==FC_MEMBERS)
     {
