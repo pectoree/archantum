@@ -774,7 +774,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FE_POINT_TYPES)
     {
-        if(!response) return FactionCore_ShowConfigMenu(playerid);
+        if(!response) return FE_BackToConfig(playerid);
         if(!FE_Authorized(playerid,"point.manage"))
             return Error(playerid,"Permission point.manage diperlukan.");
         if(listitem<0||listitem>=FE_PointTypeCount[playerid]) return Error(playerid,"Kategori point tidak valid.");
@@ -800,7 +800,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FE_LOCKER_CATEGORIES)
     {
-        if(!response) return FactionCore_ShowConfigMenu(playerid);
+        if(!response) return FE_BackToConfig(playerid);
         if(!FE_Authorized(playerid,"locker.category.manage")||
             listitem<0||listitem>=FE_CategoryCount[playerid]) return Error(playerid,"Kategori Locker tidak valid.");
         new query[256],key[16];
@@ -847,8 +847,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     {
         if(!response)
         {
-            if(pData[playerid][pAdmin]>=5) return FactionCore_ShowEditMenu(playerid,FE_Faction[playerid]);
-            return FactionCore_ShowConfigMenu(playerid);
+            return FE_BackToConfig(playerid);
         }
         if(!FE_Authorized(playerid,"armor.manage")||!IsNumeric(inputtext))
             return Error(playerid,"Masukkan jumlah armor yang valid.");
