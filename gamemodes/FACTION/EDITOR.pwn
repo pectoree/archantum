@@ -80,7 +80,7 @@ stock FactionEditor_PointLabel(index, label[], size)
         case 5: format(label,size,"Food Table");
         case 6: format(label,size,"Storage Point");
         case 7: format(label,size,"Faction Locker");
-        case 8: format(label,size,"Management Locker");
+        case 8: format(label,size,"Management Point");
         default: format(label,size,"Unknown");
     }
     return 1;
@@ -91,7 +91,7 @@ stock FactionEditor_ShowPointTypes(playerid, factionid)
     FE_Faction[playerid]=factionid;
     FE_PlayerDbId[playerid]=pData[playerid][pID];
     return ShowPlayerDialog(playerid,FE_POINT_TYPES,DIALOG_STYLE_LIST,"Faction Point Management",
-        "Public Service\nFaction Service\nArrest Point\nDrug Table\nGun Table\nFood Table\nStorage Point\nFaction Locker\nManagement Locker",
+        "Public Service\nFaction Service\nArrest Point\nDrug Table\nGun Table\nFood Table\nStorage Point\nFaction Locker\nManagement Point",
         "Open","Back");
 }
 stock FactionEditor_ShowPointActions(playerid)
