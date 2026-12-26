@@ -15,7 +15,6 @@
 #define FC_UNIFORM 30024
 #define FC_GOV_PRICES 30012
 #define FC_GOV_PRICE_EDIT 30013
-#define FC_ACCESS_TOGGLE 30015
 #define FC_LOG_LIST 30016
 #define FC_MONEY_MENU 30017
 #define FC_MONEY_AMOUNT 30018
@@ -1890,13 +1889,22 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         }
         else if(listitem==2)
         {
-            new query[256]; mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET faction=0,factionrank=0,factionlead=0,duty=0,dutytime=0,faction_duty_minutes=0 WHERE reg_id=%d AND faction=%d",FC_MemberTarget[playerid],pData[playerid][pFaction]); mysql_tquery(g_SQL,query);
+            new query[256];
+            mysql_format(g_SQL,query,sizeof(query),
+                "UPDATE players SET faction=0,factionrank=0,factionlead=0,duty=0,dutytime=0,faction_duty_minutes=0 WHERE reg_id=%d AND faction=%d",
+                FC_MemberTarget[playerid],pData[playerid][pFaction]);
+            mysql_tquery(g_SQL,query);
+            mysql_format(g_SQL,query,sizeof(query),
+                "DELETE FROM faction_permission_presence WHERE player_id=%d",FC_MemberTarget[playerid]);
+            mysql_tquery(g_SQL,query);
             foreach(new i:Player)
             {
                 if(pData[i][pID]!=FC_MemberTarget[playerid]) continue;
                 FactionCore_StopDuty(i,false);
                 pData[i][pFaction]=0; pData[i][pFactionRank]=0; pData[i][pFactionLead]=0;
+                pData[i][pFactionType][0]=EOS;
                 pData[i][pOnDutyTime]=0; pData[i][pFactionDutyMinutes]=0;
+                SetPlayerColor(i,COLOR_WHITE);
                 Info(i,"Keanggotaan faction kamu telah dicabut.");
             }
             FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_UNINVITE","Anggota dikeluarkan");
@@ -1908,9 +1916,17 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return 1;
         new rank=strval(inputtext),query[512]; if(rank<1||rank>20) return Error(playerid,"Rank tidak valid (1-20).");
-        mysql_format(g_SQL,query,sizeof(query),"UPDATE players p JOIN faction_ranks r ON r.faction_id=%d AND r.rank_level=%d SET p.factionrank=%d WHERE p.reg_id=%d AND p.faction=%d",pData[playerid][pFaction],rank,rank,FC_MemberTarget[playerid],pData[playerid][pFaction]); mysql_tquery(g_SQL,query);
-        foreach(new i:Player) if(pData[i][pID]==FC_MemberTarget[playerid]) pData[i][pFactionRank]=rank;
-        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_RANK",inputtext); Info(playerid,"Perubahan rank anggota diproses."); return 1;
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE players p JOIN faction_ranks r ON r.faction_id=%d AND r.rank_level=%d SET p.factionrank=%d WHERE p.reg_id=%d AND p.faction=%d",pData[playerid][pFaction],rank,rank,FC_MemberTarget[playerid],pData[playerid][pFaction]);
+        mysql_tquery(g_SQL,query);
+        foreach(new i:Player)
+        {
+            if(pData[i][pID]!=FC_MemberTarget[playerid]) continue;
+            pData[i][pFactionRank]=rank;
+            FactionCore_UpdatePresence(i);
+        }
+        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_RANK",inputtext);
+        Info(playerid,"Perubahan rank anggota disimpan.");
+        return 1;
     }
     if(dialogid==FC_RANK_LIST)
     {
