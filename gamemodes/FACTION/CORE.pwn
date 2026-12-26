@@ -709,6 +709,8 @@ stock FactionCore_ShowConfigMenu(playerid)
         strcat(adminList,"Locker Skin Settings\n",sizeof(adminList));
         FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=7;
         strcat(adminList,"Vehicle Fleet",sizeof(adminList));
+        printf("[FACTION CONFIG] admin menu opened player=%d faction=%d options=%d",
+            playerid,FC_ConfigMenuFaction[playerid],FC_ConfigMenuCount[playerid]);
         return ShowPlayerDialog(playerid,FC_CONFIG_MENU,DIALOG_STYLE_LIST,
             "Faction Configuration",adminList,"Open","Close");
     }
@@ -2100,7 +2102,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     if(dialogid==FC_GOV_PRICES)
     {
-        if(!response) return 1;
+        if(!response) return FactionCore_ShowManagementMenu(playerid);
         if(listitem<0||listitem>=FC_ServiceCount[playerid]||listitem>=FC_MAX_LIST) return Error(playerid,"Layanan tidak valid.");
         FC_ServiceSelected[playerid]=FC_ServiceIds[playerid][listitem];
         FC_ServiceSelectedPrice[playerid]=FC_ServicePrices[playerid][listitem];
@@ -2109,7 +2111,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     if(dialogid==FC_GOV_PRICE_EDIT)
     {
-        if(!response) return 1;
+        if(!response) return FactionCore_ShowGovPrices(playerid);
         if(isnull(inputtext)||!IsNumeric(inputtext))
             return Error(playerid,"Masukkan harga berupa angka tanpa tanda atau huruf.");
         new price=strval(inputtext),query[512];
