@@ -440,7 +440,9 @@ stock FactionCore_RestoreDuty(playerid)
     if(pData[playerid][pFaction]<1)
     {
         pData[playerid][pOnDuty]=0;
-        mysql_tquery(g_SQL,"UPDATE players SET duty=0 WHERE reg_id=0");
+        new resetQuery[128];
+        mysql_format(g_SQL,resetQuery,sizeof(resetQuery),"UPDATE players SET duty=0 WHERE reg_id=%d",pData[playerid][pID]);
+        mysql_tquery(g_SQL,resetQuery);
         return 0;
     }
     if(FactionDutyTimer[playerid]) KillTimer(FactionDutyTimer[playerid]);
