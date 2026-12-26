@@ -413,18 +413,42 @@ stock FactionCore_StopDuty(playerid,bool:disconnect=false)
         KillTimer(FactionDutyTimer[playerid]);
         FactionDutyTimer[playerid]=0;
     }
-    if(pData[playerid][pOnDuty]) pData[playerid][pOnDuty]=0;
-    FT_ReturnArmor(playerid);
-    if(!disconnect)
+    if(disconnect)
     {
+        // Keep the stored duty flag. UpdatePlayerData runs after this callback.
+        FT_ReturnArmor(playerid);
+        return 1;
+    }
+    if(pData[playerid][pOnDuty])
+    {
+        pData[playerid][pOnDuty]=0;
         SetPlayerColor(playerid,COLOR_WHITE);
         SetPlayerSkin(playerid,pData[playerid][pSkin]);
+        FT_ReturnArmor(playerid);
+        new query[160];
+        mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET duty=0 WHERE reg_id=%d",pData[playerid][pID]);
+        mysql_tquery(g_SQL,query);
+        if(pData[playerid][pFaction]>0)
+            FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"OFF_DUTY","Duty ditutup otomatis");
     }
-    new query[160];
-    mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET duty=0 WHERE reg_id=%d",pData[playerid][pID]);
-    mysql_tquery(g_SQL,query);
-    if(pData[playerid][pFaction]>0)
-        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"OFF_DUTY","Duty ditutup otomatis");
+    return 1;
+}
+stock FactionCore_RestoreDuty(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)||
+        !pData[playerid][IsLoggedIn]||!pData[playerid][pOnDuty]) return 0;
+    if(pData[playerid][pFaction]<1)
+    {
+        pData[playerid][pOnDuty]=0;
+        mysql_tquery(g_SQL,"UPDATE players SET duty=0 WHERE reg_id=0");
+        return 0;
+    }
+    if(FactionDutyTimer[playerid]) KillTimer(FactionDutyTimer[playerid]);
+    if(pData[playerid][pFacSkin]>0) SetPlayerSkin(playerid,pData[playerid][pFacSkin]);
+    SetFactionColor(playerid);
+    FactionDutyTimer[playerid]=SetTimerEx("FactionCore_DutyTick",60000,true,"d",playerid);
+    printf("[FACTION DUTY] restored player=%d dbid=%d faction=%d timer=%d",
+        playerid,pData[playerid][pID],pData[playerid][pFaction],FactionDutyTimer[playerid]);
     return 1;
 }
 
