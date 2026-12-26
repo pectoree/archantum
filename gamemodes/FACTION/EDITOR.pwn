@@ -99,7 +99,7 @@ stock FactionEditor_ShowPointTypes(playerid, factionid)
         playerid,FE_PlayerDbId[playerid],factionid);
     return 1;
 }
-stock FactionEditor_AddPointTypeOption(playerid,index,list[],size)
+stock FE_AddPointType(playerid,index,list[],size)
 {
     new label[48],line[64];
     FactionEditor_PointLabel(index,label,sizeof(label));
@@ -120,20 +120,20 @@ public FactionEditor_OnPointTypes(playerid,playerdbid,factionid)
     cache_get_value_name(0,"type",type,sizeof(type));
     FE_PointTypeCount[playerid]=0;
 
-    FactionEditor_AddPointTypeOption(playerid,0,list,sizeof(list)); // Public Service
-    FactionEditor_AddPointTypeOption(playerid,1,list,sizeof(list)); // Faction Service
+    FE_AddPointType(playerid,0,list,sizeof(list)); // Public Service
+    FE_AddPointType(playerid,1,list,sizeof(list)); // Faction Service
     if(!strcmp(type,"PD",true))
     {
-        FactionEditor_AddPointTypeOption(playerid,2,list,sizeof(list)); // Arrest
-        FactionEditor_AddPointTypeOption(playerid,4,list,sizeof(list)); // Gun Table
+        FE_AddPointType(playerid,2,list,sizeof(list)); // Arrest
+        FE_AddPointType(playerid,4,list,sizeof(list)); // Gun Table
     }
     else if(!strcmp(type,"MD",true))
-        FactionEditor_AddPointTypeOption(playerid,3,list,sizeof(list)); // Drug Table
+        FE_AddPointType(playerid,3,list,sizeof(list)); // Drug Table
     else if(!strcmp(type,"RESTO",true)||!strcmp(type,"SACF",true))
-        FactionEditor_AddPointTypeOption(playerid,5,list,sizeof(list)); // Food Table
-    FactionEditor_AddPointTypeOption(playerid,6,list,sizeof(list)); // Storage
-    FactionEditor_AddPointTypeOption(playerid,7,list,sizeof(list)); // Locker
-    FactionEditor_AddPointTypeOption(playerid,8,list,sizeof(list)); // Management
+        FE_AddPointType(playerid,5,list,sizeof(list)); // Food Table
+    FE_AddPointType(playerid,6,list,sizeof(list)); // Storage
+    FE_AddPointType(playerid,7,list,sizeof(list)); // Locker
+    FE_AddPointType(playerid,8,list,sizeof(list)); // Management
     return ShowPlayerDialog(playerid,FE_POINT_TYPES,DIALOG_STYLE_LIST,
         "Faction Point Management",list,"Open","Back");
 }

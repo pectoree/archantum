@@ -271,7 +271,7 @@ public FactionGarage_OnListVehicles(playerid,playerdbid,garageid)
     return ShowPlayerDialog(playerid,FG_DLG_ADMIN_VEHICLES,DIALOG_STYLE_TABLIST_HEADERS,
         "Faction Garage - Vehicle List",list,"Manage","Close");
 }
-stock FactionGarage_ShowAdminVehicleActions(playerid)
+stock FG_ShowAdminVehicleActions(playerid)
 {
     new title[64],vehicleIndex=-1;
     for(new i;i<FG_AdminVehicleCount[playerid];i++)
@@ -790,7 +790,7 @@ stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
         if(listitem<0||listitem>=FG_AdminVehicleCount[playerid])
             return Error(playerid,"Pilihan kendaraan tidak valid.");
         FG_AdminSelectedVehicle[playerid]=FG_AdminVehicleIds[playerid][listitem];
-        return FactionGarage_ShowAdminVehicleActions(playerid);
+        return FG_ShowAdminVehicleActions(playerid);
     }
     if(dialogid==FG_DLG_ADMIN_ACTIONS)
     {
@@ -820,7 +820,7 @@ stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FG_DLG_ADMIN_COLOR)
     {
-        if(!response) return FactionGarage_ShowAdminVehicleActions(playerid);
+        if(!response) return FG_ShowAdminVehicleActions(playerid);
         if(pData[playerid][pAdmin]<5||pData[playerid][pID]!=FG_AdminDbId[playerid]||
             FG_AdminSelectedVehicle[playerid]<1||FG_AdminSelectedFaction[playerid]<1)
             return Error(playerid,"Sesi ubah warna kendaraan sudah kedaluwarsa.");
@@ -837,7 +837,7 @@ stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FG_DLG_ADMIN_DELETE)
     {
-        if(!response) return FactionGarage_ShowAdminVehicleActions(playerid);
+        if(!response) return FG_ShowAdminVehicleActions(playerid);
         if(pData[playerid][pAdmin]<5||pData[playerid][pID]!=FG_AdminDbId[playerid]||
             FG_AdminSelectedVehicle[playerid]<1||FG_AdminSelectedFaction[playerid]<1)
             return Error(playerid,"Sesi hapus kendaraan sudah kedaluwarsa.");

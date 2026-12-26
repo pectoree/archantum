@@ -2486,7 +2486,9 @@ public FC_OnRankCleanup(playerid,playerdbid,factionid,ranklevel)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Rank terhapus, tetapi permission legacy gagal dibersihkan.");
-    FactionCore_Log(factionid,playerdbid,"RANK_DELETE",ranklevel);
+    new detail[24];
+    format(detail,sizeof(detail),"Rank %d",ranklevel);
+    FactionCore_Log(factionid,playerdbid,"RANK_DELETE",detail);
     Faction_LoadRankCache();
     Info(playerid,"Rank dan permission legacy berhasil dihapus.");
     DeletePVar(playerid,"FC_RANK_EDIT_LEVEL");
