@@ -364,6 +364,27 @@ stock Inventory_GetRegistryIndex(const item[])
     return -1;
 }
 
+// Resolve the inventory registry from its stable zero-based ID or display name.
+stock Inventory_ResolveRegistryItem(const input[],itemName[],itemSize,&modelid,&itemid)
+{
+    itemid=-1;
+    modelid=0;
+    if(isnull(input)) return 0;
+    if(IsNumeric(input))
+    {
+        itemid=strval(input);
+        if(itemid<0||itemid>=sizeof(g_aInventoryItems)) return 0;
+    }
+    else
+    {
+        itemid=Inventory_GetRegistryIndex(input);
+        if(itemid<0) return 0;
+    }
+    format(itemName,itemSize,"%s",g_aInventoryItems[itemid][e_InventoryItem]);
+    modelid=g_aInventoryItems[itemid][e_InventoryModel];
+    return 1;
+}
+
 stock Inventory_DropItem(playerid, inventorySlot, quantityToDrop)
 {
     if(!IsPlayerConnected(playerid)) return 0;
@@ -1071,13 +1092,15 @@ CMD:maxitems(playerid, params[])
 
 CMD:itemlist(playerid, params[])
 {
-	new
-	    string[1024];
-
-	if (!strlen(string)) {
-		for (new i = 0; i < sizeof(g_aInventoryItems); i ++) {
-			format(string, sizeof(string), "%s%s\n", string, g_aInventoryItems[i][e_InventoryItem]);
-		}
-	}
-	return ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_LIST, "List of Items", string, "Select", "Cancel");
+    #pragma unused params
+    new list[4096],line[96];
+    format(list,sizeof(list),"ID\tITEM\tMODEL\n");
+    for(new i;i<sizeof(g_aInventoryItems);i++)
+    {
+        format(line,sizeof(line),"%d\t%s\t%d\n",
+            i,g_aInventoryItems[i][e_InventoryItem],g_aInventoryItems[i][e_InventoryModel]);
+        strcat(list,line,sizeof(list));
+    }
+    return ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_TABLIST_HEADERS,
+        "Inventory Item Registry",list,"Close","");
 }
