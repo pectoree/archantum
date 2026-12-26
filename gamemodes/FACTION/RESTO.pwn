@@ -140,7 +140,7 @@ stock FactionResto_ShowCraftList(playerid)
 {
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT r.id,r.output_kind,r.output_key,r.storage_type,r.output_model,r.output_quantity,COALESCE(s.quantity,0) AS ready_stock,COALESCE(c.cooldown_until,0) AS cooldown_until FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=CASE r.output_kind WHEN 'ITEM' THEN r.storage_type WHEN 'WEAPON' THEN 'WEAPON' ELSE 'ARMOR' END AND s.item_key=CASE r.output_kind WHEN 'ITEM' THEN r.output_key WHEN 'WEAPON' THEN r.output_key ELSE 'ARMOR' END LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('CFG',r.id) WHERE r.faction_id=%d AND r.table_type='FOOD' AND r.enabled=1 ORDER BY r.id LIMIT %d",
+        "SELECT r.id,r.output_kind,r.output_key,r.storage_type,r.output_model,r.output_quantity,COALESCE(s.quantity,0) AS ready_stock,COALESCE(c.cooldown_until,0) AS cooldown_until,COALESCE(GROUP_CONCAT(CONCAT(i.item_key,' x',i.quantity,' (stock ',COALESCE(ing.quantity,0),')') ORDER BY i.item_key SEPARATOR ', '),'No ingredients') AS ingredients FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=CASE r.output_kind WHEN 'ITEM' THEN r.storage_type WHEN 'WEAPON' THEN 'WEAPON' ELSE 'ARMOR' END AND s.item_key=CASE r.output_kind WHEN 'ITEM' THEN r.output_key WHEN 'WEAPON' THEN r.output_key ELSE 'ARMOR' END LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('CFG',r.id) LEFT JOIN faction_craft_ingredients i ON i.recipe_id=r.id LEFT JOIN faction_storage ing ON ing.faction_id=r.faction_id AND ing.item_type=i.item_type AND ing.item_key=i.item_key WHERE r.faction_id=%d AND r.table_type='FOOD' AND r.enabled=1 GROUP BY r.id,r.output_kind,r.output_key,r.storage_type,r.output_model,r.output_quantity,s.quantity,c.cooldown_until ORDER BY r.id LIMIT %d",
         FR_Faction[playerid],FR_MAX_RECIPES);
     mysql_tquery(g_SQL,query,"FactionResto_OnCraftList","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -151,15 +151,16 @@ public FactionResto_OnCraftList(playerid,dbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     FR_RecipeCount[playerid]=cache_num_rows();
     if(!FR_RecipeCount[playerid]) return Error(playerid,"Recipe Food Table belum tersedia.");
-    new list[2048],line[160],key[32],name[48],item[32];
-    format(list,sizeof(list),"Food\tReady Stock\tCooldown\n");
+    new list[8192],line[768],key[32],name[48],item[32],ingredients[512],output[96];
+    format(list,sizeof(list),"FOOD OUTPUT\tREADY STOCK\tREQUIRED INGREDIENTS\tCOOLDOWN\n");
     for(new i;i<FR_RecipeCount[playerid]&&i<FR_MAX_RECIPES;i++)
     {
-        new model,quantity,stockCount,cooldown,recipeid;
+        new model,quantity,stockCount,cooldown,recipeid,itemid;
         cache_get_value_name_int(i,"id",recipeid);
         cache_get_value_name(i,"output_key",key,sizeof(key));
         cache_get_value_name(i,"output_kind",name,sizeof(name));
         cache_get_value_name(i,"storage_type",item,sizeof(item));
+        cache_get_value_name(i,"ingredients",ingredients,sizeof(ingredients));
         cache_get_value_name_int(i,"output_model",model);
         cache_get_value_name_int(i,"output_quantity",quantity);
         cache_get_value_name_int(i,"ready_stock",stockCount);
@@ -170,9 +171,20 @@ public FactionResto_OnCraftList(playerid,dbid)
         format(FR_RecipeItems[playerid][i],32,"%s",item);
         FR_RecipeModels[playerid][i]=model;
         FR_RecipeQty[playerid][i]=quantity;
-        if(cooldown>gettime()) format(line,sizeof(line),"%s %s x%d\t%d\t%d sec\n",name,key,quantity,stockCount,cooldown-gettime());
-        else format(line,sizeof(line),"%s %s x%d\t%d\tReady\n",name,key,quantity,stockCount);
-        strcat(list,line);
+        if(!strcmp(name,"ITEM",true))
+        {
+            itemid=Inventory_GetRegistryIndex(key);
+            if(itemid>=0) format(output,sizeof(output),"%s (ID %d) x%d",key,itemid,quantity);
+            else format(output,sizeof(output),"%s x%d",key,quantity);
+        }
+        else format(output,sizeof(output),"%s %s x%d",name,key,quantity);
+        if(cooldown>gettime())
+            format(line,sizeof(line),"%s\t%d\t%s\t%d sec\n",
+                output,stockCount,ingredients,cooldown-gettime());
+        else
+            format(line,sizeof(line),"%s\t%d\t%s\tReady\n",
+                output,stockCount,ingredients);
+        strcat(list,line,sizeof(list));
     }
     ShowPlayerDialog(playerid,FR_DLG_CRAFT,DIALOG_STYLE_TABLIST_HEADERS,"Craft Food",list,"Craft","Close");
     return 1;
@@ -517,11 +529,12 @@ public FactionResto_OnCostList(playerid,dbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     FR_RecipeCount[playerid]=cache_num_rows();
     if(!FR_RecipeCount[playerid]) return Error(playerid,"Recipe RESTO belum tersedia.");
-    new list[2048],line[160],key[32],name[48];
-    format(list,sizeof(list),"Food\tFish\tBeef\tWater\tMilk\tBread\n");
+    new list[3072],line[256],key[32],name[48],foodLabel[80];
+    format(list,sizeof(list),"FOOD RECIPE\tFISH\tBEEF\tWATER\tMILK\tBREAD\tTOTAL\n");
     for(new i;i<FR_RecipeCount[playerid]&&i<FR_MAX_RECIPES;i++)
     {
-        new fish,beef,water,milk,bread;
+        new fish,beef,water,milk,bread,foodId,fishId,beefId,waterId,milkId,breadId;
+        new fishLabel[32],beefLabel[32],waterLabel[32],milkLabel[32],breadLabel[32];
         cache_get_value_name(i,"recipe_key",key,sizeof(key));
         cache_get_value_name(i,"food_name",name,sizeof(name));
         cache_get_value_name_int(i,"fish_cost",fish);
@@ -529,9 +542,24 @@ public FactionResto_OnCostList(playerid,dbid)
         cache_get_value_name_int(i,"water_cost",water);
         cache_get_value_name_int(i,"milk_cost",milk);
         cache_get_value_name_int(i,"bread_cost",bread);
+        foodId=Inventory_GetRegistryIndex(name);
+        fishId=Inventory_GetRegistryIndex("Ikan");
+        beefId=Inventory_GetRegistryIndex("Kemasan Daging Sapi");
+        waterId=Inventory_GetRegistryIndex("Water");
+        milkId=Inventory_GetRegistryIndex("Milk");
+        breadId=Inventory_GetRegistryIndex("Roti");
+        if(foodId>=0) format(foodLabel,sizeof(foodLabel),"%s (ID %d)",name,foodId);
+        else format(foodLabel,sizeof(foodLabel),"%s",name);
+        if(fishId>=0) format(fishLabel,sizeof(fishLabel),"Ikan (ID %d)",fishId); else format(fishLabel,sizeof(fishLabel),"Ikan");
+        if(beefId>=0) format(beefLabel,sizeof(beefLabel),"Daging (ID %d)",beefId); else format(beefLabel,sizeof(beefLabel),"Daging");
+        if(waterId>=0) format(waterLabel,sizeof(waterLabel),"Water (ID %d)",waterId); else format(waterLabel,sizeof(waterLabel),"Water");
+        if(milkId>=0) format(milkLabel,sizeof(milkLabel),"Milk (ID %d)",milkId); else format(milkLabel,sizeof(milkLabel),"Milk");
+        if(breadId>=0) format(breadLabel,sizeof(breadLabel),"Roti (ID %d)",breadId); else format(breadLabel,sizeof(breadLabel),"Roti");
         format(FR_RecipeKeys[playerid][i],32,"%s",key);
-        format(line,sizeof(line),"%s\t%d\t%d\t%d\t%d\t%d\n",name,fish,beef,water,milk,bread);
-        strcat(list,line);
+        format(line,sizeof(line),"%s\t%s x%d\t%s x%d\t%s x%d\t%s x%d\t%s x%d\t%d\n",
+            foodLabel,fishLabel,fish,beefLabel,beef,waterLabel,water,milkLabel,milk,breadLabel,bread,
+            fish+beef+water+milk+bread);
+        strcat(list,line,sizeof(list));
     }
     ShowPlayerDialog(playerid,FR_DLG_COST_LIST,DIALOG_STYLE_TABLIST_HEADERS,"RESTO Ingredient Recipe",list,"Edit","Close");
     return 1;
