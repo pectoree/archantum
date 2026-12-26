@@ -215,6 +215,34 @@ public FP_OnPresenceAssigned(playerid,playerdbid,ranklevel)
     Info(playerid,"Tier berhasil dipasang ke rank %d.",ranklevel);
     return FP_ShowRankList(playerid);
 }
+forward FP_OnTargetRankTierSaved(playerid,playerdbid,ranklevel,tierid);
+public FP_OnTargetRankTierSaved(playerid,playerdbid,ranklevel,tierid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid||
+        FP_Faction[playerid]<1||GetPVarInt(playerid,"FP_ASSIGN_TARGET_RANK")!=ranklevel) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Permission tier gagal dipasang ke rank.");
+    new q[256];
+    mysql_format(g_SQL,q,sizeof(q),
+        "UPDATE faction_permission_presence SET tier_id=%d WHERE faction_id=%d AND rank_level=%d",
+        tierid,FP_Faction[playerid],ranklevel);
+    mysql_tquery(g_SQL,q,"FP_OnTargetRankPresenceSaved","dddd",playerid,playerdbid,ranklevel,tierid);
+    return 1;
+}
+forward FP_OnTargetRankPresenceSaved(playerid,playerdbid,ranklevel,tierid);
+public FP_OnTargetRankPresenceSaved(playerid,playerdbid,ranklevel,tierid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Tier tersimpan, tetapi sinkronisasi presence gagal.");
+    DeletePVar(playerid,"FP_ASSIGN_TARGET_MODE");
+    DeletePVar(playerid,"FP_ASSIGN_TARGET_RANK");
+    DeletePVar(playerid,"FP_RETURN_RANK");
+    Info(playerid,"Permission tier ID %d berhasil dipasang ke rank %d.",tierid,ranklevel);
+    Faction_LoadRankCache();
+    return FactionCore_ShowRankEditor(playerid);
+}
+
 forward FP_OnTierDetached(playerid,playerdbid,tierid);
 public FP_OnTierDetached(playerid,playerdbid,tierid)
 {
@@ -257,6 +285,8 @@ stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             if(GetPVarInt(playerid,"FP_RETURN_RANK"))
             {
                 DeletePVar(playerid,"FP_RETURN_RANK");
+                DeletePVar(playerid,"FP_ASSIGN_TARGET_MODE");
+                DeletePVar(playerid,"FP_ASSIGN_TARGET_RANK");
                 return FactionCore_ShowRankEditor(playerid);
             }
             return 1;
@@ -268,6 +298,16 @@ stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             return ShowPlayerDialog(playerid,FP_TIER_NAME,DIALOG_STYLE_INPUT,"Create Permission Tier","Masukkan nama tier baru (maks. 32 karakter):","Create","Cancel");
         }
         FP_CurrentTier[playerid]=FP_TierIds[playerid][listitem];
+        if(GetPVarInt(playerid,"FP_ASSIGN_TARGET_MODE"))
+        {
+            new q[384],rank=GetPVarInt(playerid,"FP_ASSIGN_TARGET_RANK");
+            if(rank<1||rank>20) return Error(playerid,"Target rank untuk tier tidak valid.");
+            mysql_format(g_SQL,q,sizeof(q),
+                "UPDATE faction_ranks SET permission_tier_id=%d WHERE faction_id=%d AND rank_level=%d",
+                FP_CurrentTier[playerid],FP_Faction[playerid],rank);
+            mysql_tquery(g_SQL,q,"FP_OnTargetRankTierSaved","dddd",playerid,FP_PlayerDbId[playerid],rank,FP_CurrentTier[playerid]);
+            return 1;
+        }
         SetPVarInt(playerid,"FP_TIER_INDEX",listitem);
         return FP_ShowTierActions(playerid);
     }
