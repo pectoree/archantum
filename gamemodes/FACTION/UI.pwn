@@ -163,7 +163,7 @@ stock FactionUI_Create(playerid, title[], description[])
     FUI_Prev[playerid]=CreatePlayerTextDraw(playerid,190.0,337.0,"< PREV");
     FUI_PageText[playerid]=CreatePlayerTextDraw(playerid,350.0,339.0,"1/1");
     FUI_Next[playerid]=CreatePlayerTextDraw(playerid,272.0,337.0,"NEXT >");
-    FUI_Close[playerid]=CreatePlayerTextDraw(playerid,416.0,337.0,"CLOSE");
+    FUI_Close[playerid]=CreatePlayerTextDraw(playerid,404.0,337.0,"CLOSE");
     new PlayerText:buttons[3];
     buttons[0]=FUI_Prev[playerid];
     buttons[1]=FUI_Next[playerid];

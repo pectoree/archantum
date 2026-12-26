@@ -37,6 +37,7 @@
 forward FactionTable_AdminEdit(playerid,factionid);
 forward FactionPerm_ShowTiersForFaction(playerid,factionid);
 forward FactionPerm_ShowRankPermissions(playerid,factionid,ranklevel);
+forward FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel);
 #define FC_MAX_GPS 64
 #define FC_LACT_OPEN 0
 #define FC_LACT_DUTY 1
@@ -1928,19 +1929,46 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==FC_MEMBER_RANK)
     {
         if(!response) return 1;
-        new rank=strval(inputtext),query[512]; if(rank<1||rank>20) return Error(playerid,"Rank tidak valid (1-20).");
-        mysql_format(g_SQL,query,sizeof(query),"UPDATE players p JOIN faction_ranks r ON r.faction_id=%d AND r.rank_level=%d SET p.factionrank=%d WHERE p.reg_id=%d AND p.faction=%d",pData[playerid][pFaction],rank,rank,FC_MemberTarget[playerid],pData[playerid][pFaction]);
-        mysql_tquery(g_SQL,query);
-        foreach(new i:Player)
-        {
-            if(pData[i][pID]!=FC_MemberTarget[playerid]) continue;
-            pData[i][pFactionRank]=rank;
-            FactionCore_UpdatePresence(i);
-        }
-        FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_RANK",inputtext);
-        Info(playerid,"Perubahan rank anggota disimpan.");
+        new rank=strval(inputtext),query[768],factionid=pData[playerid][pFaction];
+        if(!IsNumeric(inputtext)||rank<1||rank>20)
+            return Error(playerid,"Rank tidak valid (1-20).");
+        if(factionid<1||FC_MemberTarget[playerid]<1||FC_MemberTarget[playerid]==pData[playerid][pID])
+            return Error(playerid,"Target atau faction untuk perubahan rank tidak valid.");
+
+        // A non-admin manager may only assign a rank below their own rank.
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE players p JOIN faction_ranks r ON r.faction_id=%d AND r.rank_level=%d SET p.factionrank=%d WHERE p.reg_id=%d AND p.faction=%d AND (%d>=5 OR (r.rank_level<%d AND EXISTS(SELECT 1 FROM players actor WHERE actor.reg_id=%d AND actor.faction=%d AND actor.factionrank=%d) AND Faction_HasPermission(%d,%d,'member.manage')=1))",
+            factionid,rank,rank,FC_MemberTarget[playerid],factionid,
+            pData[playerid][pAdmin],pData[playerid][pFactionRank],
+            pData[playerid][pID],factionid,pData[playerid][pFactionRank],
+            factionid,pData[playerid][pFactionRank]);
+        mysql_tquery(g_SQL,query,"FC_OnMemberRankSaved","ddddd",
+            playerid,pData[playerid][pID],FC_MemberTarget[playerid],factionid,rank);
         return 1;
     }
+forward FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel);
+public FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=actorDbId) return 1;
+    if(mysql_errno(g_SQL)||cache_affected_rows()<1)
+        return Error(playerid,"Perubahan rank gagal. Pastikan target masih di faction, rank tersedia, dan permission member.manage valid.");
+
+    foreach(new i:Player)
+    {
+        if(pData[i][pID]!=targetDbId||pData[i][pFaction]!=factionid) continue;
+        pData[i][pFactionRank]=ranklevel;
+        FactionCore_UpdatePresence(i);
+        Info(i,"Rank faction kamu diperbarui menjadi level %d.",ranklevel);
+    }
+
+    new detail[48];
+    format(detail,sizeof(detail),"Target %d Rank %d",targetDbId,ranklevel);
+    FactionCore_Log(factionid,actorDbId,"MEMBER_RANK",detail);
+    Info(playerid,"Rank anggota berhasil diperbarui ke level %d.",ranklevel);
+    return 1;
+}
+
     if(dialogid==FC_RANK_LIST)
     {
         if(!response)
