@@ -54,6 +54,7 @@ main: BEGIN
     DECLARE v_missing TINYINT DEFAULT 0;
     DECLARE v_card_expiry INT UNSIGNED DEFAULT 0;
     DECLARE v_price BIGINT UNSIGNED DEFAULT 0;
+    DECLARE v_base_price BIGINT UNSIGNED DEFAULT 0;
     DECLARE v_service_name VARCHAR(64) DEFAULT '';
     DECLARE v_invoice BIGINT UNSIGNED DEFAULT 0;
     DECLARE v_count INT UNSIGNED DEFAULT 0;
@@ -101,7 +102,7 @@ main: BEGIN
     JOIN faction_invoices i ON i.id=o.invoice_id
     WHERE o.receiver_id=p_receiver AND o.faction_id=p_faction
       AND o.service_code=p_service AND o.status IN (0,2)
-      AND i.status IN (0,1);
+      AND i.status IN (0,1,2);
 
     IF v_count>0 THEN
         ROLLBACK;
@@ -110,14 +111,22 @@ main: BEGIN
     END IF;
 
     SET v_missing=0;
+    SELECT COUNT(*),COALESCE(MAX(price),0),COALESCE(MAX(service_name),'')
+    INTO v_count,v_price,v_service_name
+    FROM faction_services
+    WHERE faction_id=p_faction AND service_code=p_service AND enabled=1;
+
+    IF v_count=0 THEN
+        ROLLBACK;
+        SELECT 0 AS success,6 AS reason,0 AS invoice_id,0 AS amount,'Layanan belum dikonfigurasi oleh faction' AS service_name;
+        LEAVE main;
+    END IF;
+
     IF p_service='restaurant_food' THEN
-        SELECT COALESCE(NULLIF(s.price,0),r.price),
-               CONCAT('RESTO - ',r.food_name),
-               COALESCE(st.quantity,0)
-        INTO v_price,v_service_name,v_stock
+        SET v_missing=0;
+        SELECT r.price,CONCAT('RESTO - ',r.food_name),COALESCE(st.quantity,0)
+        INTO v_base_price,v_service_name,v_stock
         FROM faction_food_recipes r
-        LEFT JOIN faction_services s
-          ON s.faction_id=r.faction_id AND s.service_code='restaurant_food' AND s.enabled=1
         LEFT JOIN faction_storage st
           ON st.faction_id=r.faction_id AND st.item_type='FOOD_READY' AND st.item_key=r.recipe_key
         WHERE r.faction_id=p_faction AND r.recipe_key=p_payload AND r.active=1
@@ -125,21 +134,10 @@ main: BEGIN
 
         IF v_missing=1 OR v_stock<1 THEN
             ROLLBACK;
-            SELECT 0 AS success,5 AS reason,0 AS invoice_id,0 AS amount,'Menu RESTO tidak tersedia atau stok habis' AS service_name;
+            SELECT 0 AS success,5 AS reason,0 AS invoice_id,0 AS amount,'Menu RESTO tidak tersedia atau stok makanan habis' AS service_name;
             LEAVE main;
         END IF;
-    ELSE
-        SELECT price,service_name
-        INTO v_price,v_service_name
-        FROM faction_services
-        WHERE faction_id=p_faction AND service_code=p_service AND enabled=1
-        LIMIT 1;
-
-        IF v_missing=1 THEN
-            ROLLBACK;
-            SELECT 0 AS success,6 AS reason,0 AS invoice_id,0 AS amount,'Layanan belum dikonfigurasi oleh faction' AS service_name;
-            LEAVE main;
-        END IF;
+        IF v_price=0 THEN SET v_price=v_base_price; END IF;
     END IF;
 
     IF v_price<1 THEN
@@ -174,3 +172,62 @@ DELIMITER ;
 UPDATE faction_public_service_orders
 SET status=0
 WHERE status=2 AND completed_at IS NULL;
+
+
+DELIMITER $
+
+DROP PROCEDURE IF EXISTS Faction_RestoInvoiceFulfill$
+CREATE PROCEDURE Faction_RestoInvoiceFulfill(
+    IN p_faction INT UNSIGNED,
+    IN p_recipe VARCHAR(32)
+)
+main: BEGIN
+    DECLARE v_missing TINYINT DEFAULT 0;
+    DECLARE v_stock INT DEFAULT 0;
+    DECLARE v_item VARCHAR(32) DEFAULT '';
+    DECLARE v_name VARCHAR(48) DEFAULT '';
+    DECLARE v_model SMALLINT UNSIGNED DEFAULT 0;
+    DECLARE v_quantity SMALLINT UNSIGNED DEFAULT 0;
+    DECLARE v_weight SMALLINT UNSIGNED DEFAULT 0;
+
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_missing=1;
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+    SELECT output_item,food_name,output_model,output_quantity,output_weight
+    INTO v_item,v_name,v_model,v_quantity,v_weight
+    FROM faction_food_recipes
+    WHERE faction_id=p_faction AND recipe_key=p_recipe AND active=1
+    LIMIT 1;
+
+    IF v_missing=1 THEN
+        ROLLBACK;
+        SELECT 0 AS success,1 AS reason,'' AS output_item,0 AS output_model,
+               0 AS output_quantity,0 AS output_weight,'Recipe tidak ditemukan' AS food_name;
+        LEAVE main;
+    END IF;
+
+    UPDATE faction_storage
+    SET quantity=quantity-1,updated_at=NOW()
+    WHERE faction_id=p_faction AND item_type='FOOD_READY'
+      AND item_key=p_recipe AND quantity>0;
+
+    SET v_stock=ROW_COUNT();
+    IF v_stock<1 THEN
+        ROLLBACK;
+        SELECT 0 AS success,2 AS reason,'' AS output_item,0 AS output_model,
+               0 AS output_quantity,0 AS output_weight,'Stok RESTO habis' AS food_name;
+        LEAVE main;
+    END IF;
+
+    COMMIT;
+    SELECT 1 AS success,0 AS reason,v_item AS output_item,v_model AS output_model,
+           v_quantity AS output_quantity,v_weight AS output_weight,v_name AS food_name;
+END$
+
+DELIMITER ;
+
