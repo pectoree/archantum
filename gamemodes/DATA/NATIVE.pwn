@@ -1321,7 +1321,7 @@ DisplayStats(playerid, p2)
     else
         format(gstr,sizeof(gstr),"%sFaction Rank: ["ORANGE_E"None"WHITE_E"]\n",gstr);
     if(pData[p2][pFamily]!=-1)
-        format(gstr,sizeof(gstr),"%sFamily Rank: ["YELLOW_E"%d"WHITE_E"]\n",gstr,pData[p2][pFamilyRank]);
+        format(gstr,sizeof(gstr),"%sFamily Rank: ["YELLOW_E"%s"WHITE_E"]\n",gstr,GetFamilyRank(p2));
     else
         format(gstr,sizeof(gstr),"%sFamily Rank: ["ORANGE_E"None"WHITE_E"]\n",gstr);
     format(gstr,sizeof(gstr),"%sWorkshop : [%s] | Character Story: [%s] | Vehicle Slot: ["YELLOW_E"%s"WHITE_E"]\n\n", gstr, wsname, csstatus, vslot);
