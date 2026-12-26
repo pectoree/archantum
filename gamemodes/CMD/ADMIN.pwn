@@ -3241,44 +3241,101 @@ CMD:giveweap(playerid, params[])
     return 1;
 }
 
+stock Admin_SetFactionPersist(playerid,otherid,factionid,ranklevel,const factiontype[])
+{
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "UPDATE players SET faction=%d,factionrank=%d,factionlead=0 WHERE reg_id=%d",
+        factionid,ranklevel,pData[otherid][pID]);
+    mysql_tquery(g_SQL,query,"Admin_OnFactionPersist","dddddds[12]",
+        playerid,pData[playerid][pID],otherid,pData[otherid][pID],
+        factionid,ranklevel,factiontype);
+    return 1;
+}
+forward Admin_OnFactionRankValid(playerid,actorDbId,otherid,targetDbId,factionid,ranklevel);
+public Admin_OnFactionRankValid(playerid,actorDbId,otherid,targetDbId,factionid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=actorDbId||pData[playerid][pAdmin]<4)
+        return 1;
+    if(!IsPlayerConnected(otherid)||pData[otherid][pID]!=targetDbId)
+        return Error(playerid,"Target disconnect atau sesi pemain berubah.");
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Faction tidak aktif atau rank yang dipilih belum tersedia.");
+    new factiontype[12];
+    cache_get_value_name(0,"type",factiontype,sizeof(factiontype));
+    return Admin_SetFactionPersist(playerid,otherid,factionid,ranklevel,factiontype);
+}
+forward Admin_OnFactionPersist(playerid,actorDbId,otherid,targetDbId,factionid,ranklevel,const factiontype[]);
+public Admin_OnFactionPersist(playerid,actorDbId,otherid,targetDbId,factionid,ranklevel,const factiontype[])
+{
+    if(mysql_errno(g_SQL))
+    {
+        if(IsPlayerConnected(playerid)&&pData[playerid][pID]==actorDbId)
+            return Error(playerid,"Database gagal menyimpan perubahan faction.");
+        return 1;
+    }
+    new query[384];
+    if(IsPlayerConnected(otherid)&&pData[otherid][pID]==targetDbId)
+    {
+        pData[otherid][pFaction]=factionid;
+        pData[otherid][pFactionRank]=ranklevel;
+        pData[otherid][pFactionLead]=0;
+        format(pData[otherid][pFactionType],12,"%s",factiontype);
+        if(factionid>0)
+        {
+            SetFactionColor(otherid);
+            mysql_format(g_SQL,query,sizeof(query),
+                "INSERT INTO faction_permission_presence(player_id,faction_id,rank_level,tier_id,updated_at) SELECT %d,%d,%d,permission_tier_id,NOW() FROM faction_ranks WHERE faction_id=%d AND rank_level=%d ON DUPLICATE KEY UPDATE faction_id=VALUES(faction_id),rank_level=VALUES(rank_level),tier_id=VALUES(tier_id),updated_at=NOW()",
+                targetDbId,factionid,ranklevel,factionid,ranklevel);
+        }
+        else
+        {
+            SetPlayerColor(otherid,COLOR_WHITE);
+            mysql_format(g_SQL,query,sizeof(query),
+                "DELETE FROM faction_permission_presence WHERE player_id=%d",targetDbId);
+        }
+        mysql_tquery(g_SQL,query);
+        if(IsPlayerConnected(playerid)&&pData[playerid][pID]==actorDbId)
+            Servers(otherid,"%s has updated your faction to ID %d, rank %d.",pData[playerid][pName],factionid,ranklevel);
+    }
+    else
+    {
+        mysql_format(g_SQL,query,sizeof(query),
+            "DELETE FROM faction_permission_presence WHERE player_id=%d",targetDbId);
+        mysql_tquery(g_SQL,query);
+    }
+    if(IsPlayerConnected(playerid)&&pData[playerid][pID]==actorDbId)
+    {
+        new detail[64],targetName[24];
+        if(IsPlayerConnected(otherid)&&pData[otherid][pID]==targetDbId)
+            format(targetName,sizeof(targetName),"%s",pData[otherid][pName]);
+        else format(targetName,sizeof(targetName),"offline target");
+        format(detail,sizeof(detail),"%d(rank %d)",factionid,ranklevel);
+        StaffCommandLog("SETFACTION",playerid,
+            (IsPlayerConnected(otherid)&&pData[otherid][pID]==targetDbId)?otherid:INVALID_PLAYER_ID,detail);
+        Servers(playerid,"Faction %s berhasil diatur ke ID %d rank %d.",targetName,factionid,ranklevel);
+    }
+    return 1;
+}
+
 CMD:setfaction(playerid, params[])
 {
-	new fid, rank, otherid, tmp[64];
-    if(pData[playerid][pAdmin] < 4)
-        return PermissionError(playerid);
-
-    if(sscanf(params, "udd", otherid, fid, rank))
-        return Usage(playerid, "/setfaction [playerid/PartOfName] [1.SAPD, 2.SAGS, 3.SAMD, 4.SANEW 5.SACF] [rank 1-6]");
-
-    if(!IsPlayerConnected(otherid))
-        return Error(playerid, "Player belum masuk!");
-	
-	if(pData[otherid][pFamily] != -1)
-		return Error(playerid, "Player tersebut sudah bergabung family");
-
-    if(fid < 0 || fid > 5)
-        return Error(playerid, "You have specified an invalid faction ID 0 - 4.");
-		
-	if(rank < 1 || rank > 6)
-        return Error(playerid, "You have specified an invalid rank 1 - 6.");
-
-	if(fid == 0)
-	{
-		pData[otherid][pFaction] = 0;
-		pData[otherid][pFactionRank] = 0;
-		Servers(playerid, "You have removed %s's from faction.", pData[otherid][pName]);
-		Servers(otherid, "%s has removed your faction.", pData[playerid][pName]);
-	}
-	else
-	{
-		pData[otherid][pFaction] = fid;
-		pData[otherid][pFactionRank] = rank;
-		Servers(playerid, "You have set %s's faction ID %d with rank %d.", pData[otherid][pName], fid, rank);
-		Servers(otherid, "%s has set your faction ID to %d with rank %d.", pData[playerid][pName], fid, rank);
-	}
-	
-	format(tmp, sizeof(tmp), "%d(%d rank)", fid, rank);
-	StaffCommandLog("SETFACTION", playerid, otherid, tmp);
+    new fid,rank,otherid;
+    if(pData[playerid][pAdmin]<4) return PermissionError(playerid);
+    if(sscanf(params,"udd",otherid,fid,rank))
+        return Usage(playerid,"/setfaction [playerid/PartOfName] [0-5] [rank 1-20]");
+    if(!IsPlayerConnected(otherid)) return Error(playerid,"Player belum masuk!");
+    if(pData[otherid][pFamily]!=-1) return Error(playerid,"Player tersebut sudah bergabung family");
+    if(fid<0||fid>5) return Error(playerid,"Faction ID tidak valid. Gunakan 0-5.");
+    if(fid==0)
+        return Admin_SetFactionPersist(playerid,otherid,0,0,"");
+    if(rank<1||rank>20) return Error(playerid,"Rank harus berada di antara 1 sampai 20.");
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT f.type FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d WHERE f.id=%d AND f.is_active=1 LIMIT 1",
+        rank,fid);
+    mysql_tquery(g_SQL,query,"Admin_OnFactionRankValid","dddddd",
+        playerid,pData[playerid][pID],otherid,pData[otherid][pID],fid,rank);
     return 1;
 }
 
