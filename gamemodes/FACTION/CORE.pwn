@@ -2262,7 +2262,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             if(pData[playerid][pAdmin]>=5)
                 mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_ranks SET rank_name='%e' WHERE faction_id=%d AND rank_level=%d",rankname,id,rank);
             else
-                mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_ranks r SET r.rank_name='%e' WHERE r.faction_id=%d AND r.rank_level=%d AND Faction_HasPermission(r.faction_id,%d,'rank.manage')=1 AND %d=%d",rankname,id,rank,pData[playerid][pFactionRank],id,pData[playerid][pFaction]);
+                mysql_format(g_SQL,query,sizeof(query),"UPDATE faction_ranks r SET r.rank_name='%e' WHERE r.faction_id=%d AND r.rank_level=%d AND Faction_HasPermission(r.faction_id,%d,'rank.manage')=1 AND r.rank_level<%d AND %d=%d",rankname,id,rank,pData[playerid][pFactionRank],pData[playerid][pFactionRank],id,pData[playerid][pFaction]);
         }
         else
         {
@@ -2272,7 +2272,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             if(pData[playerid][pAdmin]>=5)
                 mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_ranks(faction_id,rank_level,rank_name) VALUES(%d,%d,'%e') ON DUPLICATE KEY UPDATE rank_name=VALUES(rank_name)",id,rank,rankname);
             else
-                mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_ranks(faction_id,rank_level,rank_name) SELECT f.id,%d,'%e' FROM factions f WHERE f.id=%d AND f.is_active=1 AND Faction_HasPermission(f.id,%d,'rank.manage')=1 ON DUPLICATE KEY UPDATE rank_name=VALUES(rank_name)",rank,rankname,id,pData[playerid][pFactionRank]);
+                mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_ranks(faction_id,rank_level,rank_name) SELECT f.id,%d,'%e' FROM factions f WHERE f.id=%d AND f.is_active=1 AND Faction_HasPermission(f.id,%d,'rank.manage')=1 AND %d<%d ON DUPLICATE KEY UPDATE rank_name=VALUES(rank_name)",rank,rankname,id,pData[playerid][pFactionRank],rank,pData[playerid][pFactionRank]);
         }
         mysql_tquery(g_SQL,query,"FC_OnRankSaved","dd",playerid,pData[playerid][pID]);
         return 1;
