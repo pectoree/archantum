@@ -1156,7 +1156,7 @@ stock FS_CreatePublicInvoice(playerid,service[],action,payload[])
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
         "CALL Faction_CreatePublicServiceInvoice(%d,%d,'%e',%d,'%e')",
-        pData[playerid][pID],SVC_InvoiceFaction[playerid],SVC_InvoiceCode[playerid],
+        pData[playerid][pID],SVC_InvoiceFaction[playerid],service,
         action,SVC_InvoicePayload[playerid]);
     if(!mysql_tquery(g_SQL,query,"FS_OnInvoiceCreated","ddd",
         playerid,pData[playerid][pID],SVC_InvoiceFaction[playerid]))
