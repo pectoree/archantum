@@ -1,0 +1,8 @@
+{
+  "request_id": "tdstage-playerglobal-20261227-write02",
+  "tool_name": "file_write",
+  "arguments": {
+    "path": "samp/TEXTDRAW.pwn"
+  },
+  "confirm": true
+}
