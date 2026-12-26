@@ -92,6 +92,7 @@ public FactionResto_OnPointDeleted(playerid,dbid)
     return 1;
 }
 
+alias:foodtable("ffoodtable")
 CMD:foodtable(playerid,params[])
 {
     #pragma unused params
