@@ -140,12 +140,12 @@ stock FactionUI_Create(playerid, title[], description[])
     PlayerTextDrawSetShadow(playerid,FUI_Description[playerid],0);
     PlayerTextDrawSetSelectable(playerid,FUI_Description[playerid],0);
 
-    new Float:x,Float:y,Float:w,Float:h,columns,rows;
+    new Float:x,Float:y,Float:w,Float:h,columns;
     switch(FUI_Mode[playerid])
     {
-        case FUI_SKIN: { columns=9; rows=4; x=18.0; y=63.0; w=58.0; h=75.0; }
-        case FUI_GARAGE: { columns=8; rows=6; x=14.0; y=57.0; w=70.0; h=54.0; }
-        default: { columns=7; rows=4; x=25.0; y=67.0; w=70.0; h=72.0; }
+        case FUI_SKIN: { columns=9; x=18.0; y=63.0; w=58.0; h=75.0; }
+        case FUI_GARAGE: { columns=8; x=14.0; y=57.0; w=70.0; h=54.0; }
+        default: { columns=7; x=25.0; y=67.0; w=70.0; h=72.0; }
     }
     for(new i;i<FUI_MAX_CELLS;i++)
     {
@@ -305,7 +305,7 @@ public FactionUI_OnClick(playerid, playertextid)
     if(playertextid==0xFFFF||playertextid==_:FUI_Close[playerid])
     {
         if(FUI_Mode[playerid]==FUI_SKIN)
-            CallLocalFunction("FactionCore_OnSkinSelectorClosed","d",playerid);
+            CallLocalFunction("FC_OnSkinClose","d",playerid);
         FactionUI_Reset(playerid);
         return 1;
     }
