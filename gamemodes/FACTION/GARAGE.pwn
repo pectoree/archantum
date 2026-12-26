@@ -679,6 +679,7 @@ public FactionGarage_OnBrokeList(playerid,playerdbid)
     return 1;
 }
 
+forward FactionGarage_OnModelSelected(playerid, model);
 public FactionGarage_OnModelSelected(playerid, model)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pAdmin]<5||
