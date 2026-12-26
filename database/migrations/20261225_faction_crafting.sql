@@ -90,9 +90,15 @@ BEGIN
             ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),
                 unit_weight=VALUES(unit_weight),updated_at=NOW();
 
-            UPDATE faction_storage_catalog
-               SET item_model=v_model,display_name=v_output,enabled=1,source_table='AUTO'
-             WHERE faction_id=p_faction AND item_type=v_storage_type AND item_key=v_output;
+            INSERT INTO faction_storage_catalog
+                (faction_id,item_type,item_key,item_model,display_name,enabled,source_table)
+            VALUES
+                (p_faction,v_storage_type,v_output,v_model,v_output,1,'AUTO')
+            ON DUPLICATE KEY UPDATE
+                item_model=VALUES(item_model),
+                display_name=VALUES(display_name),
+                enabled=1,
+                source_table='AUTO';
 
         ELSEIF v_kind='WEAPON' THEN
             INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
