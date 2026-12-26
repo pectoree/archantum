@@ -1,4 +1,5 @@
 // Dynamic faction and invoice core. Apply database/migrations before enabling.
+forward FactionServices_InvoicePaid(playerid,invoiceid);
 #define FC_MANAGE 30000
 #define FC_MEMBERS 30001
 #define FC_MEMBER_ACTION 30002
@@ -1046,6 +1047,7 @@ public FactionCore_OnAutoInvoicePaid(invoiceid)
         }
         pData[i][pBankMoney]=balance;
         Info(i,"Invoice #%d jatuh tempo dan otomatis dibayar sebesar %s.",invoiceid,FormatMoney(amount));
+        FactionServices_InvoicePaid(i,invoiceid);
         break;
     }
     return 1;
@@ -1424,7 +1426,7 @@ stock FactionCore_ShowManagementMenu(playerid)
         return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
             "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration\nPublic Service Prices","Select","Close");
     return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
-        "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration","Select","Close");
+        "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration\nPublic Service Prices","Select","Close");
 }
 forward FactionCore_OnManage(playerid,dbid);
 public FactionCore_OnManage(playerid,dbid)
@@ -1666,7 +1668,7 @@ stock FactionCore_ShowInvoices(playerid)
 {
     if(pData[playerid][pBankCardExpiry]<=gettime()) return Error(playerid,"Arch Bank Card belum aktif. Gunakan /bankcard.");
     new query[768];
-    mysql_format(g_SQL,query,sizeof(query),"SELECT i.id,i.amount,i.service,i.status,i.created_at,f.name AS faction_name,s.username AS employee FROM faction_invoices i JOIN factions f ON f.id=i.faction_id JOIN players s ON s.reg_id=i.sender_id WHERE i.receiver_id=%d ORDER BY i.id DESC LIMIT 20",pData[playerid][pID]);
+    mysql_format(g_SQL,query,sizeof(query),"SELECT i.id,i.amount,i.service,i.status,i.created_at,f.name AS faction_name,COALESCE(NULLIF(s.username,''),'Public Service System') AS employee FROM faction_invoices i JOIN factions f ON f.id=i.faction_id LEFT JOIN players s ON s.reg_id=i.sender_id WHERE i.receiver_id=%d ORDER BY i.id DESC LIMIT 20",pData[playerid][pID]);
     mysql_tquery(g_SQL,query,"FactionCore_OnInvoiceList","dd",playerid,pData[playerid][pID]); return 1;
 }
 forward FactionCore_OnInvoiceList(playerid,dbid);
@@ -1675,7 +1677,7 @@ public FactionCore_OnInvoiceList(playerid,dbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     new rows=cache_num_rows(),list[2048],line[192],fac[48],employee[32],service[64],created[32],stateText[20];
     if(!rows) return Error(playerid,"Belum ada invoice.");
-    format(list,sizeof(list),"ID\tFaction\tEmployee\tService\tAmount\n");
+    format(list,sizeof(list),"ID\tFaction\tIssuer\tService\tAmount\n");
     for(new i;i<rows&&i<FC_MAX_LIST;i++)
     {
         new id,amount,status;
@@ -1694,7 +1696,7 @@ stock FactionCore_ShowPendingInvoices(playerid)
 {
     if(pData[playerid][pBankCardExpiry]<=gettime()) return Error(playerid,"Arch Bank Card belum aktif. Gunakan /bankcard.");
     new query[768];
-    mysql_format(g_SQL,query,sizeof(query),"SELECT i.id,i.amount,i.service,f.name AS faction_name,s.username AS employee FROM faction_invoices i JOIN factions f ON f.id=i.faction_id JOIN players s ON s.reg_id=i.sender_id WHERE i.receiver_id=%d AND i.status=0 ORDER BY i.id ASC LIMIT 20",pData[playerid][pID]);
+    mysql_format(g_SQL,query,sizeof(query),"SELECT i.id,i.amount,i.service,f.name AS faction_name,COALESCE(NULLIF(s.username,''),'Public Service System') AS employee FROM faction_invoices i JOIN factions f ON f.id=i.faction_id LEFT JOIN players s ON s.reg_id=i.sender_id WHERE i.receiver_id=%d AND i.status=0 ORDER BY i.id ASC LIMIT 20",pData[playerid][pID]);
     mysql_tquery(g_SQL,query,"FactionCore_OnPending","dd",playerid,pData[playerid][pID]); return 1;
 }
 forward FactionCore_OnPending(playerid,dbid);
@@ -1703,7 +1705,7 @@ public FactionCore_OnPending(playerid,dbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     FC_InvoiceCount[playerid]=cache_num_rows(); if(!FC_InvoiceCount[playerid]) return Error(playerid,"Tidak ada invoice menunggu persetujuan.");
     new list[4096],line[256],fac[48],employee[32],service[64];
-    format(list,sizeof(list),"ID\tFaction\tEmployee\tService\tAmount\n");
+    format(list,sizeof(list),"ID\tFaction\tIssuer\tService\tAmount\n");
     for(new i;i<FC_InvoiceCount[playerid]&&i<FC_MAX_LIST;i++)
     {
         new amount;
@@ -1718,7 +1720,7 @@ stock FactionCore_ShowPayableInvoices(playerid)
 {
     if(pData[playerid][pBankCardExpiry]<=gettime()) return Error(playerid,"Arch Bank Card belum aktif.");
     new query[768];
-    mysql_format(g_SQL,query,sizeof(query),"SELECT i.id,i.amount,i.service,f.name AS faction_name,s.username AS employee FROM faction_invoices i JOIN factions f ON f.id=i.faction_id JOIN players s ON s.reg_id=i.sender_id WHERE i.receiver_id=%d AND i.status=1 ORDER BY i.id ASC LIMIT 20",pData[playerid][pID]);
+    mysql_format(g_SQL,query,sizeof(query),"SELECT i.id,i.amount,i.service,f.name AS faction_name,COALESCE(NULLIF(s.username,''),'Public Service System') AS employee FROM faction_invoices i JOIN factions f ON f.id=i.faction_id LEFT JOIN players s ON s.reg_id=i.sender_id WHERE i.receiver_id=%d AND i.status=1 ORDER BY i.id ASC LIMIT 20",pData[playerid][pID]);
     mysql_tquery(g_SQL,query,"FactionCore_OnPayable","dd",playerid,pData[playerid][pID]); return 1;
 }
 forward FactionCore_OnPayable(playerid,dbid);
@@ -1727,7 +1729,7 @@ public FactionCore_OnPayable(playerid,dbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     FC_InvoiceCount[playerid]=cache_num_rows(); if(!FC_InvoiceCount[playerid]) return Error(playerid,"Tidak ada invoice diterima yang perlu dibayar.");
     new list[4096],line[256],fac[48],employee[32],service[64];
-    format(list,sizeof(list),"ID\tFaction\tEmployee\tService\tAmount\n");
+    format(list,sizeof(list),"ID\tFaction\tIssuer\tService\tAmount\n");
     for(new i;i<FC_InvoiceCount[playerid]&&i<FC_MAX_LIST;i++)
     {
         new amount;
@@ -1779,7 +1781,10 @@ public FactionCore_OnPayInvoice(playerid,invoiceid)
         else Error(playerid,"Pembayaran invoice gagal.");
         return 1;
     }
-    pData[playerid][pBankMoney]-=amount; Info(playerid,"Invoice #%d berhasil dibayar sebesar %s.",invoiceid,FormatMoney(amount)); InfoTD_MSG(playerid,3500,"~g~INVOICE PAID");
+    pData[playerid][pBankMoney]-=amount;
+    Info(playerid,"Invoice #%d berhasil dibayar sebesar %s.",invoiceid,FormatMoney(amount));
+    InfoTD_MSG(playerid,3500,"~g~INVOICE PAID");
+    FactionServices_InvoicePaid(playerid,invoiceid);
     return 1;
 }
 forward FactionCore_OnPayConfirm(playerid,invoiceid);
@@ -2257,7 +2262,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             SetPVarInt(playerid,"FC_CONFIG_RETURN_MANAGE",1);
             return FactionCore_ShowConfigMenu(playerid);
         }
-        else if(listitem==7 && (FC_IsGovManage[playerid]||pData[playerid][pAdmin]>=5)) FactionCore_ShowGovPrices(playerid);
+        else if(listitem==7) FactionCore_ShowGovPrices(playerid);
         return 1;
     }
     if(dialogid==FC_CONFIG_MENU)
@@ -2525,13 +2530,13 @@ public FC_OnGovPriceSaved(playerid,playerdbid)
 
 stock FactionCore_ShowGovPrices(playerid)
 {
-    if(!FC_IsGovManage[playerid]&&pData[playerid][pAdmin]<5)
-        return Error(playerid,"Harga layanan hanya dapat diatur GOV atau Admin Level 5+.");
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1)
+        return Error(playerid,"Kamu harus tergabung dalam faction untuk mengatur harga layanan.");
     FC_ServicePriceAdmin[playerid]=(pData[playerid][pAdmin]>=5);
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id,faction_id,service_name,price FROM faction_services s WHERE s.faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) AND s.enabled=1 AND (%d>=5 OR Faction_HasPermission(s.faction_id,%d,'service.manage')=1) ORDER BY service_name ASC LIMIT %d",
-        pData[playerid][pAdmin],pData[playerid][pFactionRank],FC_MAX_LIST);
+        "SELECT id,faction_id,service_name,price FROM faction_services s WHERE s.faction_id=%d AND s.enabled=1 AND (%d>=5 OR Faction_HasPermission(s.faction_id,%d,'service.manage')=1) ORDER BY service_name ASC LIMIT %d",
+        pData[playerid][pFaction],pData[playerid][pAdmin],pData[playerid][pFactionRank],FC_MAX_LIST);
     if(!mysql_tquery(g_SQL,query,"FactionCore_OnGovPrices","dd",playerid,pData[playerid][pID]))
         return Error(playerid,"Query daftar harga layanan gagal dijalankan.");
     return 1;
@@ -2543,7 +2548,7 @@ public FactionCore_OnGovPrices(playerid,playerdbid)
     if(mysql_errno(g_SQL))
         return Error(playerid,"Gagal membaca harga layanan publik dari faction_services.");
     FC_ServiceCount[playerid]=cache_num_rows();
-    if(!FC_ServiceCount[playerid]) return Error(playerid,"Daftar harga layanan GOV belum tersedia. Periksa data faction_services.");
+    if(!FC_ServiceCount[playerid]) return Error(playerid,"Tidak ada layanan yang bisa diatur. Pastikan data faction_services tersedia dan rank memiliki service.manage.");
     FC_ServiceFactionId[playerid]=0;
     new list[2048],line[128],service[64];
     format(list,sizeof(list),"Layanan\tHarga\n");
