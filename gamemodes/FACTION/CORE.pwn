@@ -74,7 +74,7 @@ new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_M
 new FC_ServiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_ServiceCount[MAX_PLAYERS], FC_ServiceSelected[MAX_PLAYERS];
 new bool:FC_IsGovManage[MAX_PLAYERS];
 new FC_ConfigAction[MAX_PLAYERS],FC_ConfigDbId[MAX_PLAYERS],FC_ConfigFaction[MAX_PLAYERS],FC_ConfigRank[MAX_PLAYERS];
-new FC_ConfigMenuActions[MAX_PLAYERS][8],FC_ConfigMenuCount[MAX_PLAYERS];
+new FC_ConfigMenuActions[MAX_PLAYERS][9],FC_ConfigMenuCount[MAX_PLAYERS];
 new FC_ConfigMenuDbId[MAX_PLAYERS],FC_ConfigMenuFaction[MAX_PLAYERS],FC_ConfigMenuRank[MAX_PLAYERS];
 new FC_LockerType[MAX_PLAYERS][12];
 new FC_LockerAction[MAX_PLAYERS];
@@ -655,7 +655,7 @@ stock FactionCore_ShowConfigMenu(playerid)
     FC_ConfigMenuRank[playerid]=pData[playerid][pFactionRank];
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT Faction_HasPermission(f.id,r.rank_level,'point.manage') AS point_perm,Faction_HasPermission(f.id,r.rank_level,'locker.manage') AS skin_perm,Faction_HasPermission(f.id,r.rank_level,'storage.manage') AS storage_perm,Faction_HasPermission(f.id,r.rank_level,'locker.category.manage') AS category_perm,Faction_HasPermission(f.id,r.rank_level,'weapon.manage') AS weapon_perm,Faction_HasPermission(f.id,r.rank_level,'armor.manage') AS armor_perm,Faction_HasPermission(f.id,r.rank_level,'table.manage') AS table_perm,Faction_HasPermission(f.id,r.rank_level,'vehicle.manage') AS vehicle_perm FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d WHERE f.id=%d AND f.is_active=1 LIMIT 1",
+        "SELECT Faction_HasPermission(f.id,r.rank_level,'point.manage') AS point_perm,Faction_HasPermission(f.id,r.rank_level,'locker.manage') AS skin_perm,Faction_HasPermission(f.id,r.rank_level,'storage.manage') AS storage_perm,Faction_HasPermission(f.id,r.rank_level,'locker.category.manage') AS category_perm,Faction_HasPermission(f.id,r.rank_level,'weapon.manage') AS weapon_perm,Faction_HasPermission(f.id,r.rank_level,'armor.manage') AS armor_perm,Faction_HasPermission(f.id,r.rank_level,'table.manage') AS table_perm,Faction_HasPermission(f.id,r.rank_level,'vehicle.manage') AS vehicle_perm,Faction_HasPermission(f.id,r.rank_level,'rank.manage') AS rank_perm FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d WHERE f.id=%d AND f.is_active=1 LIMIT 1",
         FC_ConfigMenuRank[playerid],FC_ConfigMenuFaction[playerid]);
     mysql_tquery(g_SQL,query,"FC_OnConfigMenuLoaded","dddd",playerid,
         FC_ConfigMenuDbId[playerid],FC_ConfigMenuFaction[playerid],FC_ConfigMenuRank[playerid]);
@@ -720,7 +720,13 @@ public FC_OnConfigMenuLoaded(playerid,playerdbid,factionid,ranklevel)
     if(allowed)
     {
         FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=7;
-        strcat(list,"Vehicle Fleet",sizeof(list));
+        strcat(list,"Vehicle Fleet\\n",sizeof(list));
+    }
+    cache_get_value_name_int(0,"rank_perm",allowed);
+    if(allowed)
+    {
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=8;
+        strcat(list,"Rank Management",sizeof(list));
     }
     if(!FC_ConfigMenuCount[playerid])
         return Error(playerid,"Rank kamu belum memiliki permission konfigurasi faction.");
@@ -735,7 +741,7 @@ CMD:fconfig(playerid,params[])
 stock FC_RequestConfigAccess(playerid,action)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
-        pData[playerid][pFaction]<1||action<0||action>7)
+        pData[playerid][pFaction]<1||action<0||action>8)
         return Error(playerid,"Faction configuration tidak valid.");
     FC_ConfigAction[playerid]=action;
     FC_ConfigDbId[playerid]=pData[playerid][pID];
@@ -752,6 +758,7 @@ stock FC_RequestConfigAccess(playerid,action)
         case 5: format(permission,sizeof(permission),"armor.manage");
         case 6: format(permission,sizeof(permission),"table.manage");
         case 7: format(permission,sizeof(permission),"vehicle.manage");
+        case 8: format(permission,sizeof(permission),"rank.manage");
     }
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
@@ -782,6 +789,7 @@ public FC_OnConfigAccess(playerid,playerdbid,factionid,ranklevel)
         case 5: format(permission,sizeof(permission),"armor.manage");
         case 6: format(permission,sizeof(permission),"table.manage");
         case 7: format(permission,sizeof(permission),"vehicle.manage");
+        case 8: format(permission,sizeof(permission),"rank.manage");
         default: return Error(playerid,"Aksi konfigurasi faction tidak valid.");
     }
     if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission %s.",permission);
@@ -821,6 +829,12 @@ public FC_OnConfigAccess(playerid,playerdbid,factionid,ranklevel)
         }
         case 7:
             return FactionGarage_ShowFactionFleet(playerid);
+        case 8:
+        {
+            SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
+            SetPVarInt(playerid,"FC_RANK_UI",1);
+            return FactionCore_ShowRankEditor(playerid);
+        }
     }
     return 1;
 }
@@ -2343,7 +2357,7 @@ stock FactionCore_ShowRankEditor(playerid)
     if(pData[playerid][pAdmin]>=5)
         mysql_format(g_SQL,query,sizeof(query),"SELECT r.rank_level,r.rank_name,COALESCE(t.tier_name,'Unassigned') AS tier_name FROM faction_ranks r LEFT JOIN faction_permission_tiers t ON t.id=r.permission_tier_id WHERE r.faction_id=%d ORDER BY r.rank_level LIMIT %d",factionid,FC_MAX_RANKS);
     else
-        mysql_format(g_SQL,query,sizeof(query),"SELECT r.rank_level,r.rank_name,COALESCE(t.tier_name,'Unassigned') AS tier_name FROM faction_ranks r LEFT JOIN faction_permission_tiers t ON t.id=r.permission_tier_id WHERE r.faction_id=%d AND Faction_HasPermission(r.faction_id,%d,'rank.manage')=1 ORDER BY r.rank_level LIMIT %d",factionid,pData[playerid][pFactionRank],FC_MAX_RANKS);
+        mysql_format(g_SQL,query,sizeof(query),"SELECT r.rank_level,r.rank_name,COALESCE(t.tier_name,'Unassigned') AS tier_name FROM faction_ranks r LEFT JOIN faction_permission_tiers t ON t.id=r.permission_tier_id WHERE r.faction_id=%d AND r.rank_level<%d AND Faction_HasPermission(r.faction_id,%d,'rank.manage')=1 ORDER BY r.rank_level LIMIT %d",factionid,pData[playerid][pFactionRank],pData[playerid][pFactionRank],FC_MAX_RANKS);
     mysql_tquery(g_SQL,query,"FC_OnRankList","ddd",playerid,pData[playerid][pID],factionid);
     return 1;
 }
