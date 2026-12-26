@@ -233,7 +233,7 @@ stock FactionResto_ShowPublicMenu(playerid,factionid,targetid)
         return Error(playerid,"Player layanan harus tetap berada di dekat petugas.");
     new query[1024];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT r.recipe_key,r.food_name,r.output_item,r.output_model,r.output_quantity,CASE WHEN COALESCE(g.price,0)>0 THEN g.price ELSE r.price END AS sale_price,COALESCE(s.quantity,0) AS stock FROM faction_food_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type='FOOD_READY' AND s.item_key=r.recipe_key LEFT JOIN faction_services g ON g.faction_id=(SELECT MIN(id) FROM factions WHERE type='GOV' AND is_active=1) AND g.service_code='restaurant_food' AND g.enabled=1 WHERE r.faction_id=%d AND r.active=1 AND COALESCE(s.quantity,0)>0 ORDER BY r.id LIMIT %d",
+        "SELECT r.recipe_key,r.food_name,r.output_item,r.output_model,r.output_quantity,CASE WHEN COALESCE(g.price,0)>0 THEN g.price ELSE r.price END AS sale_price,COALESCE(s.quantity,0) AS stock FROM faction_food_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type='FOOD_READY' AND s.item_key=r.recipe_key LEFT JOIN faction_services g ON g.faction_id=r.faction_id AND g.service_code='restaurant_food' AND g.enabled=1 WHERE r.faction_id=%d AND r.active=1 AND COALESCE(s.quantity,0)>0 ORDER BY r.id LIMIT %d",
         factionid,FR_MAX_RECIPES);
     mysql_tquery(g_SQL,query,"FactionResto_OnPublicMenu","ddd",playerid,pData[playerid][pID],targetid);
     return 1;
@@ -368,6 +368,12 @@ stock FactionResto_BuySelectedAllowed(playerid,listitem)
        (Inventory_Count(buyer,item)<1&&Inventory_GetFreeID(buyer)<0))
         return Error(playerid,"Inventory pembeli tidak memiliki ruang atau kapasitas berat.");
     format(FR_SelectedRecipe[playerid],32,"%s",key);
+    if(!SVC_StaffMode[playerid])
+    {
+        if(FR_Faction[playerid]!=SVC_Faction[playerid])
+            return Error(playerid,"Sesi Public Service RESTO tidak valid. Buka kembali /pservice.");
+        return FactionServices_CreatePublicInvoice(playerid,"restaurant_food",SVC_ACT_RESTO_FOOD,key);
+    }
     FR_BuyPending[playerid]=true;
     new query[256],staff=SVC_StaffMode[playerid]?1:0;
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RestoPurchase(%d,%d,'%e',%d,%d)",
@@ -417,6 +423,64 @@ public FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid,staff,
         SendClientMessageEx(playerid,COLOR_WHITEP,"Layanan RESTO berhasil diberikan kepada %s.",pData[buyer][pName]);
     FactionCore_Log(factionid,buyerDbId,"RESTO_SALE",item);
     return 1;
+}
+
+stock FactionResto_InvoiceDeliver(playerid,factionid,invoiceid,const recipe[])
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||factionid<1||invoiceid<1)
+        return 0;
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "CALL Faction_RestoInvoiceFulfill(%d,'%e')",factionid,recipe);
+    if(!mysql_tquery(g_SQL,query,"FactionResto_OnInvoiceFulfilled","dddds[32]",
+        playerid,pData[playerid][pID],factionid,invoiceid,recipe))
+        return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,"restaurant_food",false,
+            "Database fulfillment RESTO gagal dijalankan.");
+    return 1;
+}
+forward FactionResto_OnInvoiceFulfilled(playerid,playerdbid,factionid,invoiceid,const recipe[]);
+public FactionResto_OnInvoiceFulfilled(playerid,playerdbid,factionid,invoiceid,const recipe[])
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,"restaurant_food",false,
+            "Database tidak dapat memuat menu RESTO.");
+    new success,model,quantity,weight,item[32],food[48];
+    cache_get_value_name_int(0,"success",success);
+    cache_get_value_name_int(0,"output_model",model);
+    cache_get_value_name_int(0,"output_quantity",quantity);
+    cache_get_value_name_int(0,"output_weight",weight);
+    cache_get_value_name(0,"output_item",item,sizeof(item));
+    cache_get_value_name(0,"food_name",food,sizeof(food));
+    if(!success)
+        return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,"restaurant_food",false,
+            "Stok makanan RESTO habis atau recipe sudah tidak aktif.");
+
+    if(!Inventory_CanAddWeight(playerid,item,quantity)||
+        (Inventory_Count(playerid,item)<1&&Inventory_GetFreeID(playerid)<0))
+    {
+        new restoreQuery[256];
+        mysql_format(g_SQL,restoreQuery,sizeof(restoreQuery),
+            "UPDATE faction_storage SET quantity=quantity+1,updated_at=NOW() WHERE faction_id=%d AND item_type='FOOD_READY' AND item_key='%e'",
+            factionid,recipe);
+        mysql_tquery(g_SQL,restoreQuery);
+        return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,"restaurant_food",false,
+            "Inventory penuh. Stok dikembalikan; kosongkan inventory lalu buka kembali /pservice.");
+    }
+    if(Inventory_Add(playerid,item,model,quantity)==-1)
+    {
+        new restoreQuery[256];
+        mysql_format(g_SQL,restoreQuery,sizeof(restoreQuery),
+            "UPDATE faction_storage SET quantity=quantity+1,updated_at=NOW() WHERE faction_id=%d AND item_type='FOOD_READY' AND item_key='%e'",
+            factionid,recipe);
+        mysql_tquery(g_SQL,restoreQuery);
+        return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,"restaurant_food",false,
+            "Item tidak dapat dimasukkan ke inventory. Stok dikembalikan; coba lagi.");
+    }
+    UpdatePlayerData(playerid);
+    return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,"restaurant_food",true,
+        "Pembelian RESTO berhasil. Pesanan telah dikirim ke inventory.");
 }
 
 stock FactionResto_DepositSelected(playerid,item[],amount)
