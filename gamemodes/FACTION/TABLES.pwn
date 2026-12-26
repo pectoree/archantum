@@ -10,6 +10,7 @@
 #define FT_ARMOR_UNIT 80
 new FT_ConfigIds[MAX_PLAYERS][FT_MAX_CONFIG_RECIPES],FT_ConfigCount[MAX_PLAYERS];
 new FT_ConfigFaction[MAX_PLAYERS],FT_ConfigDbId[MAX_PLAYERS];
+new FT_LockerFaction[MAX_PLAYERS],FT_LockerRank[MAX_PLAYERS],FT_LockerDbId[MAX_PLAYERS];
 new Float:FT_PointX[MAX_PLAYERS],Float:FT_PointY[MAX_PLAYERS],Float:FT_PointZ[MAX_PLAYERS];
 new FT_PointWorld[MAX_PLAYERS],FT_PointInterior[MAX_PLAYERS];
 new FT_Weapons[MAX_PLAYERS][FT_MAX_GUNS], FT_WeaponCount[MAX_PLAYERS], FT_SelectedWeapon[MAX_PLAYERS];
@@ -254,17 +255,25 @@ public FT_OnGunCraft(playerid,dbid,weaponid)
 
 stock FT_ShowLockerWeapons(playerid)
 {
+    FT_LockerFaction[playerid]=pData[playerid][pFaction];
+    FT_LockerRank[playerid]=pData[playerid][pFactionRank];
+    FT_LockerDbId[playerid]=pData[playerid][pID];
+    if(!Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty])
+        return Error(playerid,"Kamu harus menjadi anggota PD dan On Duty.");
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT w.item_key,w.quantity,s.ammo_per_take AS ammo FROM faction_storage w JOIN faction_weapon_settings s ON s.faction_id=w.faction_id AND s.weapon_id=CAST(w.item_key AS UNSIGNED) AND s.enabled=1 WHERE w.faction_id=%d AND w.item_type='WEAPON' AND w.quantity>0 ORDER BY CAST(w.item_key AS UNSIGNED)",
-        pData[playerid][pFaction]);
-    mysql_tquery(g_SQL,query,"FT_OnLockerWeapons","dd",playerid,pData[playerid][pID]);
+        FT_LockerFaction[playerid]);
+    mysql_tquery(g_SQL,query,"FT_OnLockerWeapons","dd",playerid,FT_LockerDbId[playerid]);
     return 1;
 }
 forward FT_OnLockerWeapons(playerid,dbid);
 public FT_OnLockerWeapons(playerid,dbid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||
+        FT_LockerDbId[playerid]!=dbid||pData[playerid][pFaction]!=FT_LockerFaction[playerid]||
+        pData[playerid][pFactionRank]!=FT_LockerRank[playerid]||!pData[playerid][pOnDuty]) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat senjata faction.");
     FT_WeaponCount[playerid]=cache_num_rows();
     if(FT_WeaponCount[playerid]>FT_MAX_GUNS) FT_WeaponCount[playerid]=FT_MAX_GUNS;
     if(!FT_WeaponCount[playerid]) return Error(playerid,"Stok senjata faction kosong.");
@@ -276,7 +285,7 @@ public FT_OnLockerWeapons(playerid,dbid)
         cache_get_value_name(i,"item_key",key,sizeof(key)); id=strval(key);
         cache_get_value_name_int(i,"quantity",stockCount); cache_get_value_name_int(i,"ammo",ammoCount);
         FT_Weapons[playerid][i]=id; FT_WeaponName(id,name,sizeof(name));
-        format(line,sizeof(line),"%s\t%d\t%d\n",name,stockCount,ammoCount); strcat(list,line);
+        format(line,sizeof(line),"%s\t%d\t%d\n",name,stockCount,ammoCount); strcat(list,line,sizeof(list));
     }
     ShowPlayerDialog(playerid,FT_GUN_LIST,DIALOG_STYLE_TABLIST_HEADERS,"PD Locker - Weapon",list,"Take","Close");
     SetPVarInt(playerid,"FT_TAKE_FROM_LOCKER",1);
@@ -284,27 +293,68 @@ public FT_OnLockerWeapons(playerid,dbid)
 }
 stock FT_TakeWeapon(playerid,weaponid)
 {
-    new query[256],key[12]; format(key,sizeof(key),"%d",weaponid);
-    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_TakeWeapon(%d,'%e',%d)",
-        pData[playerid][pFaction],key,pData[playerid][pID]);
-    mysql_tquery(g_SQL,query,"FT_OnWeaponTaken","ddd",playerid,pData[playerid][pID],weaponid);
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=FT_LockerDbId[playerid]||
+        pData[playerid][pFaction]!=FT_LockerFaction[playerid]||
+        pData[playerid][pFactionRank]!=FT_LockerRank[playerid]||
+        !Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty])
+        return Error(playerid,"Sesi PD Locker berubah. Buka kembali /locker.");
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT Faction_HasPermission(%d,%d,'locker.weapon') AS allowed",
+        FT_LockerFaction[playerid],FT_LockerRank[playerid]);
+    mysql_tquery(g_SQL,query,"FT_OnWeaponPermission","dddd",
+        playerid,FT_LockerDbId[playerid],FT_LockerFaction[playerid],weaponid);
     return 1;
 }
-forward FT_OnWeaponTaken(playerid,dbid,weaponid);
-public FT_OnWeaponTaken(playerid,dbid,weaponid)
+forward FT_OnWeaponPermission(playerid,dbid,factionid,weaponid);
+public FT_OnWeaponPermission(playerid,dbid,factionid,weaponid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||
+        pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=FT_LockerRank[playerid]||
+        !pData[playerid][pOnDuty]) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows()) return Error(playerid,"Gagal memvalidasi akses senjata faction.");
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Permission locker.weapon tidak tersedia.");
+    new query[256],key[12];
+    format(key,sizeof(key),"%d",weaponid);
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_TakeWeapon(%d,'%e',%d)",factionid,key,dbid);
+    mysql_tquery(g_SQL,query,"FT_OnWeaponTaken","dddd",playerid,dbid,factionid,weaponid);
+    return 1;
+}
+forward FT_OnWeaponTaken(playerid,dbid,factionid,weaponid);
+public FT_OnWeaponTaken(playerid,dbid,factionid,weaponid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||
+        pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=FT_LockerRank[playerid]||
+        !pData[playerid][pOnDuty])
+    {
+        if(!mysql_errno(g_SQL))
+        {
+            new refund[192],key[12];
+            format(key,sizeof(key),"%d",weaponid);
+            mysql_format(g_SQL,refund,sizeof(refund),
+                "UPDATE faction_storage SET quantity=quantity+1 WHERE faction_id=%d AND item_type='WEAPON' AND item_key='%e'",
+                factionid,key);
+            mysql_tquery(g_SQL,refund);
+        }
+        return 1;
+    }
+    if(mysql_errno(g_SQL)) return Error(playerid,"Pengambilan senjata gagal. Periksa MySQL log.");
     new ok,ammo;
     if(cache_num_rows()){cache_get_value_name_int(0,"success",ok);cache_get_value_name_int(0,"ammo",ammo);}
     if(!ok) return Error(playerid,"Stok senjata atau peluru faction tidak mencukupi.");
     GivePlayerWeapon(playerid,weaponid,ammo);
     new name[24]; FT_WeaponName(weaponid,name,sizeof(name));
     Info(playerid,"%s berhasil diambil dari locker.",name);
-    FactionCore_Log(pData[playerid][pFaction],dbid,"WEAPON_TAKE",name);
+    FactionCore_Log(factionid,dbid,"WEAPON_TAKE",name);
     return 1;
 }
 stock FT_AskArmor(playerid)
 {
+    FT_LockerFaction[playerid]=pData[playerid][pFaction];
+    FT_LockerRank[playerid]=pData[playerid][pFactionRank];
+    FT_LockerDbId[playerid]=pData[playerid][pID];
     ShowPlayerDialog(playerid,FT_ARMOR_AMOUNT,DIALOG_STYLE_MSGBOX,"Faction Armor",
         "Ambil 1 unit armor faction?\n\n1 unit armor = 80 armor value.\nStorage akan berkurang 80 value dan kamu menerima 80 armor.",
         "Take","Cancel");
@@ -313,18 +363,56 @@ stock FT_AskArmor(playerid)
 stock FT_TakeArmor(playerid,amount)
 {
     if(amount!=FT_ARMOR_UNIT) return Error(playerid,"Pengambilan armor faction ditetapkan 80 value per unit.");
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=FT_LockerDbId[playerid]||
+        pData[playerid][pFaction]!=FT_LockerFaction[playerid]||
+        pData[playerid][pFactionRank]!=FT_LockerRank[playerid]||
+        !Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty])
+        return Error(playerid,"Sesi PD Locker berubah. Buka kembali /locker.");
     if(pData[playerid][pFactionArmor]) return Error(playerid,"Kamu masih membawa armor faction.");
     new Float:current; GetPlayerArmour(playerid,current);
     if(current>0.0) return Error(playerid,"Lepas armor lain terlebih dahulu.");
     new query[256];
-    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_TakeArmor(%d,%d,%d)",pData[playerid][pFaction],amount,pData[playerid][pID]);
-    mysql_tquery(g_SQL,query,"FT_OnArmorTaken","ddd",playerid,pData[playerid][pID],amount);
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT Faction_HasPermission(%d,%d,'locker.armor') AS allowed",
+        FT_LockerFaction[playerid],FT_LockerRank[playerid]);
+    mysql_tquery(g_SQL,query,"FT_OnArmorPermission","ddd",playerid,FT_LockerDbId[playerid],amount);
     return 1;
 }
-forward FT_OnArmorTaken(playerid,dbid,amount);
-public FT_OnArmorTaken(playerid,dbid,amount)
+forward FT_OnArmorPermission(playerid,dbid,amount);
+public FT_OnArmorPermission(playerid,dbid,amount)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||
+        pData[playerid][pFaction]!=FT_LockerFaction[playerid]||
+        pData[playerid][pFactionRank]!=FT_LockerRank[playerid]||!pData[playerid][pOnDuty]) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows()) return Error(playerid,"Gagal memvalidasi akses armor faction.");
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Permission locker.armor tidak tersedia.");
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_TakeArmor(%d,%d,%d)",
+        FT_LockerFaction[playerid],amount,dbid);
+    mysql_tquery(g_SQL,query,"FT_OnArmorTaken","dddd",
+        playerid,dbid,amount,FT_LockerFaction[playerid]);
+    return 1;
+}
+forward FT_OnArmorTaken(playerid,dbid,amount,factionid);
+public FT_OnArmorTaken(playerid,dbid,amount,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid||
+        pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=FT_LockerRank[playerid]||
+        !pData[playerid][pOnDuty])
+    {
+        if(!mysql_errno(g_SQL))
+        {
+            new refund[192];
+            mysql_format(g_SQL,refund,sizeof(refund),
+                "UPDATE faction_storage SET quantity=quantity+%d WHERE faction_id=%d AND item_type='ARMOR' AND item_key='ARMOR'",
+                amount,factionid);
+            mysql_tquery(g_SQL,refund);
+        }
+        return 1;
+    }
+    if(mysql_errno(g_SQL)) return Error(playerid,"Pengambilan armor gagal. Periksa MySQL log.");
     new ok,stockCount;
     if(cache_num_rows()){cache_get_value_name_int(0,"success",ok);cache_get_value_name_int(0,"stock",stockCount);}
     if(!ok) return Error(playerid,"Stok armor faction tidak mencukupi.");
@@ -332,7 +420,7 @@ public FT_OnArmorTaken(playerid,dbid,amount)
     pData[playerid][pFactionArmorIssued]=amount;
     SetPlayerArmourEx(playerid,float(amount));
     Info(playerid,"Armor faction %d berhasil diambil. Sisa stok: %d.",amount,stockCount);
-    FactionCore_Log(pData[playerid][pFaction],dbid,"ARMOR_TAKE","Armor diambil dari locker");
+    FactionCore_Log(factionid,dbid,"ARMOR_TAKE","Armor diambil dari locker");
     return 1;
 }
 
