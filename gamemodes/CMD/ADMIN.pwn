@@ -3564,10 +3564,10 @@ public Admin_OnCertificateSaved(playerid,actorDbId,targetDbId,targetid,days)
         format(detail,sizeof(detail),"%s %d days",AD_CertCode[playerid],days);
         StaffCommandLog("GIVECERT",playerid,
             (IsPlayerConnected(targetid)&&pData[targetid][pID]==targetDbId)?targetid:INVALID_PLAYER_ID,detail);
-        Servers(playerid,"Sertifikat %s berhasil diterbitkan untuk %s selama %d hari.",
+        Info(playerid,"Sertifikat %s berhasil diterbitkan untuk %s selama %d hari.",
             AD_CertCode[playerid],targetName,days);
         if(IsPlayerConnected(targetid)&&pData[targetid][pID]==targetDbId)
-            Servers(targetid,"Admin %s memberikan sertifikat %s selama %d hari.",
+            Info(targetid,"Admin %s memberikan sertifikat %s selama %d hari.",
                 pData[playerid][pName],AD_CertCode[playerid],days);
     }
     return 1;
