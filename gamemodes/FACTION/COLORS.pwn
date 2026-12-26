@@ -428,7 +428,7 @@ stock FC_ColorOpenGrid(playerid,mode,page)
     FC_ColorPanel[playerid]=CreatePlayerTextDraw(playerid,133.0,48.0,"_");
     PlayerTextDrawFont(playerid,FC_ColorPanel[playerid],1);
     PlayerTextDrawLetterSize(playerid,FC_ColorPanel[playerid],0.0,0.0);
-    PlayerTextDrawTextSize(playerid,FC_ColorPanel[playerid],505.0,365.0);
+    PlayerTextDrawTextSize(playerid,FC_ColorPanel[playerid],372.0,317.0);
     PlayerTextDrawUseBox(playerid,FC_ColorPanel[playerid],1);
     PlayerTextDrawBoxColor(playerid,FC_ColorPanel[playerid],0x101820EE);
     PlayerTextDrawColor(playerid,FC_ColorPanel[playerid],0xFFFFFFFF);
