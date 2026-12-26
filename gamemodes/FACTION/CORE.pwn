@@ -1995,9 +1995,11 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return FactionCore_ShowRankEditor(playerid);
         new factionid=GetPVarInt(playerid,"FC_EDIT_FACTION"),rank=GetPVarInt(playerid,"FC_RANK_EDIT_LEVEL"),query[768];
         if(factionid<1||rank<1||rank>20) return Error(playerid,"Permintaan hapus rank tidak valid.");
+        if(pData[playerid][pID]<1||GetPVarInt(playerid,"FC_EDIT_FACTION")!=factionid)
+            return Error(playerid,"Sesi rank sudah berubah. Buka kembali Rank Management.");
         mysql_format(g_SQL,query,sizeof(query),
             "DELETE FROM faction_ranks WHERE faction_id=%d AND rank_level=%d AND NOT EXISTS(SELECT 1 FROM players p WHERE p.faction=%d AND p.factionrank=%d) AND (%d>=5 OR (%d=%d AND %d<%d AND Faction_HasPermission(%d,%d,'rank.manage')=1))",
-            factionid,rank,factionid,rank,pData[playerid][pAdmin],factionid,pData[playerid][pFaction],rank,pData[playerid][pFactionRank],pData[playerid][pFactionRank]);
+            factionid,rank,factionid,rank,pData[playerid][pAdmin],factionid,pData[playerid][pFaction],rank,pData[playerid][pFactionRank],factionid,pData[playerid][pFactionRank]);
         mysql_tquery(g_SQL,query,"FC_OnRankDeleted","dddd",playerid,pData[playerid][pID],factionid,rank);
         return 1;
     }
@@ -2085,6 +2087,7 @@ stock FactionCore_ShowRankEditor(playerid)
     if(factionid<1) return Error(playerid,"Faction rank tidak valid.");
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
+    SetPVarInt(playerid,"FP_RETURN_RANK",1);
     if(pData[playerid][pAdmin]>=5)
         mysql_format(g_SQL,query,sizeof(query),"SELECT r.rank_level,r.rank_name,COALESCE(t.tier_name,'Unassigned') AS tier_name FROM faction_ranks r LEFT JOIN faction_permission_tiers t ON t.id=r.permission_tier_id WHERE r.faction_id=%d ORDER BY r.rank_level LIMIT %d",factionid,FC_MAX_RANKS);
     else
@@ -2092,17 +2095,34 @@ stock FactionCore_ShowRankEditor(playerid)
     mysql_tquery(g_SQL,query,"FC_OnRankList","ddd",playerid,pData[playerid][pID],factionid);
     return 1;
 }
+forward FC_OnEmptyRankManageCheck(playerid,playerdbid);
+public FC_OnEmptyRankManageCheck(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Permission rank.manage gagal diperiksa.");
+    new allowed;
+    if(cache_num_rows()) cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Rank kamu belum memiliki izin rank.manage.");
+    new list[256];
+    format(list,sizeof(list),"TIER MANAGER\tPermission Tiers\tOpen\nNEW\tAdd Rank\t-\n");
+    SetPVarInt(playerid,"FC_RANK_UI",1);
+    return ShowPlayerDialog(playerid,FC_RANK_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Rank Management",list,"Select","Close");
+}
+
 forward FC_OnRankList(playerid,playerdbid,factionid);
 public FC_OnRankList(playerid,playerdbid,factionid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||GetPVarInt(playerid,"FC_EDIT_FACTION")!=factionid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Query daftar rank gagal dijalankan. Periksa MySQL log.");
     FC_RankCount[playerid]=cache_num_rows();
-    if(!FC_RankCount[playerid])
+    if(!FC_RankCount[playerid]&&pData[playerid][pAdmin]<5)
     {
-        if(pData[playerid][pAdmin]>=5)
-            return Error(playerid,"Rank faction belum tersedia di database. Periksa migration faction core dan seed rank.");
-        return Error(playerid,"Rank kamu belum memiliki izin rank.manage atau daftar rank belum tersedia.");
+        new check[256];
+        mysql_format(g_SQL,check,sizeof(check),
+            "SELECT Faction_HasPermission(%d,%d,'rank.manage') AS allowed",
+            factionid,pData[playerid][pFactionRank]);
+        mysql_tquery(g_SQL,check,"FC_OnEmptyRankManageCheck","dd",playerid,playerdbid);
+        return 1;
     }
     new list[2048],line[128],rankname[32];
     format(list,sizeof(list),"Level\tRank\tTier\n");
