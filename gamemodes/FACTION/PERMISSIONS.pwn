@@ -1,10 +1,10 @@
 // Faction permission tier manager.
-#define FP_TIERS 62200
-#define FP_TIER_ACTIONS 62201
-#define FP_TIER_NAME 62202
-#define FP_RANKS 62203
-#define FP_PERMS 62204
-#define FP_TIER_DELETE_CONFIRM 62205
+#define FP_TIERS 31020
+#define FP_TIER_ACTIONS 31021
+#define FP_TIER_NAME 31022
+#define FP_RANKS 31023
+#define FP_PERMS 31024
+#define FP_TIER_DELETE_CONFIRM 31025
 
 #define FP_MAX_TIERS 24
 #define FP_MAX_RANKS 24
