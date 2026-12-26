@@ -1459,6 +1459,7 @@ stock FactionCore_StartInvoice(playerid,targetid)
     ShowPlayerDialog(playerid,FC_INV_AMOUNT,DIALOG_STYLE_INPUT,"Invoice - Harga","Masukkan nominal invoice:","Next","Cancel"); return 1;
 }
 
+forward FactionCore_OnSkinSelected(playerid, skin);
 public FactionCore_OnSkinSelected(playerid, skin)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pAdmin]<5||
