@@ -93,6 +93,14 @@ jobs:
                       raise SystemExit(f"{path}: request_id wajib string unik 8-80 karakter [A-Za-z0-9._-].")
                   if len(current_ids.get(rid, [])) != 1:
                       raise SystemExit(f"{path}: request_id '{rid}' tidak unik di mcp/requests/*.json.")
+                  if before != zero:
+                      pattern = f'"request_id"\\s*:\\s*"{re.escape(rid)}"'
+                      historical = subprocess.check_output(
+                          ["git", "log", before, "--format=%H", "-G", pattern, "--", "mcp/requests"],
+                          text=True
+                      ).splitlines()
+                      if historical:
+                          raise SystemExit(f"{path}: request_id '{rid}' pernah dipakai pada commit sebelumnya; buat ID baru.")
 
                   tool = request.get("tool_name")
                   args = request.get("arguments")
