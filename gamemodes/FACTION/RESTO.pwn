@@ -442,7 +442,19 @@ forward FactionResto_OnInvoiceFulfilled(playerid,playerdbid,factionid,invoiceid,
 public FactionResto_OnInvoiceFulfilled(playerid,playerdbid,factionid,invoiceid,const recipe[])
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
-        pData[playerid][pID]!=playerdbid) return 1;
+        pData[playerid][pID]!=playerdbid)
+    {
+        new restoreQuery[256],resetQuery[256];
+        mysql_format(g_SQL,restoreQuery,sizeof(restoreQuery),
+            "UPDATE faction_storage SET quantity=quantity+1,updated_at=NOW() WHERE faction_id=%d AND item_type='FOOD_READY' AND item_key='%e'",
+            factionid,recipe);
+        mysql_format(g_SQL,resetQuery,sizeof(resetQuery),
+            "UPDATE faction_public_service_orders SET status=0,processing_at=NULL WHERE invoice_id=%d AND receiver_id=%d AND status=2",
+            invoiceid,playerdbid);
+        mysql_tquery(g_SQL,restoreQuery);
+        mysql_tquery(g_SQL,resetQuery);
+        return 1;
+    }
     if(mysql_errno(g_SQL)||!cache_num_rows())
         return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,"restaurant_food",false,
             "Database tidak dapat memuat menu RESTO.");
