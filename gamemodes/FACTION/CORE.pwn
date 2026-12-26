@@ -1376,16 +1376,45 @@ public FactionCore_OnDelete(playerid,id)
 
 CMD:management(playerid,params[])
 {
+    #pragma unused params
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu tidak tergabung dalam faction.");
     new query[768];
+    if(pData[playerid][pAdmin]>=5)
+    {
+        mysql_format(g_SQL,query,sizeof(query),
+            "SELECT name,type FROM factions WHERE id=%d AND is_active=1 LIMIT 1",
+            pData[playerid][pFaction]);
+        printf("[MANAGEMENT] admin request player=%d dbid=%d faction=%d admin=%d",
+            playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pAdmin]);
+        if(!mysql_tquery(g_SQL,query,"FC_OnManageAdmin","dd",playerid,pData[playerid][pID]))
+            return Error(playerid,"Query Admin Management gagal dijalankan.");
+        return 1;
+    }
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.id,f.name,f.type,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d JOIN faction_points p ON p.faction_id=f.id AND p.point_type='management' WHERE f.id=%d AND f.is_active=1 AND (%d>=5 OR Faction_HasPermission(f.id,r.rank_level,'management.access')=1) LIMIT 1",
-        pData[playerid][pFactionRank],pData[playerid][pFaction],pData[playerid][pAdmin]);
-    printf("[MANAGEMENT] request player=%d dbid=%d faction=%d rank=%d admin=%d world=%d interior=%d",
-        playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],pData[playerid][pAdmin],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
+        "SELECT f.id,f.name,f.type,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d JOIN faction_points p ON p.faction_id=f.id AND p.point_type='management' WHERE f.id=%d AND f.is_active=1 AND Faction_HasPermission(f.id,r.rank_level,'management.access')=1 LIMIT 1",
+        pData[playerid][pFactionRank],pData[playerid][pFaction]);
+    printf("[MANAGEMENT] member request player=%d dbid=%d faction=%d rank=%d world=%d interior=%d",
+        playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
     if(!mysql_tquery(g_SQL,query,"FactionCore_OnManage","dd",playerid,pData[playerid][pID]))
         return Error(playerid,"Query Management Locker gagal dijalankan.");
     return 1;
+}
+forward FC_OnManageAdmin(playerid,dbid);
+public FC_OnManageAdmin(playerid,dbid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=dbid||pData[playerid][pAdmin]<5) return 1;
+    if(mysql_errno(g_SQL))
+        return Error(playerid,"Database gagal memuat Admin Management.");
+    if(!cache_num_rows())
+        return Error(playerid,"Faction aktif untuk akun ini tidak ditemukan.");
+    new factiontype[12];
+    cache_get_value_name(0,"name",FC_ManageFactionName[playerid],sizeof(FC_ManageFactionName[]));
+    cache_get_value_name(0,"type",factiontype,sizeof(factiontype));
+    FC_IsGovManage[playerid]=!strcmp(factiontype,"GOV",true);
+    printf("[MANAGEMENT] admin menu opened player=%d faction=%d type=%s",
+        playerid,pData[playerid][pFaction],factiontype);
+    return FactionCore_ShowManagementMenu(playerid);
 }
 stock FactionCore_ShowManagementMenu(playerid)
 {
