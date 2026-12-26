@@ -750,7 +750,10 @@ stock FactionCore_ShowLockerEditor(playerid,factionid)
 }
 stock FactionCore_ShowLockerContents(playerid,factionid)
 {
+    if(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=factionid)
+        return Error(playerid,"Locker skin hanya dapat diatur untuk faction sendiri.");
     FC_EditFaction[playerid]=factionid;
+    FC_EditFactionDbId[playerid]=pData[playerid][pID];
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_LOCKER_CONTENTS,DIALOG_STYLE_LIST,"Faction Locker - Skins Only",
         "Manage Skin per Rank","Pilih","Kembali");
@@ -1568,8 +1571,10 @@ forward FC_OnUniformOptionSaved(playerid,playerdbid,factionid,ranklevel,skinid);
 public FC_OnUniformOptionSaved(playerid,playerdbid,factionid,ranklevel,skinid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
-        pData[playerid][pAdmin]<5||FC_EditFaction[playerid]!=factionid) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Skin uniform gagal ditambahkan. Periksa database.");
+        FC_EditFactionDbId[playerid]!=playerdbid||FC_EditFaction[playerid]!=factionid||
+        (pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=factionid)) return 1;
+    if(mysql_errno(g_SQL)||cache_affected_rows()<1)
+        return Error(playerid,"Skin uniform gagal ditambahkan. Periksa rank, izin locker.manage, dan database.");
     Info(playerid,"Skin %d berhasil ditambahkan sebagai pilihan rank %d.",skinid,ranklevel);
     return FactionCore_ShowLockerContents(playerid,factionid);
 }
@@ -1581,13 +1586,14 @@ public FactionCore_OnSkinSelected(playerid, skin)
 
     if(FC_PendingSkinRank[playerid]>0)
     {
-        if(pData[playerid][pAdmin]<5||FC_EditFactionDbId[playerid]!=pData[playerid][pID]||
-            FC_EditFaction[playerid]<1)
-            return Error(playerid,"Sesi edit skin rank tidak valid. Buka kembali /editfaction.");
-        new query[256],factionid=FC_EditFaction[playerid],rank=FC_PendingSkinRank[playerid];
+        if(FC_EditFactionDbId[playerid]!=pData[playerid][pID]||
+            FC_EditFaction[playerid]<1||
+            (pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=FC_EditFaction[playerid]))
+            return Error(playerid,"Sesi edit skin rank tidak valid. Buka kembali Faction Configuration.");
+        new query[512],factionid=FC_EditFaction[playerid],rank=FC_PendingSkinRank[playerid];
         mysql_format(g_SQL,query,sizeof(query),
-            "INSERT IGNORE INTO faction_uniform_options(faction_id,rank_level,skin_id) VALUES(%d,%d,%d)",
-            factionid,rank,skin);
+            "INSERT IGNORE INTO faction_uniform_options(faction_id,rank_level,skin_id) SELECT %d,%d,%d WHERE (%d>=5 OR Faction_HasPermission(%d,%d,'locker.manage')=1) AND EXISTS(SELECT 1 FROM faction_ranks WHERE faction_id=%d AND rank_level=%d)",
+            factionid,rank,skin,pData[playerid][pAdmin],factionid,pData[playerid][pFactionRank],factionid,rank);
         mysql_tquery(g_SQL,query,"FC_OnUniformOptionSaved","ddddd",
             playerid,pData[playerid][pID],factionid,rank,skin);
         FC_PendingSkinRank[playerid]=0;
