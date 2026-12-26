@@ -378,10 +378,10 @@ stock FC_HexRgb(const hex[])
     }
     return value;
 }
-stock FC_ColorDestroyGrid(playerid)
+stock FC_ColorDestroyGrid(playerid,bool:cancel=true)
 {
     if(!FC_ColorGridActive[playerid]) return 1;
-    CancelSelectTextDraw(playerid);
+    if(cancel) CancelSelectTextDraw(playerid);
     PlayerTextDrawDestroy(playerid,FC_ColorPanel[playerid]);
     PlayerTextDrawDestroy(playerid,FC_ColorTitle[playerid]);
     PlayerTextDrawDestroy(playerid,FC_ColorHint[playerid]);
@@ -553,7 +553,7 @@ CMD:listcolor(playerid,params[])
 stock FactionColor_Cancel(playerid)
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!FC_ColorGridActive[playerid]) return 0;
-    FC_ColorDestroyGrid(playerid);
+    FC_ColorDestroyGrid(playerid,false);
     return 1;
 }
 public FactionColor_OnClick(playerid,playertextid)
@@ -601,10 +601,3 @@ stock FactionColor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     return 0;
 }
 
-
-hook OnPlayerDisconnect(playerid, reason)
-{
-    #pragma unused reason
-    if(FC_ColorGridActive[playerid]) FC_ColorDestroyGrid(playerid);
-    return 1;
-}
