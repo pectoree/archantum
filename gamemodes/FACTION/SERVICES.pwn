@@ -51,6 +51,7 @@ new bool:SVC_PayWaiting[MAX_PLAYERS];
 new SVC_PayActor[MAX_PLAYERS],SVC_PayActorDb[MAX_PLAYERS],SVC_PayTarget[MAX_PLAYERS],SVC_PayTargetDb[MAX_PLAYERS];
 new SVC_PayAction[MAX_PLAYERS],SVC_PayOverride[MAX_PLAYERS],SVC_PayFaction[MAX_PLAYERS],SVC_PayRank[MAX_PLAYERS];
 new SVC_PayService[MAX_PLAYERS][40];
+new SVC_NewsText[MAX_PLAYERS][128],SVC_NewsTarget[MAX_PLAYERS],SVC_NewsMode[MAX_PLAYERS];
 
 stock FactionServices_HasIDCard(playerid)
 {
@@ -803,8 +804,55 @@ stock FactionServices_OnDisconnect(playerid)
     SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
     SVC_AdTarget[playerid]=INVALID_PLAYER_ID;
     SVC_AdText[playerid][0]=EOS;
+    SVC_NewsText[playerid][0]=EOS;
+    SVC_NewsTarget[playerid]=INVALID_PLAYER_ID;
+    SVC_NewsMode[playerid]=0;
+    SVC_PayWaiting[playerid]=false;
+    SVC_PendingPermDbId[playerid]=0;
     SVC_TargetCount[playerid]=0;
     SVC_StaffMode[playerid]=0;
+    return 1;
+}
+
+forward SVC_OnNewsPermission(playerid,playerdbid,factionid,ranklevel,mode);
+public SVC_OnNewsPermission(playerid,playerdbid,factionid,ranklevel,mode)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid||
+        pData[playerid][pFactionRank]!=ranklevel||!pData[playerid][pOnDuty]||
+        !Faction_IsType(playerid,"NEWS")||!SVC_StaffMode[playerid]) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Gagal memvalidasi permission NEWS.");
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed)
+        return Error(playerid,"Rank kamu tidak memiliki permission untuk tindakan NEWS ini.");
+    if(mode==1)
+        return News_Request(playerid,2,SVC_NewsText[playerid],INVALID_PLAYER_ID);
+    if(mode==2)
+    {
+        new guest=SVC_NewsTarget[playerid];
+        if(guest==INVALID_PLAYER_ID||!IsPlayerConnected(guest)||
+            pData[guest][pNewsGuest]!=playerid)
+            return Error(playerid,"Undangan LIVE sudah tidak valid.");
+        return News_Request(guest,5,SVC_NewsText[playerid],playerid);
+    }
+    return 1;
+}
+stock SVC_RequestNewsPermission(playerid,const permission[],mode,const text[],targetid=INVALID_PLAYER_ID)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        !pData[playerid][pOnDuty]||!Faction_IsType(playerid,"NEWS"))
+        return Error(playerid,"Kamu harus On Duty di NEWS.");
+    SVC_NewsMode[playerid]=mode;
+    SVC_NewsTarget[playerid]=targetid;
+    format(SVC_NewsText[playerid],128,"%s",text);
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
+        pData[playerid][pFaction],pData[playerid][pFactionRank],permission);
+    mysql_tquery(g_SQL,query,"SVC_OnNewsPermission","ddddd",
+        playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],mode);
     return 1;
 }
 
@@ -1096,7 +1144,7 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
             return Error(playerid,"Kamu harus On Duty di NEWS untuk mengirim broadcast.");
         if(isnull(inputtext)||strlen(inputtext)>127)
             return Error(playerid,"Teks broadcast wajib diisi dan maksimal 127 karakter.");
-        return News_Request(playerid,2,inputtext,INVALID_PLAYER_ID);
+        return SVC_RequestNewsPermission(playerid,"service.broadcast_send",1,inputtext);
     }
     if(dialogid==SVC_NEWS_LIVE_TEXT)
     {
@@ -1107,7 +1155,7 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         if(isnull(inputtext)||strlen(inputtext)>127)
             return Error(playerid,"Teks LIVE wajib diisi dan maksimal 127 karakter.");
         SVC_AdTarget[playerid]=INVALID_PLAYER_ID;
-        return News_Request(guest,5,inputtext,playerid);
+        return SVC_RequestNewsPermission(playerid,"service.live_broadcast",2,inputtext,guest);
     }
     if(dialogid==SVC_NEWS_AD)
     {
