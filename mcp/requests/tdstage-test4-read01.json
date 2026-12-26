@@ -1,0 +1,8 @@
+{
+  "request_id": "tdstage-test4-20261227-read01",
+  "tool_name": "file_read",
+  "arguments": {
+    "path": "samp/TEXTDRAW.pwn"
+  },
+  "confirm": true
+}
