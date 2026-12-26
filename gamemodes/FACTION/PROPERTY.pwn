@@ -127,8 +127,8 @@ stock FactionProperty_Confirm(playerid,listitem)
     return 1;
 }
 
-forward FactionProperty_OnServicePermission(playerid,buyerdbid,actorid,actordb,type);
-public FactionProperty_OnServicePermission(playerid,buyerdbid,actorid,actordb,type)
+forward FP_OnServicePerm(playerid,buyerdbid,actorid,actordb,type);
+public FP_OnServicePerm(playerid,buyerdbid,actorid,actordb,type)
 {
     if(playerid<0||playerid>=MAX_PLAYERS) return 1;
     FP_PermissionPending[playerid]=false;
@@ -161,7 +161,7 @@ stock FactionProperty_StartBuyback(playerid)
         mysql_format(g_SQL,query,sizeof(query),
             "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
             pData[actorid][pFaction],pData[actorid][pFactionRank],permission);
-        mysql_tquery(g_SQL,query,"FactionProperty_OnServicePermission","ddddd",
+        mysql_tquery(g_SQL,query,"FP_OnServicePerm","ddddd",
             playerid,pData[playerid][pID],actorid,FP_ActorDb[playerid],type);
         return 1;
     }
