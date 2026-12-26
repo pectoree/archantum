@@ -1546,6 +1546,7 @@ public LoadLunarSystem(playerid)
 #include "DISCORD\DCOMMANDS.pwn"
 #include "CMD\ADMIN.pwn"
 #include "DATA\INTERIOR.pwn"
+#include "FACTION\UI.pwn"
 #include "FACTION\CORE.pwn"
 #include "FACTION\PERMISSIONS.pwn"
 #include "FACTION\EDITOR.pwn"
@@ -3164,6 +3165,7 @@ public PDialog_OnPlayerConnect(playerid)
 
 public PDialog_OnPlayerDisconnect(playerid, reason)
 {
+	FactionUI_Reset(playerid,false);
 	FactionCore_RemovePresence(playerid);
 	FactionServices_OnDisconnect(playerid);
 	FactionCore_StopDuty(playerid,true);
