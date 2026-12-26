@@ -608,7 +608,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FE_WEAPON_LIST)
     {
-        if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
+        if(!response||!FE_WeaponConfigCount[playerid]) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
         if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||
             listitem<0||listitem>=FE_WeaponConfigCount[playerid]) return Error(playerid,"Pilihan senjata Storage tidak valid.");
         new query[256];
@@ -642,7 +642,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FE_STORAGE_ITEMS)
     {
-        if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
+        if(!response||!FE_StorageCount[playerid]) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
         if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||
             listitem<0||listitem>=FE_StorageCount[playerid]) return Error(playerid,"Item Storage tidak valid.");
         new query[256];
