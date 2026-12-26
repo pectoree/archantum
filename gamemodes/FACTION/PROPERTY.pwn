@@ -9,6 +9,7 @@ new FP_Type[MAX_PLAYERS], FP_Actor[MAX_PLAYERS], FP_ActorDb[MAX_PLAYERS];
 new FP_Staff[MAX_PLAYERS], FP_Selected[MAX_PLAYERS];
 new bool:FP_Pending[MAX_PLAYERS];
 new bool:FP_PermissionPending[MAX_PLAYERS];
+new FP_PermFaction[MAX_PLAYERS],FP_PermRank[MAX_PLAYERS];
 
 stock FactionProperty_OpenSale(actorid,targetid,propertytype,bool:staffmode)
 {
@@ -127,13 +128,16 @@ stock FactionProperty_Confirm(playerid,listitem)
     return 1;
 }
 
-forward FP_OnServicePerm(playerid,buyerdbid,actorid,actordb,type);
-public FP_OnServicePerm(playerid,buyerdbid,actorid,actordb,type)
+forward FP_OnServicePerm(playerid,buyerdbid,actorid,actordb,factionid,ranklevel,type);
+public FP_OnServicePerm(playerid,buyerdbid,actorid,actordb,factionid,ranklevel,type)
 {
     if(playerid<0||playerid>=MAX_PLAYERS) return 1;
     FP_PermissionPending[playerid]=false;
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=buyerdbid||
         !IsPlayerConnected(actorid)||pData[actorid][pID]!=actordb||
+        pData[actorid][pFaction]!=factionid||pData[actorid][pFactionRank]!=ranklevel||
+        !pData[actorid][pOnDuty]||!Faction_IsType(actorid,"GOV")||!NearPlayer(actorid,playerid,5.0)||
+        FP_PermFaction[playerid]!=factionid||FP_PermRank[playerid]!=ranklevel||
         FP_Actor[playerid]!=actorid||FP_ActorDb[playerid]!=actordb||
         FP_Type[playerid]!=type||!FP_Staff[playerid]) return 1;
     if(mysql_errno(g_SQL)||!cache_num_rows())
@@ -158,11 +162,14 @@ stock FactionProperty_StartBuyback(playerid)
         else if(type==3) format(permission,sizeof(permission),"service.sell_workshop");
         else return Error(playerid,"Jenis layanan buyback tidak valid.");
         FP_PermissionPending[playerid]=true;
+        FP_PermFaction[playerid]=pData[actorid][pFaction];
+        FP_PermRank[playerid]=pData[actorid][pFactionRank];
         mysql_format(g_SQL,query,sizeof(query),
             "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
             pData[actorid][pFaction],pData[actorid][pFactionRank],permission);
-        mysql_tquery(g_SQL,query,"FP_OnServicePerm","ddddd",
-            playerid,pData[playerid][pID],actorid,FP_ActorDb[playerid],type);
+        mysql_tquery(g_SQL,query,"FP_OnServicePerm","ddddddd",
+            playerid,pData[playerid][pID],actorid,FP_ActorDb[playerid],
+            FP_PermFaction[playerid],FP_PermRank[playerid],type);
         return 1;
     }
     return FP_StartBuybackAllowed(playerid);
