@@ -109,7 +109,17 @@ jobs:
                       raise SystemExit(f"{path}: confirm harus boolean jika diisi.")
 
                   green = {"textdraw_list", "textdraw_export"}
-                  yellow = {"textdraw_create", "textdraw_update", "textdraw_import", "textdraw_preview"}
+                  yellow = {"textdraw_create", "textdraw_update", "textdraw_import", "textdraw_preview", "file_write"}
+                  if tool == "file_write":
+                      target = args.get("path")
+                      parts = target.split("/") if isinstance(target, str) else []
+                      if (not isinstance(target, str) or not target.startswith("staging/")
+                          or target.startswith("/") or "\\" in target
+                          or any(part in ("", ".", "..") for part in parts)):
+                          raise SystemExit(f"{path}: file_write hanya boleh menulis path aman di dalam staging/.")
+                      if target != "staging/TEXTDRAW.pwn":
+                          raise SystemExit(f"{path}: pilot hanya mengizinkan staging/TEXTDRAW.pwn.")
+
                   if tool in green:
                       pass
                   elif tool in yellow:
@@ -143,6 +153,10 @@ jobs:
         with:
           ref: ${{ github.sha }}
 
+      - name: Fetch main source snapshot
+        if: contains(github.event.head_commit.message, 'stage: write source')
+        run: git fetch --no-tags --depth=1 origin main
+
       - name: Execute one validated MCP request
         env:
           MCP_URL: ${{ secrets.MCP_URL }}
@@ -158,17 +172,43 @@ jobs:
 
           node --input-type=module <<'NODE'
           import fs from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          import { createHash } from 'node:crypto';
 
           const request = JSON.parse(fs.readFileSync(process.env.REQUEST_FILE, 'utf8'));
           const requestId = process.env.EXPECTED_REQUEST_ID;
           if (request.request_id !== requestId) throw new Error('request_id tidak cocok dengan hasil deteksi.');
           const toolName = request.tool_name;
-          const args = request.arguments;
+          const args = { ...request.arguments };
+          let sourceSnapshot = null;
+          if (toolName === 'file_write') {
+            if (args.path !== 'staging/TEXTDRAW.pwn') throw new Error('RED BLOCK: target file di luar staging pilot.');
+            const content = execFileSync('git', ['show', 'FETCH_HEAD:gamemodes/DATA/TEXTDRAW.pwn'], { encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
+            const bytes = Buffer.byteLength(content, 'utf8');
+            const maxBytes = 256 * 1024;
+            if (bytes > maxBytes) throw new Error(`SOURCE TOO LARGE: ${bytes} bytes exceeds per-call bridge limit ${maxBytes}; file was not truncated or written. Split support must be designed before retry.`);
+            args.content = content;
+            sourceSnapshot = {
+              source: 'main:gamemodes/DATA/TEXTDRAW.pwn',
+              sourceCommit: execFileSync('git', ['rev-parse', 'FETCH_HEAD'], { encoding: 'utf8' }).trim(),
+              bytes,
+              sha256: createHash('sha256').update(content, 'utf8').digest('hex'),
+              maxBytes
+            };
+          }
 
           const green = new Set(['textdraw_list', 'textdraw_export']);
-          const yellow = new Set(['textdraw_create', 'textdraw_update', 'textdraw_import', 'textdraw_preview']);
+          const yellow = new Set(['textdraw_create', 'textdraw_update', 'textdraw_import', 'textdraw_preview', 'file_write']);
           if (!green.has(toolName) && !yellow.has(toolName)) throw new Error('RED BLOCK: tool tidak diizinkan.');
           if (yellow.has(toolName) && request.confirm !== true) throw new Error('YELLOW BLOCK: confirm: true wajib.');
+          if (toolName === 'file_write') {
+            const target = args?.path;
+            const parts = typeof target === 'string' ? target.split('/') : [];
+            if (typeof target !== 'string' || !target.startsWith('staging/') || target.startsWith('/') || target.includes('\\\\') || parts.some(p => !p || p === '.' || p === '..')) {
+              throw new Error('RED BLOCK: file_write hanya boleh menulis path aman di dalam staging/.');
+            }
+            if (target !== 'staging/TEXTDRAW.pwn') throw new Error('RED BLOCK: pilot hanya mengizinkan staging/TEXTDRAW.pwn.');
+          }
           if (toolName === 'textdraw_import' && (args.mode ?? 'merge') === 'replace') {
             throw new Error('RED BLOCK: textdraw_import mode replace dilarang.');
           }
@@ -306,7 +346,8 @@ jobs:
               request_id: requestId,
               request_file: process.env.REQUEST_FILE,
               tool_name: toolName,
-              arguments: args,
+              arguments: toolName === 'file_write' ? { path: args.path } : args,
+              sourceSnapshot,
               protocolVersion,
               sessionEstablished: Boolean(sessionId),
               inputSchema: tool.inputSchema,
