@@ -523,7 +523,7 @@ stock FC_ColorShowDetail(playerid,index)
         rgb=FC_PaletteRGB[index];
         format(hex,sizeof(hex),"%06X",rgb);
         format(title,sizeof(title),"Server Color #%d",index);
-        format(detail,sizeof(detail),"Name: %s\nID: %d\nPreview: {%s}████████{FFFFFF}\nHEX: #%s\nRGB: %d, %d, %d",
+        format(detail,sizeof(detail),"Name: %s\nID: %d\nPreview: {%s}########{FFFFFF}\nHEX: #%s\nRGB: %d, %d, %d",
             FC_PaletteName[index],index,hex,hex,(rgb>>16)&0xFF,(rgb>>8)&0xFF,rgb&0xFF);
     }
     else
@@ -531,7 +531,7 @@ stock FC_ColorShowDetail(playerid,index)
         format(hex,sizeof(hex),"%s",FC_VehicleHex[index]);
         rgb=FC_HexRgb(hex);
         format(title,sizeof(title),"Vehicle Color #%d",index);
-        format(detail,sizeof(detail),"GTA Vehicle Color ID: %d\nPreview: {%s}████████{FFFFFF}\nHEX: #%s\nRGB: %d, %d, %d",
+        format(detail,sizeof(detail),"GTA Vehicle Color ID: %d\nPreview: {%s}########{FFFFFF}\nHEX: #%s\nRGB: %d, %d, %d",
             index,hex,hex,(rgb>>16)&0xFF,(rgb>>8)&0xFF,rgb&0xFF);
     }
     FC_ColorDestroyGrid(playerid);
