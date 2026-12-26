@@ -14,6 +14,7 @@ new FS_ItemModel[MAX_PLAYERS][FS_MAX_ITEMS];
 new Float:FS_ItemWeight[MAX_PLAYERS][FS_MAX_ITEMS];
 new FS_ItemStock[MAX_PLAYERS][FS_MAX_ITEMS];
 new FS_SelectedItem[MAX_PLAYERS];
+new bool:FS_Pending[MAX_PLAYERS];
 new FS_Query[1024];
 
 stock FactionStorage_OpenItems(playerid)
@@ -22,6 +23,8 @@ stock FactionStorage_OpenItems(playerid)
         return Error(playerid,"Kamu harus menjadi anggota faction untuk membuka Storage.");
     if(!pData[playerid][pOnDuty])
         return Error(playerid,"Kamu harus On Duty untuk mengambil stok faction.");
+    if(FS_PlayerDbId[playerid]!=pData[playerid][pID]) FS_Pending[playerid]=false;
+    if(FS_Pending[playerid]) return Error(playerid,"Permintaan Storage sebelumnya masih diproses.");
     FS_Faction[playerid]=pData[playerid][pFaction];
     FS_PlayerDbId[playerid]=pData[playerid][pID];
     return ShowPlayerDialog(playerid,FS_MENU,DIALOG_STYLE_LIST,"Faction Locker - Items",
@@ -62,34 +65,88 @@ public FactionStorage_OnItems(playerid,playerdbid)
 }
 stock FactionStorage_TakeItem(playerid,index,amount)
 {
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        FS_Faction[playerid]<1||FS_Faction[playerid]!=pData[playerid][pFaction]||
+        FS_PlayerDbId[playerid]!=pData[playerid][pID]||!pData[playerid][pOnDuty])
+        return Error(playerid,"Sesi Storage tidak valid atau kamu sudah Off Duty.");
+    if(FS_Pending[playerid]) return Error(playerid,"Permintaan Storage sebelumnya masih diproses.");
     if(index<0||index>=FS_ItemCount[playerid]||amount<1||amount>FS_ItemStock[playerid][index])
         return Error(playerid,"Jumlah atau item Storage tidak valid.");
     if(!Inventory_IsKnownItem(FS_ItemKey[playerid][index]))
         return Error(playerid,"Item ini belum terdaftar pada inventory. Atur item di /editfaction.");
     FS_SelectedItem[playerid]=index;
+    FS_Pending[playerid]=true;
     mysql_format(g_SQL,FS_Query,sizeof(FS_Query),
-        "CALL Faction_TakeStorageItem(%d,'%e','%e',%d,%d)",
-        FS_Faction[playerid],FS_ItemType[playerid][index],FS_ItemKey[playerid][index],amount,pData[playerid][pID]);
-    mysql_tquery(g_SQL,FS_Query,"FactionStorage_OnItemTaken","dddd",playerid,FS_PlayerDbId[playerid],index,amount);
+        "SELECT Faction_HasPermission(%d,%d,'locker.items') AS allowed",
+        FS_Faction[playerid],pData[playerid][pFactionRank]);
+    mysql_tquery(g_SQL,FS_Query,"FactionStorage_OnTakePermission","dddd",
+        playerid,FS_PlayerDbId[playerid],index,amount);
     return 1;
 }
-forward FactionStorage_OnItemTaken(playerid,playerdbid,index,amount);
-public FactionStorage_OnItemTaken(playerid,playerdbid,index,amount)
+forward FactionStorage_OnTakePermission(playerid,playerdbid,index,amount);
+public FactionStorage_OnTakePermission(playerid,playerdbid,index,amount)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FS_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        FS_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+    {
+        FS_Pending[playerid]=false;
+        return Error(playerid,"Gagal memvalidasi permission Storage faction.");
+    }
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed||FS_Faction[playerid]!=pData[playerid][pFaction]||
+        !pData[playerid][pOnDuty]||index<0||index>=FS_ItemCount[playerid])
+    {
+        FS_Pending[playerid]=false;
+        return Error(playerid,"Akses Storage tidak tersedia atau sesi faction berubah.");
+    }
+    mysql_format(g_SQL,FS_Query,sizeof(FS_Query),
+        "CALL Faction_TakeStorageItem(%d,'%e','%e',%d,%d)",
+        FS_Faction[playerid],FS_ItemType[playerid][index],FS_ItemKey[playerid][index],amount,playerdbid);
+    mysql_tquery(g_SQL,FS_Query,"FactionStorage_OnItemTaken","dddddd",
+        playerid,playerdbid,index,amount,FS_Faction[playerid],pData[playerid][pFactionRank]);
+    return 1;
+}
+forward FactionStorage_OnItemTaken(playerid,playerdbid,index,amount,factionid,ranklevel);
+public FactionStorage_OnItemTaken(playerid,playerdbid,index,amount,factionid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        FS_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL))
+    {
+        FS_Pending[playerid]=false;
+        return Error(playerid,"Proses pengambilan Storage gagal. Periksa MySQL log.");
+    }
     new success;
     if(cache_num_rows()) cache_get_value_name_int(0,"success",success);
-    if(!success) return Error(playerid,"Stok item faction tidak mencukupi.");
+    if(!success)
+    {
+        FS_Pending[playerid]=false;
+        return Error(playerid,"Stok item faction tidak mencukupi.");
+    }
+    if(pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel||
+        !pData[playerid][pOnDuty]||FS_Faction[playerid]!=factionid)
+    {
+        mysql_format(g_SQL,FS_Query,sizeof(FS_Query),
+            "CALL Faction_ReturnStorageItem(%d,'%e','%e',%d,%f)",
+            factionid,FS_ItemType[playerid][index],FS_ItemKey[playerid][index],amount,FS_ItemWeight[playerid][index]);
+        mysql_tquery(g_SQL,FS_Query);
+        FS_Pending[playerid]=false;
+        return Error(playerid,"Status faction berubah. Stok telah dikembalikan ke Storage.");
+    }
     if(Inventory_Add(playerid,FS_ItemKey[playerid][index],FS_ItemModel[playerid][index],amount)==-1)
     {
         mysql_format(g_SQL,FS_Query,sizeof(FS_Query),
             "CALL Faction_ReturnStorageItem(%d,'%e','%e',%d,%f)",
-            FS_Faction[playerid],FS_ItemType[playerid][index],FS_ItemKey[playerid][index],amount,FS_ItemWeight[playerid][index]);
+            factionid,FS_ItemType[playerid][index],FS_ItemKey[playerid][index],amount,FS_ItemWeight[playerid][index]);
         mysql_tquery(g_SQL,FS_Query);
+        FS_Pending[playerid]=false;
         return Error(playerid,"Inventory penuh. Stok item dikembalikan ke Storage faction.");
     }
+    FS_Pending[playerid]=false;
     Info(playerid,"%d %s berhasil diambil dari Faction Storage.",amount,FS_ItemKey[playerid][index]);
-    FactionCore_Log(FS_Faction[playerid],playerdbid,"STORAGE_TAKE",FS_ItemKey[playerid][index]);
+    FactionCore_Log(factionid,playerdbid,"STORAGE_TAKE",FS_ItemKey[playerid][index]);
     return FactionStorage_LoadItems(playerid);
 }
 stock FactionStorage_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
