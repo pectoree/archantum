@@ -4,12 +4,11 @@
 #define FG_DLG_BROKE_MENU 30042
 #define FG_DLG_COMPONENT_AMOUNT 30043
 #define FG_DLG_INFO 30044
-#define FG_DLG_MODEL_PREVIEW 30045
 #define FG_MAX_CHOICES 40
 
 new FG_ChoiceIds[MAX_PLAYERS][FG_MAX_CHOICES];
 new FG_ChoiceCount[MAX_PLAYERS];
-new FG_PreviewGarageId[MAX_PLAYERS],FG_PreviewColor1[MAX_PLAYERS],FG_PreviewColor2[MAX_PLAYERS],FG_PreviewPlayerDbId[MAX_PLAYERS];
+new FG_AddGarageId[MAX_PLAYERS],FG_AddColor1[MAX_PLAYERS],FG_AddColor2[MAX_PLAYERS],FG_AddPlayerDbId[MAX_PLAYERS];
 new FG_SelectedGarage[MAX_PLAYERS];
 new FG_RepairPoint[MAX_PLAYERS];
 new Float:FG_RepairX[MAX_PLAYERS], Float:FG_RepairY[MAX_PLAYERS], Float:FG_RepairZ[MAX_PLAYERS], Float:FG_RepairA[MAX_PLAYERS];
@@ -697,18 +696,6 @@ public FactionGarage_OnModelSelected(playerid, model)
 
 stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
-    if(dialogid==FG_DLG_MODEL_PREVIEW)
-    {
-        if(!response) return 1;
-        if(listitem<0||listitem>211) return Error(playerid,"Model kendaraan tidak valid.");
-        new model=400+listitem,query[512],garageid=FG_PreviewGarageId[playerid];
-        if(garageid<1) return Error(playerid,"Sesi pemilihan garage sudah tidak valid.");
-        mysql_format(g_SQL,query,sizeof(query),
-            "INSERT INTO faction_vehicles(faction_id,model_id,color1,color2,home_garage_id,component_cost,active,broke,is_spawned,vehicle_health) SELECT faction_id,%d,%d,%d,id,10,1,0,0,1000 FROM faction_garages WHERE id=%d AND garage_type='MAIN' AND active=1",
-            model,FG_PreviewColor1[playerid],FG_PreviewColor2[playerid],garageid);
-        mysql_tquery(g_SQL,query,"FactionGarage_OnVehicleAdded","dd",playerid,pData[playerid][pID]);
-        return 1;
-    }
     #pragma unused inputtext
     if(dialogid==FG_DLG_INFO) return 1;
     if(dialogid==FG_DLG_BROKE_MENU)
