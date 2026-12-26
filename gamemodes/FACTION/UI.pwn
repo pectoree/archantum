@@ -294,6 +294,15 @@ stock FactionUI_Open(playerid, mode, itemcount, title[], description[])
     return 1;
 }
 
+stock FactionUI_Cancel(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!FUI_Active[playerid]) return 0;
+    if(FUI_Mode[playerid]==FUI_SKIN)
+        CallLocalFunction("FC_OnSkinClose","d",playerid);
+    FactionUI_Reset(playerid,false);
+    return 1;
+}
+
 public FactionUI_OnClick(playerid, playertextid)
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!FUI_Active[playerid]) return 0;
