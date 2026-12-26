@@ -277,9 +277,9 @@ public FactionGarage_OnListVehicles(playerid,playerdbid,garageid)
 stock FG_CanManageFleet(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
-        pData[playerid][pID]!=FG_AdminDbId[playerid]||
-        FG_AdminSelectedFaction[playerid]<1) return 0;
+        pData[playerid][pID]!=FG_AdminDbId[playerid]) return 0;
     if(pData[playerid][pAdmin]>=5) return FG_AdminGarageId[playerid]>0;
+    if(FG_AdminSelectedFaction[playerid]<1) return 0;
     return FG_AdminGarageId[playerid]==0&&
         pData[playerid][pFaction]==FG_AdminSelectedFaction[playerid]&&
         pData[playerid][pFactionRank]==FG_AdminRank[playerid];
