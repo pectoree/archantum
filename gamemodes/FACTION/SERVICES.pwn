@@ -385,6 +385,8 @@ public SVC_OnPayPermission(actorid,actordb,targetid,targetdb,action,overrideDb)
 stock FactionServices_Pay(actorid,targetid,service[],action,actorDbOverride=0)
 {
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]) return Error(actorid,"Player layanan tidak ditemukan.");
+    if(!SVC_StaffMode[actorid]&&actorid!=targetid)
+        return Error(actorid,"Sesi petugas layanan tidak aktif.");
     if(SVC_StaffMode[actorid])
     {
         if(!IsPlayerConnected(actorid)||!pData[actorid][IsLoggedIn]||!pData[actorid][pOnDuty]||
