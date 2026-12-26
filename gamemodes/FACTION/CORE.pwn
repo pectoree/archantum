@@ -2088,7 +2088,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==FC_LOG_CATEGORIES)
     {
         if(!response) return FactionCore_ShowManagementMenu(playerid);
-        if(listitem<0||listitem>7) return Error(playerid,"Kategori log tidak valid.");
+        if(listitem<0||listitem>8) return Error(playerid,"Kategori log tidak valid.");
         return FactionCore_LoadLogs(playerid,listitem);
     }
     if(dialogid==FC_LOG_ENTRIES)
@@ -2530,13 +2530,13 @@ public FC_OnLogsAccess(playerid,playerdbid,factionid,ranklevel)
     cache_get_value_name_int(0,"allowed",allowed);
     if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission logs.view.");
     return ShowPlayerDialog(playerid,FC_LOG_CATEGORIES,DIALOG_STYLE_LIST,"Faction Log Categories",
-        "All Logs\nMembers & Ranks\nFaction & Points\nFinance\nServices & Tables\nVehicles & Garage\nDNA Records\nOther / Unclassified",
+        "All Logs\nMembers & Ranks\nFaction & Points\nFinance\nServices & Tables\nVehicles & Garage\nPermission & Storage\nDNA Records\nOther / Unclassified",
         "Open","Back");
 }
 stock FactionCore_LoadLogs(playerid,category)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
-        pData[playerid][pFaction]<1||category<0||category>7)
+        pData[playerid][pFaction]<1||category<0||category>8)
         return Error(playerid,"Kategori Faction Logs tidak valid.");
     FC_LogCategory[playerid]=category;
     new filter[640],query[2048];
@@ -2548,8 +2548,9 @@ stock FactionCore_LoadLogs(playerid,category)
         case 3: format(filter,sizeof(filter),"(h.action LIKE 'MONEY_%%' OR h.action LIKE 'INVOICE_%%' OR h.action LIKE 'TREASURY_%%')");
         case 4: format(filter,sizeof(filter),"(h.action LIKE 'SERVICE_%%' OR h.action LIKE 'TABLE_%%' OR h.action LIKE 'CRAFT_%%' OR h.action LIKE 'RESTO_%%' OR h.action LIKE 'PUBLIC_%%' OR h.action LIKE 'ARREST_%%')");
         case 5: format(filter,sizeof(filter),"(h.action LIKE 'VEHICLE_%%' OR h.action LIKE 'GARAGE_%%' OR h.action LIKE 'REPAIR_%%')");
-        case 6: format(filter,sizeof(filter),"(h.action LIKE '%%DNA%%')");
-        case 7: format(filter,sizeof(filter),"(h.action NOT LIKE 'MEMBER_%%' AND h.action NOT LIKE 'RANK_%%' AND h.action NOT LIKE 'SETFACTION%%' AND h.action NOT LIKE 'SETLEADER%%' AND h.action NOT LIKE 'FACTION_%%' AND h.action NOT LIKE 'POINT_%%' AND h.action NOT LIKE 'LOCKER_%%' AND h.action NOT LIKE 'STORAGE_%%' AND h.action NOT LIKE 'PERMISSION_%%' AND h.action NOT LIKE 'PAYCHECK_%%' AND h.action NOT LIKE 'GPS_%%' AND h.action NOT LIKE 'MONEY_%%' AND h.action NOT LIKE 'INVOICE_%%' AND h.action NOT LIKE 'TREASURY_%%' AND h.action NOT LIKE 'SERVICE_%%' AND h.action NOT LIKE 'TABLE_%%' AND h.action NOT LIKE 'CRAFT_%%' AND h.action NOT LIKE 'RESTO_%%' AND h.action NOT LIKE 'PUBLIC_%%' AND h.action NOT LIKE 'ARREST_%%' AND h.action NOT LIKE 'VEHICLE_%%' AND h.action NOT LIKE 'GARAGE_%%' AND h.action NOT LIKE 'REPAIR_%%' AND h.action NOT LIKE '%%DNA%%')");
+        case 6: format(filter,sizeof(filter),"(h.action LIKE 'PERMISSION_%%' OR h.action LIKE 'TIER_%%' OR h.action LIKE 'STORAGE_%%' OR h.action LIKE 'LOCKER_%%' OR h.action LIKE 'WEAPON_%%' OR h.action LIKE 'ARMOR_%%')");
+        case 7: format(filter,sizeof(filter),"(h.action LIKE '%%DNA%%')");
+        case 8: format(filter,sizeof(filter),"(h.action NOT LIKE 'MEMBER_%%' AND h.action NOT LIKE 'RANK_%%' AND h.action NOT LIKE 'SETFACTION%%' AND h.action NOT LIKE 'SETLEADER%%' AND h.action NOT LIKE 'FACTION_%%' AND h.action NOT LIKE 'POINT_%%' AND h.action NOT LIKE 'LOCKER_%%' AND h.action NOT LIKE 'STORAGE_%%' AND h.action NOT LIKE 'PERMISSION_%%' AND h.action NOT LIKE 'TIER_%%' AND h.action NOT LIKE 'WEAPON_%%' AND h.action NOT LIKE 'ARMOR_%%' AND h.action NOT LIKE 'PAYCHECK_%%' AND h.action NOT LIKE 'GPS_%%' AND h.action NOT LIKE 'MONEY_%%' AND h.action NOT LIKE 'INVOICE_%%' AND h.action NOT LIKE 'TREASURY_%%' AND h.action NOT LIKE 'SERVICE_%%' AND h.action NOT LIKE 'TABLE_%%' AND h.action NOT LIKE 'CRAFT_%%' AND h.action NOT LIKE 'RESTO_%%' AND h.action NOT LIKE 'PUBLIC_%%' AND h.action NOT LIKE 'ARREST_%%' AND h.action NOT LIKE 'VEHICLE_%%' AND h.action NOT LIKE 'GARAGE_%%' AND h.action NOT LIKE 'REPAIR_%%' AND h.action NOT LIKE '%%DNA%%')");
     }
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT h.actor_id,COALESCE(p.username,CONCAT('ID ',h.actor_id)) AS actor_name,h.action,h.detail,h.created_at,h.sort_id FROM (SELECT actor_id,action,detail,created_at,id AS sort_id FROM faction_logs WHERE faction_id=%d UNION ALL SELECT actor_id,CONCAT('MONEY_',direction) AS action,CONCAT(source,':',CAST(amount AS CHAR)) AS detail,created_at,id AS sort_id FROM faction_finance WHERE faction_id=%d) AS h LEFT JOIN players p ON p.reg_id=h.actor_id WHERE %s ORDER BY h.created_at DESC,h.sort_id DESC LIMIT %d",
