@@ -31,13 +31,8 @@ stock FactionPerm_ShowTiersForFaction(playerid,factionid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||factionid<1)
         return Error(playerid,"Faction permission tidak valid.");
-    if(pData[playerid][pAdmin]<5)
-    {
-        if(pData[playerid][pFaction]!=factionid)
-            return Error(playerid,"Kamu bukan anggota faction yang akan diedit.");
-        if(ranklevel>=pData[playerid][pFactionRank])
-            return Error(playerid,"Rank permission hanya dapat diatur untuk rank di bawah rank kamu.");
-    }
+    if(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=factionid)
+        return Error(playerid,"Kamu bukan anggota faction yang akan diedit.");
     FP_Faction[playerid]=factionid;
     FP_PlayerDbId[playerid]=pData[playerid][pID];
     if(pData[playerid][pAdmin]>=5)
@@ -146,8 +141,13 @@ stock FactionPerm_ShowRankPermissions(playerid,factionid,ranklevel)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||factionid<1||
         ranklevel<1||ranklevel>20) return Error(playerid,"Rank permission tidak valid.");
-    if(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=factionid)
-        return Error(playerid,"Kamu bukan anggota faction yang akan diedit.");
+    if(pData[playerid][pAdmin]<5)
+    {
+        if(pData[playerid][pFaction]!=factionid)
+            return Error(playerid,"Kamu bukan anggota faction yang akan diedit.");
+        if(ranklevel>=pData[playerid][pFactionRank])
+            return Error(playerid,"Rank permission hanya dapat diatur untuk rank di bawah rank kamu.");
+    }
     FP_Faction[playerid]=factionid;
     FP_PlayerDbId[playerid]=pData[playerid][pID];
     FP_RankTarget[playerid]=ranklevel;
