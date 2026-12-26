@@ -42,6 +42,8 @@ forward FactionTable_AdminEdit(playerid,factionid);
 forward FactionPerm_ShowTiersForFaction(playerid,factionid);
 forward FactionPerm_ShowRankPermissions(playerid,factionid,ranklevel);
 forward FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel);
+forward FactionCore_ShowMembers(playerid);
+forward FactionCore_ShowMemberActions(playerid);
 forward FactionEditor_SetPermission(playerid,const permission[]);
 forward FE_ShowArmorStock(playerid);
 forward FactionGarage_ShowFactionFleet(playerid);
@@ -74,6 +76,7 @@ new FC_PointPickups[256], FC_PointLabelCount;
 new FC_InvoiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_InvoiceCount[MAX_PLAYERS];
 new FC_PayId[MAX_PLAYERS], FC_PayAmount[MAX_PLAYERS];
 new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_MemberTarget[MAX_PLAYERS];
+new FC_MemberActionIds[MAX_PLAYERS][3],FC_MemberActionCount[MAX_PLAYERS];
 new FC_ServiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_ServiceCount[MAX_PLAYERS], FC_ServiceSelected[MAX_PLAYERS];
 new bool:FC_IsGovManage[MAX_PLAYERS];
 new FC_ConfigAction[MAX_PLAYERS],FC_ConfigDbId[MAX_PLAYERS],FC_ConfigFaction[MAX_PLAYERS],FC_ConfigRank[MAX_PLAYERS];
@@ -2109,9 +2112,11 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         {
             new query[256];
             mysql_format(g_SQL,query,sizeof(query),
-                "SELECT Faction_HasPermission(%d,%d,'member.manage') AS allowed",
+                "SELECT Faction_HasPermission(%d,%d,'member.manage') AS member_allowed,Faction_HasPermission(%d,%d,'rank.manage') AS rank_allowed",
+                pData[playerid][pFaction],pData[playerid][pFactionRank],
                 pData[playerid][pFaction],pData[playerid][pFactionRank]);
-            mysql_tquery(g_SQL,query,"FC_OnMemberManageAccess","dd",playerid,pData[playerid][pID]);
+            if(!mysql_tquery(g_SQL,query,"FC_OnMemberManageAccess","dd",playerid,pData[playerid][pID]))
+                return Error(playerid,"Query akses Data Player gagal dijalankan.");
         }
         else if(listitem==1)
         {
@@ -2157,66 +2162,78 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     if(dialogid==FC_MEMBERS)
     {
-        if(!response) return 1;
+        if(!response) return FactionCore_ShowManagementMenu(playerid);
         if(listitem<0||listitem>=FC_MemberCount[playerid]||listitem>=FC_MAX_MEMBERS) return Error(playerid,"Anggota tidak valid.");
         FC_MemberTarget[playerid]=FC_MemberIds[playerid][listitem];
         return FactionCore_ShowMemberCard(playerid,FC_MemberTarget[playerid]);
     }
     if(dialogid==FC_MEMBER_CARD)
     {
-        if(!response) return 1;
-        ShowPlayerDialog(playerid,FC_MEMBER_ACTION,DIALOG_STYLE_LIST,"Data Anggota","Set Rank\nReset Duty/Point\nUninvite","Select","Back");
-        return 1;
+        if(!response) return FactionCore_ShowMembers(playerid);
+        return FactionCore_ShowMemberActions(playerid);
     }
     if(dialogid==FC_MEMBER_ACTION)
     {
-        if(!response) return 1;
-        if(listitem==0) ShowPlayerDialog(playerid,FC_MEMBER_RANK,DIALOG_STYLE_INPUT,"Set Rank","Masukkan level rank:","Save","Cancel");
-        else if(listitem==1)
+        if(!response) return FactionCore_ShowMemberCard(playerid,FC_MemberTarget[playerid]);
+        if(listitem<0||listitem>=FC_MemberActionCount[playerid])
+            return Error(playerid,"Pilihan pengelolaan anggota tidak valid.");
+        switch(FC_MemberActionIds[playerid][listitem])
         {
-            new query[256];
-            mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET duty=0,dutytime=0,faction_duty_minutes=0 WHERE reg_id=%d AND faction=%d",FC_MemberTarget[playerid],pData[playerid][pFaction]);
-            mysql_tquery(g_SQL,query);
-            foreach(new i:Player)
+            case 0:
+                return ShowPlayerDialog(playerid,FC_MEMBER_RANK,DIALOG_STYLE_INPUT,
+                    "Manage Member Rank","Masukkan level rank yang akan diberikan:","Save","Back");
+            case 1:
             {
-                if(pData[i][pID]!=FC_MemberTarget[playerid]) continue;
-                FactionCore_StopDuty(i,false);
-                pData[i][pOnDutyTime]=0;
-                pData[i][pFactionDutyMinutes]=0;
-                UpdatePlayerData(i);
-                Info(i,"Duty duration dan faction points kamu telah direset oleh Management.");
+                new query[256];
+                mysql_format(g_SQL,query,sizeof(query),
+                    "UPDATE players SET duty=0,dutytime=0,faction_duty_minutes=0 WHERE reg_id=%d AND faction=%d",
+                    FC_MemberTarget[playerid],pData[playerid][pFaction]);
+                if(!mysql_tquery(g_SQL,query))
+                    return Error(playerid,"Gagal memasukkan query reset member ke database.");
+                foreach(new i:Player)
+                {
+                    if(pData[i][pID]!=FC_MemberTarget[playerid]) continue;
+                    FactionCore_StopDuty(i,false);
+                    pData[i][pOnDutyTime]=0;
+                    pData[i][pFactionDutyMinutes]=0;
+                    UpdatePlayerData(i);
+                    Info(i,"Duty duration dan faction points kamu telah direset oleh Management.");
+                }
+                FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_RESET","Duty time dan point direset");
+                Info(playerid,"Duty duration dan faction points anggota berhasil direset.");
+                return FactionCore_ShowMemberCard(playerid,FC_MemberTarget[playerid]);
             }
-            FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_RESET","Duty time dan point direset");
-            Info(playerid,"Duty duration dan faction points anggota berhasil direset.");
-        }
-        else if(listitem==2)
-        {
-            new query[256];
-            mysql_format(g_SQL,query,sizeof(query),
-                "UPDATE players SET faction=0,factionrank=0,factionlead=0,duty=0,dutytime=0,faction_duty_minutes=0 WHERE reg_id=%d AND faction=%d",
-                FC_MemberTarget[playerid],pData[playerid][pFaction]);
-            mysql_tquery(g_SQL,query);
-            mysql_format(g_SQL,query,sizeof(query),
-                "DELETE FROM faction_permission_presence WHERE player_id=%d",FC_MemberTarget[playerid]);
-            mysql_tquery(g_SQL,query);
-            foreach(new i:Player)
+            case 2:
             {
-                if(pData[i][pID]!=FC_MemberTarget[playerid]) continue;
-                FactionCore_StopDuty(i,false);
-                pData[i][pFaction]=0; pData[i][pFactionRank]=0; pData[i][pFactionLead]=0;
-                pData[i][pFactionType][0]=EOS;
-                pData[i][pOnDutyTime]=0; pData[i][pFactionDutyMinutes]=0;
-                SetPlayerColor(i,COLOR_WHITE);
-                Info(i,"Keanggotaan faction kamu telah dicabut.");
+                new query[256];
+                mysql_format(g_SQL,query,sizeof(query),
+                    "UPDATE players SET faction=0,factionrank=0,factionlead=0,duty=0,dutytime=0,faction_duty_minutes=0 WHERE reg_id=%d AND faction=%d",
+                    FC_MemberTarget[playerid],pData[playerid][pFaction]);
+                if(!mysql_tquery(g_SQL,query))
+                    return Error(playerid,"Gagal memasukkan query uninvite ke database.");
+                mysql_format(g_SQL,query,sizeof(query),
+                    "DELETE FROM faction_permission_presence WHERE player_id=%d",FC_MemberTarget[playerid]);
+                mysql_tquery(g_SQL,query);
+                foreach(new i:Player)
+                {
+                    if(pData[i][pID]!=FC_MemberTarget[playerid]) continue;
+                    FactionCore_StopDuty(i,false);
+                    pData[i][pFaction]=0; pData[i][pFactionRank]=0; pData[i][pFactionLead]=0;
+                    pData[i][pFactionType][0]=EOS;
+                    pData[i][pOnDutyTime]=0; pData[i][pFactionDutyMinutes]=0;
+                    SetPlayerColor(i,COLOR_WHITE);
+                    Info(i,"Keanggotaan faction kamu telah dicabut.");
+                }
+                FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_UNINVITE","Anggota dikeluarkan");
+                Info(playerid,"Anggota telah dikeluarkan dari faction.");
+                return FactionCore_ShowMembers(playerid);
             }
-            FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"MEMBER_UNINVITE","Anggota dikeluarkan");
-            Info(playerid,"Anggota telah dikeluarkan dari faction.");
         }
         return 1;
     }
     if(dialogid==FC_MEMBER_RANK)
     {
-        if(!response) return 1;
+        if(!response) return FactionCore_ShowMemberActions(playerid);
         new rank=strval(inputtext),query[768],factionid=pData[playerid][pFaction];
         if(!IsNumeric(inputtext)||rank<1||rank>20)
             return Error(playerid,"Rank tidak valid (1-20).");
@@ -2225,12 +2242,12 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 
         // A non-admin manager may only assign a rank below their own rank.
         mysql_format(g_SQL,query,sizeof(query),
-            "UPDATE players AS target JOIN faction_ranks AS r ON r.faction_id=%d AND r.rank_level=%d JOIN players AS actor ON actor.reg_id=%d AND actor.faction=%d AND actor.factionrank=%d SET target.factionrank=%d WHERE target.reg_id=%d AND target.faction=%d AND (%d>=5 OR (r.rank_level<%d AND Faction_HasPermission(%d,%d,'member.manage')=1))",
-            factionid,rank,pData[playerid][pID],factionid,pData[playerid][pFactionRank],
-            rank,FC_MemberTarget[playerid],factionid,pData[playerid][pAdmin],
+            "UPDATE players AS target JOIN faction_ranks AS r ON r.faction_id=%d AND r.rank_level=%d SET target.factionrank=%d WHERE target.reg_id=%d AND target.faction=%d AND (%d>=5 OR (r.rank_level<%d AND Faction_HasPermission(%d,%d,'rank.manage')=1))",
+            factionid,rank,rank,FC_MemberTarget[playerid],factionid,pData[playerid][pAdmin],
             pData[playerid][pFactionRank],factionid,pData[playerid][pFactionRank]);
-        mysql_tquery(g_SQL,query,"FC_OnMemberRankSaved","ddddd",
-            playerid,pData[playerid][pID],FC_MemberTarget[playerid],factionid,rank);
+        if(!mysql_tquery(g_SQL,query,"FC_OnMemberRankSaved","ddddd",
+            playerid,pData[playerid][pID],FC_MemberTarget[playerid],factionid,rank))
+            return Error(playerid,"Query perubahan rank anggota gagal dimasukkan ke database.");
         return 1;
     }
 
@@ -2357,7 +2374,7 @@ public FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel)
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pID]!=actorDbId) return 1;
     if(mysql_errno(g_SQL)||cache_affected_rows()<1)
-        return Error(playerid,"Perubahan rank gagal. Pastikan target masih di faction, rank tersedia, dan permission member.manage valid.");
+        return Error(playerid,"Perubahan rank gagal. Pastikan target masih di faction, rank tersedia, dan permission rank.manage valid.");
 
     foreach(new i:Player)
     {
@@ -2764,16 +2781,50 @@ public FC_OnMemberManageAccess(playerid,playerdbid)
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]<1) return 1;
     if(mysql_errno(g_SQL)||!cache_num_rows())
-        return Error(playerid,"Query permission member.manage gagal. Periksa koneksi database.");
-    new allowed;
-    cache_get_value_name_int(0,"allowed",allowed);
-    if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission member.manage.");
-    new query[512];
+        return Error(playerid,"Gagal memeriksa member.manage dan rank.manage.");
+    new memberAllowed,rankAllowed,query[512];
+    cache_get_value_name_int(0,"member_allowed",memberAllowed);
+    cache_get_value_name_int(0,"rank_allowed",rankAllowed);
+    if(!memberAllowed&&!rankAllowed)
+        return Error(playerid,"Rank kamu memerlukan member.manage atau rank.manage untuk membuka Data Player.");
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT reg_id,username,factionrank,dutytime FROM players WHERE faction=%d ORDER BY factionrank DESC,username ASC LIMIT %d",
         pData[playerid][pFaction],FC_MAX_MEMBERS);
-    mysql_tquery(g_SQL,query,"FactionCore_OnMembers","dd",playerid,pData[playerid][pFaction]);
+    if(!mysql_tquery(g_SQL,query,"FactionCore_OnMembers","dd",playerid,pData[playerid][pFaction]))
+        return Error(playerid,"Query daftar member gagal dimasukkan ke database.");
     return 1;
+}
+
+stock FactionCore_ShowMembers(playerid)
+{
+    new query[512];
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1)
+        return Error(playerid,"Faction member list tidak valid.");
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT reg_id,username,factionrank,dutytime FROM players WHERE faction=%d ORDER BY factionrank DESC,username ASC LIMIT %d",
+        pData[playerid][pFaction],FC_MAX_MEMBERS);
+    return mysql_tquery(g_SQL,query,"FactionCore_OnMembers","dd",playerid,pData[playerid][pFaction]) ?
+        1 : Error(playerid,"Gagal memuat ulang daftar anggota faction.");
+}
+stock FactionCore_ShowMemberActions(playerid)
+{
+    new list[128];
+    FC_MemberActionCount[playerid]=0;
+    format(list,sizeof(list),"");
+    if(pData[playerid][pAdmin]>=5 || GetPVarInt(playerid,"FC_MEMBER_CAN_RANK"))
+    {
+        FC_MemberActionIds[playerid][FC_MemberActionCount[playerid]++]=0;
+        strcat(list,"Set Rank\n");
+    }
+    if(GetPVarInt(playerid,"FC_MEMBER_CAN_MANAGE"))
+    {
+        FC_MemberActionIds[playerid][FC_MemberActionCount[playerid]++]=1;
+        strcat(list,"Reset Duty/Point\n");
+        FC_MemberActionIds[playerid][FC_MemberActionCount[playerid]++]=2;
+        strcat(list,"Uninvite");
+    }
+    if(!FC_MemberActionCount[playerid]) return Error(playerid,"Kamu tidak memiliki izin mengelola data anggota.");
+    return ShowPlayerDialog(playerid,FC_MEMBER_ACTION,DIALOG_STYLE_LIST,"Manage Faction Member",list,"Select","Back");
 }
 
 stock FactionCore_ShowMemberCard(playerid,memberdbid)
