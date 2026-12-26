@@ -14,6 +14,8 @@
 #define FE_ING_INPUT 62012
 #define FE_WEAPON_AMMO 62014
 #define FE_WEAPON_LIST 62015
+#define FE_ARMOR_STOCK 62016
+#define FE_ARMOR_AMOUNT 62017
 #define FE_MAX_WEAPON_PICK 32
 new FE_WeaponConfigCount[MAX_PLAYERS];
 new FE_WeaponConfigIds[MAX_PLAYERS][FE_MAX_WEAPON_PICK];
@@ -52,6 +54,9 @@ new FE_CategoryEnabled[MAX_PLAYERS][4];
 new FE_StorageCount[MAX_PLAYERS];
 new FE_StorageType[MAX_PLAYERS][40];
 new FE_StorageKey[MAX_PLAYERS][48];
+new FE_Permission[MAX_PLAYERS][48];
+new FE_StorageMenuActions[MAX_PLAYERS][5],FE_StorageMenuCount[MAX_PLAYERS];
+new FE_ArmorStock[MAX_PLAYERS];
 
 stock FactionEditor_PointTypeName(index, type[], size)
 {
@@ -87,9 +92,27 @@ stock FactionEditor_PointLabel(index, label[], size)
     }
     return 1;
 }
+stock FactionEditor_SetPermission(playerid,const permission[])
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)||
+        !pData[playerid][IsLoggedIn]||pData[playerid][pID]<1) return 0;
+    format(FE_Permission[playerid],48,"%s",permission);
+    FE_Faction[playerid]=pData[playerid][pFaction];
+    FE_PlayerDbId[playerid]=pData[playerid][pID];
+    return 1;
+}
+stock FE_Authorized(playerid,const permission[])
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=FE_PlayerDbId[playerid]||
+        FE_Faction[playerid]<1) return 0;
+    if(pData[playerid][pAdmin]>=5) return 1;
+    if(pData[playerid][pFaction]!=FE_Faction[playerid]) return 0;
+    return !strcmp(FE_Permission[playerid],permission,true);
+}
 stock FactionEditor_ShowPointTypes(playerid, factionid)
 {
-    if(pData[playerid][pAdmin] < 5) return PermissionError(playerid);
+    if(!FE_Authorized(playerid,"point.manage")) return PermissionError(playerid);
     if(factionid<1||pData[playerid][pID]<1) return Error(playerid,"Faction point tidak valid.");
     FE_Faction[playerid]=factionid;
     FE_PlayerDbId[playerid]=pData[playerid][pID];
@@ -113,7 +136,7 @@ public FactionEditor_OnPointTypes(playerid,playerdbid,factionid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
         FE_PlayerDbId[playerid]!=playerdbid||FE_Faction[playerid]!=factionid||
-        pData[playerid][pAdmin]<5) return 1;
+        !FE_Authorized(playerid,"point.manage")) return 1;
     if(mysql_errno(g_SQL)||!cache_num_rows())
         return Error(playerid,"Faction tidak aktif atau gagal memuat tipe faction.");
     new type[12],list[512];
@@ -152,13 +175,14 @@ stock FactionEditor_ShowPointActions(playerid)
 stock FactionEditor_AddPoint(playerid)
 {
     new query[768],type[24],factionid=FE_Faction[playerid],Float:x,Float:y,Float:z,Float:a;
-    if(factionid<1||pData[playerid][pID]!=FE_PlayerDbId[playerid]) return Error(playerid,"Data editor faction tidak valid.");
+    if(!FE_Authorized(playerid,"point.manage")) return PermissionError(playerid);
     format(type,sizeof(type),"%s",FE_PointType[playerid]);
     GetPlayerPos(playerid,x,y,z);
     GetPlayerFacingAngle(playerid,a);
     mysql_format(g_SQL,query,sizeof(query),
-        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT f.id,'%e',(SELECT COALESCE(MAX(point_code),-1)+1 FROM faction_points WHERE faction_id=f.id AND point_type='%e'),%f,%f,%f,%f,%d,%d,NOW() FROM factions f WHERE f.id=%d AND f.is_active=1",
-        type,type,x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid);
+        "INSERT INTO faction_points(faction_id,point_type,point_code,posx,posy,posz,posa,world,interior,created_at) SELECT f.id,'%e',(SELECT COALESCE(MAX(point_code),-1)+1 FROM faction_points WHERE faction_id=f.id AND point_type='%e'),%f,%f,%f,%f,%d,%d,NOW() FROM factions f WHERE f.id=%d AND f.is_active=1 AND (%d>=5 OR Faction_HasPermission(f.id,%d,'point.manage')=1)",
+        type,type,x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),factionid,
+        pData[playerid][pAdmin],pData[playerid][pFactionRank]);
     mysql_tquery(g_SQL,query,"FactionEditor_OnPointWrite","ddd",playerid,FE_PlayerDbId[playerid],factionid);
     return 1;
 }
@@ -176,7 +200,7 @@ public FactionEditor_OnPointWrite(playerid,playerdbid,factionid)
 stock FactionEditor_LoadPoints(playerid, action)
 {
     new query[384];
-    if(FE_Faction[playerid]<1||pData[playerid][pID]!=FE_PlayerDbId[playerid]) return Error(playerid,"Data faction point tidak valid.");
+    if(!FE_Authorized(playerid,"point.manage")) return PermissionError(playerid);
     FE_PointAction[playerid]=action;
     FE_PointCount[playerid]=0;
     mysql_format(g_SQL,query,sizeof(query),
@@ -188,7 +212,8 @@ stock FactionEditor_LoadPoints(playerid, action)
 forward FactionEditor_OnPointsLoaded(playerid,playerdbid);
 public FactionEditor_OnPointsLoaded(playerid,playerdbid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        FE_PlayerDbId[playerid]!=playerdbid||!FE_Authorized(playerid,"point.manage")) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat daftar faction point.");
     new rows=cache_num_rows(),list[2048],line[96],label[48];
     FE_PointCount[playerid]=0;
@@ -231,13 +256,13 @@ stock FactionEditor_ChangePoint(playerid, pointid)
         GetPlayerPos(playerid,x,y,z);
         GetPlayerFacingAngle(playerid,a);
         mysql_format(g_SQL,query,sizeof(query),
-            "UPDATE faction_points SET posx=%f,posy=%f,posz=%f,posa=%f,world=%d,interior=%d WHERE id=%d AND faction_id=%d AND point_type='%e'",
-            x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),pointid,factionid,FE_PointType[playerid]);
+            "UPDATE faction_points SET posx=%f,posy=%f,posz=%f,posa=%f,world=%d,interior=%d WHERE id=%d AND faction_id=%d AND point_type='%e' AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'point.manage')=1)",
+            x,y,z,a,GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),pointid,factionid,FE_PointType[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
     }
     else
         mysql_format(g_SQL,query,sizeof(query),
-            "DELETE FROM faction_points WHERE id=%d AND faction_id=%d AND point_type='%e'",
-            pointid,factionid,FE_PointType[playerid]);
+            "DELETE FROM faction_points WHERE id=%d AND faction_id=%d AND point_type='%e' AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'point.manage')=1)",
+            pointid,factionid,FE_PointType[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
     mysql_tquery(g_SQL,query,"FactionEditor_OnPointChanged","ddddd",playerid,FE_PlayerDbId[playerid],factionid,pointid,action);
     return 1;
 }
