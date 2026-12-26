@@ -1127,7 +1127,7 @@ DisplayStats(playerid, p2)
 
 	new atext[512];
 
-	new boost = pData[playerid][pBooster];
+	new boost = pData[p2][pBooster];
 	if(boost == 1)
 	{
 		atext = "{7fff00}active";
@@ -1200,7 +1200,7 @@ DisplayStats(playerid, p2)
 	format(header,sizeof(header), "{72cfcb}%s Statistic "WHITE_E"(UCP: %s)", pData[p2][pName], pData[p2][pUcp]);
     format(gstr,sizeof(gstr),""YELLOW_E"IC Information"WHITE_E"\n");
     format(gstr,sizeof(gstr),"%sGender: ["BLUEW_E"%s"WHITE_E"] | Money: ["LG_E"%s"WHITE_E"] | Bank: ["LG_E"%s"WHITE_E"] | Rekening Bank: ["BLUEW_E"%d"WHITE_E"]\n", gstr,(pData[p2][pGender] == 2) ? ("Female") : ("Male") , FormatMoney(pData[p2][pMoney]), FormatMoney(pData[p2][pBankMoney]), pData[p2][pBankRek]);
-    format(gstr,sizeof(gstr),"%sPhone Number: ["BLUEW_E"%d"WHITE_E"] | Phone Credit: ["YELLOW_E"%d"WHITE_E"] | Mask ID: ["BLUEW_E"%d"WHITE_E"] | Birdthdate: ["BLUEW_E"%s"WHITE_E"]\n", gstr, pData[p2][pPhone], pData[playerid][pPhoneCredit], pData[playerid][pMaskID], pData[p2][pAge]);
+    format(gstr,sizeof(gstr),"%sPhone Number: ["BLUEW_E"%d"WHITE_E"] | Phone Credit: ["YELLOW_E"%d"WHITE_E"] | Mask ID: ["BLUEW_E"%d"WHITE_E"] | Birdthdate: ["BLUEW_E"%s"WHITE_E"]\n", gstr, pData[p2][pPhone], pData[p2][pPhoneCredit], pData[p2][pMaskID], pData[p2][pAge]);
     format(gstr,sizeof(gstr),"%sJob: ["ORANGE_E"%s"WHITE_E"] | Job2: ["ORANGE_E"%s"WHITE_E"] | Faction: [%s] | Family: [%s] | Phone Status : [%s]\n", gstr, GetJobName(pData[p2][pJob]), GetJobName(pData[p2][pJob2]), fac, fname, pstatus);
     if(pData[p2][pFaction]>0)
         format(gstr,sizeof(gstr),"%sFaction Rank: ["YELLOW_E"%s"WHITE_E"] (Level %d)\n",gstr,GetFactionRank(p2),pData[p2][pFactionRank]);
@@ -1212,7 +1212,7 @@ DisplayStats(playerid, p2)
         format(gstr,sizeof(gstr),"%sFamily Rank: ["ORANGE_E"None"WHITE_E"]\n",gstr);
     format(gstr,sizeof(gstr),"%sWorkshop : [%s] | Character Story: [%s] | Vehicle Slot: ["YELLOW_E"%s"WHITE_E"]\n\n", gstr, wsname, csstatus, vslot);
     format(gstr,sizeof(gstr),"%s"YELLOW_E"Out of Character"WHITE_E"\n", gstr);
-    format(gstr,sizeof(gstr),"%sUID: ["AQUA_E"%d"WHITE_E"] | Level score: ["AQUA_E"%d/%d"WHITE_E"] | Email: ["BLUEW_E"%s"WHITE_E"] | Warning:["RED_E"%d/20"WHITE_E"] | Last Login: ["BLUEW_E"%s"WHITE_E"]\n", gstr, pData[playerid][pUcpID], pData[p2][pLevelUp], scoremath, pData[p2][pEmail], pData[p2][pWarn], pData[p2][pLastLogin]);
+    format(gstr,sizeof(gstr),"%sUID: ["AQUA_E"%d"WHITE_E"] | Level score: ["AQUA_E"%d/%d"WHITE_E"] | Email: ["BLUEW_E"%s"WHITE_E"] | Warning:["RED_E"%d/20"WHITE_E"] | Last Login: ["BLUEW_E"%s"WHITE_E"]\n", gstr, pData[p2][pUcpID], pData[p2][pLevelUp], scoremath, pData[p2][pEmail], pData[p2][pWarn], pData[p2][pLastLogin]);
     format(gstr,sizeof(gstr),"%sStaff: [%s{FFFFFF}] | Time Played: ["BLUEW_E"%d hour(s) %d minute(s) %02d second(s)"WHITE_E"] | Gold Coin: ["YELLOW_E"%d"WHITE_E"]\n", gstr, GetStaffRank(p2), pData[p2][pHours], pData[p2][pMinutes], pData[p2][pSeconds], pData[p2][pGold]);
 	if(pData[p2][pVipTime] != 0)
 	{
