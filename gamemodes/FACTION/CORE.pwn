@@ -79,6 +79,8 @@ new FC_PayId[MAX_PLAYERS], FC_PayAmount[MAX_PLAYERS];
 new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_MemberTarget[MAX_PLAYERS];
 new FC_MemberActionIds[MAX_PLAYERS][3],FC_MemberActionCount[MAX_PLAYERS];
 new FC_ServiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_ServiceCount[MAX_PLAYERS], FC_ServiceSelected[MAX_PLAYERS];
+new FC_ServiceFactionId[MAX_PLAYERS];
+new bool:FC_ServicePriceAdmin[MAX_PLAYERS];
 new bool:FC_IsGovManage[MAX_PLAYERS];
 new FC_ConfigAction[MAX_PLAYERS],FC_ConfigDbId[MAX_PLAYERS],FC_ConfigFaction[MAX_PLAYERS],FC_ConfigRank[MAX_PLAYERS];
 new FC_ConfigMenuActions[MAX_PLAYERS][9],FC_ConfigMenuCount[MAX_PLAYERS];
@@ -696,6 +698,19 @@ stock FactionCore_ShowConfigMenu(playerid)
     FC_ConfigMenuDbId[playerid]=pData[playerid][pID];
     FC_ConfigMenuFaction[playerid]=pData[playerid][pFaction];
     FC_ConfigMenuRank[playerid]=pData[playerid][pFactionRank];
+    if(pData[playerid][pAdmin]>=5)
+    {
+        FC_ConfigMenuCount[playerid]=0;
+        new adminList[192];
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=0;
+        strcat(adminList,"Faction Points\n",sizeof(adminList));
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=1;
+        strcat(adminList,"Locker Skin Settings\n",sizeof(adminList));
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=7;
+        strcat(adminList,"Vehicle Fleet",sizeof(adminList));
+        return ShowPlayerDialog(playerid,FC_CONFIG_MENU,DIALOG_STYLE_LIST,
+            "Faction Configuration",adminList,"Open","Close");
+    }
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT Faction_HasPermission(f.id,r.rank_level,'point.manage') AS point_perm,Faction_HasPermission(f.id,r.rank_level,'locker.manage') AS skin_perm,Faction_HasPermission(f.id,r.rank_level,'storage.manage') AS storage_perm,Faction_HasPermission(f.id,r.rank_level,'locker.category.manage') AS category_perm,Faction_HasPermission(f.id,r.rank_level,'weapon.manage') AS weapon_perm,Faction_HasPermission(f.id,r.rank_level,'armor.manage') AS armor_perm,Faction_HasPermission(f.id,r.rank_level,'table.manage') AS table_perm,Faction_HasPermission(f.id,r.rank_level,'vehicle.manage') AS vehicle_perm,Faction_HasPermission(f.id,r.rank_level,'rank.manage') AS rank_perm FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d WHERE f.id=%d AND f.is_active=1 LIMIT 1",
@@ -791,7 +806,8 @@ stock FC_RequestConfigAccess(playerid,action)
     FC_ConfigDbId[playerid]=pData[playerid][pID];
     FC_ConfigFaction[playerid]=pData[playerid][pFaction];
     FC_ConfigRank[playerid]=pData[playerid][pFactionRank];
-    new permission[48],query[256];
+    new permission[48],query[256],bypass=0;
+    if(pData[playerid][pAdmin]>=5&&(action==0||action==1||action==7)) bypass=1;
     switch(action)
     {
         case 0: format(permission,sizeof(permission),"point.manage");
@@ -805,10 +821,11 @@ stock FC_RequestConfigAccess(playerid,action)
         case 8: format(permission,sizeof(permission),"rank.manage");
     }
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
-        FC_ConfigFaction[playerid],FC_ConfigRank[playerid],permission);
-    mysql_tquery(g_SQL,query,"FC_OnConfigAccess","dddd",playerid,
-        FC_ConfigDbId[playerid],FC_ConfigFaction[playerid],FC_ConfigRank[playerid]);
+        "SELECT (%d=1 OR Faction_HasPermission(%d,%d,'%e')=1) AS allowed",
+        bypass,FC_ConfigFaction[playerid],FC_ConfigRank[playerid],permission);
+    if(!mysql_tquery(g_SQL,query,"FC_OnConfigAccess","dddd",playerid,
+        FC_ConfigDbId[playerid],FC_ConfigFaction[playerid],FC_ConfigRank[playerid]))
+        return Error(playerid,"Query permission Faction Configuration gagal dijalankan.");
     return 1;
 }
 forward FC_OnConfigAccess(playerid,playerdbid,factionid,ranklevel);
@@ -1344,16 +1361,19 @@ CMD:management(playerid,params[])
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu tidak tergabung dalam faction.");
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT f.id,f.name,f.type,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d JOIN faction_points p ON p.faction_id=f.id AND p.point_type='management' WHERE f.id=%d AND f.is_active=1 AND Faction_HasPermission(f.id,r.rank_level,'management.access')=1 LIMIT 1",
-        pData[playerid][pFactionRank],pData[playerid][pFaction]);
-    mysql_tquery(g_SQL,query,"FactionCore_OnManage","dd",playerid,pData[playerid][pID]);
+        "SELECT f.id,f.name,f.type,p.posx,p.posy,p.posz,p.world,p.interior FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d JOIN faction_points p ON p.faction_id=f.id AND p.point_type='management' WHERE f.id=%d AND f.is_active=1 AND (%d>=5 OR Faction_HasPermission(f.id,r.rank_level,'management.access')=1) LIMIT 1",
+        pData[playerid][pFactionRank],pData[playerid][pFaction],pData[playerid][pAdmin]);
+    printf("[MANAGEMENT] request player=%d dbid=%d faction=%d rank=%d admin=%d world=%d interior=%d",
+        playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],pData[playerid][pAdmin],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
+    if(!mysql_tquery(g_SQL,query,"FactionCore_OnManage","dd",playerid,pData[playerid][pID]))
+        return Error(playerid,"Query Management Locker gagal dijalankan.");
     return 1;
 }
 stock FactionCore_ShowManagementMenu(playerid)
 {
     new title[96];
     format(title,sizeof(title),"Management Locker - %s",FC_ManageFactionName[playerid]);
-    if(FC_IsGovManage[playerid])
+    if(FC_IsGovManage[playerid]||pData[playerid][pAdmin]>=5)
         return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
             "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration\nPublic Service Prices","Select","Close");
     return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
@@ -1363,8 +1383,16 @@ forward FactionCore_OnManage(playerid,dbid);
 public FactionCore_OnManage(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pID]!=dbid) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memeriksa akses Management Locker.");
-    if(!cache_num_rows()) return Error(playerid,"Management Locker belum dibuat atau rank kamu belum memiliki izin management.access. Admin dapat mengatur titik melalui /editfaction.");
+    if(mysql_errno(g_SQL))
+    {
+        printf("[MANAGEMENT] query error player=%d errno=%d",playerid,mysql_errno(g_SQL));
+        return Error(playerid,"Database gagal memeriksa Management Locker. Lihat log [MANAGEMENT].");
+    }
+    if(!cache_num_rows())
+    {
+        printf("[MANAGEMENT] no management point/permission player=%d faction=%d",playerid,pData[playerid][pFaction]);
+        return Error(playerid,"Management Point belum dibuat, atau akses management.access belum diberikan. Pastikan kamu berada di faction yang benar.");
+    }
     new Float:x,Float:y,Float:z,world,interior;
     cache_get_value_name_float(0,"posx",x); cache_get_value_name_float(0,"posy",y); cache_get_value_name_float(0,"posz",z);
     cache_get_value_name_int(0,"world",world); cache_get_value_name_int(0,"interior",interior);
@@ -1372,7 +1400,12 @@ public FactionCore_OnManage(playerid,dbid)
     new factiontype[12]; cache_get_value_name(0,"type",factiontype,sizeof(factiontype));
     FC_IsGovManage[playerid]=!strcmp(factiontype,"GOV",true);
     if(GetPlayerVirtualWorld(playerid)!=world||GetPlayerInterior(playerid)!=interior||!IsPlayerInRangeOfPoint(playerid,3.5,x,y,z))
-        return Error(playerid,"Kamu harus berada di Management Locker faction.");
+    {
+        printf("[MANAGEMENT] out of range player=%d current_world=%d expected_world=%d current_int=%d expected_int=%d",
+            playerid,GetPlayerVirtualWorld(playerid),world,GetPlayerInterior(playerid),interior);
+        return Error(playerid,"Kamu harus berada maksimal 3.5 meter dari Management Locker pada world/interior yang sama.");
+    }
+    printf("[MANAGEMENT] opened player=%d faction=%d type=%s",playerid,pData[playerid][pFaction],factiontype);
     return FactionCore_ShowManagementMenu(playerid);
 }
 
@@ -2060,12 +2093,15 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==FC_GOV_PRICE_EDIT)
     {
         if(!response) return 1;
+        if(isnull(inputtext)||!IsNumeric(inputtext))
+            return Error(playerid,"Masukkan harga berupa angka tanpa tanda atau huruf.");
         new price=strval(inputtext),query[512];
-        if(price<0) return Error(playerid,"Harga tidak boleh negatif.");
+        if(price<0||price>2000000000) return Error(playerid,"Harga harus antara 0 sampai 2.000.000.000.");
         mysql_format(g_SQL,query,sizeof(query),
-            "UPDATE faction_services s SET price=%d WHERE s.id=%d AND s.faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) AND Faction_HasPermission(s.faction_id,%d,'service.manage')=1",
-            price,FC_ServiceSelected[playerid],pData[playerid][pFactionRank]);
-        mysql_tquery(g_SQL,query,"FC_OnGovPriceSaved","dd",playerid,pData[playerid][pID]);
+            "UPDATE faction_services s SET price=%d WHERE s.id=%d AND s.faction_id=%d AND (%d>=5 OR Faction_HasPermission(s.faction_id,%d,'service.manage')=1)",
+            price,FC_ServiceSelected[playerid],FC_ServiceFactionId[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
+        if(!mysql_tquery(g_SQL,query,"FC_OnGovPriceSaved","dd",playerid,pData[playerid][pID]))
+            return Error(playerid,"Query harga layanan gagal dijalankan.");
         return 1;
     }
     if(dialogid==FC_INV_TARGET)
@@ -2168,7 +2204,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             SetPVarInt(playerid,"FC_CONFIG_RETURN_MANAGE",1);
             return FactionCore_ShowConfigMenu(playerid);
         }
-        else if(listitem==7 && FC_IsGovManage[playerid]) FactionCore_ShowGovPrices(playerid);
+        else if(listitem==7 && (FC_IsGovManage[playerid]||pData[playerid][pAdmin]>=5)) FactionCore_ShowGovPrices(playerid);
         return 1;
     }
     if(dialogid==FC_CONFIG_MENU)
@@ -2425,28 +2461,37 @@ forward FC_OnGovPriceSaved(playerid,playerdbid);
 public FC_OnGovPriceSaved(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(cache_affected_rows()<1) return Error(playerid,"Harga gagal disimpan. Periksa permission service.manage.");
-    FactionCore_Log(pData[playerid][pFaction],playerdbid,"PUBLIC_PRICE_EDIT","Harga layanan publik diperbarui");
+    if(mysql_errno(g_SQL))
+        return Error(playerid,"Database gagal menyimpan harga layanan publik.");
+    if(cache_affected_rows()<1)
+        return Error(playerid,"Harga tidak berubah atau izin service.manage tidak lagi valid.");
+    FactionCore_Log(FC_ServiceFactionId[playerid],playerdbid,"PUBLIC_PRICE_EDIT","Harga layanan publik diperbarui");
     Info(playerid,"Harga layanan publik diperbarui.");
-    return 1;
+    return FactionCore_ShowGovPrices(playerid);
 }
 
 stock FactionCore_ShowGovPrices(playerid)
 {
-    if(!FC_IsGovManage[playerid]) return Error(playerid,"Menu harga layanan hanya tersedia untuk GOV.");
+    if(!FC_IsGovManage[playerid]&&pData[playerid][pAdmin]<5)
+        return Error(playerid,"Harga layanan hanya dapat diatur GOV atau Admin Level 5+.");
+    FC_ServicePriceAdmin[playerid]=(pData[playerid][pAdmin]>=5);
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id,service_name,price FROM faction_services s WHERE s.faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) AND Faction_HasPermission(s.faction_id,%d,'service.manage')=1 ORDER BY service_name ASC LIMIT %d",
-        pData[playerid][pFactionRank],FC_MAX_LIST);
-    mysql_tquery(g_SQL,query,"FactionCore_OnGovPrices","dd",playerid,pData[playerid][pID]);
+        "SELECT id,faction_id,service_name,price FROM faction_services s WHERE s.faction_id=(SELECT id FROM (SELECT MIN(id) AS id FROM factions WHERE type='GOV' AND is_active=1) q) AND (%d>=5 OR Faction_HasPermission(s.faction_id,%d,'service.manage')=1) ORDER BY service_name ASC LIMIT %d",
+        pData[playerid][pAdmin],pData[playerid][pFactionRank],FC_MAX_LIST);
+    if(!mysql_tquery(g_SQL,query,"FactionCore_OnGovPrices","dd",playerid,pData[playerid][pID]))
+        return Error(playerid,"Query daftar harga layanan gagal dijalankan.");
     return 1;
 }
 forward FactionCore_OnGovPrices(playerid,playerdbid);
 public FactionCore_OnGovPrices(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL))
+        return Error(playerid,"Gagal membaca harga layanan publik dari faction_services.");
     FC_ServiceCount[playerid]=cache_num_rows();
-    if(!FC_ServiceCount[playerid]) return Error(playerid,"Daftar harga layanan GOV belum tersedia. Jalankan migrasi database terbaru.");
+    if(!FC_ServiceCount[playerid]) return Error(playerid,"Daftar harga layanan GOV belum tersedia. Periksa data faction_services.");
+    FC_ServiceFactionId[playerid]=0;
     new list[2048],line[128],service[64];
     format(list,sizeof(list),"Layanan\tHarga\n");
     for(new i;i<FC_ServiceCount[playerid]&&i<FC_MAX_LIST;i++)
@@ -2455,6 +2500,7 @@ public FactionCore_OnGovPrices(playerid,playerdbid)
         cache_get_value_name_int(i,"id",FC_ServiceIds[playerid][i]);
         cache_get_value_name_int(i,"price",price);
         cache_get_value_name(i,"service_name",service,sizeof(service));
+        cache_get_value_name_int(i,"faction_id",FC_ServiceFactionId[playerid]);
         format(line,sizeof(line),"%s\t%s\n",service,FormatMoney(price));
         strcat(list,line);
     }
