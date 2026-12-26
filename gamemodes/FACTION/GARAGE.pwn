@@ -850,7 +850,6 @@ stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
             FG_AdminSelectedVehicle[playerid],FG_AdminSelectedFaction[playerid]);
         return 1;
     }
-    #pragma unused inputtext
     if(dialogid==FG_DLG_INFO) return 1;
     if(dialogid==FG_DLG_BROKE_MENU)
     {
