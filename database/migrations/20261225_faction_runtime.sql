@@ -66,7 +66,7 @@ BEGIN
     END IF;
 END$$
 
-DROP PROCEDURE IF EXISTS Faction_ReturnStorageItem$
+DROP PROCEDURE IF EXISTS Faction_ReturnStorageItem$$
 CREATE PROCEDURE Faction_ReturnStorageItem(
     IN p_faction INT UNSIGNED,
     IN p_type VARCHAR(32),
@@ -82,7 +82,7 @@ BEGIN
             unit_weight = VALUES(unit_weight), updated_at = NOW();
     END IF;
     SELECT 1 AS success;
-END$
+END$$
 
 DROP PROCEDURE IF EXISTS Faction_TakeWeapon$$
 CREATE PROCEDURE Faction_TakeWeapon(
