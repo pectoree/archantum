@@ -372,7 +372,8 @@ public SVC_OnPayPermission(actorid,actordb,targetid,targetdb,action,overrideDb)
         SVC_PayAction[actorid]!=action||SVC_PayOverride[actorid]!=overrideDb||
         pData[actorid][pFaction]!=SVC_PayFaction[actorid]||
         pData[actorid][pFactionRank]!=SVC_PayRank[actorid]||
-        !pData[actorid][pOnDuty]) return 1;
+        !pData[actorid][pOnDuty]||
+        (actorid!=targetid&&!FactionServices_TargetNear(actorid,targetid))) return 1;
     if(mysql_errno(g_SQL)||!cache_num_rows())
         return Error(actorid,"Gagal memvalidasi permission pembayaran layanan.");
     new allowed;
@@ -384,12 +385,12 @@ public SVC_OnPayPermission(actorid,actordb,targetid,targetdb,action,overrideDb)
 stock FactionServices_Pay(actorid,targetid,service[],action,actorDbOverride=0)
 {
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]) return Error(actorid,"Player layanan tidak ditemukan.");
-    if(actorid!=targetid)
+    if(SVC_StaffMode[actorid])
     {
         if(!IsPlayerConnected(actorid)||!pData[actorid][IsLoggedIn]||!pData[actorid][pOnDuty]||
             pData[actorid][pFaction]!=SVC_Faction[actorid])
             return Error(actorid,"Petugas harus tetap On Duty di faction yang sama.");
-        if(!FactionServices_TargetNear(actorid,targetid))
+        if(actorid!=targetid&&!FactionServices_TargetNear(actorid,targetid))
             return Error(actorid,"Player harus tetap berada di dekat petugas.");
         if(SVC_PayWaiting[actorid]||SVC_PendingAction[targetid])
             return Error(actorid,"Transaksi layanan player tersebut sedang diproses.");
