@@ -185,9 +185,34 @@ jobs:
           const args = { ...request.arguments };
           let sourceSnapshot = null;
           let sourceContent = null;
+          let transformReport = null;
           if (toolName === 'file_write' || toolName === 'file_read') {
             if (args.path !== 'samp/TEXTDRAW.pwn') throw new Error('RED BLOCK: file_read/file_write hanya boleh path persis samp/TEXTDRAW.pwn.');
             sourceContent = execFileSync('git', ['show', 'FETCH_HEAD:gamemodes/DATA/TEXTDRAW.pwn'], { encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
+            if (requestId.startsWith('tdstage-transform-20261227-')) {
+              const originalContent = sourceContent;
+              const groups = new Map();
+              const addGroup = (name, kind, index) => {
+                const key = kind + ':' + name;
+                if (!groups.has(key)) groups.set(key, { name, kind, indices: new Set() });
+                groups.get(key).indices.add(index);
+              };
+              for (const match of originalContent.matchAll(/\b([A-Za-z_]\w*)\s*\[\s*playerid\s*\]\s*\[\s*(\d+)\s*\]\s*=\s*CreatePlayerTextDraw\s*\(/g)) addGroup(match[1], 'player', match[2]);
+              for (const match of originalContent.matchAll(/\b([A-Za-z_]\w*)\s*\[\s*(\d+)\s*\]\s*=\s*TextDrawCreate\s*\(/g)) addGroup(match[1], 'global', match[2]);
+              const report = [];
+              for (const group of groups.values()) {
+                let replacements = 0;
+                for (const index of group.indices) {
+                  const pattern = group.kind === 'player'
+                    ? new RegExp('\\b' + group.name + '\\[\\s*playerid\\s*\\]\\[\\s*' + index + '\\s*\\]', 'g')
+                    : new RegExp('\\b' + group.name + '\\[\\s*' + index + '\\s*\\]', 'g');
+                  sourceContent = sourceContent.replace(pattern, () => { replacements++; return group.name + '_' + index + (group.kind === 'player' ? '[playerid]' : ''); });
+                }
+                report.push({ name: group.name, kind: group.kind, indices: [...group.indices].map(Number).sort((a,b)=>a-b), replacements });
+              }
+              transformReport = report;
+              if (report.length === 0) throw new Error('ARRAY TRANSFORM FAILED: tidak ada assignment TextDraw array yang ditemukan.');
+            }
             const bytes = Buffer.byteLength(sourceContent, 'utf8');
             const maxBytes = 256 * 1024;
             if (bytes > maxBytes) throw new Error(`SOURCE TOO LARGE: ${bytes} bytes exceeds per-call bridge limit ${maxBytes}; file was not truncated or written.`);
@@ -198,6 +223,8 @@ jobs:
               sourceCommit: execFileSync('git', ['rev-parse', 'FETCH_HEAD'], { encoding: 'utf8' }).trim(),
               bytes,
               sha256: createHash('sha256').update(sourceContent, 'utf8').digest('hex'),
+              transformed: Boolean(transformReport),
+              transformGroups: transformReport,
               maxBytes
             };
           }
@@ -376,6 +403,7 @@ jobs:
               tool_name: toolName,
               arguments: toolName === 'file_write' ? { path: args.path } : args,
               sourceSnapshot,
+              transformReport,
               protocolVersion,
               sessionEstablished: Boolean(sessionId),
               inputSchema: tool.inputSchema,
