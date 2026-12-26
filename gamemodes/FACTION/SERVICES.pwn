@@ -55,7 +55,6 @@ stock FactionServices_OpenPoint(playerid)
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn])
         return Error(playerid,"Kamu harus login untuk menggunakan Public Service.");
     printf("[PUBLIC SERVICE] request player=%d dbid=%d faction=%d duty=%d world=%d interior=%d",playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pOnDuty],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
-    Info(playerid,"Memuat Public Service...");
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
