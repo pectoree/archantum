@@ -363,6 +363,10 @@ stock FactionUI_Cancel(playerid)
 public FactionUI_OnClick(playerid, playertextid)
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!FUI_Active[playerid]) return 0;
+    if(FUI_Mode[playerid]!=FUI_WEAPON)
+        printf("[FACTION UI CLICK] player=%d mode=%d page=%d td=%d prev=%d next=%d close=%d",
+            playerid,FUI_Mode[playerid],FUI_Page[playerid],playertextid,
+            _:FUI_Prev[playerid],_:FUI_Next[playerid],_:FUI_Close[playerid]);
     if(playertextid==0xFFFF||playertextid==_:FUI_Close[playerid])
     {
         if(FUI_Mode[playerid]==FUI_SKIN)
