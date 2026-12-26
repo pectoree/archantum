@@ -112,10 +112,11 @@ stock FactionUI_PageSize(mode)
 
 stock FactionUI_Create(playerid, title[], description[])
 {
-    FUI_Background[playerid]=CreatePlayerTextDraw(playerid,105.0,48.0,"_");
+    // Compact centered panel sized for Android's game viewport.
+    FUI_Background[playerid]=CreatePlayerTextDraw(playerid,168.0,68.0,"_");
     PlayerTextDrawFont(playerid,FUI_Background[playerid],1);
     PlayerTextDrawLetterSize(playerid,FUI_Background[playerid],0.0,0.0);
-    PlayerTextDrawTextSize(playerid,FUI_Background[playerid],430.0,382.0);
+    PlayerTextDrawTextSize(playerid,FUI_Background[playerid],304.0,309.0);
     PlayerTextDrawUseBox(playerid,FUI_Background[playerid],1);
     PlayerTextDrawBoxColor(playerid,FUI_Background[playerid],0x101820E8);
     PlayerTextDrawColor(playerid,FUI_Background[playerid],0xFFFFFFFF);
@@ -123,19 +124,19 @@ stock FactionUI_Create(playerid, title[], description[])
     PlayerTextDrawSetShadow(playerid,FUI_Background[playerid],0);
     PlayerTextDrawSetSelectable(playerid,FUI_Background[playerid],0);
 
-    FUI_Header[playerid]=CreatePlayerTextDraw(playerid,128.0,62.0,title);
+    FUI_Header[playerid]=CreatePlayerTextDraw(playerid,190.0,81.0,title);
     PlayerTextDrawFont(playerid,FUI_Header[playerid],1);
-    PlayerTextDrawLetterSize(playerid,FUI_Header[playerid],0.28,1.2);
-    PlayerTextDrawTextSize(playerid,FUI_Header[playerid],382.0,18.0);
+    PlayerTextDrawLetterSize(playerid,FUI_Header[playerid],0.23,1.0);
+    PlayerTextDrawTextSize(playerid,FUI_Header[playerid],260.0,18.0);
     PlayerTextDrawColor(playerid,FUI_Header[playerid],0xF5F7FAFF);
     PlayerTextDrawSetOutline(playerid,FUI_Header[playerid],1);
     PlayerTextDrawSetShadow(playerid,FUI_Header[playerid],0);
     PlayerTextDrawSetSelectable(playerid,FUI_Header[playerid],0);
 
-    FUI_Description[playerid]=CreatePlayerTextDraw(playerid,128.0,82.0,description);
+    FUI_Description[playerid]=CreatePlayerTextDraw(playerid,190.0,98.0,description);
     PlayerTextDrawFont(playerid,FUI_Description[playerid],1);
-    PlayerTextDrawLetterSize(playerid,FUI_Description[playerid],0.15,0.8);
-    PlayerTextDrawTextSize(playerid,FUI_Description[playerid],382.0,16.0);
+    PlayerTextDrawLetterSize(playerid,FUI_Description[playerid],0.13,0.7);
+    PlayerTextDrawTextSize(playerid,FUI_Description[playerid],260.0,14.0);
     PlayerTextDrawColor(playerid,FUI_Description[playerid],0xC9D2DCFF);
     PlayerTextDrawSetOutline(playerid,FUI_Description[playerid],0);
     PlayerTextDrawSetShadow(playerid,FUI_Description[playerid],0);
@@ -145,11 +146,11 @@ stock FactionUI_Create(playerid, title[], description[])
     {
         new col=i%5,row=i/5;
         FUI_Cells[playerid][i]=CreatePlayerTextDraw(playerid,
-            150.0+(float(col)*69.0),
-            102.0+(float(row)*55.0),"_");
+            194.0+(float(col)*50.0),
+            120.0+(float(row)*39.0),"_");
         PlayerTextDrawFont(playerid,FUI_Cells[playerid][i],5);
         PlayerTextDrawLetterSize(playerid,FUI_Cells[playerid][i],0.0,0.0);
-        PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],62.0,50.0);
+        PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],45.0,35.0);
         PlayerTextDrawColor(playerid,FUI_Cells[playerid][i],0xFFFFFFFF);
         PlayerTextDrawBackgroundColor(playerid,FUI_Cells[playerid][i],0x000000FF);
         PlayerTextDrawBoxColor(playerid,FUI_Cells[playerid][i],0x8293A6D8);
@@ -159,10 +160,10 @@ stock FactionUI_Create(playerid, title[], description[])
         PlayerTextDrawSetSelectable(playerid,FUI_Cells[playerid][i],1);
     }
 
-    FUI_Prev[playerid]=CreatePlayerTextDraw(playerid,145.0,390.0,"<< PREV");
-    FUI_PageText[playerid]=CreatePlayerTextDraw(playerid,340.0,392.0,"1/1");
-    FUI_Next[playerid]=CreatePlayerTextDraw(playerid,240.0,390.0,"NEXT >>");
-    FUI_Close[playerid]=CreatePlayerTextDraw(playerid,405.0,390.0,"CLOSE");
+    FUI_Prev[playerid]=CreatePlayerTextDraw(playerid,190.0,337.0,"< PREV");
+    FUI_PageText[playerid]=CreatePlayerTextDraw(playerid,350.0,339.0,"1/1");
+    FUI_Next[playerid]=CreatePlayerTextDraw(playerid,272.0,337.0,"NEXT >");
+    FUI_Close[playerid]=CreatePlayerTextDraw(playerid,416.0,337.0,"CLOSE");
     new PlayerText:buttons[3];
     buttons[0]=FUI_Prev[playerid];
     buttons[1]=FUI_Next[playerid];
@@ -170,8 +171,8 @@ stock FactionUI_Create(playerid, title[], description[])
     for(new i;i<3;i++)
     {
         PlayerTextDrawFont(playerid,buttons[i],1);
-        PlayerTextDrawLetterSize(playerid,buttons[i],0.20,1.0);
-        PlayerTextDrawTextSize(playerid,buttons[i],76.0,26.0);
+        PlayerTextDrawLetterSize(playerid,buttons[i],0.17,0.9);
+        PlayerTextDrawTextSize(playerid,buttons[i],68.0,24.0);
         PlayerTextDrawColor(playerid,buttons[i],0xFFFFFFFF);
         PlayerTextDrawBackgroundColor(playerid,buttons[i],0x000000FF);
         PlayerTextDrawBoxColor(playerid,buttons[i],0x36495DFF);
@@ -181,8 +182,8 @@ stock FactionUI_Create(playerid, title[], description[])
         PlayerTextDrawSetSelectable(playerid,buttons[i],1);
     }
     PlayerTextDrawFont(playerid,FUI_PageText[playerid],1);
-    PlayerTextDrawLetterSize(playerid,FUI_PageText[playerid],0.22,1.0);
-    PlayerTextDrawTextSize(playerid,FUI_PageText[playerid],58.0,22.0);
+    PlayerTextDrawLetterSize(playerid,FUI_PageText[playerid],0.18,0.9);
+    PlayerTextDrawTextSize(playerid,FUI_PageText[playerid],48.0,22.0);
     PlayerTextDrawAlignment(playerid,FUI_PageText[playerid],2);
     PlayerTextDrawColor(playerid,FUI_PageText[playerid],0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid,FUI_PageText[playerid],1);
@@ -199,6 +200,7 @@ stock FactionUI_Create(playerid, title[], description[])
     PlayerTextDrawShow(playerid,FUI_Close[playerid]);
     return 1;
 }
+
 stock FactionUI_Render(playerid)
 {
     new pages=(FUI_Count[playerid]+FactionUI_PageSize(FUI_Mode[playerid])-1)/FactionUI_PageSize(FUI_Mode[playerid]);

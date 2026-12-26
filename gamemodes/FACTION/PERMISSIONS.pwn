@@ -4,6 +4,7 @@
 #define FP_TIER_NAME 62202
 #define FP_RANKS 62203
 #define FP_PERMS 62204
+#define FP_TIER_DELETE_CONFIRM 62205
 
 #define FP_MAX_TIERS 24
 #define FP_MAX_RANKS 24
@@ -19,6 +20,7 @@ new FP_RankLevels[MAX_PLAYERS][FP_MAX_RANKS];
 new FP_PermCount[MAX_PLAYERS];
 new FP_PermKeys[MAX_PLAYERS][FP_MAX_PERMS][48];
 new FP_CurrentTier[MAX_PLAYERS];
+new FP_RankTarget[MAX_PLAYERS];
 new FP_Query[2048];
 
 stock FactionPerm_ShowTiers(playerid)
@@ -134,8 +136,41 @@ public FP_OnRanks(playerid,playerdbid)
     if(!FP_RankCount[playerid]) return Error(playerid,"Belum ada rank faction.");
     return ShowPlayerDialog(playerid,FP_RANKS,DIALOG_STYLE_TABLIST_HEADERS,"Assign Tier to Rank",list,"Assign","Back");
 }
+forward FP_ShowPermissions(playerid);
+stock FactionPerm_ShowRankPermissions(playerid,factionid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||factionid<1||
+        ranklevel<1||ranklevel>20) return Error(playerid,"Rank permission tidak valid.");
+    if(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=factionid)
+        return Error(playerid,"Kamu bukan anggota faction yang akan diedit.");
+    FP_Faction[playerid]=factionid;
+    FP_PlayerDbId[playerid]=pData[playerid][pID];
+    FP_RankTarget[playerid]=ranklevel;
+    mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
+        "SELECT COALESCE(permission_tier_id,0) AS tier_id FROM faction_ranks WHERE faction_id=%d AND rank_level=%d LIMIT 1",
+        factionid,ranklevel);
+    mysql_tquery(g_SQL,FP_Query,"FP_OnRankPermissionsReady","ddd",
+        playerid,FP_PlayerDbId[playerid],ranklevel);
+    return 1;
+}
+forward FP_OnRankPermissionsReady(playerid,playerdbid,ranklevel);
+public FP_OnRankPermissionsReady(playerid,playerdbid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid||
+        FP_RankTarget[playerid]!=ranklevel) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Rank tidak ditemukan atau permission tier gagal dibaca.");
+    cache_get_value_name_int(0,"tier_id",FP_CurrentTier[playerid]);
+    if(FP_CurrentTier[playerid]<1)
+        return Error(playerid,"Rank ini belum memiliki permission tier. Gunakan Set Permission Tier terlebih dahulu.");
+    SetPVarInt(playerid,"FP_RETURN_RANK_ACTION",1);
+    SetPVarInt(playerid,"FP_RETURN_RANK_ACTION_LEVEL",ranklevel);
+    return FP_ShowPermissions(playerid);
+}
 stock FP_ShowPermissions(playerid)
 {
+    if(FP_CurrentTier[playerid]<1) return Error(playerid,"Permission tier belum dipilih.");
     new q[2048];
     format(q,sizeof(q),"INSERT IGNORE INTO faction_tier_permissions(tier_id,permission_key,permission_state) VALUES (%d,'management.access',-1),(%d,'member.manage',-1),(%d,'finance.manage',-1),(%d,'rank.manage',-1),(%d,'logs.view',-1),(%d,'service.manage',-1),(%d,'service.staff',-1),(%d,'locker.manage',-1),(%d,'locker.access',-1),(%d,'locker.duty',-1),(%d,'locker.uniform',-1),(%d,'locker.weapon',-1),(%d,'locker.armor',-1),(%d,'locker.medical',-1),(%d,'locker.items',-1),(%d,'vehicle.manage',-1),(%d,'vehicle.access',-1),(%d,'vehicle.repair',-1),(%d,'point.manage',-1),(%d,'table.manage',-1),(%d,'storage.manage',-1),(%d,'locker.category.manage',-1),(%d,'weapon.manage',-1),(%d,'armor.manage',-1),(%d,'arrest.use',-1)",
         FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],
@@ -343,13 +378,25 @@ stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==2) return FP_ShowPermissions(playerid);
         if(listitem==3)
         {
-            new q[384];
-            mysql_format(g_SQL,q,sizeof(q),
-                "UPDATE faction_ranks SET permission_tier_id=NULL WHERE faction_id=%d AND permission_tier_id=%d",
-                FP_Faction[playerid],FP_CurrentTier[playerid]);
-            mysql_tquery(g_SQL,q,"FP_OnTierDetached","ddd",playerid,FP_PlayerDbId[playerid],FP_CurrentTier[playerid]);
-            return 1;
+            new prompt[192],tierIndex=GetPVarInt(playerid,"FP_TIER_INDEX");
+            format(prompt,sizeof(prompt),"Hapus permission tier %s? Rank yang memakai tier ini akan menjadi Unassigned.",
+                FP_TierNames[playerid][tierIndex]);
+            return ShowPlayerDialog(playerid,FP_TIER_DELETE_CONFIRM,DIALOG_STYLE_MSGBOX,
+                "Delete Permission Tier",prompt,"Delete","Cancel");
         }
+        return 1;
+    }
+    if(dialogid==FP_TIER_DELETE_CONFIRM)
+    {
+        if(!response) return FP_ShowTierActions(playerid);
+        if(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=FP_Faction[playerid])
+            return Error(playerid,"Akses hapus permission tier tidak valid.");
+        new q[384];
+        mysql_format(g_SQL,q,sizeof(q),
+            "UPDATE faction_ranks SET permission_tier_id=NULL WHERE faction_id=%d AND permission_tier_id=%d",
+            FP_Faction[playerid],FP_CurrentTier[playerid]);
+        mysql_tquery(g_SQL,q,"FP_OnTierDetached","ddd",
+            playerid,FP_PlayerDbId[playerid],FP_CurrentTier[playerid]);
         return 1;
     }
     if(dialogid==FP_RANKS)
@@ -363,7 +410,17 @@ stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     if(dialogid==FP_PERMS)
     {
-        if(!response) return FP_ShowTierActions(playerid);
+        if(!response)
+        {
+            if(GetPVarInt(playerid,"FP_RETURN_RANK_ACTION"))
+            {
+                new rank=GetPVarInt(playerid,"FP_RETURN_RANK_ACTION_LEVEL");
+                DeletePVar(playerid,"FP_RETURN_RANK_ACTION");
+                DeletePVar(playerid,"FP_RETURN_RANK_ACTION_LEVEL");
+                return FactionCore_ShowRankActions(playerid,rank);
+            }
+            return FP_ShowTierActions(playerid);
+        }
         if(listitem<0||listitem>=FP_PermCount[playerid]) return Error(playerid,"Permission tidak valid.");
         new q[384];
         mysql_format(g_SQL,q,sizeof(q),

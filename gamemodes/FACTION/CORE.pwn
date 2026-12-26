@@ -36,6 +36,7 @@
 
 forward FactionTable_AdminEdit(playerid,factionid);
 forward FactionPerm_ShowTiersForFaction(playerid,factionid);
+forward FactionPerm_ShowRankPermissions(playerid,factionid,ranklevel);
 #define FC_MAX_GPS 64
 #define FC_LACT_OPEN 0
 #define FC_LACT_DUTY 1
@@ -649,8 +650,8 @@ stock FactionCore_ShowLockerContents(playerid,factionid)
 {
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
-    return ShowPlayerDialog(playerid,FC_LOCKER_CONTENTS,DIALOG_STYLE_LIST,"Isi Faction Locker",
-        "Tambah Skin per Rank","Pilih","Kembali");
+    return ShowPlayerDialog(playerid,FC_LOCKER_CONTENTS,DIALOG_STYLE_LIST,"Faction Locker - Skins Only",
+        "Manage Skin per Rank","Pilih","Kembali");
 }
 stock FactionCore_ShowLockerPoints(playerid,factionid,action)
 {
@@ -1524,6 +1525,14 @@ public FC_OnSkinClose(playerid)
     return 1;
 }
 
+stock FactionCore_ShowRankActions(playerid,rank)
+{
+    if(rank<1||rank>FC_MAX_RANKS) return Error(playerid,"Rank yang dipilih tidak valid.");
+    SetPVarInt(playerid,"FC_RANK_EDIT_LEVEL",rank);
+    return ShowPlayerDialog(playerid,FC_RANK_ACTIONS,DIALOG_STYLE_LIST,"Rank Management",
+        "Rename Rank\nSet Permission Tier\nManage Tier Permissions\nDelete Rank","Select","Back");
+}
+
 stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     if(dialogid==FC_EDIT_FACTION_LIST)
@@ -1960,9 +1969,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             SetPVarInt(playerid,"FC_RANK_EDIT_LEVEL",0);
             return ShowPlayerDialog(playerid,FC_RANK_EDIT,DIALOG_STYLE_INPUT,"Tambah Rank","Masukkan level dan nama rank. Contoh: 7 Commissioner","Save","Cancel");
         }
-        SetPVarInt(playerid,"FC_RANK_EDIT_LEVEL",FC_RankLevels[playerid][listitem]);
-        return ShowPlayerDialog(playerid,FC_RANK_ACTIONS,DIALOG_STYLE_LIST,"Rank Management",
-            "Rename Rank\nSet Permission Tier\nDelete Rank","Select","Back");
+        return FactionCore_ShowRankActions(playerid,FC_RankLevels[playerid][listitem]);
     }
     if(dialogid==FC_RANK_ACTIONS)
     {
@@ -1984,11 +1991,17 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         }
         if(listitem==2)
         {
+            SetPVarInt(playerid,"FP_RETURN_RANK_ACTION",1);
+            SetPVarInt(playerid,"FP_RETURN_RANK_ACTION_LEVEL",rank);
+            return FactionPerm_ShowRankPermissions(playerid,factionid,rank);
+        }
+        if(listitem==3)
+        {
             new prompt[192];
             format(prompt,sizeof(prompt),"Hapus rank level %d? Rank hanya bisa dihapus jika tidak sedang dimiliki pemain.",rank);
             return ShowPlayerDialog(playerid,FC_RANK_DELETE_CONFIRM,DIALOG_STYLE_MSGBOX,"Delete Faction Rank",prompt,"Delete","Cancel");
         }
-        return 1;
+        return Error(playerid,"Aksi Rank Management tidak valid.");
     }
     if(dialogid==FC_RANK_DELETE_CONFIRM)
     {
