@@ -3332,7 +3332,7 @@ public OnPlayerSpawn(playerid)
 	LoadAnims(playerid);
 	Hideproggresbar(playerid);
 	FactionCore_RestoreDuty(playerid);
-	FactionServices_ProcessPaidOrders(playerid);
+	FS_ProcessPaidOrders(playerid);
 	
 	SetPlayerSkillLevel(playerid, WEAPON_COLT45, 1);
 	SetPlayerSkillLevel(playerid, WEAPON_SILENCED, 1);
