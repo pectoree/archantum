@@ -282,6 +282,7 @@ stock FE_ShowWeaponPreview(playerid)
         "Faction Storage - Select Weapon","Choose a weapon to configure its ammo.");
 }
 
+forward FactionEditor_OnWeaponSelected(playerid, weaponid);
 public FactionEditor_OnWeaponSelected(playerid, weaponid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pAdmin]<5||
