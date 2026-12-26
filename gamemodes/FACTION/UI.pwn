@@ -351,10 +351,3 @@ public FactionUI_OnClick(playerid, playertextid)
     return 0;
 }
 
-
-hook OnPlayerDisconnect(playerid, reason)
-{
-    #pragma unused reason
-    if(FUI_Created[playerid]) FactionUI_Reset(playerid,false);
-    return 1;
-}
