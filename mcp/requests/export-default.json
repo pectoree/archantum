@@ -1,0 +1,9 @@
+{
+  "request_id": "tdexp-20261226-b2",
+  "tool_name": "textdraw_export",
+  "arguments": {
+    "project": "default",
+    "mode": "json",
+    "target": "all"
+  }
+}
