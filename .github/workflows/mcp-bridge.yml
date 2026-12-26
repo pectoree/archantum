@@ -211,22 +211,22 @@ jobs:
                 report.push({ name: group.name, kind: group.kind, indices: [...group.indices].map(Number).sort((a,b)=>a-b), replacements });
               }
               const playerSetterReport = [];
-              const playerCreateCount = (sourceContent.match(/\\bCreatePlayerTextDraw\\s*\\(\\s*playerid\\s*,/g) || []).length;
-              sourceContent = sourceContent.replace(/\\bCreatePlayerTextDraw\\s*\\(\\s*playerid\\s*,/g, 'TextDrawCreate(');
+              const playerCreateCount = (sourceContent.match(/\bCreatePlayerTextDraw\s*\(\s*playerid\s*,/g) || []).length;
+              sourceContent = sourceContent.replace(/\bCreatePlayerTextDraw\s*\(\s*playerid\s*,/g, 'TextDrawCreate(');
               playerSetterReport.push({ setter: 'CreatePlayerTextDraw', replacement: 'TextDrawCreate', replacements: playerCreateCount });
-              const playerSetterNames = [...new Set([...sourceContent.matchAll(/\\b(PlayerTextDraw[A-Za-z0-9_]+)\\s*\\(/g)].map(match => match[1]))].sort();
+              const playerSetterNames = [...new Set([...sourceContent.matchAll(/\b(PlayerTextDraw[A-Za-z0-9_]+)\s*\(/g)].map(match => match[1]))].sort();
               for (const setter of playerSetterNames) {
-                const pattern = new RegExp('\\\\b' + setter + '\\\\s*\\\\(\\\\s*playerid\\\\s*,', 'g');
+                const pattern = new RegExp('\\b' + setter + '\\s*\\(\\s*playerid\\s*,', 'g');
                 const replacements = (sourceContent.match(pattern) || []).length;
                 sourceContent = sourceContent.replace(pattern, setter.replace(/^PlayerTextDraw/, 'TextDraw') + '(');
                 playerSetterReport.push({ setter, replacement: setter.replace(/^PlayerTextDraw/, 'TextDraw'), replacements });
               }
               const playerNames = new Set();
-              for (const match of sourceContent.matchAll(/\\b([A-Za-z_]\\w*)\\s*\\[\\s*playerid\\s*\\]\\s*=\\s*CreatePlayerTextDraw/g)) playerNames.add(match[1]);
-              for (const match of sourceContent.matchAll(/\\b([A-Za-z_]\\w*)\\s*\\[\\s*playerid\\s*\\]\\s*=\\s*TextDrawCreate/g)) playerNames.add(match[1]);
+              for (const match of sourceContent.matchAll(/\b([A-Za-z_]\w*)\s*\[\s*playerid\s*\]\s*=\s*CreatePlayerTextDraw/g)) playerNames.add(match[1]);
+              for (const match of sourceContent.matchAll(/\b([A-Za-z_]\w*)\s*\[\s*playerid\s*\]\s*=\s*TextDrawCreate/g)) playerNames.add(match[1]);
               let playerNameReferenceReplacements = 0;
               for (const name of playerNames) {
-                const pattern = new RegExp('\\\\b' + name + '\\\\s*\\\\[\\\\s*playerid\\\\s*\\\\]', 'g');
+                const pattern = new RegExp('\\b' + name + '\\s*\\[\\s*playerid\\s*\\]', 'g');
                 sourceContent = sourceContent.replace(pattern, () => { playerNameReferenceReplacements++; return name; });
               }
               transformReport = { arrayGroups: report, playerSetterTransform: playerSetterReport, playerNameGroups: [...playerNames].sort(), playerNameReferenceReplacements };
