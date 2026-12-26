@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS faction_public_service_orders (
     status TINYINT(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=pending,1=completed,2=processing',
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     completed_at DATETIME DEFAULT NULL,
+    processing_at DATETIME DEFAULT NULL,
     PRIMARY KEY (invoice_id),
     KEY idx_public_service_receiver (receiver_id,status,invoice_id),
     KEY idx_public_service_faction (faction_id,service_code,status),
