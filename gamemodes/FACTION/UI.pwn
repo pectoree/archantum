@@ -262,6 +262,8 @@ stock FactionUI_OpenList(playerid, mode, const values[], count, title[], descrip
     if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 0;
     if(mode!=FUI_SKIN||count<1||count>FUI_MAX_ITEMS) return 0;
     if(FUI_Created[playerid]) FactionUI_Reset(playerid);
+    mS_DestroySelectionMenu(playerid);
+    CancelSelectTextDraw(playerid);
     FUI_Mode[playerid]=mode;
     FUI_Count[playerid]=count;
     FUI_Page[playerid]=0;
@@ -278,6 +280,8 @@ stock FactionUI_Open(playerid, mode, itemcount, title[], description[])
     if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 0;
     if(mode<FUI_SKIN||mode>FUI_GARAGE||itemcount<1||itemcount>FUI_MAX_ITEMS) return 0;
     if(FUI_Created[playerid]) FactionUI_Reset(playerid);
+    mS_DestroySelectionMenu(playerid);
+    CancelSelectTextDraw(playerid);
     FUI_Mode[playerid]=mode;
     FUI_Count[playerid]=itemcount;
     FUI_Page[playerid]=0;
