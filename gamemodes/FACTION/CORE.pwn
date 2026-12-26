@@ -98,7 +98,7 @@ public FC_OnLockerCats(playerid,playerdbid)
         cache_get_value_name(i,"category_key",category,sizeof(category));
         if(!strcmp(category,"ITEMS",true))
         {
-            format(line,sizeof(line),"Faction Stock Items\n");
+            format(line,sizeof(line),"Deposit Items\n");
             FC_LockerMenuAction[playerid][FC_LockerMenuCount[playerid]++]=FC_LACT_ITEMS;
         }
         else if(!strcmp(category,"WEAPONS",true))
@@ -529,7 +529,7 @@ public FactionCore_OnPointsLoaded()
         else if(!strcmp(type,"storage",true))
         {
             color=COLOR_LBLUE;
-            format(label,sizeof(label),"[FACTION STORAGE - %s]\n/locker",faction);
+            format(label,sizeof(label),"[FACTION STORAGE - %s]\n/fstorage",faction);
         }
         else if(!strcmp(type,"management",true))
         {
