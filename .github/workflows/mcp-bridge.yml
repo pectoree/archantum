@@ -154,7 +154,7 @@ jobs:
           ref: ${{ github.sha }}
 
       - name: Fetch main source snapshot
-        if: contains(github.event.head_commit.message, 'stage: write source')
+        if: startsWith(github.event.head_commit.message, 'stage')
         run: git fetch --no-tags --depth=1 origin main
 
       - name: Execute one validated MCP request
