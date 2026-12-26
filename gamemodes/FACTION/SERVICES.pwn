@@ -51,7 +51,7 @@ new bool:SVC_PayWaiting[MAX_PLAYERS];
 new SVC_PayActor[MAX_PLAYERS],SVC_PayActorDb[MAX_PLAYERS],SVC_PayTarget[MAX_PLAYERS],SVC_PayTargetDb[MAX_PLAYERS];
 new SVC_PayAction[MAX_PLAYERS],SVC_PayOverride[MAX_PLAYERS],SVC_PayFaction[MAX_PLAYERS],SVC_PayRank[MAX_PLAYERS];
 new SVC_PayService[MAX_PLAYERS][40];
-new SVC_NewsText[MAX_PLAYERS][128],SVC_NewsTarget[MAX_PLAYERS],SVC_NewsMode[MAX_PLAYERS];
+new SVC_NewsText[MAX_PLAYERS][128],SVC_NewsTarget[MAX_PLAYERS],SVC_NewsTargetDb[MAX_PLAYERS],SVC_NewsMode[MAX_PLAYERS];
 
 stock FactionServices_HasIDCard(playerid)
 {
@@ -806,6 +806,7 @@ stock FactionServices_OnDisconnect(playerid)
     SVC_AdText[playerid][0]=EOS;
     SVC_NewsText[playerid][0]=EOS;
     SVC_NewsTarget[playerid]=INVALID_PLAYER_ID;
+    SVC_NewsTargetDb[playerid]=0;
     SVC_NewsMode[playerid]=0;
     SVC_PayWaiting[playerid]=false;
     SVC_PendingPermDbId[playerid]=0;
@@ -820,7 +821,8 @@ public SVC_OnNewsPermission(playerid,playerdbid,factionid,ranklevel,mode)
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid||
         pData[playerid][pFactionRank]!=ranklevel||!pData[playerid][pOnDuty]||
-        !Faction_IsType(playerid,"NEWS")||!SVC_StaffMode[playerid]) return 1;
+        !Faction_IsType(playerid,"NEWS")||!SVC_StaffMode[playerid]||
+        SVC_NewsMode[playerid]!=mode) return 1;
     if(mysql_errno(g_SQL)||!cache_num_rows())
         return Error(playerid,"Gagal memvalidasi permission NEWS.");
     new allowed;
@@ -833,6 +835,7 @@ public SVC_OnNewsPermission(playerid,playerdbid,factionid,ranklevel,mode)
     {
         new guest=SVC_NewsTarget[playerid];
         if(guest==INVALID_PLAYER_ID||!IsPlayerConnected(guest)||
+            pData[guest][pID]!=SVC_NewsTargetDb[playerid]||
             pData[guest][pNewsGuest]!=playerid)
             return Error(playerid,"Undangan LIVE sudah tidak valid.");
         return News_Request(guest,5,SVC_NewsText[playerid],playerid);
@@ -846,6 +849,7 @@ stock SVC_RequestNewsPermission(playerid,const permission[],mode,const text[],ta
         return Error(playerid,"Kamu harus On Duty di NEWS.");
     SVC_NewsMode[playerid]=mode;
     SVC_NewsTarget[playerid]=targetid;
+    SVC_NewsTargetDb[playerid]=(targetid!=INVALID_PLAYER_ID&&IsPlayerConnected(targetid))?pData[targetid][pID]:0;
     format(SVC_NewsText[playerid],128,"%s",text);
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),
