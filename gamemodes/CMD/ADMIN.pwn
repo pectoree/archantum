@@ -3332,8 +3332,8 @@ CMD:setfaction(playerid, params[])
 {
     new fid,rank,otherid;
     if(pData[playerid][pAdmin]<4) return PermissionError(playerid);
-    if(sscanf(params,"udd",otherid,fid,rank))
-        return Usage(playerid,"/setfaction [playerid/PartOfName] [0-5] [rank 1-20]");
+    if(sscanf(params,"udD(0)",otherid,fid,rank))
+        return Usage(playerid,"/setfaction [playerid/PartOfName] [0-5] [rank 1-20; optional saat faction 0]");
     if(!IsPlayerConnected(otherid)) return Error(playerid,"Player belum masuk!");
     if(pData[otherid][pFamily]!=-1) return Error(playerid,"Player tersebut sudah bergabung family");
     if(fid<0||fid>5) return Error(playerid,"Faction ID tidak valid. Gunakan 0-5.");
