@@ -12,17 +12,14 @@
 #define FE_RECIPE_LIST 62010
 #define FE_RECIPE_ACTIONS 62011
 #define FE_ING_INPUT 62012
-#define FE_WEAPON_PREVIEW 62013
 #define FE_WEAPON_AMMO 62014
 #define FE_WEAPON_LIST 62015
 #define FE_MAX_WEAPON_PICK 28
 new FE_WeaponConfigCount[MAX_PLAYERS];
 new FE_WeaponConfigIds[MAX_PLAYERS][FE_MAX_WEAPON_PICK];
 new FE_WeaponAmmo[MAX_PLAYERS][FE_MAX_WEAPON_PICK];
-new FE_WeaponPickIds[MAX_PLAYERS][FE_MAX_WEAPON_PICK];
 new FE_WeaponSelected[MAX_PLAYERS];
 new const FE_WeaponIds[] = {22,23,24,25,26,27,28,29,30,31,32,33,34,16,17,18,35,36,37,38,39,40,41,42,43,44,45,46};
-new const FE_WeaponModels[] = {346,347,348,349,350,351,352,353,355,356,372,357,358,342,343,344,359,360,361,362,363,364,365,366,367,368,369,371};
 
 #define FE_MAX_RECIPES 32
 new FE_TableType[MAX_PLAYERS][16];
@@ -274,9 +271,6 @@ stock FE_ShowWeaponPreview(playerid)
 {
     if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||FE_Faction[playerid]<1)
         return Error(playerid,"Sesi edit Faction Storage tidak valid. Buka kembali /editfaction.");
-
-    for(new i;i<sizeof(FE_WeaponIds)&&i<FE_MAX_WEAPON_PICK;i++)
-        FE_WeaponPickIds[playerid][i]=FE_WeaponIds[i];
 
     return FactionUI_Open(playerid,FUI_WEAPON,sizeof(FE_WeaponIds),
         "Faction Storage - Select Weapon","Choose a weapon to configure its ammo.");
@@ -610,15 +604,6 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
             FE_Faction[playerid],FE_WeaponConfigIds[playerid][listitem]);
         mysql_tquery(g_SQL,query,"FE_OnWeaponSaved","dd",playerid,FE_PlayerDbId[playerid]);
         return 1;
-    }
-    if(dialogid==FE_WEAPON_PREVIEW)
-    {
-        if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
-        if(listitem<0||listitem>=sizeof(FE_WeaponIds)||listitem>=FE_MAX_WEAPON_PICK)
-            return Error(playerid,"Pilihan weapon preview tidak valid.");
-        FE_WeaponSelected[playerid]=FE_WeaponPickIds[playerid][listitem];
-        return ShowPlayerDialog(playerid,FE_WEAPON_AMMO,DIALOG_STYLE_INPUT,"Weapon Ammo Settings",
-            "Masukkan ammo yang diberikan setiap mengambil 1 senjata (0-10000):","Save","Cancel");
     }
     if(dialogid==FE_WEAPON_AMMO)
     {
