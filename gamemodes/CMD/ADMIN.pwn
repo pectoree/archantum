@@ -3429,7 +3429,7 @@ CMD:setleader(playerid, params[])
     new fid,otherid;
     if(pData[playerid][pAdmin]<4) return PermissionError(playerid);
     if(sscanf(params,"ud",otherid,fid))
-        return Usage(playerid,"/setleader [playerid/PartOfName] [0.None, 1.SAPD, 2.SAGS, 3.SAMD, 4.SANEWS, 5.RESTO]");
+        return Usage(playerid,"/setleader [playerid/PartOfName] [0.None, 1.SAPD, 2.GOV, 3.SAMD, 4.SANEWS, 5.RESTO]");
     if(!IsPlayerConnected(otherid)) return Error(playerid,"Player belum masuk!");
     if(pData[otherid][pFamily]!=-1) return Error(playerid,"Player tersebut sudah bergabung family");
     if(fid<0||fid>5) return Error(playerid,"Faction ID tidak valid. Gunakan 0-5.");
