@@ -1,11 +1,9 @@
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
-    if(CallLocalFunction("FishGame_HandleClick","dd",playerid,_:playertextid))
-        return 1;
-    if(FactionUI_OnClick(playerid,_:playertextid))
-        return 1;
-    if(FactionColor_OnClick(playerid,_:playertextid))
-        return 1;
+    // Faction selectors own their touch hitboxes before any other UI module.
+    if(FactionUI_OnClick(playerid,_:playertextid)) return 1;
+    if(FactionColor_OnClick(playerid,_:playertextid)) return 1;
+    if(CallLocalFunction("FishGame_HandleClick","dd",playerid,_:playertextid)) return 1;
     CallLocalFunction("FishCenter_HandleAdminClick","dd",playerid,_:playertextid);
 
     if(playertextid==R22TDON[playerid][14])
@@ -17,7 +15,6 @@ public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
     }
     return 1;
 }
-
 
 hook OnPlayerDisconnect(playerid,reason)
 {
