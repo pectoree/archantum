@@ -47,6 +47,10 @@ new SVC_QuizIds[MAX_PLAYERS][SVC_QUIZ_COUNT];
 new SVC_PendingPerm[MAX_PLAYERS][48];
 new SVC_PendingPermDbId[MAX_PLAYERS],SVC_PendingPermFaction[MAX_PLAYERS],SVC_PendingPermRank[MAX_PLAYERS];
 new SVC_PendingPermTarget[MAX_PLAYERS];
+new bool:SVC_PayWaiting[MAX_PLAYERS];
+new SVC_PayActor[MAX_PLAYERS],SVC_PayActorDb[MAX_PLAYERS],SVC_PayTarget[MAX_PLAYERS],SVC_PayTargetDb[MAX_PLAYERS];
+new SVC_PayAction[MAX_PLAYERS],SVC_PayOverride[MAX_PLAYERS],SVC_PayFaction[MAX_PLAYERS],SVC_PayRank[MAX_PLAYERS];
+new SVC_PayService[MAX_PLAYERS][40];
 
 stock FactionServices_HasIDCard(playerid)
 {
@@ -353,7 +357,67 @@ stock FactionServices_ShowQuiz(playerid)
     return 1;
 }
 
+forward SVC_OnPayPermission(actorid,actordb,targetid,targetdb,action,overrideDb);
+public SVC_OnPayPermission(actorid,actordb,targetid,targetdb,action,overrideDb)
+{
+    if(actorid<0||actorid>=MAX_PLAYERS) return 1;
+    SVC_PayWaiting[actorid]=false;
+    if(!IsPlayerConnected(actorid)||!pData[actorid][IsLoggedIn]||
+        pData[actorid][pID]!=actordb||
+        !IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]||
+        pData[targetid][pID]!=targetdb||
+        SVC_PayActor[actorid]!=actorid||SVC_PayActorDb[actorid]!=actordb||
+        SVC_PayTarget[actorid]!=targetid||SVC_PayTargetDb[actorid]!=targetdb||
+        SVC_PayAction[actorid]!=action||SVC_PayOverride[actorid]!=overrideDb||
+        pData[actorid][pFaction]!=SVC_PayFaction[actorid]||
+        pData[actorid][pFactionRank]!=SVC_PayRank[actorid]||
+        !pData[actorid][pOnDuty]) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(actorid,"Gagal memvalidasi permission pembayaran layanan.");
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed)
+        return Error(actorid,"Rank kamu tidak memiliki permission %s.",SVC_PendingPerm[actorid]);
+    return FactionServices_PayNow(actorid,targetid,SVC_PayService[actorid],action,overrideDb);
+}
 stock FactionServices_Pay(actorid,targetid,service[],action,actorDbOverride=0)
+{
+    if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]) return Error(actorid,"Player layanan tidak ditemukan.");
+    if(actorid!=targetid)
+    {
+        if(!IsPlayerConnected(actorid)||!pData[actorid][IsLoggedIn]||!pData[actorid][pOnDuty]||
+            pData[actorid][pFaction]!=SVC_Faction[actorid])
+            return Error(actorid,"Petugas harus tetap On Duty di faction yang sama.");
+        if(!FactionServices_TargetNear(actorid,targetid))
+            return Error(actorid,"Player harus tetap berada di dekat petugas.");
+        if(SVC_PayWaiting[actorid]||SVC_PendingAction[targetid])
+            return Error(actorid,"Transaksi layanan player tersebut sedang diproses.");
+        new permission[48],query[256];
+        if(!strcmp(service,"news_advertisement",true))
+            format(permission,sizeof(permission),"service.advertisement");
+        else
+            format(permission,sizeof(permission),"service.%s",service);
+        format(SVC_PendingPerm[actorid],48,"%s",permission);
+        SVC_PayWaiting[actorid]=true;
+        SVC_PayActor[actorid]=actorid;
+        SVC_PayActorDb[actorid]=pData[actorid][pID];
+        SVC_PayTarget[actorid]=targetid;
+        SVC_PayTargetDb[actorid]=pData[targetid][pID];
+        SVC_PayAction[actorid]=action;
+        SVC_PayOverride[actorid]=actorDbOverride;
+        SVC_PayFaction[actorid]=pData[actorid][pFaction];
+        SVC_PayRank[actorid]=pData[actorid][pFactionRank];
+        format(SVC_PayService[actorid],40,"%s",service);
+        mysql_format(g_SQL,query,sizeof(query),
+            "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
+            pData[actorid][pFaction],pData[actorid][pFactionRank],permission);
+        mysql_tquery(g_SQL,query,"SVC_OnPayPermission","dddddd",
+            actorid,pData[actorid][pID],targetid,pData[targetid][pID],action,actorDbOverride);
+        return 1;
+    }
+    return FactionServices_PayNow(actorid,targetid,service,action,actorDbOverride);
+}
+stock FactionServices_PayNow(actorid,targetid,service[],action,actorDbOverride=0)
 {
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]) return Error(actorid,"Player layanan tidak ditemukan.");
     if(actorid!=targetid)
