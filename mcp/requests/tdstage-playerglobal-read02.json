@@ -1,0 +1,8 @@
+{
+  "request_id": "tdstage-playerglobal-20261227-read02",
+  "tool_name": "file_read",
+  "arguments": {
+    "path": "samp/TEXTDRAW.pwn"
+  },
+  "confirm": true
+}
