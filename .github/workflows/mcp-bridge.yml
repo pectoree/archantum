@@ -214,12 +214,13 @@ jobs:
               const playerCreateCount = (sourceContent.match(/\bCreatePlayerTextDraw\s*\(\s*playerid\s*,/g) || []).length;
               sourceContent = sourceContent.replace(/\bCreatePlayerTextDraw\s*\(\s*playerid\s*,/g, 'TextDrawCreate(');
               playerSetterReport.push({ setter: 'CreatePlayerTextDraw', replacement: 'TextDrawCreate', replacements: playerCreateCount });
-              const playerSetterNames = [...new Set([...sourceContent.matchAll(/\b(PlayerTextDraw[A-Za-z0-9_]+)\s*\(/g)].map(match => match[1]))].sort();
+              const playerSetterNames = [...new Set([...sourceContent.matchAll(/\b(PlayerTextDraw[A-Za-z0-9_]+)\s*\(\s*playerid\s*,/g)].map(match => match[1]))].sort();
               for (const setter of playerSetterNames) {
-                const pattern = new RegExp('\\b' + setter + '\\s*\\(\\s*([^,]+),\\s*(-?\\d+)\\b', 'g');
-                const replacements = (sourceContent.match(pattern) || []).length;
-                sourceContent = sourceContent.replace(pattern, setter.replace(/^PlayerTextDraw/, 'TextDraw') + '(');
-                playerSetterReport.push({ setter, replacement: setter.replace(/^PlayerTextDraw/, 'TextDraw'), replacements });
+                const shortName = setter.replace(/^PlayerTextDraw/, 'TextDraw');
+                const pattern = new RegExp('\\b' + setter + '\\s*\\(\\s*playerid\\s*,', 'g');
+                let replacements = 0;
+                sourceContent = sourceContent.replace(pattern, () => { replacements++; return shortName + '('; });
+                playerSetterReport.push({ setter, replacement: shortName, replacements });
               }
               const playerNames = new Set();
               for (const match of sourceContent.matchAll(/\b([A-Za-z_]\w*)\s*\[\s*playerid\s*\]\s*=\s*CreatePlayerTextDraw/g)) playerNames.add(match[1]);
@@ -229,19 +230,29 @@ jobs:
                 const pattern = new RegExp('\\b' + name + '\\s*\\[\\s*playerid\\s*\\]', 'g');
                 sourceContent = sourceContent.replace(pattern, () => { playerNameReferenceReplacements++; return name; });
               }
-              const declarationTypeReplacements = (sourceContent.match(/\\bPlayerText\\s*:/g) || []).length;
-              sourceContent = sourceContent.replace(/\\bPlayerText\\s*:/g, 'Text:');
+              const declarationTypeReplacements = (sourceContent.match(/\bPlayerText\s*:/g) || []).length;
+              sourceContent = sourceContent.replace(/\bPlayerText\s*:/g, 'Text:');
+              const declarationTypesRemaining = (sourceContent.match(/\bPlayerText\s*:/g) || []).length;
+              if (declarationTypesRemaining !== 0) throw new Error('DECLARATION TRANSFORM FAILED: masih ada deklarasi PlayerText:.');
               const colorNormalizationReport = [];
               for (const setter of ['TextDrawColor', 'TextDrawBackgroundColor', 'TextDrawBoxColor']) {
-                const pattern = new RegExp('\\b' + setter + '\\s*\\(\s*([^,]+),\s*(-?\d+)\b', 'g');
+                const sourceSetter = setter.replace(/^TextDraw/, 'PlayerTextDraw');
+                const sourceNumericPattern = new RegExp('\\b(?:' + setter + '|' + sourceSetter + ')\\s*\\(\\s*[^,]+,\\s*-?\\d+\\b', 'g');
+                const sourceNumericCount = (originalContent.match(sourceNumericPattern) || []).length;
+                const pattern = new RegExp('\\b' + setter + '\\s*\\(\\s*([^,]+),\\s*(-?\\d+)\\b', 'g');
                 let replacements = 0;
                 sourceContent = sourceContent.replace(pattern, (whole, name, value) => {
                   const unsigned = Number(value) >>> 0;
                   replacements++;
                   return setter + '(' + name + ', 0x' + unsigned.toString(16).toUpperCase().padStart(8, '0');
                 });
-                colorNormalizationReport.push({ setter, replacements });
+                if (sourceNumericCount > 0 && replacements === 0) {
+                  throw new Error('COLOR NORMALIZATION FAILED: ' + setter + ' memiliki ' + sourceNumericCount + ' nilai desimal/negatif di source tetapi 0 penggantian.');
+                }
+                colorNormalizationReport.push({ setter, sourceNumericCount, replacements });
               }
+              const remainingPlayerCalls = (sourceContent.match(/\bPlayerTextDraw[A-Za-z0-9_]+\s*\(/g) || []).length;
+              if (remainingPlayerCalls !== 0) throw new Error('PLAYER SETTER TRANSFORM FAILED: masih ada ' + remainingPlayerCalls + ' pemanggilan PlayerTextDraw.');
               transformReport = { arrayGroups: report, playerSetterTransform: playerSetterReport, playerNameGroups: [...playerNames].sort(), playerNameReferenceReplacements, declarationTypeReplacements, colorNormalization: colorNormalizationReport };
               if (report.length === 0) throw new Error('ARRAY TRANSFORM FAILED: tidak ada assignment TextDraw array yang ditemukan.');
               if (playerCreateCount === 0 || playerSetterNames.length === 0) throw new Error('PLAYER SETTER TRANSFORM FAILED: CreatePlayerTextDraw atau setter Player tidak ditemukan.');
