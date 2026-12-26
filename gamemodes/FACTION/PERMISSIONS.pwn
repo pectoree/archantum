@@ -23,29 +23,60 @@ new FP_Query[2048];
 
 stock FactionPerm_ShowTiers(playerid)
 {
-    if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
-    FP_Faction[playerid]=pData[playerid][pFaction];
+    return FactionPerm_ShowTiersForFaction(playerid,pData[playerid][pFaction]);
+}
+stock FactionPerm_ShowTiersForFaction(playerid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||factionid<1)
+        return Error(playerid,"Faction permission tidak valid.");
+    if(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=factionid)
+        return Error(playerid,"Kamu bukan anggota faction yang akan diedit.");
+    FP_Faction[playerid]=factionid;
     FP_PlayerDbId[playerid]=pData[playerid][pID];
-    mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
-        "SELECT Faction_HasPermission(%d,%d,'rank.manage') AS allowed",
-        FP_Faction[playerid],pData[playerid][pFactionRank]);
-    mysql_tquery(g_SQL,FP_Query,"FP_OnAccess","dd",playerid,FP_PlayerDbId[playerid]);
+    if(pData[playerid][pAdmin]>=5)
+    {
+        mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
+            "SELECT id FROM factions WHERE id=%d AND is_active=1 LIMIT 1",factionid);
+        mysql_tquery(g_SQL,FP_Query,"FP_OnAdminFactionAccess","dd",playerid,FP_PlayerDbId[playerid]);
+    }
+    else
+    {
+        mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
+            "SELECT Faction_HasPermission(%d,%d,'rank.manage') AS allowed",
+            factionid,pData[playerid][pFactionRank]);
+        mysql_tquery(g_SQL,FP_Query,"FP_OnAccess","dd",playerid,FP_PlayerDbId[playerid]);
+    }
     return 1;
 }
-forward FP_OnAccess(playerid,playerdbid);
-public FP_OnAccess(playerid,playerdbid)
+forward FP_OnAdminFactionAccess(playerid,playerdbid);
+public FP_OnAdminFactionAccess(playerid,playerdbid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
-        FP_PlayerDbId[playerid]!=playerdbid||pData[playerid][pFaction]!=FP_Faction[playerid]) return 1;
-    new allowed;
-    if(pData[playerid][pAdmin]>=5) allowed=1;
-    else if(cache_num_rows()) cache_get_value_name_int(0,"allowed",allowed);
-    if(!allowed) return Error(playerid,"Permission rank.manage diperlukan untuk mengatur tier faction.");
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid||
+        pData[playerid][pAdmin]<5) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Faction tujuan tidak ditemukan atau sudah nonaktif.");
+    return FactionPerm_LoadTierList(playerid,playerdbid);
+}
+stock FactionPerm_LoadTierList(playerid,playerdbid)
+{
     mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
         "SELECT t.id,t.tier_name FROM faction_permission_tiers t WHERE t.faction_id=%d AND (%d>=5 OR NOT EXISTS(SELECT 1 FROM faction_ranks r WHERE r.faction_id=t.faction_id AND r.permission_tier_id=t.id AND r.rank_level>=%d)) ORDER BY t.sort_order,t.id LIMIT %d",
         FP_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank],FP_MAX_TIERS);
     mysql_tquery(g_SQL,FP_Query,"FP_OnTiers","dd",playerid,playerdbid);
     return 1;
+}
+forward FP_OnAccess(playerid,playerdbid);
+public FP_OnAccess(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid||
+        (pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=FP_Faction[playerid])) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memeriksa akses rank.manage.");
+    new allowed;
+    if(cache_num_rows()) cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Permission rank.manage diperlukan untuk mengatur tier faction.");
+    return FactionPerm_LoadTierList(playerid,playerdbid);
 }
 forward FP_OnTiers(playerid,playerdbid);
 public FP_OnTiers(playerid,playerdbid)
@@ -159,13 +190,14 @@ public FP_OnTierSaved(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Perubahan permission tier gagal disimpan.");
-    return FactionPerm_ShowTiers(playerid);
+    return FactionPerm_ShowTiersForFaction(playerid,FP_Faction[playerid]);
 }
 forward FP_OnRankAssigned(playerid,playerdbid,ranklevel);
 public FP_OnRankAssigned(playerid,playerdbid,ranklevel)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
-        FP_PlayerDbId[playerid]!=playerdbid||pData[playerid][pFaction]!=FP_Faction[playerid]) return 1;
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid||
+        (pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=FP_Faction[playerid])) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Assign tier ke rank gagal.");
     new q[256];
     mysql_format(g_SQL,q,sizeof(q),
@@ -192,7 +224,7 @@ stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     if(dialogid==FP_TIER_NAME)
     {
-        if(!response) return FactionPerm_ShowTiers(playerid);
+        if(!response) return FactionPerm_ShowTiersForFaction(playerid,FP_Faction[playerid]);
         if(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=FP_Faction[playerid]) return Error(playerid,"Akses tier tidak valid.");
         if(isnull(inputtext)||strlen(inputtext)>32) return Error(playerid,"Nama tier wajib diisi, maksimal 32 karakter.");
         if(GetPVarInt(playerid,"FP_TIER_ACTION")==2)
@@ -212,7 +244,7 @@ stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     if(dialogid==FP_TIER_ACTIONS)
     {
-        if(!response) return FactionPerm_ShowTiers(playerid);
+        if(!response) return FactionPerm_ShowTiersForFaction(playerid,FP_Faction[playerid]);
         if(listitem==0)
         {
             SetPVarInt(playerid,"FP_TIER_ACTION",2);
