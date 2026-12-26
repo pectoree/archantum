@@ -3318,6 +3318,7 @@ public PDialog_OnPlayerDisconnect(playerid, reason)
 public OnPlayerSpawn(playerid)
 {
     FactionCore_UpdatePresence(playerid);
+    FactionCore_RestoreDuty(playerid);
     if(pData[playerid][pInjured] && GetPVarInt(playerid,"MD_INJURY_START")<=0)
         SetPVarInt(playerid,"MD_INJURY_START",gettime());
 	//SetSpawnInfo(playerid, 0, pData[playerid][pSkin], pData[playerid][pPosX], pData[playerid][pPosY], pData[playerid][pPosZ], pData[playerid][pPosA], 0, 0, 0, 0, 0, 0);
