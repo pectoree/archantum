@@ -2817,6 +2817,8 @@ forward FC_OnRankPermSeed(playerid,playerdbid);
 public FC_OnRankPermSeed(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL))
+        return Error(playerid,"Rank sudah dibuat, tetapi permission legacy gagal disiapkan. Periksa tabel faction_permissions.");
     new query[128],factionid=GetPVarInt(playerid,"FC_EDIT_FACTION"),rank=GetPVarInt(playerid,"FC_RANK_NEW_LEVEL");
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_SyncRankTiers(%d,%d)",factionid,rank);
     mysql_tquery(g_SQL,query,"FC_OnRankTierSync","dd",playerid,playerdbid);
@@ -2826,6 +2828,8 @@ forward FC_OnRankTierSync(playerid,playerdbid);
 public FC_OnRankTierSync(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL))
+        return Error(playerid,"Rank sudah dibuat, tetapi tier default gagal dibuat. Import migration 20261225_faction_permission_sync.sql.");
     return FactionCore_RankSaveFinish(playerid,playerdbid);
 }
 
