@@ -24,6 +24,8 @@ new FR_RecipePrice[MAX_PLAYERS][FR_MAX_RECIPES];
 new FR_DepositItem[MAX_PLAYERS][32];
 new FR_EditFaction[MAX_PLAYERS], FR_SelectedRecipe[MAX_PLAYERS][32];
 new bool:FR_BuyPending[MAX_PLAYERS];
+new bool:FR_PermPending[MAX_PLAYERS];
+new FR_PermDbId[MAX_PLAYERS],FR_PermFaction[MAX_PLAYERS],FR_PermTarget[MAX_PLAYERS],FR_PermListItem[MAX_PLAYERS];
 
 stock FactionResto_IsMember(playerid)
 {
@@ -289,7 +291,52 @@ public FactionResto_OnRefunded(playerid,buyer,buyerDbId,actorDbId)
     return 1;
 }
 
+forward FactionResto_OnServicePermission(playerid,playerdbid,factionid,targetdbid,listitem);
+public FactionResto_OnServicePermission(playerid,playerdbid,factionid,targetdbid,listitem)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS) return 1;
+    FR_PermPending[playerid]=false;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        pData[playerid][pFaction]!=factionid||FR_Faction[playerid]!=factionid||
+        FR_PermDbId[playerid]!=playerdbid||FR_PermTarget[playerid]!=targetdbid||
+        FR_TargetDbId[playerid]!=targetdbid||!SVC_StaffMode[playerid]||
+        !pData[playerid][pOnDuty]) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Gagal memvalidasi permission layanan RESTO.");
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission service.restaurant_food.");
+    return FactionResto_BuySelectedAllowed(playerid,listitem);
+}
 stock FactionResto_BuySelected(playerid,listitem)
+{
+    if(SVC_StaffMode[playerid])
+    {
+        if(FR_PermPending[playerid]||FR_BuyPending[playerid])
+            return Error(playerid,"Pemeriksaan atau transaksi RESTO sedang diproses.");
+        if(!FactionResto_IsMember(playerid)||!pData[playerid][pOnDuty]||
+            pData[playerid][pFaction]!=FR_Faction[playerid]||
+            !IsPlayerConnected(FR_Target[playerid])||
+            pData[FR_Target[playerid]][pID]!=FR_TargetDbId[playerid]||
+            !FactionServices_TargetNear(playerid,FR_Target[playerid]))
+            return Error(playerid,"Sesi petugas atau target RESTO sudah tidak valid.");
+        FR_PermPending[playerid]=true;
+        FR_PermDbId[playerid]=pData[playerid][pID];
+        FR_PermFaction[playerid]=pData[playerid][pFaction];
+        FR_PermTarget[playerid]=FR_TargetDbId[playerid];
+        FR_PermListItem[playerid]=listitem;
+        new query[192];
+        mysql_format(g_SQL,query,sizeof(query),
+            "SELECT Faction_HasPermission(%d,%d,'service.restaurant_food') AS allowed",
+            pData[playerid][pFaction],pData[playerid][pFactionRank]);
+        mysql_tquery(g_SQL,query,"FactionResto_OnServicePermission","ddddd",
+            playerid,FR_PermDbId[playerid],FR_PermFaction[playerid],
+            FR_PermTarget[playerid],listitem);
+        return 1;
+    }
+    return FactionResto_BuySelectedAllowed(playerid,listitem);
+}
+stock FactionResto_BuySelectedAllowed(playerid,listitem)
 {
     if(listitem<0||listitem>=FR_RecipeCount[playerid]||listitem>=FR_MAX_RECIPES)
         return Error(playerid,"Menu makanan tidak valid.");
