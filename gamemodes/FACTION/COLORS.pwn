@@ -404,6 +404,8 @@ stock FC_ColorOpenGrid(playerid,mode,page)
     if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 0;
     if(mode<0||mode>1) return 0;
     FC_ColorDestroyGrid(playerid);
+    mS_DestroySelectionMenu(playerid);
+    CancelSelectTextDraw(playerid);
     new total=FC_ColorTotal(mode);
     new pages=(total+FC_COLOR_CELLS-1)/FC_COLOR_CELLS;
     if(page<0) page=0;
