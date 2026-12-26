@@ -253,3 +253,36 @@ Rancangan yang disarankan:
 - (--) Belum mengubah workflow agar membaca `mcp/requests/`.
 - (--) Belum menjalankan request atau menguji output export/preview.
 - (--) Belum menyalin hasil export ke repo; menunggu audit dan persetujuan tahap implementasi.
+
+
+## Implementasi commit-driven request bridge
+
+Workflow `.github/workflows/mcp-bridge.yml` kini berjalan otomatis pada push ke `feature/mcp-bridge` jika workflow atau file `mcp/requests/*.json` berubah. Untuk setiap push, workflow membandingkan `github.event.before` dengan `github.sha` dan hanya memproses file request JSON yang berubah pada push tersebut. Push yang hanya mengubah file lain melewati eksekusi MCP.
+
+Format request aktif:
+
+```json
+{
+  "request_id": "tdlist-20261226-a1",
+  "tool_name": "textdraw_list",
+  "arguments": {
+    "project": "default",
+    "target": "all"
+  }
+}
+```
+
+Properti `confirm` opsional dan harus bernilai boolean. Gate operasi:
+- **Hijau:** `textdraw_list`, `textdraw_export` otomatis.
+- **Kuning:** `textdraw_create`, `textdraw_update`, `textdraw_import` (mode selain `replace`), dan `textdraw_preview` wajib `confirm: true`.
+- **Merah:** `textdraw_delete`, `textdraw_import` mode `replace`, `set_server_root`, dan semua tool lain ditolak.
+
+Setiap request menjalani pemeriksaan runtime terhadap `inputSchema` dari `tools/list` sebelum `tools/call`. Schema validation yang gagal menghentikan request sebelum tool dipanggil. Request ID diperiksa agar unik di folder request dan tidak pernah dipakai pada riwayat commit sebelumnya. Hasil tiap request diunggah sebagai artifact `mcp-<request_id>`; hasil tidak di-commit ke repo.
+
+Pengujian read-only pertama:
+- Request: `tdlist-20261226-a1`
+- Tool: `textdraw_list`
+- Project: `default`
+- Hasil: berhasil; 1 TextDraw terbaca, 1 global dan 0 player.
+- Artifact: `mcp-tdlist-20261226-a1` pada workflow run [51977980565](https://github.com/pectoree/archantum/actions/runs/51977980565).
+- Tidak ada tool kuning atau merah yang dipanggil.
