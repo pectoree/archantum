@@ -1764,7 +1764,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         {
             FC_EditMode[playerid]=4;
             return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Skin per Rank",
-                "Masukkan format: [rank] [skinid]. Contoh: 7 280","Simpan","Batal");
+                "Masukkan ID rank saja (1-20). Contoh: 7","Simpan","Batal");
         }
         return 1;
     }
@@ -2435,7 +2435,7 @@ stock FactionCore_ShowMoneyMenu(playerid)
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT f.id,f.type FROM factions f WHERE f.id=%d AND f.is_active=1 AND Faction_HasPermission(f.id,%d,'finance.manage')=1 LIMIT 1",
-        pData[playerid][pFactionRank],pData[playerid][pFaction]);
+        pData[playerid][pFaction],pData[playerid][pFactionRank]);
     mysql_tquery(g_SQL,query,"FC_OnMoneyAccess","dd",playerid,pData[playerid][pID]);
     return 1;
 }
