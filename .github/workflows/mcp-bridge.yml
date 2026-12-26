@@ -94,9 +94,8 @@ jobs:
                   if len(current_ids.get(rid, [])) != 1:
                       raise SystemExit(f"{path}: request_id '{rid}' tidak unik di mcp/requests/*.json.")
                   if before != zero:
-                      pattern = f'"request_id"\\s*:\\s*"{re.escape(rid)}"'
                       historical = subprocess.check_output(
-                          ["git", "log", before, "--format=%H", "-G", pattern, "--", "mcp/requests"],
+                          ["git", "log", before, "--format=%H", "-S", rid, "--", "mcp/requests"],
                           text=True
                       ).splitlines()
                       if historical:
