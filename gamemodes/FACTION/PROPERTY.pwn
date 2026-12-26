@@ -150,7 +150,7 @@ public FP_OnServicePerm(playerid,buyerdbid,actorid,actordb,factionid,ranklevel,t
 }
 stock FactionProperty_StartBuyback(playerid)
 {
-    new actorid=FP_Actor[playerid],assetid=FP_Selected[playerid],type=FP_Type[playerid];
+    new actorid=FP_Actor[playerid],type=FP_Type[playerid];
     if(FP_Staff[playerid])
     {
         if(FP_PermissionPending[playerid]) return Error(playerid,"Pemeriksaan permission layanan sedang diproses.");
