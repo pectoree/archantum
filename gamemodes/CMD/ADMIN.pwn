@@ -3543,7 +3543,9 @@ CMD:givecert(playerid,params[])
         pData[targetid][pID],AD_CertCode[playerid],gettime()+(days*86400),pData[playerid][pID]);
     mysql_tquery(g_SQL,query,"Admin_OnCertificateSaved","ddddd",
         playerid,pData[playerid][pID],pData[targetid][pID],targetid,days);
-    Info(playerid,"Sertifikat sedang diterbitkan untuk %s...",pData[targetid][pName]);
+    new notice[144];
+    format(notice,sizeof(notice),"Sertifikat sedang diterbitkan untuk %s...",pData[targetid][pName]);
+    SendClientMessage(playerid,0xFFFFFFFF,notice);
     return 1;
 }
 forward Admin_OnCertificateSaved(playerid,actorDbId,targetDbId,targetid,days);
@@ -3564,11 +3566,16 @@ public Admin_OnCertificateSaved(playerid,actorDbId,targetDbId,targetid,days)
         format(detail,sizeof(detail),"%s %d days",AD_CertCode[playerid],days);
         StaffCommandLog("GIVECERT",playerid,
             (IsPlayerConnected(targetid)&&pData[targetid][pID]==targetDbId)?targetid:INVALID_PLAYER_ID,detail);
-        Info(playerid,"Sertifikat %s berhasil diterbitkan untuk %s selama %d hari.",
+        new notice[160];
+        format(notice,sizeof(notice),"Sertifikat %s berhasil diterbitkan untuk %s selama %d hari.",
             AD_CertCode[playerid],targetName,days);
+        SendClientMessage(playerid,0xFFFFFFFF,notice);
         if(IsPlayerConnected(targetid)&&pData[targetid][pID]==targetDbId)
-            Info(targetid,"Admin %s memberikan sertifikat %s selama %d hari.",
+        {
+            format(notice,sizeof(notice),"Admin %s memberikan sertifikat %s selama %d hari.",
                 pData[playerid][pName],AD_CertCode[playerid],days);
+            SendClientMessage(targetid,0xFFFFFFFF,notice);
+        }
     }
     return 1;
 }
