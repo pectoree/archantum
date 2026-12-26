@@ -43,7 +43,7 @@ CMD:acmds(playerid)
 
 	strcat(line3, ""WHITE_E"\n\nExclusive Commands:"LB2_E"\n\
 	/setname /setvip /setfaction /setleader /takemoney /takegold\n\
-	/giveweap /veh /destroysveh");
+	/giveweap /givecard /givelic /givecert /veh /destroysveh");
 
 	strcat(line3, "\n\n"WHITE_E"Management Commands:"LB2_E"\n\
 	/sethelperlevel /setadminname /setmoney /givemoney\n\
