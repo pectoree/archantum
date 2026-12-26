@@ -1,0 +1,10 @@
+{
+  "request_id": "tdimport-20261227-test301",
+  "tool_name": "textdraw_import",
+  "arguments": {
+    "path": "TEXTDRAW.pwn",
+    "project": "archantum-test3",
+    "mode": "merge"
+  },
+  "confirm": true
+}
