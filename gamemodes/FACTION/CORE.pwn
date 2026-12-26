@@ -1657,6 +1657,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     if(dialogid==FC_EDIT_LOCKER)
     {
+        if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
         new id=FC_EditFaction[playerid];
         if(id<1) return Error(playerid,"Faction locker tidak valid.");
         if(!response) return FactionCore_ShowEditMenu(playerid,id);
@@ -1670,7 +1671,13 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         new id=FC_EditFaction[playerid];
         if(id<1) return Error(playerid,"Faction locker tidak valid.");
-        if(!response) return FactionCore_ShowLockerEditor(playerid,id);
+        if(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=id)
+            return Error(playerid,"Locker skin hanya dapat diatur untuk faction sendiri.");
+        if(!response)
+        {
+            if(pData[playerid][pAdmin]>=5) return FactionCore_ShowLockerEditor(playerid,id);
+            return FactionCore_ShowConfigMenu(playerid);
+        }
         if(listitem==0)
         {
             FC_EditMode[playerid]=4;
