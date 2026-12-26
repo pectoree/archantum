@@ -1,10 +1,10 @@
-// Shared plain 2D TextDraw selector for faction administration.
-// Uses only standard text, colors and boxes. No sprite, TXD or model preview.
-
+// Shared visual 2D tile selectors for faction skins, weapons and vehicles.
+// Thumbnails use client-rendered GTA models; no custom TXD or client download is required.
 #define FUI_SKIN 1
 #define FUI_WEAPON 2
 #define FUI_GARAGE 3
-#define FUI_ROWS 7
+#define FUI_MAX_CELLS 48
+#define FUI_MAX_ITEMS 312
 
 forward FactionUI_OnClick(playerid, playertextid);
 
@@ -13,11 +13,12 @@ new bool:FUI_Active[MAX_PLAYERS];
 new FUI_Mode[MAX_PLAYERS];
 new FUI_Count[MAX_PLAYERS];
 new FUI_Page[MAX_PLAYERS];
+new FUI_Values[MAX_PLAYERS][FUI_MAX_ITEMS];
 
 new PlayerText:FUI_Background[MAX_PLAYERS];
 new PlayerText:FUI_Header[MAX_PLAYERS];
 new PlayerText:FUI_Description[MAX_PLAYERS];
-new PlayerText:FUI_RowsTD[MAX_PLAYERS][FUI_ROWS];
+new PlayerText:FUI_Cells[MAX_PLAYERS][FUI_MAX_CELLS];
 new PlayerText:FUI_Prev[MAX_PLAYERS];
 new PlayerText:FUI_Next[MAX_PLAYERS];
 new PlayerText:FUI_PageText[MAX_PLAYERS];
@@ -65,59 +66,109 @@ stock FactionUI_WeaponName(weaponid, name[], len)
     return 1;
 }
 
+stock FactionUI_WeaponModel(weaponid)
+{
+    switch(weaponid)
+    {
+        case 16: return 342;
+        case 17: return 343;
+        case 18: return 344;
+        case 22: return 346;
+        case 23: return 347;
+        case 24: return 348;
+        case 25: return 349;
+        case 26: return 350;
+        case 27: return 351;
+        case 28: return 352;
+        case 29: return 353;
+        case 30: return 355;
+        case 31: return 356;
+        case 32: return 372;
+        case 33: return 357;
+        case 34: return 358;
+        case 35: return 359;
+        case 36: return 360;
+        case 37: return 361;
+        case 38: return 362;
+        case 39: return 363;
+        case 40: return 364;
+        case 41: return 365;
+        case 42: return 366;
+        case 43: return 367;
+        case 44: return 368;
+        case 45: return 369;
+        case 46: return 371;
+    }
+    return 346;
+}
+
+stock FactionUI_PageSize(mode)
+{
+    if(mode==FUI_SKIN) return 36;       // 9 x 4 skin cards
+    if(mode==FUI_GARAGE) return 48;     // 8 x 6 vehicle cards
+    return 28;                         // 7 x 4 weapon cards
+}
+
 stock FactionUI_Create(playerid, title[], description[])
 {
-    FUI_Background[playerid] = CreatePlayerTextDraw(playerid,145.0,78.0,"_");
+    FUI_Background[playerid]=CreatePlayerTextDraw(playerid,8.0,8.0,"_");
     PlayerTextDrawFont(playerid,FUI_Background[playerid],1);
     PlayerTextDrawLetterSize(playerid,FUI_Background[playerid],0.0,0.0);
-    PlayerTextDrawTextSize(playerid,FUI_Background[playerid],350.0,292.0);
+    PlayerTextDrawTextSize(playerid,FUI_Background[playerid],624.0,464.0);
     PlayerTextDrawUseBox(playerid,FUI_Background[playerid],1);
-    PlayerTextDrawBoxColor(playerid,FUI_Background[playerid],0x101820EE);
-    PlayerTextDrawColor(playerid,FUI_Background[playerid],0x101820FF);
+    PlayerTextDrawBoxColor(playerid,FUI_Background[playerid],0x101820E8);
+    PlayerTextDrawColor(playerid,FUI_Background[playerid],0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid,FUI_Background[playerid],0);
     PlayerTextDrawSetShadow(playerid,FUI_Background[playerid],0);
     PlayerTextDrawSetSelectable(playerid,FUI_Background[playerid],0);
 
-    FUI_Header[playerid] = CreatePlayerTextDraw(playerid,164.0,94.0,title);
+    FUI_Header[playerid]=CreatePlayerTextDraw(playerid,22.0,15.0,title);
     PlayerTextDrawFont(playerid,FUI_Header[playerid],1);
-    PlayerTextDrawLetterSize(playerid,FUI_Header[playerid],0.28,1.35);
-    PlayerTextDrawTextSize(playerid,FUI_Header[playerid],320.0,18.0);
-    PlayerTextDrawColor(playerid,FUI_Header[playerid],0xEDBE66FF);
-    PlayerTextDrawSetOutline(playerid,FUI_Header[playerid],0);
+    PlayerTextDrawLetterSize(playerid,FUI_Header[playerid],0.30,1.35);
+    PlayerTextDrawTextSize(playerid,FUI_Header[playerid],590.0,22.0);
+    PlayerTextDrawColor(playerid,FUI_Header[playerid],0xF5F7FAFF);
+    PlayerTextDrawSetOutline(playerid,FUI_Header[playerid],1);
     PlayerTextDrawSetShadow(playerid,FUI_Header[playerid],0);
     PlayerTextDrawSetSelectable(playerid,FUI_Header[playerid],0);
 
-    FUI_Description[playerid] = CreatePlayerTextDraw(playerid,164.0,117.0,description);
+    FUI_Description[playerid]=CreatePlayerTextDraw(playerid,22.0,38.0,description);
     PlayerTextDrawFont(playerid,FUI_Description[playerid],1);
-    PlayerTextDrawLetterSize(playerid,FUI_Description[playerid],0.18,0.95);
-    PlayerTextDrawTextSize(playerid,FUI_Description[playerid],320.0,18.0);
+    PlayerTextDrawLetterSize(playerid,FUI_Description[playerid],0.16,0.85);
+    PlayerTextDrawTextSize(playerid,FUI_Description[playerid],590.0,15.0);
     PlayerTextDrawColor(playerid,FUI_Description[playerid],0xC9D2DCFF);
     PlayerTextDrawSetOutline(playerid,FUI_Description[playerid],0);
     PlayerTextDrawSetShadow(playerid,FUI_Description[playerid],0);
     PlayerTextDrawSetSelectable(playerid,FUI_Description[playerid],0);
 
-    for(new i;i<FUI_ROWS;i++)
+    new Float:x,Float:y,Float:w,Float:h,columns,rows;
+    switch(FUI_Mode[playerid])
     {
-        FUI_RowsTD[playerid][i] = CreatePlayerTextDraw(playerid,164.0,145.0+(i*24.0),"");
-        PlayerTextDrawFont(playerid,FUI_RowsTD[playerid][i],1);
-        PlayerTextDrawLetterSize(playerid,FUI_RowsTD[playerid][i],0.20,1.0);
-        PlayerTextDrawTextSize(playerid,FUI_RowsTD[playerid][i],316.0,20.0);
-        PlayerTextDrawAlignment(playerid,FUI_RowsTD[playerid][i],1);
-        PlayerTextDrawColor(playerid,FUI_RowsTD[playerid][i],0xF4F6F8FF);
-        PlayerTextDrawBackgroundColor(playerid,FUI_RowsTD[playerid][i],0x000000FF);
-        PlayerTextDrawBoxColor(playerid,FUI_RowsTD[playerid][i],0x293746FF);
-        PlayerTextDrawUseBox(playerid,FUI_RowsTD[playerid][i],1);
-        PlayerTextDrawSetOutline(playerid,FUI_RowsTD[playerid][i],0);
-        PlayerTextDrawSetShadow(playerid,FUI_RowsTD[playerid][i],0);
-        PlayerTextDrawSetProportional(playerid,FUI_RowsTD[playerid][i],1);
-        PlayerTextDrawSetSelectable(playerid,FUI_RowsTD[playerid][i],1);
+        case FUI_SKIN: { columns=9; rows=4; x=18.0; y=63.0; w=58.0; h=75.0; }
+        case FUI_GARAGE: { columns=8; rows=6; x=14.0; y=57.0; w=70.0; h=54.0; }
+        default: { columns=7; rows=4; x=25.0; y=67.0; w=70.0; h=72.0; }
+    }
+    for(new i;i<FUI_MAX_CELLS;i++)
+    {
+        new col=i%columns,row=i/columns;
+        FUI_Cells[playerid][i]=CreatePlayerTextDraw(playerid,
+            x+(float(col)*(w+((FUI_Mode[playerid]==FUI_SKIN)?7.0:((FUI_Mode[playerid]==FUI_GARAGE)?6.0:9.0)))),
+            y+(float(row)*(h+((FUI_Mode[playerid]==FUI_GARAGE)?5.0:7.0))),"_");
+        PlayerTextDrawFont(playerid,FUI_Cells[playerid][i],5);
+        PlayerTextDrawLetterSize(playerid,FUI_Cells[playerid][i],0.0,0.0);
+        PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],w,h);
+        PlayerTextDrawColor(playerid,FUI_Cells[playerid][i],0xFFFFFFFF);
+        PlayerTextDrawBackgroundColor(playerid,FUI_Cells[playerid][i],0x000000FF);
+        PlayerTextDrawBoxColor(playerid,FUI_Cells[playerid][i],0x8293A6D8);
+        PlayerTextDrawUseBox(playerid,FUI_Cells[playerid][i],1);
+        PlayerTextDrawSetOutline(playerid,FUI_Cells[playerid][i],0);
+        PlayerTextDrawSetShadow(playerid,FUI_Cells[playerid][i],0);
+        PlayerTextDrawSetSelectable(playerid,FUI_Cells[playerid][i],1);
     }
 
-    FUI_Prev[playerid] = CreatePlayerTextDraw(playerid,164.0,330.0,"< PREV");
-    FUI_Next[playerid] = CreatePlayerTextDraw(playerid,365.0,330.0,"NEXT >");
-    FUI_Close[playerid] = CreatePlayerTextDraw(playerid,430.0,330.0,"CLOSE");
-    FUI_PageText[playerid] = CreatePlayerTextDraw(playerid,272.0,331.0,"Page 1/1");
-
+    FUI_Prev[playerid]=CreatePlayerTextDraw(playerid,174.0,423.0,"<<");
+    FUI_PageText[playerid]=CreatePlayerTextDraw(playerid,278.0,423.0,"1/1");
+    FUI_Next[playerid]=CreatePlayerTextDraw(playerid,365.0,423.0,">>");
+    FUI_Close[playerid]=CreatePlayerTextDraw(playerid,475.0,423.0,"CLOSE");
     new PlayerText:buttons[3];
     buttons[0]=FUI_Prev[playerid];
     buttons[1]=FUI_Next[playerid];
@@ -125,24 +176,22 @@ stock FactionUI_Create(playerid, title[], description[])
     for(new i;i<3;i++)
     {
         PlayerTextDrawFont(playerid,buttons[i],1);
-        PlayerTextDrawLetterSize(playerid,buttons[i],0.18,1.0);
-        PlayerTextDrawTextSize(playerid,buttons[i],58.0,20.0);
+        PlayerTextDrawLetterSize(playerid,buttons[i],0.22,1.1);
+        PlayerTextDrawTextSize(playerid,buttons[i],62.0,21.0);
         PlayerTextDrawColor(playerid,buttons[i],0xFFFFFFFF);
         PlayerTextDrawBackgroundColor(playerid,buttons[i],0x000000FF);
         PlayerTextDrawBoxColor(playerid,buttons[i],0x36495DFF);
         PlayerTextDrawUseBox(playerid,buttons[i],1);
         PlayerTextDrawSetOutline(playerid,buttons[i],0);
         PlayerTextDrawSetShadow(playerid,buttons[i],0);
-        PlayerTextDrawSetProportional(playerid,buttons[i],1);
         PlayerTextDrawSetSelectable(playerid,buttons[i],1);
     }
-
     PlayerTextDrawFont(playerid,FUI_PageText[playerid],1);
-    PlayerTextDrawLetterSize(playerid,FUI_PageText[playerid],0.17,0.95);
-    PlayerTextDrawTextSize(playerid,FUI_PageText[playerid],80.0,18.0);
+    PlayerTextDrawLetterSize(playerid,FUI_PageText[playerid],0.24,1.1);
+    PlayerTextDrawTextSize(playerid,FUI_PageText[playerid],70.0,20.0);
     PlayerTextDrawAlignment(playerid,FUI_PageText[playerid],2);
-    PlayerTextDrawColor(playerid,FUI_PageText[playerid],0xC9D2DCFF);
-    PlayerTextDrawSetOutline(playerid,FUI_PageText[playerid],0);
+    PlayerTextDrawColor(playerid,FUI_PageText[playerid],0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid,FUI_PageText[playerid],1);
     PlayerTextDrawSetShadow(playerid,FUI_PageText[playerid],0);
     PlayerTextDrawSetSelectable(playerid,FUI_PageText[playerid],0);
 
@@ -159,41 +208,33 @@ stock FactionUI_Create(playerid, title[], description[])
 
 stock FactionUI_Render(playerid)
 {
-    new index,weaponid,modelid,label[64],name[32],pages,pageText[32];
-    pages=(FUI_Count[playerid]+FUI_ROWS-1)/FUI_ROWS;
+    new pages=(FUI_Count[playerid]+FactionUI_PageSize(FUI_Mode[playerid])-1)/FactionUI_PageSize(FUI_Mode[playerid]);
     if(pages<1) pages=1;
-
-    for(new i;i<FUI_ROWS;i++)
+    new pageSize=FactionUI_PageSize(FUI_Mode[playerid]);
+    for(new i;i<FUI_MAX_CELLS;i++)
     {
-        index=(FUI_Page[playerid]*FUI_ROWS)+i;
-        if(index>=FUI_Count[playerid])
+        new index=(FUI_Page[playerid]*pageSize)+i;
+        if(i>=pageSize||index>=FUI_Count[playerid])
         {
-            PlayerTextDrawHide(playerid,FUI_RowsTD[playerid][i]);
+            PlayerTextDrawHide(playerid,FUI_Cells[playerid][i]);
             continue;
         }
-        switch(FUI_Mode[playerid])
+        new value=FUI_Values[playerid][index],modelid=value;
+        if(FUI_Mode[playerid]==FUI_WEAPON) modelid=FactionUI_WeaponModel(value);
+        PlayerTextDrawSetPreviewModel(playerid,FUI_Cells[playerid][i],modelid);
+        if(FUI_Mode[playerid]==FUI_GARAGE)
         {
-            case FUI_SKIN:
-                format(label,sizeof(label),"Skin ID %d",index);
-            case FUI_WEAPON:
-            {
-                weaponid=FUI_WeaponIds[index];
-                FactionUI_WeaponName(weaponid,name,sizeof(name));
-                format(label,sizeof(label),"Weapon ID %d - %s",weaponid,name);
-            }
-            case FUI_GARAGE:
-            {
-                modelid=400+index;
-                format(name,sizeof(name),"%s",GetVehicleModelName(modelid));
-                format(label,sizeof(label),"Model %d - %s",modelid,name);
-            }
-            default:
-                format(label,sizeof(label),"Item %d",index+1);
+            PlayerTextDrawSetPreviewRot(playerid,FUI_Cells[playerid][i],-10.0,0.0,-25.0,1.0);
+            PlayerTextDrawSetPreviewVehCol(playerid,FUI_Cells[playerid][i],1,1);
         }
-        PlayerTextDrawSetString(playerid,FUI_RowsTD[playerid][i],label);
-        PlayerTextDrawShow(playerid,FUI_RowsTD[playerid][i]);
+        else if(FUI_Mode[playerid]==FUI_SKIN)
+            PlayerTextDrawSetPreviewRot(playerid,FUI_Cells[playerid][i],0.0,0.0,180.0,1.0);
+        else
+            PlayerTextDrawSetPreviewRot(playerid,FUI_Cells[playerid][i],0.0,0.0,180.0,1.0);
+        PlayerTextDrawShow(playerid,FUI_Cells[playerid][i]);
     }
-    format(pageText,sizeof(pageText),"Page %d/%d",FUI_Page[playerid]+1,pages);
+    new pageText[24];
+    format(pageText,sizeof(pageText),"%d/%d",FUI_Page[playerid]+1,pages);
     PlayerTextDrawSetString(playerid,FUI_PageText[playerid],pageText);
     return 1;
 }
@@ -207,7 +248,7 @@ stock FactionUI_Reset(playerid, bool:cancel=true)
         PlayerTextDrawDestroy(playerid,FUI_Background[playerid]);
         PlayerTextDrawDestroy(playerid,FUI_Header[playerid]);
         PlayerTextDrawDestroy(playerid,FUI_Description[playerid]);
-        for(new i;i<FUI_ROWS;i++) PlayerTextDrawDestroy(playerid,FUI_RowsTD[playerid][i]);
+        for(new i;i<FUI_MAX_CELLS;i++) PlayerTextDrawDestroy(playerid,FUI_Cells[playerid][i]);
         PlayerTextDrawDestroy(playerid,FUI_Prev[playerid]);
         PlayerTextDrawDestroy(playerid,FUI_Next[playerid]);
         PlayerTextDrawDestroy(playerid,FUI_PageText[playerid]);
@@ -221,15 +262,36 @@ stock FactionUI_Reset(playerid, bool:cancel=true)
     return 1;
 }
 
+stock FactionUI_OpenList(playerid, mode, const values[], count, title[], description[])
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 0;
+    if(mode!=FUI_SKIN||count<1||count>FUI_MAX_ITEMS) return 0;
+    if(FUI_Created[playerid]) FactionUI_Reset(playerid);
+    FUI_Mode[playerid]=mode;
+    FUI_Count[playerid]=count;
+    FUI_Page[playerid]=0;
+    for(new i;i<count;i++) FUI_Values[playerid][i]=values[i];
+    FUI_Active[playerid]=true;
+    FactionUI_Create(playerid,title,description);
+    FactionUI_Render(playerid);
+    SelectTextDraw(playerid,0xEDBE66FF);
+    return 1;
+}
+
 stock FactionUI_Open(playerid, mode, itemcount, title[], description[])
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 0;
-    if(mode<FUI_SKIN||mode>FUI_GARAGE||itemcount<1) return 0;
+    if(mode<FUI_SKIN||mode>FUI_GARAGE||itemcount<1||itemcount>FUI_MAX_ITEMS) return 0;
     if(FUI_Created[playerid]) FactionUI_Reset(playerid);
-
     FUI_Mode[playerid]=mode;
     FUI_Count[playerid]=itemcount;
     FUI_Page[playerid]=0;
+    for(new i;i<itemcount;i++)
+    {
+        if(mode==FUI_SKIN) FUI_Values[playerid][i]=i;
+        else if(mode==FUI_WEAPON) FUI_Values[playerid][i]=FUI_WeaponIds[i];
+        else FUI_Values[playerid][i]=400+i;
+    }
     FUI_Active[playerid]=true;
     FactionUI_Create(playerid,title,description);
     FactionUI_Render(playerid);
@@ -240,7 +302,6 @@ stock FactionUI_Open(playerid, mode, itemcount, title[], description[])
 public FactionUI_OnClick(playerid, playertextid)
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!FUI_Active[playerid]) return 0;
-
     if(playertextid==0xFFFF||playertextid==_:FUI_Close[playerid])
     {
         FactionUI_Reset(playerid);
@@ -254,22 +315,19 @@ public FactionUI_OnClick(playerid, playertextid)
     }
     if(playertextid==_:FUI_Next[playerid])
     {
-        new pages=(FUI_Count[playerid]+FUI_ROWS-1)/FUI_ROWS;
+        new pages=(FUI_Count[playerid]+FactionUI_PageSize(FUI_Mode[playerid])-1)/FactionUI_PageSize(FUI_Mode[playerid]);
         if(FUI_Page[playerid]+1<pages) FUI_Page[playerid]++;
         FactionUI_Render(playerid);
         return 1;
     }
-    for(new i;i<FUI_ROWS;i++)
+    new pageSize=FactionUI_PageSize(FUI_Mode[playerid]);
+    for(new i;i<pageSize;i++)
     {
-        if(playertextid==_:FUI_RowsTD[playerid][i])
+        if(playertextid==_:FUI_Cells[playerid][i])
         {
-            new index=(FUI_Page[playerid]*FUI_ROWS)+i;
+            new index=(FUI_Page[playerid]*pageSize)+i;
             if(index>=FUI_Count[playerid]) return 1;
-
-            new mode=FUI_Mode[playerid],value=index;
-            if(mode==FUI_WEAPON) value=FUI_WeaponIds[index];
-            else if(mode==FUI_GARAGE) value=400+index;
-
+            new mode=FUI_Mode[playerid],value=FUI_Values[playerid][index];
             FactionUI_Reset(playerid);
             switch(mode)
             {
