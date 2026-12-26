@@ -230,8 +230,10 @@ jobs:
                 const pattern = new RegExp('\\b' + name + '\\s*\\[\\s*playerid\\s*\\]', 'g');
                 sourceContent = sourceContent.replace(pattern, () => { playerNameReferenceReplacements++; return name; });
               }
+              const sourceDeclarationCount = (originalContent.match(/\bPlayerText\s*:/g) || []).length;
               const declarationTypeReplacements = (sourceContent.match(/\bPlayerText\s*:/g) || []).length;
               sourceContent = sourceContent.replace(/\bPlayerText\s*:/g, 'Text:');
+              if (sourceDeclarationCount > 0 && declarationTypeReplacements === 0) throw new Error('DECLARATION TRANSFORM FAILED: source memiliki deklarasi PlayerText: tetapi 0 penggantian.');
               const declarationTypesRemaining = (sourceContent.match(/\bPlayerText\s*:/g) || []).length;
               if (declarationTypesRemaining !== 0) throw new Error('DECLARATION TRANSFORM FAILED: masih ada deklarasi PlayerText:.');
               const colorNormalizationReport = [];
