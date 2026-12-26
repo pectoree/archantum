@@ -458,13 +458,11 @@ public FactionResto_OnInvoiceFulfilled(playerid,playerdbid,factionid,invoiceid,c
     if(mysql_errno(g_SQL)||!cache_num_rows())
         return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,"restaurant_food",false,
             "Database tidak dapat memuat menu RESTO.");
-    new success,model,quantity,weight,item[32],food[48];
+    new success,model,quantity,item[32];
     cache_get_value_name_int(0,"success",success);
     cache_get_value_name_int(0,"output_model",model);
     cache_get_value_name_int(0,"output_quantity",quantity);
-    cache_get_value_name_int(0,"output_weight",weight);
     cache_get_value_name(0,"output_item",item,sizeof(item));
-    cache_get_value_name(0,"food_name",food,sizeof(food));
     if(!success)
         return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,"restaurant_food",false,
             "Stok makanan RESTO habis atau recipe sudah tidak aktif.");
