@@ -598,3 +598,11 @@ stock FactionColor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     return 0;
 }
+
+
+hook OnPlayerDisconnect(playerid, reason)
+{
+    #pragma unused reason
+    if(FC_ColorGridActive[playerid]) FC_ColorDestroyGrid(playerid);
+    return 1;
+}
