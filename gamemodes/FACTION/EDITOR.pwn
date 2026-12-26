@@ -414,6 +414,7 @@ stock FE_ShowRecipeMenu(playerid,factionid)
     if(factionid<1||pData[playerid][pID]<1) return Error(playerid,"Faction recipe tidak valid.");
     FE_Faction[playerid]=factionid;
     FE_PlayerDbId[playerid]=pData[playerid][pID];
+    FE_TableType[playerid][0]=EOS;
     mysql_format(g_SQL,FE_Query,sizeof(FE_Query),
         "SELECT type FROM factions WHERE id=%d AND is_active=1 LIMIT 1",factionid);
     mysql_tquery(g_SQL,FE_Query,"FE_OnRecipeFactionType","ddd",

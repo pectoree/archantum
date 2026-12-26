@@ -1946,28 +1946,6 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             playerid,pData[playerid][pID],FC_MemberTarget[playerid],factionid,rank);
         return 1;
     }
-forward FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel);
-public FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel)
-{
-    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
-        pData[playerid][pID]!=actorDbId) return 1;
-    if(mysql_errno(g_SQL)||cache_affected_rows()<1)
-        return Error(playerid,"Perubahan rank gagal. Pastikan target masih di faction, rank tersedia, dan permission member.manage valid.");
-
-    foreach(new i:Player)
-    {
-        if(pData[i][pID]!=targetDbId||pData[i][pFaction]!=factionid) continue;
-        pData[i][pFactionRank]=ranklevel;
-        FactionCore_UpdatePresence(i);
-        Info(i,"Rank faction kamu diperbarui menjadi level %d.",ranklevel);
-    }
-
-    new detail[48];
-    format(detail,sizeof(detail),"Target %d Rank %d",targetDbId,ranklevel);
-    FactionCore_Log(factionid,actorDbId,"MEMBER_RANK",detail);
-    Info(playerid,"Rank anggota berhasil diperbarui ke level %d.",ranklevel);
-    return 1;
-}
 
     if(dialogid==FC_RANK_LIST)
     {
@@ -2077,6 +2055,28 @@ public FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel)
     return 0;
 }
 
+
+public FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=actorDbId) return 1;
+    if(mysql_errno(g_SQL)||cache_affected_rows()<1)
+        return Error(playerid,"Perubahan rank gagal. Pastikan target masih di faction, rank tersedia, dan permission member.manage valid.");
+
+    foreach(new i:Player)
+    {
+        if(pData[i][pID]!=targetDbId||pData[i][pFaction]!=factionid) continue;
+        pData[i][pFactionRank]=ranklevel;
+        FactionCore_UpdatePresence(i);
+        Info(i,"Rank faction kamu diperbarui menjadi level %d.",ranklevel);
+    }
+
+    new detail[48];
+    format(detail,sizeof(detail),"Target %d Rank %d",targetDbId,ranklevel);
+    FactionCore_Log(factionid,actorDbId,"MEMBER_RANK",detail);
+    Info(playerid,"Rank anggota berhasil diperbarui ke level %d.",ranklevel);
+    return 1;
+}
 
 forward FC_OnGovPriceSaved(playerid,playerdbid);
 public FC_OnGovPriceSaved(playerid,playerdbid)
@@ -2514,11 +2514,37 @@ public FC_OnRankCleanup(playerid,playerdbid,factionid,ranklevel)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Rank terhapus, tetapi permission legacy gagal dibersihkan.");
+    new q[512];
+    mysql_format(g_SQL,q,sizeof(q),
+        "DELETE tp FROM faction_tier_permissions tp JOIN faction_permission_tiers t ON t.id=tp.tier_id LEFT JOIN faction_ranks r ON r.faction_id=t.faction_id AND r.permission_tier_id=t.id WHERE t.faction_id=%d AND t.tier_name=CONCAT('Rank ',%d) AND r.id IS NULL",
+        factionid,ranklevel);
+    mysql_tquery(g_SQL,q,"FC_OnRankTierPermCleaned","dddd",
+        playerid,playerdbid,factionid,ranklevel);
+    return 1;
+}
+forward FC_OnRankTierPermCleaned(playerid,playerdbid,factionid,ranklevel);
+public FC_OnRankTierPermCleaned(playerid,playerdbid,factionid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Rank terhapus, tetapi permission tier yatim gagal dibersihkan.");
+    new q[384];
+    mysql_format(g_SQL,q,sizeof(q),
+        "DELETE t FROM faction_permission_tiers t LEFT JOIN faction_ranks r ON r.faction_id=t.faction_id AND r.permission_tier_id=t.id WHERE t.faction_id=%d AND t.tier_name=CONCAT('Rank ',%d) AND r.id IS NULL",
+        factionid,ranklevel);
+    mysql_tquery(g_SQL,q,"FC_OnRankTierDeleted","dddd",
+        playerid,playerdbid,factionid,ranklevel);
+    return 1;
+}
+forward FC_OnRankTierDeleted(playerid,playerdbid,factionid,ranklevel);
+public FC_OnRankTierDeleted(playerid,playerdbid,factionid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Rank terhapus, tetapi tier default gagal dibersihkan.");
     new detail[24];
     format(detail,sizeof(detail),"Rank %d",ranklevel);
     FactionCore_Log(factionid,playerdbid,"RANK_DELETE",detail);
     Faction_LoadRankCache();
-    Info(playerid,"Rank dan permission legacy berhasil dihapus.");
+    Info(playerid,"Rank, permission legacy, dan tier default berhasil dibersihkan.");
     DeletePVar(playerid,"FC_RANK_EDIT_LEVEL");
     return FactionCore_ShowRankEditor(playerid);
 }

@@ -297,6 +297,19 @@ public FP_OnTierPresenceDetached(playerid,playerdbid,tierid)
     if(mysql_errno(g_SQL)) return Error(playerid,"Presence online gagal dilepas dari tier.");
     new q[256];
     mysql_format(g_SQL,q,sizeof(q),
+        "DELETE FROM faction_tier_permissions WHERE tier_id=%d",tierid);
+    mysql_tquery(g_SQL,q,"FP_OnTierPermissionsDeleted","ddd",
+        playerid,playerdbid,tierid);
+    return 1;
+}
+forward FP_OnTierPermissionsDeleted(playerid,playerdbid,tierid);
+public FP_OnTierPermissionsDeleted(playerid,playerdbid,tierid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        FP_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Permission rows tier gagal dibersihkan.");
+    new q[256];
+    mysql_format(g_SQL,q,sizeof(q),
         "DELETE FROM faction_permission_tiers WHERE id=%d AND faction_id=%d",
         tierid,FP_Faction[playerid]);
     mysql_tquery(g_SQL,q,"FP_OnTierDeleted","dd",playerid,playerdbid);
@@ -305,9 +318,10 @@ public FP_OnTierPresenceDetached(playerid,playerdbid,tierid)
 forward FP_OnTierDeleted(playerid,playerdbid);
 public FP_OnTierDeleted(playerid,playerdbid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        FP_PlayerDbId[playerid]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Tier gagal dihapus.");
-    Info(playerid,"Permission tier dihapus dan rank terkait dilepas.");
+    Info(playerid,"Permission tier dan seluruh permission terkait berhasil dihapus.");
     return FactionPerm_ShowTiersForFaction(playerid,FP_Faction[playerid]);
 }
 
