@@ -32,7 +32,7 @@
 #define FC_LOCKER_POINTS 30030
 #define FC_LOCKER_DELETE 30031
 #define FC_LOCKER_CONTENTS 30032
-#define FC_UNIFORM_PREVIEW 30034
+#define FC_UNIFORM_CONFIRM 30034
 #define FC_MAX_LOCKER_POINTS 32
 
 forward FactionTable_AdminEdit(playerid,factionid);
@@ -282,7 +282,7 @@ public FC_OnUniformLoaded(playerid,playerdbid,factionid,ranklevel)
             FC_PendingUniformRank[playerid]=ranklevel;
             format(title,sizeof(title),"Faction Uniform - Rank %d",FC_PendingUniformRank[playerid]);
             format(message,sizeof(message),"Rank faction: %d\nSkin ID: %d\n\nTerapkan uniform ini?",ranklevel,skin);
-            return ShowPlayerDialog(playerid,FC_UNIFORM_PREVIEW,DIALOG_STYLE_MSGBOX,
+            return ShowPlayerDialog(playerid,FC_UNIFORM_CONFIRM,DIALOG_STYLE_MSGBOX,
                 title,message,"Pakai","Kembali");
         }
     }
@@ -1647,7 +1647,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         }
         return 1;
     }
-    if(dialogid==FC_UNIFORM_PREVIEW)
+    if(dialogid==FC_UNIFORM_CONFIRM)
     {
         if(!response)
         {
@@ -1666,7 +1666,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             FC_PendingUniformDbId[playerid]=0;
             FC_PendingUniformFaction[playerid]=0;
             FC_PendingUniformRank[playerid]=0;
-            return Error(playerid,"Sesi preview uniform berubah. Buka kembali Faction Locker.");
+            return Error(playerid,"Sesi konfirmasi uniform berubah. Buka kembali Faction Locker.");
         }
         new skin=FC_PendingUniformSkin[playerid],detail[32];
         pData[playerid][pFacSkin]=skin;
@@ -1674,7 +1674,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         UpdatePlayerData(playerid);
         format(detail,sizeof(detail),"Rank %d Skin %d",FC_PendingUniformRank[playerid],skin);
         FactionCore_Log(pData[playerid][pFaction],pData[playerid][pID],"UNIFORM_SET",detail);
-        Info(playerid,"Uniform rank berhasil diterapkan setelah preview 3D.");
+        Info(playerid,"Uniform rank berhasil diterapkan.");
         FC_PendingUniformSkin[playerid]=0;
         FC_PendingUniformDbId[playerid]=0;
         FC_PendingUniformFaction[playerid]=0;
