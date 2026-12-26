@@ -2539,7 +2539,7 @@ stock FactionCore_LoadLogs(playerid,category)
         pData[playerid][pFaction]<1||category<0||category>8)
         return Error(playerid,"Kategori Faction Logs tidak valid.");
     FC_LogCategory[playerid]=category;
-    new filter[640],query[2048];
+    new filter[1536],query[3072];
     switch(category)
     {
         case 0: format(filter,sizeof(filter),"1=1");
