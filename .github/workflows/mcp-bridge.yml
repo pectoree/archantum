@@ -1,4 +1,4 @@
-name: MCP Bridge
+name: MCP Request Bridge
 
 on:
   push:
@@ -6,213 +6,324 @@ on:
       - feature/mcp-bridge
     paths:
       - ".github/workflows/mcp-bridge.yml"
-  workflow_dispatch:
-    inputs:
-      method:
-        description: "MCP JSON-RPC method (first run: tools/list)"
-        required: true
-        type: string
-        default: "tools/list"
-      tool_name:
-        description: "Tool name, required only for tools/call"
-        required: false
-        type: string
-        default: ""
-      arguments_json:
-        description: "JSON object for method params or tools/call arguments"
-        required: false
-        type: string
-        default: "{}"
+      - "mcp/requests/*.json"
 
 permissions:
   contents: read
 
 concurrency:
-  group: mcp-bridge-${{ github.ref }}
+  group: mcp-request-bridge-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  mcp-request:
+  detect-requests:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.detect.outputs.matrix }}
+      has_requests: ${{ steps.detect.outputs.has_requests }}
+    steps:
+      - name: Checkout triggering commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect and validate changed requests
+        id: detect
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          from pathlib import Path
+
+          before = os.environ["BEFORE_SHA"]
+          after = os.environ["AFTER_SHA"]
+          zero = "0" * 40
+
+          if before == zero:
+              changed = subprocess.check_output(
+                  ["git", "ls-tree", "-r", "--name-only", after], text=True
+              ).splitlines()
+          else:
+              changed = subprocess.check_output(
+                  ["git", "diff", "--name-only", "--diff-filter=ACMR", before, after],
+                  text=True
+              ).splitlines()
+
+          request_paths = sorted(
+              p for p in changed
+              if re.fullmatch(r"mcp/requests/[^/]+\.json", p)
+          )
+
+          if not request_paths:
+              print("Tidak ada file request yang berubah; tidak ada tool MCP yang akan dipanggil.")
+              matrix = []
+          else:
+              current_ids = {}
+              for path in sorted(Path("mcp/requests").glob("*.json")):
+                  try:
+                      item = json.loads(path.read_text(encoding="utf-8"))
+                  except Exception as exc:
+                      raise SystemExit(f"Request JSON tidak valid pada {path}: {exc}")
+                  rid = item.get("request_id") if isinstance(item, dict) else None
+                  if isinstance(rid, str):
+                      current_ids.setdefault(rid, []).append(str(path))
+
+              matrix = []
+              for path in request_paths:
+                  try:
+                      request = json.loads(Path(path).read_text(encoding="utf-8"))
+                  except Exception as exc:
+                      raise SystemExit(f"Request JSON tidak valid pada {path}: {exc}")
+
+                  if not isinstance(request, dict):
+                      raise SystemExit(f"{path}: root JSON harus object.")
+                  allowed_keys = {"request_id", "tool_name", "arguments", "confirm"}
+                  unknown = set(request) - allowed_keys
+                  if unknown:
+                      raise SystemExit(f"{path}: properti request tidak dikenal: {sorted(unknown)}")
+
+                  rid = request.get("request_id")
+                  if not isinstance(rid, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{7,79}", rid):
+                      raise SystemExit(f"{path}: request_id wajib string unik 8-80 karakter [A-Za-z0-9._-].")
+                  if len(current_ids.get(rid, [])) != 1:
+                      raise SystemExit(f"{path}: request_id '{rid}' tidak unik di mcp/requests/*.json.")
+
+                  tool = request.get("tool_name")
+                  args = request.get("arguments")
+                  if not isinstance(tool, str) or not isinstance(args, dict):
+                      raise SystemExit(f"{path}: tool_name harus string dan arguments harus object.")
+                  if "confirm" in request and not isinstance(request["confirm"], bool):
+                      raise SystemExit(f"{path}: confirm harus boolean jika diisi.")
+
+                  green = {"textdraw_list", "textdraw_export"}
+                  yellow = {"textdraw_create", "textdraw_update", "textdraw_import", "textdraw_preview"}
+                  if tool in green:
+                      pass
+                  elif tool in yellow:
+                      if tool == "textdraw_import" and args.get("mode", "merge") == "replace":
+                          raise SystemExit(f"{path}: RED BLOCK — textdraw_import mode replace dilarang.")
+                      if request.get("confirm") is not True:
+                          raise SystemExit(f"{path}: YELLOW BLOCK — {tool} wajib confirm: true.")
+                  else:
+                      raise SystemExit(f"{path}: RED BLOCK — tool '{tool}' tidak diizinkan melalui bridge.")
+
+                  matrix.append({"request_file": path, "request_id": rid})
+
+          output = json.dumps({"include": matrix}, separators=(",", ":"))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"matrix={output}\n")
+              f.write(f"has_requests={'true' if matrix else 'false'}\n")
+          print(f"Request berubah dan lolos gate: {len(matrix)}")
+          PY
+
+  execute-request:
+    needs: detect-requests
+    if: needs.detect-requests.outputs.has_requests == 'true'
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.detect-requests.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Validate secrets and inputs
+      - name: Checkout triggering commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Execute one validated MCP request
         env:
           MCP_URL: ${{ secrets.MCP_URL }}
           MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
-          MCP_METHOD: ${{ github.event_name == 'workflow_dispatch' && inputs.method != '' && inputs.method || 'tools/list' }}
-          MCP_TOOL_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.tool_name || '' }}
-          MCP_ARGUMENTS_JSON: ${{ github.event_name == 'workflow_dispatch' && inputs.arguments_json != '' && inputs.arguments_json || '{}' }}
+          REQUEST_FILE: ${{ matrix.request_file }}
+          EXPECTED_REQUEST_ID: ${{ matrix.request_id }}
         run: |
           set -euo pipefail
           test -n "$MCP_URL" || { echo "::error::GitHub Secret MCP_URL belum diatur."; exit 1; }
           test -n "$MCP_TOKEN" || { echo "::error::GitHub Secret MCP_TOKEN belum diatur."; exit 1; }
-          node -e 'const u=new URL(process.env.MCP_URL); if(u.protocol!=="https:") throw new Error("MCP_URL wajib menggunakan HTTPS");'
-          node -e 'JSON.parse(process.env.MCP_ARGUMENTS_JSON || "{}")'
-          if [ "$MCP_METHOD" = "tools/call" ] && [ -z "$MCP_TOOL_NAME" ]; then
-            echo "::error::tool_name wajib diisi untuk method tools/call."
-            exit 1
-          fi
+          node -e 'const u=new URL(process.env.MCP_URL); if(u.protocol!=="https:") throw new Error("MCP_URL wajib HTTPS");'
+          mkdir -p "mcp-output/$EXPECTED_REQUEST_ID"
 
-      - name: Initialize MCP session and send requested method
-        id: mcp
-        env:
-          MCP_URL: ${{ secrets.MCP_URL }}
-          MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
-          MCP_METHOD: ${{ github.event_name == 'workflow_dispatch' && inputs.method != '' && inputs.method || 'tools/list' }}
-          MCP_TOOL_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.tool_name || '' }}
-          MCP_ARGUMENTS_JSON: ${{ github.event_name == 'workflow_dispatch' && inputs.arguments_json != '' && inputs.arguments_json || '{}' }}
-        run: |
-          set -euo pipefail
-          mkdir -p mcp-output
-          node <<'NODE'
+          node --input-type=module <<'NODE'
           import fs from 'node:fs';
+
+          const request = JSON.parse(fs.readFileSync(process.env.REQUEST_FILE, 'utf8'));
+          const requestId = process.env.EXPECTED_REQUEST_ID;
+          if (request.request_id !== requestId) throw new Error('request_id tidak cocok dengan hasil deteksi.');
+          const toolName = request.tool_name;
+          const args = request.arguments;
+
+          const green = new Set(['textdraw_list', 'textdraw_export']);
+          const yellow = new Set(['textdraw_create', 'textdraw_update', 'textdraw_import', 'textdraw_preview']);
+          if (!green.has(toolName) && !yellow.has(toolName)) throw new Error('RED BLOCK: tool tidak diizinkan.');
+          if (yellow.has(toolName) && request.confirm !== true) throw new Error('YELLOW BLOCK: confirm: true wajib.');
+          if (toolName === 'textdraw_import' && (args.mode ?? 'merge') === 'replace') {
+            throw new Error('RED BLOCK: textdraw_import mode replace dilarang.');
+          }
+          if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('arguments harus object.');
 
           const endpoint = new URL(process.env.MCP_URL);
           const token = process.env.MCP_TOKEN;
-          const method = process.env.MCP_METHOD;
-          const toolName = process.env.MCP_TOOL_NAME || '';
-          let suppliedParams;
-          try {
-            suppliedParams = JSON.parse(process.env.MCP_ARGUMENTS_JSON || '{}');
-          } catch {
-            throw new Error('arguments_json bukan JSON yang valid.');
-          }
-          if (!suppliedParams || typeof suppliedParams !== 'object' || Array.isArray(suppliedParams)) {
-            throw new Error('arguments_json harus berupa objek JSON.');
-          }
-
-          const baseHeaders = {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json, text/event-stream'
-          };
+          const outDir = `mcp-output/${requestId}`;
           let sessionId = '';
           let protocolVersion = '';
-          let requestId = 0;
+          let rpcId = 0;
 
-          async function readMcpResponse(response) {
-            const contentType = (response.headers.get('content-type') || '').toLowerCase();
+          const headersBase = {
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            Accept: 'application/json, text/event-stream'
+          };
+
+          async function parseResponse(response) {
+            const type = (response.headers.get('content-type') || '').toLowerCase();
             const raw = await response.text();
-            if (!response.ok) {
-              throw new Error(`HTTP ${response.status}: ${raw.slice(0, 1200)}`);
-            }
+            if (!response.ok) throw new Error(`HTTP ${response.status}: ${raw.slice(0, 1000)}`);
             if (!raw.trim()) return null;
-
-            if (contentType.includes('text/event-stream')) {
+            if (type.includes('text/event-stream')) {
               const messages = [];
-              let dataLines = [];
+              let data = [];
               for (const line of raw.split(/\r?\n/)) {
-                if (line.startsWith('data:')) {
-                  dataLines.push(line.slice(5).trimStart());
-                } else if (line === '' && dataLines.length) {
-                  const data = dataLines.join('\n');
-                  if (data !== '[DONE]') {
-                    try { messages.push(JSON.parse(data)); }
-                    catch { messages.push({ raw_data: data }); }
+                if (line.startsWith('data:')) data.push(line.slice(5).trimStart());
+                else if (line === '' && data.length) {
+                  const joined = data.join('\n');
+                  if (joined !== '[DONE]') {
+                    try { messages.push(JSON.parse(joined)); }
+                    catch { messages.push({ raw_data: joined }); }
                   }
-                  dataLines = [];
+                  data = [];
                 }
               }
-              if (dataLines.length) {
-                const data = dataLines.join('\n');
-                try { messages.push(JSON.parse(data)); }
-                catch { messages.push({ raw_data: data }); }
+              if (data.length) {
+                const joined = data.join('\n');
+                try { messages.push(JSON.parse(joined)); }
+                catch { messages.push({ raw_data: joined }); }
               }
               if (messages.length === 1) return messages[0];
               return { transport: 'sse', messages };
             }
-
             try { return JSON.parse(raw); }
             catch { return { raw_response: raw }; }
           }
 
-          async function postRpc(payload, useProtocolHeader = true, allowEmpty = false) {
-            const headers = { ...baseHeaders };
+          async function rpc(payload, { protocol = true, allowEmpty = false } = {}) {
+            const headers = { ...headersBase };
             if (sessionId) headers['Mcp-Session-Id'] = sessionId;
-            if (useProtocolHeader && protocolVersion) headers['MCP-Protocol-Version'] = protocolVersion;
-
+            if (protocol && protocolVersion) headers['MCP-Protocol-Version'] = protocolVersion;
             const response = await fetch(endpoint, {
-              method: 'POST',
-              headers,
-              body: JSON.stringify(payload),
-              redirect: 'error'
+              method: 'POST', headers, body: JSON.stringify(payload), redirect: 'error'
             });
-
-            const returnedSession = response.headers.get('Mcp-Session-Id');
-            if (returnedSession) sessionId = returnedSession;
-
+            const newSession = response.headers.get('Mcp-Session-Id');
+            if (newSession) sessionId = newSession;
             if (allowEmpty && response.status === 202) return null;
-            return await readMcpResponse(response);
+            return parseResponse(response);
           }
 
-          const initialize = await postRpc({
-            jsonrpc: '2.0',
-            id: ++requestId,
-            method: 'initialize',
-            params: {
-              protocolVersion: '2025-03-26',
-              capabilities: {},
-              clientInfo: { name: 'archantum-mcp-bridge', version: '1.0.0' }
+          function validateSchema(value, schema, path = 'arguments') {
+            if (!schema || typeof schema !== 'object') throw new Error('Tool inputSchema tidak valid.');
+            const type = schema.type;
+            const fail = message => { throw new Error(`Schema validation ${path}: ${message}`); };
+            if (type === 'object') {
+              if (!value || typeof value !== 'object' || Array.isArray(value)) fail('harus object');
+              for (const key of (schema.required || [])) {
+                if (!Object.prototype.hasOwnProperty.call(value, key)) fail(`parameter wajib '${key}' tidak ada`);
+              }
+              const props = schema.properties || {};
+              for (const [key, child] of Object.entries(value)) {
+                if (!Object.prototype.hasOwnProperty.call(props, key)) {
+                  if (schema.additionalProperties === false) fail(`parameter '${key}' tidak dikenal`);
+                  if (schema.additionalProperties && typeof schema.additionalProperties === 'object') {
+                    validateSchema(child, schema.additionalProperties, `${path}.${key}`);
+                  }
+                  continue;
+                }
+                validateSchema(child, props[key], `${path}.${key}`);
+              }
+            } else if (type === 'array') {
+              if (!Array.isArray(value)) fail('harus array');
+              if (schema.items) value.forEach((item, i) => validateSchema(item, schema.items, `${path}[${i}]`));
+            } else if (type === 'string') {
+              if (typeof value !== 'string') fail('harus string');
+            } else if (type === 'number') {
+              if (typeof value !== 'number' || !Number.isFinite(value)) fail('harus number finite');
+            } else if (type === 'integer') {
+              if (!Number.isInteger(value)) fail('harus integer');
+            } else if (type === 'boolean') {
+              if (typeof value !== 'boolean') fail('harus boolean');
+            } else if (type && type !== 'null') {
+              fail(`tipe schema '${type}' belum didukung oleh validator bridge`);
             }
-          }, false);
-
-          fs.writeFileSync('mcp-output/initialize-response.json', JSON.stringify(initialize, null, 2) + '\n');
-          if (!initialize || initialize.error) {
-            throw new Error('MCP initialize gagal: ' + JSON.stringify(initialize));
+            if (schema.enum && !schema.enum.some(item => item === value)) fail(`nilai harus salah satu dari ${schema.enum.join(', ')}`);
           }
 
-          const negotiated = initialize.result?.protocolVersion;
-          if (typeof negotiated !== 'string' || !negotiated) {
-            throw new Error('Respons initialize tidak memberikan result.protocolVersion.');
+          try {
+            const init = await rpc({
+              jsonrpc: '2.0', id: ++rpcId, method: 'initialize',
+              params: {
+                protocolVersion: '2025-03-26',
+                capabilities: {},
+                clientInfo: { name: 'archantum-mcp-request-bridge', version: '1.1.0' }
+              }
+            }, { protocol: false });
+            fs.writeFileSync(`${outDir}/initialize-response.json`, JSON.stringify(init, null, 2) + '\n');
+            if (!init || init.error) throw new Error('MCP initialize gagal: ' + JSON.stringify(init));
+            protocolVersion = init.result?.protocolVersion;
+            if (typeof protocolVersion !== 'string' || !protocolVersion) throw new Error('protocolVersion tidak diterima.');
+
+            const initialized = await rpc({ jsonrpc: '2.0', method: 'notifications/initialized' }, { allowEmpty: true });
+            fs.writeFileSync(`${outDir}/initialized-notification.json`,
+              JSON.stringify({ sent: true, response: initialized }, null, 2) + '\n');
+
+            const listed = await rpc({ jsonrpc: '2.0', id: ++rpcId, method: 'tools/list' });
+            fs.writeFileSync(`${outDir}/tools-list-response.json`, JSON.stringify(listed, null, 2) + '\n');
+            if (listed?.error) throw new Error('tools/list gagal: ' + JSON.stringify(listed.error));
+            const tools = listed?.result?.tools;
+            if (!Array.isArray(tools)) throw new Error('tools/list tidak mengembalikan result.tools array.');
+            const tool = tools.find(item => item.name === toolName);
+            if (!tool) throw new Error(`Tool '${toolName}' tidak ditemukan pada tools/list runtime.`);
+            if (!tool.inputSchema) throw new Error(`Tool '${toolName}' tidak menyediakan inputSchema.`);
+
+            validateSchema(args, tool.inputSchema);
+
+            const response = await rpc({
+              jsonrpc: '2.0', id: ++rpcId, method: 'tools/call',
+              params: { name: toolName, arguments: args }
+            });
+            fs.writeFileSync(`${outDir}/tool-response.json`, JSON.stringify(response, null, 2) + '\n');
+            fs.writeFileSync(`${outDir}/request-metadata.json`, JSON.stringify({
+              request_id: requestId,
+              request_file: process.env.REQUEST_FILE,
+              tool_name: toolName,
+              arguments: args,
+              protocolVersion,
+              sessionEstablished: Boolean(sessionId),
+              inputSchema: tool.inputSchema,
+              validation: 'passed'
+            }, null, 2) + '\n');
+
+            if (response?.error) throw new Error('MCP JSON-RPC error: ' + JSON.stringify(response.error));
+            if (response?.result?.isError === true) throw new Error('MCP tool returned isError=true.');
+            console.log(`Request ${requestId} succeeded: ${toolName}; protocol ${protocolVersion}`);
+          } catch (error) {
+            fs.writeFileSync(`${outDir}/execution-error.json`, JSON.stringify({
+              request_id: requestId,
+              tool_name: toolName,
+              error: String(error?.stack || error)
+            }, null, 2) + '\n');
+            throw error;
           }
-          protocolVersion = negotiated;
-
-          const initializedResponse = await postRpc({
-            jsonrpc: '2.0',
-            method: 'notifications/initialized'
-          }, true, true);
-          fs.writeFileSync(
-            'mcp-output/initialized-notification.json',
-            JSON.stringify({ sent: true, response: initializedResponse }, null, 2) + '\n'
-          );
-
-          let params = suppliedParams;
-          if (method === 'tools/call') {
-            params = { name: toolName, arguments: suppliedParams };
-          }
-
-          const result = await postRpc({
-            jsonrpc: '2.0',
-            id: ++requestId,
-            method,
-            ...(Object.keys(params).length ? { params } : {})
-          }, true);
-
-          fs.writeFileSync('mcp-output/method-response.json', JSON.stringify(result, null, 2) + '\n');
-          if (method === 'tools/list') {
-            fs.writeFileSync('mcp-output/tools-list.json', JSON.stringify(result, null, 2) + '\n');
-          }
-          if (result?.error) {
-            throw new Error('MCP JSON-RPC error: ' + JSON.stringify(result.error));
-          }
-
-          fs.writeFileSync('mcp-output/session-info.json', JSON.stringify({
-            endpointHost: endpoint.host,
-            protocolVersion,
-            sessionEstablished: Boolean(sessionId),
-            sessionHeaderReceived: Boolean(sessionId),
-            method
-          }, null, 2) + '\n');
-
-          console.log(`MCP request succeeded: ${method}; protocol ${protocolVersion}; stateful session header: ${Boolean(sessionId)}`);
           NODE
 
-      - name: Upload MCP response artifact
+      - name: Upload request response artifact
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: mcp-response
-          path: mcp-output/
+          name: mcp-${{ matrix.request_id }}
+          path: mcp-output/${{ matrix.request_id }}/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 14
