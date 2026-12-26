@@ -203,15 +203,64 @@ public FP_OnRankAssigned(playerid,playerdbid,ranklevel)
     mysql_format(g_SQL,q,sizeof(q),
         "UPDATE faction_permission_presence SET tier_id=%d WHERE faction_id=%d AND rank_level=%d",
         FP_CurrentTier[playerid],FP_Faction[playerid],ranklevel);
-    mysql_tquery(g_SQL,q);
+    mysql_tquery(g_SQL,q,"FP_OnPresenceAssigned","ddd",playerid,playerdbid,ranklevel);
+    return 1;
+}
+forward FP_OnPresenceAssigned(playerid,playerdbid,ranklevel);
+public FP_OnPresenceAssigned(playerid,playerdbid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Tier tersimpan, tetapi sinkronisasi online gagal.");
     Info(playerid,"Tier berhasil dipasang ke rank %d.",ranklevel);
     return FP_ShowRankList(playerid);
 }
+forward FP_OnTierDetached(playerid,playerdbid,tierid);
+public FP_OnTierDetached(playerid,playerdbid,tierid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Rank gagal dilepas dari tier.");
+    new q[256];
+    mysql_format(g_SQL,q,sizeof(q),
+        "UPDATE faction_permission_presence SET tier_id=NULL WHERE faction_id=%d AND tier_id=%d",
+        FP_Faction[playerid],tierid);
+    mysql_tquery(g_SQL,q,"FP_OnTierPresenceDetached","ddd",playerid,playerdbid,tierid);
+    return 1;
+}
+forward FP_OnTierPresenceDetached(playerid,playerdbid,tierid);
+public FP_OnTierPresenceDetached(playerid,playerdbid,tierid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Presence online gagal dilepas dari tier.");
+    new q[256];
+    mysql_format(g_SQL,q,sizeof(q),
+        "DELETE FROM faction_permission_tiers WHERE id=%d AND faction_id=%d",
+        tierid,FP_Faction[playerid]);
+    mysql_tquery(g_SQL,q,"FP_OnTierDeleted","dd",playerid,playerdbid);
+    return 1;
+}
+forward FP_OnTierDeleted(playerid,playerdbid);
+public FP_OnTierDeleted(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Tier gagal dihapus.");
+    Info(playerid,"Permission tier dihapus dan rank terkait dilepas.");
+    return FactionPerm_ShowTiersForFaction(playerid,FP_Faction[playerid]);
+}
+
 stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     if(dialogid==FP_TIERS)
     {
-        if(!response) return 1;
+        if(!response)
+        {
+            if(GetPVarInt(playerid,"FP_RETURN_RANK"))
+            {
+                DeletePVar(playerid,"FP_RETURN_RANK");
+                return FactionCore_ShowRankEditor(playerid);
+            }
+            return 1;
+        }
         if(listitem<0||listitem>FP_TierCount[playerid]) return Error(playerid,"Pilihan tier tidak valid.");
         if(listitem==FP_TierCount[playerid])
         {
@@ -255,10 +304,10 @@ stock FactionPerm_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==3)
         {
             new q[384];
-            mysql_format(g_SQL,q,sizeof(q),"UPDATE faction_ranks SET permission_tier_id=NULL WHERE faction_id=%d AND permission_tier_id=%d",FP_Faction[playerid],FP_CurrentTier[playerid]);
-            mysql_tquery(g_SQL,q);
-            mysql_format(g_SQL,q,sizeof(q),"DELETE FROM faction_permission_tiers WHERE id=%d AND faction_id=%d",FP_CurrentTier[playerid],FP_Faction[playerid]);
-            mysql_tquery(g_SQL,q,"FP_OnTierSaved","dd",playerid,FP_PlayerDbId[playerid]);
+            mysql_format(g_SQL,q,sizeof(q),
+                "UPDATE faction_ranks SET permission_tier_id=NULL WHERE faction_id=%d AND permission_tier_id=%d",
+                FP_Faction[playerid],FP_CurrentTier[playerid]);
+            mysql_tquery(g_SQL,q,"FP_OnTierDetached","ddd",playerid,FP_PlayerDbId[playerid],FP_CurrentTier[playerid]);
             return 1;
         }
         return 1;
