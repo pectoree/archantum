@@ -266,7 +266,6 @@ CMD:fgarage(playerid,params[])
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk menggunakan Faction Garage.");
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
     printf("[FACTION GARAGE] main request player=%d dbid=%d faction=%d rank=%d world=%d interior=%d",playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
-    Info(playerid,"Memeriksa lokasi Main Garage faction...");
     new query[512],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
@@ -554,7 +553,6 @@ CMD:fbroke(playerid,params[])
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk menggunakan Broke Garage.");
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
     printf("[FACTION GARAGE] broke request player=%d dbid=%d faction=%d rank=%d world=%d interior=%d",playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
-    Info(playerid,"Memeriksa lokasi Broke Garage faction...");
     new query[512],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,query,sizeof(query),
