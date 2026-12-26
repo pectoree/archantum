@@ -209,8 +209,8 @@ stock FactionStorage_DepositItem(playerid,index,amount)
         playerid,FS_PlayerDbId[playerid],FS_Faction[playerid],pData[playerid][pFactionRank],amount);
     return 1;
 }
-forward FactionStorage_OnDepositPermission(playerid,playerdbid,factionid,ranklevel,amount);
-public FactionStorage_OnDepositPermission(playerid,playerdbid,factionid,ranklevel,amount)
+forward FS_OnDepositPermission(playerid,playerdbid,factionid,ranklevel,amount);
+public FS_OnDepositPermission(playerid,playerdbid,factionid,ranklevel,amount)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
         FS_PlayerDbId[playerid]!=playerdbid) return 1;
