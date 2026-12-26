@@ -116,13 +116,6 @@ public FactionServices_OnPoint(playerid,playerdbid)
     if(GetPlayerVirtualWorld(playerid)!=world||GetPlayerInterior(playerid)!=interior||
        !IsPlayerInRangeOfPoint(playerid,8.0,x,y,z))
         return Error(playerid,"Kamu harus berada tepat di point Services faction.");
-    foreach(new i:Player)
-    {
-        if(i==playerid||!pData[i][IsLoggedIn]||pData[i][pFaction]!=SVC_Faction[playerid]||!pData[i][pOnDuty]) continue;
-        if(GetPlayerVirtualWorld(i)!=world||GetPlayerInterior(i)!=interior) continue;
-        if(IsPlayerInRangeOfPoint(i,8.0,x,y,z))
-            return Error(playerid,"Ada petugas faction On Duty di sekitar titik layanan. Silakan minta layanan langsung kepada petugas.");
-    }
     SVC_StaffMode[playerid]=0;
     SVC_TargetId[playerid]=playerid;
     return FactionServices_ShowMenu(playerid);
