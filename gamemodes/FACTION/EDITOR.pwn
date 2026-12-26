@@ -156,7 +156,8 @@ public FactionEditor_OnPointTypes(playerid,playerdbid,factionid)
         FE_AddPointType(playerid,5,list,sizeof(list)); // Food Table
     FE_AddPointType(playerid,6,list,sizeof(list)); // Storage
     FE_AddPointType(playerid,7,list,sizeof(list)); // Locker
-    FE_AddPointType(playerid,8,list,sizeof(list)); // Management
+    if(pData[playerid][pAdmin]>=5)
+        FE_AddPointType(playerid,8,list,sizeof(list)); // Management Point is admin-only
     return ShowPlayerDialog(playerid,FE_POINT_TYPES,DIALOG_STYLE_LIST,
         "Faction Point Management",list,"Open","Back");
 }
@@ -796,7 +797,11 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FE_STORAGE_MENU)
     {
-        if(!response) return FactionCore_ShowConfigMenu(playerid);
+        if(!response)
+        {
+            if(pData[playerid][pAdmin]>=5) return FactionCore_ShowEditMenu(playerid,FE_Faction[playerid]);
+            return FactionCore_ShowConfigMenu(playerid);
+        }
         if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=FE_PlayerDbId[playerid]||
             pData[playerid][pFaction]!=FE_Faction[playerid]||
             listitem<0||listitem>=FE_StorageMenuCount[playerid])
@@ -825,7 +830,11 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FE_ARMOR_STOCK)
     {
-        if(!response) return FactionCore_ShowConfigMenu(playerid);
+        if(!response)
+        {
+            if(pData[playerid][pAdmin]>=5) return FactionCore_ShowEditMenu(playerid,FE_Faction[playerid]);
+            return FactionCore_ShowConfigMenu(playerid);
+        }
         if(!FE_Authorized(playerid,"armor.manage")||!IsNumeric(inputtext))
             return Error(playerid,"Masukkan jumlah armor yang valid.");
         return FE_SaveArmorStock(playerid,strval(inputtext));
