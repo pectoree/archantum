@@ -372,7 +372,7 @@ stock FactionResto_BuySelectedAllowed(playerid,listitem)
     {
         if(FR_Faction[playerid]!=SVC_Faction[playerid])
             return Error(playerid,"Sesi Public Service RESTO tidak valid. Buka kembali /pservice.");
-        return FactionServices_CreatePublicInvoice(playerid,"restaurant_food",SVC_ACT_RESTO_FOOD,key);
+        return FS_CreatePublicInvoice(playerid,"restaurant_food",SVC_ACT_RESTO_FOOD,key);
     }
     FR_BuyPending[playerid]=true;
     new query[256],staff=SVC_StaffMode[playerid]?1:0;
