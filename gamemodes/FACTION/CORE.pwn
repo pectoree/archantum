@@ -720,7 +720,7 @@ public FC_OnConfigMenuLoaded(playerid,playerdbid,factionid,ranklevel)
     if(allowed)
     {
         FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=7;
-        strcat(list,"Vehicle Fleet\\n",sizeof(list));
+        strcat(list,"Vehicle Fleet\n",sizeof(list));
     }
     cache_get_value_name_int(0,"rank_perm",allowed);
     if(allowed)
