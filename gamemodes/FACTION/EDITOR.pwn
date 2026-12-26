@@ -446,8 +446,8 @@ stock FactionEditor_AddStorageItem(playerid)
 {
     if(!FE_Authorized(playerid,"storage.manage")) return PermissionError(playerid);
     return ShowPlayerDialog(playerid,FE_STORAGE_ADD,DIALOG_STYLE_INPUT,"Add Storage Item",
-        "Format: [ITEM_TYPE] [MODEL_ID] [ITEM_KEY]\nExample: MEDICINE 2709 Medicine\nGun and armor are configured separately.",
-        "Save","Cancel");
+        "Masukkan ID item atau nama persis dari /itemlist.\nContoh: 13 atau Medicine.\nItem akan ditambahkan sebagai item umum.",
+        "Add","Cancel");
 }
 stock FactionEditor_LoadStorageItems(playerid)
 {
@@ -595,15 +595,42 @@ stock FE_ShowTableActions(playerid)
 }
 stock FE_ShowRecipeInput(playerid)
 {
-    return ShowPlayerDialog(playerid,FE_RECIPE_INPUT,DIALOG_STYLE_INPUT,"Add Table Output",
-        "Format:\n[KIND] [STORAGE_TYPE] [MODEL] [QTY] [WEIGHT] [AMMO] [COOLDOWN] [OUTPUT KEY]\nExample: ITEM MEDICINE 2709 5 5 0 1 Medicine\nGun: WEAPON WEAPON 0 1 1000 100 3600 24\nArmor: ARMOR ARMOR 0 80 0 0 0 ARMOR",
-        "Save","Cancel");
+    new prompt[256];
+    if(!strcmp(FE_TableType[playerid],"GUN",true))
+        format(prompt,sizeof(prompt),"Masukkan ID atau nama item dari /itemlist.\nContoh: 13 atau Medicine.\nUntuk senjata: WEAPON 24. Untuk armor: ARMOR.");
+    else
+        format(prompt,sizeof(prompt),"Masukkan ID atau nama item dari /itemlist.\nContoh: 13 atau Medicine.");
+    return ShowPlayerDialog(playerid,FE_RECIPE_INPUT,DIALOG_STYLE_INPUT,
+        "Add Table Output",prompt,"Add","Cancel");
+}
+
+stock FE_ParseRegistryItem(const input[],itemName[],itemSize,&modelid,&itemid,&quantity)
+{
+    new raw[96],suffix[16],split=-1,len=strlen(input);
+    if(len<1||len>=sizeof(raw)) return 0;
+    format(raw,sizeof(raw),"%s",input);
+    quantity=1;
+    for(new i=len-1;i>=0;i--)
+    {
+        if(input[i]==' ') { split=i; break; }
+    }
+    if(split>0&&split<len-1)
+    {
+        strmid(suffix,input,split+1,len);
+        if(IsNumeric(suffix))
+        {
+            quantity=strval(suffix);
+            if(quantity<1||quantity>100000) return 0;
+            strmid(raw,input,0,split);
+        }
+    }
+    return Inventory_ResolveRegistryItem(raw,itemName,itemSize,modelid,itemid);
 }
 stock FE_LoadRecipes(playerid)
 {
     new query[384];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id,output_kind,storage_type,output_key,output_quantity,enabled FROM faction_craft_recipes WHERE faction_id=%d AND table_type='%e' ORDER BY id LIMIT %d",
+        "SELECT r.id,r.output_kind,r.storage_type,r.output_key,r.output_quantity,r.enabled,COALESCE(GROUP_CONCAT(CONCAT(i.item_key,' x',i.quantity) ORDER BY i.item_key SEPARATOR ', '),'None') AS ingredients FROM faction_craft_recipes r LEFT JOIN faction_craft_ingredients i ON i.recipe_id=r.id WHERE r.faction_id=%d AND r.table_type='%e' GROUP BY r.id,r.output_kind,r.storage_type,r.output_key,r.output_quantity,r.enabled ORDER BY r.id LIMIT %d",
         FE_Faction[playerid],FE_TableType[playerid],FE_MAX_RECIPES);
     mysql_tquery(g_SQL,query,"FE_OnRecipesLoaded","dd",playerid,FE_PlayerDbId[playerid]);
     return 1;
@@ -613,22 +640,37 @@ public FE_OnRecipesLoaded(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat recipe Table faction.");
-    new list[3072],line[160],kind[12],storage[32],key[48];
+    new list[4096],line[640],kind[12],storage[32],key[48],ingredients[400],output[80];
     FE_RecipeCount[playerid]=0;
-    format(list,sizeof(list),"ID\tOUTPUT\tSTOCK TYPE\tQTY\tSTATUS\n");
+    format(list,sizeof(list),"ID\tOUTPUT\tREQUIRED INGREDIENTS\tSTATUS\n");
     for(new i;i<cache_num_rows()&&i<FE_MAX_RECIPES;i++)
     {
-        new id,qty,enabled;
+        new id,qty,enabled,itemid;
         cache_get_value_name_int(i,"id",id);
         cache_get_value_name(i,"output_kind",kind,sizeof(kind));
         cache_get_value_name(i,"storage_type",storage,sizeof(storage));
         cache_get_value_name(i,"output_key",key,sizeof(key));
+        cache_get_value_name(i,"ingredients",ingredients,sizeof(ingredients));
         cache_get_value_name_int(i,"output_quantity",qty);
         cache_get_value_name_int(i,"enabled",enabled);
+        if(!strcmp(kind,"WEAPON",true))
+        {
+            new weaponid=strval(key),weaponName[32];
+            FactionUI_WeaponName(weaponid,weaponName,sizeof(weaponName));
+            format(output,sizeof(output),"%s (ID %d)",weaponName,weaponid);
+        }
+        else if(!strcmp(kind,"ITEM",true))
+        {
+            itemid=Inventory_GetRegistryIndex(key);
+            if(itemid>=0) format(output,sizeof(output),"%s (ID %d)",key,itemid);
+            else format(output,sizeof(output),"%s",key);
+        }
+        else format(output,sizeof(output),"%s",kind);
         FE_RecipeIds[playerid][i]=id;
         FE_RecipeActive[playerid][i]=enabled;
         FE_RecipeCount[playerid]++;
-        format(line,sizeof(line),"%d\t%s %s\t%s\t%d\t%s\n",id,kind,key,storage,qty,enabled?"ON":"OFF");
+        format(line,sizeof(line),"%d\t%s x%d\t%s\t%s\n",
+            id,output,qty,ingredients,enabled?"ON":"OFF");
         strcat(list,line,sizeof(list));
     }
     if(!FE_RecipeCount[playerid])
@@ -649,7 +691,7 @@ stock FE_ShowRecipeActions(playerid)
 stock FE_ShowIngredientInput(playerid)
 {
     return ShowPlayerDialog(playerid,FE_ING_INPUT,DIALOG_STYLE_INPUT,"Add Recipe Ingredient",
-        "Format: [ITEM_TYPE] [QUANTITY] [ITEM KEY]\nExample: MATERIAL 10 Steel\nExample: FOOD_MATERIAL 2 Beef",
+        "Masukkan ID atau nama item dari /itemlist.\nJumlah opsional di akhir. Contoh: Medicine 5 atau 13 5.\nTanpa jumlah berarti 1.",
         "Add","Done");
 }
 forward FE_OnRecipeAdded(playerid,playerdbid);
@@ -704,15 +746,40 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     {
         if(!response) return FE_ShowTableActions(playerid);
         if(!FE_Authorized(playerid,"table.manage")) return Error(playerid,"Permission table.manage diperlukan.");
-        new kind[12],storage[32],key[48],model,qty,weight,ammo,cooldown,query[768];
-        if(sscanf(inputtext,"s[12]s[32]dddddS()[48]",kind,storage,model,qty,weight,ammo,cooldown,key)||
-            isnull(key)||qty<1||qty>100000||model<0||model>20000||weight<0||weight>100000||
-            ammo<0||ammo>10000||cooldown<0||cooldown>86400)
-            return Error(playerid,"Format output tidak valid. Periksa contoh pada dialog.");
-        if(strcmp(kind,"ITEM",true)&&strcmp(kind,"WEAPON",true)&&strcmp(kind,"ARMOR",true))
-            return Error(playerid,"Output hanya ITEM, WEAPON, atau ARMOR.");
-        if(!strcmp(kind,"WEAPON",true)&&(strval(key)<1||strval(key)>46))
-            return Error(playerid,"Output weapon harus berisi weapon ID SA-MP.");
+        new kind[12],storage[32],key[48],model=0,qty=1,weight=0,ammo=0,cooldown=5,query[768];
+        new itemName[48],itemid=-1,weaponid;
+        if(!strcmp(inputtext,"ARMOR",true))
+        {
+            if(strcmp(FE_TableType[playerid],"GUN",true))
+                return Error(playerid,"Output ARMOR hanya tersedia pada Gun Table PD.");
+            format(kind,sizeof(kind),"ARMOR");
+            format(storage,sizeof(storage),"ARMOR");
+            format(key,sizeof(key),"ARMOR");
+            qty=80;
+        }
+        else if(!sscanf(inputtext,"s[12]d",kind,weaponid)&&!strcmp(kind,"WEAPON",true))
+        {
+            if(strcmp(FE_TableType[playerid],"GUN",true)||weaponid<1||weaponid>46)
+                return Error(playerid,"Weapon hanya tersedia pada Gun Table. Contoh: WEAPON 24.");
+            new allowedWeapon;
+            for(new i;i<sizeof(FE_WeaponIds);i++) if(FE_WeaponIds[i]==weaponid) allowedWeapon=1;
+            if(!allowedWeapon) return Error(playerid,"Weapon ID tidak tersedia dalam daftar faction.");
+            format(storage,sizeof(storage),"WEAPON");
+            format(key,sizeof(key),"%d",weaponid);
+            model=FactionUI_WeaponModel(weaponid);
+            weight=1000;
+            ammo=100;
+            cooldown=3600;
+        }
+        else
+        {
+            if(!FE_ParseRegistryItem(inputtext,itemName,sizeof(itemName),model,itemid,qty))
+                return Error(playerid,"Item tidak ditemukan. Gunakan ID/nama dari /itemlist.");
+            format(kind,sizeof(kind),"ITEM");
+            format(storage,sizeof(storage),"ITEM");
+            format(key,sizeof(key),"%s",itemName);
+            weight=Inventory_GetItemWeight(itemName);
+        }
         format(FE_NewRecipeType[playerid],12,"%s",kind);
         format(FE_NewRecipeStorage[playerid],32,"%s",storage);
         format(FE_NewRecipeKey[playerid],48,"%s",key);
@@ -731,12 +798,12 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     {
         if(!response) return FE_ShowRecipeActions(playerid);
         if(!FE_Authorized(playerid,"table.manage")) return Error(playerid,"Permission table.manage diperlukan.");
-        new type[32],key[48],qty,query[512];
-        if(sscanf(inputtext,"s[32]dS()[48]",type,qty,key)||isnull(key)||qty<1||qty>100000)
-            return Error(playerid,"Format ingredient salah. Contoh: MATERIAL 10 Steel");
+        new itemName[48],itemid,model,qty,query[512];
+        if(!FE_ParseRegistryItem(inputtext,itemName,sizeof(itemName),model,itemid,qty))
+            return Error(playerid,"Item bahan tidak ditemukan. Gunakan ID/nama dari /itemlist.");
         mysql_format(g_SQL,query,sizeof(query),
-            "INSERT INTO faction_craft_ingredients(recipe_id,item_type,item_key,quantity) SELECT %d,'%e','%e',%d FROM faction_craft_recipes WHERE id=%d AND faction_id=%d AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'table.manage')=1) ON DUPLICATE KEY UPDATE quantity=VALUES(quantity)",
-            FE_RecipeSelected[playerid],type,key,qty,FE_RecipeSelected[playerid],FE_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
+            "INSERT INTO faction_craft_ingredients(recipe_id,item_type,item_key,quantity) SELECT %d,'ITEM','%e',%d FROM faction_craft_recipes WHERE id=%d AND faction_id=%d AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'table.manage')=1) ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity)",
+            FE_RecipeSelected[playerid],itemName,qty,FE_RecipeSelected[playerid],FE_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
         mysql_tquery(g_SQL,query,"FE_OnIngredientAdded","dd",playerid,FE_PlayerDbId[playerid]);
         return 1;
     }
@@ -866,12 +933,12 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
         if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
         if(!FE_Authorized(playerid,"storage.manage"))
             return Error(playerid,"Permission storage.manage diperlukan.");
-        new type[32],key[48],model,query[512];
-        if(sscanf(inputtext,"s[32]dS()[48]",type,model,key)||isnull(key)||model<0||model>20000)
-            return Error(playerid,"Format salah. Contoh: MEDICINE 2709 Medicine");
+        new itemName[48],model,itemid,query[512];
+        if(!Inventory_ResolveRegistryItem(inputtext,itemName,sizeof(itemName),model,itemid))
+            return Error(playerid,"Item tidak ditemukan. Gunakan ID/nama dari /itemlist.");
         mysql_format(g_SQL,query,sizeof(query),
-            "INSERT INTO faction_storage_catalog(faction_id,item_type,item_key,item_model,display_name,enabled,source_table) SELECT %d,'%e','%e',%d,'%e',1,'MANUAL' WHERE %d>=5 OR Faction_HasPermission(%d,%d,'storage.manage')=1 ON DUPLICATE KEY UPDATE item_model=VALUES(item_model),display_name=VALUES(display_name),enabled=1,source_table='MANUAL'",
-            FE_Faction[playerid],type,key,model,key,pData[playerid][pAdmin],FE_Faction[playerid],pData[playerid][pFactionRank]);
+            "INSERT INTO faction_storage_catalog(faction_id,item_type,item_key,item_model,display_name,enabled,source_table) SELECT f.id,'ITEM','%e',%d,'%e',1,'MANUAL' FROM factions f WHERE f.id=%d AND f.is_active=1 AND (%d>=5 OR Faction_HasPermission(f.id,%d,'storage.manage')=1) ON DUPLICATE KEY UPDATE item_model=VALUES(item_model),display_name=VALUES(display_name),enabled=1,source_table='MANUAL'",
+            itemName,model,itemName,FE_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
         mysql_tquery(g_SQL,query,"FactionEditor_OnStorageSaved","dd",playerid,FE_PlayerDbId[playerid]);
         return 1;
     }
