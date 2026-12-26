@@ -2388,7 +2388,7 @@ public FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel)
     format(detail,sizeof(detail),"Target %d Rank %d",targetDbId,ranklevel);
     FactionCore_Log(factionid,actorDbId,"MEMBER_RANK",detail);
     Info(playerid,"Rank anggota berhasil diperbarui ke level %d.",ranklevel);
-    return 1;
+    return FactionCore_ShowMemberCard(playerid,targetDbId);
 }
 
 forward FC_OnGovPriceSaved(playerid,playerdbid);
@@ -2785,8 +2785,15 @@ public FC_OnMemberManageAccess(playerid,playerdbid)
     new memberAllowed,rankAllowed,query[512];
     cache_get_value_name_int(0,"member_allowed",memberAllowed);
     cache_get_value_name_int(0,"rank_allowed",rankAllowed);
+    if(pData[playerid][pAdmin]>=5)
+    {
+        memberAllowed=1;
+        rankAllowed=1;
+    }
     if(!memberAllowed&&!rankAllowed)
         return Error(playerid,"Rank kamu memerlukan member.manage atau rank.manage untuk membuka Data Player.");
+    SetPVarInt(playerid,"FC_MEMBER_CAN_MANAGE",memberAllowed);
+    SetPVarInt(playerid,"FC_MEMBER_CAN_RANK",rankAllowed);
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT reg_id,username,factionrank,dutytime FROM players WHERE faction=%d ORDER BY factionrank DESC,username ASC LIMIT %d",
         pData[playerid][pFaction],FC_MAX_MEMBERS);
@@ -2868,8 +2875,11 @@ public FC_OnMemberCard(playerid,playerdbid,memberdbid)
 forward FactionCore_OnMembers(playerid,factionid);
 public FactionCore_OnMembers(playerid,factionid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pFaction]!=factionid) return 1;
-    FC_MemberCount[playerid]=cache_num_rows(); if(!FC_MemberCount[playerid]) return Error(playerid,"Belum ada anggota faction.");
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pFaction]!=factionid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal membaca daftar anggota faction.");
+    FC_MemberCount[playerid]=cache_num_rows();
+    if(!FC_MemberCount[playerid]) return Error(playerid,"Belum ada anggota faction.");
     new list[2048],line[128],username[32]; format(list,sizeof(list),"Nama\tID\tRank\tDuty Time\n");
     for(new i;i<FC_MemberCount[playerid]&&i<FC_MAX_MEMBERS;i++)
     {
