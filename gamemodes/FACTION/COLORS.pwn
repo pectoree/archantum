@@ -343,7 +343,7 @@ new const FC_VehicleHex[][7] =
     "28344E"
 };
 
-#define FC_COLOR_CELLS 36
+#define FC_COLOR_CELLS 25
 new bool:FC_ColorGridActive[MAX_PLAYERS];
 new PlayerText:FC_ColorPanel[MAX_PLAYERS];
 new PlayerText:FC_ColorTitle[MAX_PLAYERS];
@@ -399,6 +399,18 @@ stock FC_ColorTotal(mode)
     if(mode==0) return sizeof(FC_PaletteRGB);
     return sizeof(FC_VehicleHex);
 }
+stock FC_FormatHex(rgb,hex[],hexSize)
+{
+    if(hexSize<7) return 0;
+    static const digits[]="0123456789ABCDEF";
+    for(new i=5;i>=0;i--)
+    {
+        hex[i]=digits[rgb&0x0F];
+        rgb>>=4;
+    }
+    hex[6]=EOS;
+    return 1;
+}
 stock FC_ColorOpenGrid(playerid,mode,page)
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 0;
@@ -413,10 +425,10 @@ stock FC_ColorOpenGrid(playerid,mode,page)
     FC_ColorMode[playerid]=mode;
     FC_ColorPage[playerid]=page;
 
-    FC_ColorPanel[playerid]=CreatePlayerTextDraw(playerid,100.0,60.0,"_");
+    FC_ColorPanel[playerid]=CreatePlayerTextDraw(playerid,133.0,48.0,"_");
     PlayerTextDrawFont(playerid,FC_ColorPanel[playerid],1);
     PlayerTextDrawLetterSize(playerid,FC_ColorPanel[playerid],0.0,0.0);
-    PlayerTextDrawTextSize(playerid,FC_ColorPanel[playerid],440.0,350.0);
+    PlayerTextDrawTextSize(playerid,FC_ColorPanel[playerid],505.0,365.0);
     PlayerTextDrawUseBox(playerid,FC_ColorPanel[playerid],1);
     PlayerTextDrawBoxColor(playerid,FC_ColorPanel[playerid],0x101820EE);
     PlayerTextDrawColor(playerid,FC_ColorPanel[playerid],0xFFFFFFFF);
@@ -425,20 +437,20 @@ stock FC_ColorOpenGrid(playerid,mode,page)
     PlayerTextDrawSetSelectable(playerid,FC_ColorPanel[playerid],0);
     PlayerTextDrawShow(playerid,FC_ColorPanel[playerid]);
 
-    FC_ColorTitle[playerid]=CreatePlayerTextDraw(playerid,120.0,72.0,
+    FC_ColorTitle[playerid]=CreatePlayerTextDraw(playerid,154.0,58.0,
         mode==0?"SERVER PALETTE":"GTA VEHICLE COLORS");
     PlayerTextDrawFont(playerid,FC_ColorTitle[playerid],1);
-    PlayerTextDrawLetterSize(playerid,FC_ColorTitle[playerid],0.25,1.1);
-    PlayerTextDrawTextSize(playerid,FC_ColorTitle[playerid],400.0,20.0);
+    PlayerTextDrawLetterSize(playerid,FC_ColorTitle[playerid],0.23,1.0);
+    PlayerTextDrawTextSize(playerid,FC_ColorTitle[playerid],340.0,18.0);
     PlayerTextDrawColor(playerid,FC_ColorTitle[playerid],0xF5F7FAFF);
     PlayerTextDrawSetOutline(playerid,FC_ColorTitle[playerid],1);
     PlayerTextDrawSetSelectable(playerid,FC_ColorTitle[playerid],0);
 
-    FC_ColorHint[playerid]=CreatePlayerTextDraw(playerid,120.0,94.0,
+    FC_ColorHint[playerid]=CreatePlayerTextDraw(playerid,154.0,80.0,
         mode==0?"Tap a color to view its name and HEX value":"Tap a color to view its vehicle color ID and HEX");
     PlayerTextDrawFont(playerid,FC_ColorHint[playerid],1);
     PlayerTextDrawLetterSize(playerid,FC_ColorHint[playerid],0.15,0.8);
-    PlayerTextDrawTextSize(playerid,FC_ColorHint[playerid],400.0,16.0);
+    PlayerTextDrawTextSize(playerid,FC_ColorHint[playerid],340.0,15.0);
     PlayerTextDrawColor(playerid,FC_ColorHint[playerid],0xC9D2DCFF);
     PlayerTextDrawSetOutline(playerid,FC_ColorHint[playerid],0);
     PlayerTextDrawSetSelectable(playerid,FC_ColorHint[playerid],0);
@@ -447,7 +459,7 @@ stock FC_ColorOpenGrid(playerid,mode,page)
     {
         new index=page*FC_COLOR_CELLS+i;
         if(index>=total) break;
-        new col=i%6,row=i/6,rgb,label[8];
+        new col=i%5,row=i/5,rgb,label[8];
         if(mode==0)
         {
             rgb=FC_PaletteRGB[index];
@@ -459,10 +471,10 @@ stock FC_ColorOpenGrid(playerid,mode,page)
             format(label,sizeof(label),"%d",index);
         }
         FC_ColorCells[playerid][i]=CreatePlayerTextDraw(playerid,
-            132.0+(float(col)*58.0),122.0+(float(row)*38.0),label);
+            153.0+(float(col)*69.0),108.0+(float(row)*42.0),label);
         PlayerTextDrawFont(playerid,FC_ColorCells[playerid][i],1);
-        PlayerTextDrawLetterSize(playerid,FC_ColorCells[playerid][i],0.18,0.85);
-        PlayerTextDrawTextSize(playerid,FC_ColorCells[playerid][i],52.0,31.0);
+        PlayerTextDrawLetterSize(playerid,FC_ColorCells[playerid][i],0.16,0.78);
+        PlayerTextDrawTextSize(playerid,FC_ColorCells[playerid][i],64.0,35.0);
         PlayerTextDrawAlignment(playerid,FC_ColorCells[playerid][i],2);
         PlayerTextDrawUseBox(playerid,FC_ColorCells[playerid][i],1);
         PlayerTextDrawBoxColor(playerid,FC_ColorCells[playerid][i],FC_ColorRgba(rgb));
@@ -473,9 +485,9 @@ stock FC_ColorOpenGrid(playerid,mode,page)
         PlayerTextDrawSetSelectable(playerid,FC_ColorCells[playerid][i],1);
         PlayerTextDrawShow(playerid,FC_ColorCells[playerid][i]);
     }
-    FC_ColorPrev[playerid]=CreatePlayerTextDraw(playerid,130.0,365.0,"< PREV");
-    FC_ColorNext[playerid]=CreatePlayerTextDraw(playerid,365.0,365.0,"NEXT >");
-    FC_ColorClose[playerid]=CreatePlayerTextDraw(playerid,450.0,365.0,"CLOSE");
+    FC_ColorPrev[playerid]=CreatePlayerTextDraw(playerid,164.0,326.0,"< PREV");
+    FC_ColorNext[playerid]=CreatePlayerTextDraw(playerid,253.0,326.0,"NEXT >");
+    FC_ColorClose[playerid]=CreatePlayerTextDraw(playerid,421.0,326.0,"CLOSE");
     new PlayerText:buttons[3];
     buttons[0]=FC_ColorPrev[playerid];
     buttons[1]=FC_ColorNext[playerid];
@@ -483,8 +495,8 @@ stock FC_ColorOpenGrid(playerid,mode,page)
     for(new b;b<3;b++)
     {
         PlayerTextDrawFont(playerid,buttons[b],1);
-        PlayerTextDrawLetterSize(playerid,buttons[b],0.17,0.9);
-        PlayerTextDrawTextSize(playerid,buttons[b],65.0,24.0);
+        PlayerTextDrawLetterSize(playerid,buttons[b],0.17,0.85);
+        PlayerTextDrawTextSize(playerid,buttons[b],70.0,24.0);
         PlayerTextDrawUseBox(playerid,buttons[b],1);
         PlayerTextDrawBoxColor(playerid,buttons[b],0x36495DFF);
         PlayerTextDrawBackgroundColor(playerid,buttons[b],0x000000FF);
@@ -492,10 +504,10 @@ stock FC_ColorOpenGrid(playerid,mode,page)
         PlayerTextDrawSetOutline(playerid,buttons[b],0);
         PlayerTextDrawSetSelectable(playerid,buttons[b],1);
     }
-    FC_ColorPageText[playerid]=CreatePlayerTextDraw(playerid,300.0,369.0,"1/1");
+    FC_ColorPageText[playerid]=CreatePlayerTextDraw(playerid,340.0,329.0,"1/1");
     PlayerTextDrawFont(playerid,FC_ColorPageText[playerid],1);
-    PlayerTextDrawLetterSize(playerid,FC_ColorPageText[playerid],0.18,0.9);
-    PlayerTextDrawTextSize(playerid,FC_ColorPageText[playerid],55.0,22.0);
+    PlayerTextDrawLetterSize(playerid,FC_ColorPageText[playerid],0.17,0.85);
+    PlayerTextDrawTextSize(playerid,FC_ColorPageText[playerid],45.0,20.0);
     PlayerTextDrawAlignment(playerid,FC_ColorPageText[playerid],2);
     PlayerTextDrawColor(playerid,FC_ColorPageText[playerid],0xFFFFFFFF);
     PlayerTextDrawSetOutline(playerid,FC_ColorPageText[playerid],1);
@@ -523,7 +535,7 @@ stock FC_ColorShowDetail(playerid,index)
     if(FC_ColorMode[playerid]==0)
     {
         rgb=FC_PaletteRGB[index];
-        format(hex,sizeof(hex),"%06X",rgb);
+        FC_FormatHex(rgb,hex,sizeof(hex));
         format(title,sizeof(title),"Server Color #%d",index);
         format(detail,sizeof(detail),"Name: %s\nID: %d\nPreview: {%s}########{FFFFFF}\nHEX: #%s\nRGB: %d, %d, %d",
             FC_PaletteName[index],index,hex,hex,(rgb>>16)&0xFF,(rgb>>8)&0xFF,rgb&0xFF);
