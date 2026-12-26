@@ -164,7 +164,8 @@ public FP_OnTierSaved(playerid,playerdbid)
 forward FP_OnRankAssigned(playerid,playerdbid,ranklevel);
 public FP_OnRankAssigned(playerid,playerdbid,ranklevel)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        FP_PlayerDbId[playerid]!=playerdbid||pData[playerid][pFaction]!=FP_Faction[playerid]) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Assign tier ke rank gagal.");
     new q[256];
     mysql_format(g_SQL,q,sizeof(q),
