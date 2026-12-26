@@ -3789,3 +3789,44 @@ CMD:buyveh(playerid, params[])
 	} 
 	return 1;
 }
+
+CMD:mycert(playerid,params[])
+{
+    #pragma unused params
+    if(!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login.");
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT c.certificate_code,c.expires_at,c.issued_at,COALESCE(p.username,CONCAT('ID ',c.issued_by)) AS issuer FROM player_certificates c LEFT JOIN players p ON p.reg_id=c.issued_by WHERE c.player_id=%d ORDER BY c.issued_at DESC LIMIT 30",
+        pData[playerid][pID]);
+    mysql_tquery(g_SQL,query,"Player_OnMyCertificates","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward Player_OnMyCertificates(playerid,playerdbid);
+public Player_OnMyCertificates(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat sertifikat. Hubungi admin.");
+    new rows=cache_num_rows(),list[3072],line[160],code[32],issuer[32],issued[32],expiryText[64];
+    format(list,sizeof(list),"CERTIFICATE\tISSUED BY\tEXPIRES\tSTATUS\n");
+    for(new i;i<rows&&i<30;i++)
+    {
+        new expiry,active;
+        cache_get_value_name(i,"certificate_code",code,sizeof(code));
+        cache_get_value_name(i,"issuer",issuer,sizeof(issuer));
+        cache_get_value_name(i,"issued_at",issued,sizeof(issued));
+        cache_get_value_name_int(i,"expires_at",expiry);
+        active=(expiry==0||expiry>gettime());
+        if(expiry==0) format(expiryText,sizeof(expiryText),"Permanent");
+        else format(expiryText,sizeof(expiryText),"%s",ReturnTimelapse(gettime(),expiry));
+        if(!strcmp(code,"HEALTH",true)) format(code,sizeof(code),"Health Certificate");
+        else if(!strcmp(code,"CRIMINAL_CLEARANCE",true)) format(code,sizeof(code),"Criminal Clearance");
+        format(line,sizeof(line),"%s\t%s\t%s\t%s\n",code,issuer,expiryText,active?"ACTIVE":"EXPIRED");
+        strcat(list,line,sizeof(list));
+    }
+    if(!rows)
+        return ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,
+            "My Certificates","Kamu belum memiliki sertifikat yang diterbitkan admin.","Close","");
+    return ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_TABLIST_HEADERS,
+        "My Certificates",list,"Close","");
+}
