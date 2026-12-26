@@ -1,6 +1,11 @@
 name: MCP Bridge
 
 on:
+  push:
+    branches:
+      - feature/mcp-bridge
+    paths:
+      - ".github/workflows/mcp-bridge.yml"
   workflow_dispatch:
     inputs:
       method:
@@ -35,9 +40,9 @@ jobs:
         env:
           MCP_URL: ${{ secrets.MCP_URL }}
           MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
-          MCP_METHOD: ${{ inputs.method }}
-          MCP_TOOL_NAME: ${{ inputs.tool_name }}
-          MCP_ARGUMENTS_JSON: ${{ inputs.arguments_json }}
+          MCP_METHOD: ${{ github.event_name == 'workflow_dispatch' && inputs.method != '' && inputs.method || 'tools/list' }}
+          MCP_TOOL_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.tool_name || '' }}
+          MCP_ARGUMENTS_JSON: ${{ github.event_name == 'workflow_dispatch' && inputs.arguments_json != '' && inputs.arguments_json || '{}' }}
         run: |
           set -euo pipefail
           test -n "$MCP_URL" || { echo "::error::GitHub Secret MCP_URL belum diatur."; exit 1; }
@@ -54,9 +59,9 @@ jobs:
         env:
           MCP_URL: ${{ secrets.MCP_URL }}
           MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
-          MCP_METHOD: ${{ inputs.method }}
-          MCP_TOOL_NAME: ${{ inputs.tool_name }}
-          MCP_ARGUMENTS_JSON: ${{ inputs.arguments_json }}
+          MCP_METHOD: ${{ github.event_name == 'workflow_dispatch' && inputs.method != '' && inputs.method || 'tools/list' }}
+          MCP_TOOL_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.tool_name || '' }}
+          MCP_ARGUMENTS_JSON: ${{ github.event_name == 'workflow_dispatch' && inputs.arguments_json != '' && inputs.arguments_json || '{}' }}
         run: |
           set -euo pipefail
           mkdir -p mcp-output
