@@ -3,7 +3,7 @@
 #define FC_COLOR_PALETTE 30081
 #define FC_COLOR_VEHICLE 30082
 #define FC_COLOR_DETAIL 30083
-#define FC_COLOR_PAGE_SIZE 32
+#define FC_COLOR_PAGE_SIZE 36
 
 new const FC_PaletteName[][20] =
 {
@@ -342,8 +342,18 @@ new const FC_VehicleHex[][7] =
     "4A4442",
     "28344E"
 };
-new FC_ColorRows[MAX_PLAYERS][FC_COLOR_PAGE_SIZE+2];
-new FC_ColorCount[MAX_PLAYERS], FC_ColorPage[MAX_PLAYERS], FC_ColorMode[MAX_PLAYERS];
+
+#define FC_COLOR_CELLS 36
+new bool:FC_ColorGridActive[MAX_PLAYERS];
+new PlayerText:FC_ColorPanel[MAX_PLAYERS];
+new PlayerText:FC_ColorTitle[MAX_PLAYERS];
+new PlayerText:FC_ColorHint[MAX_PLAYERS];
+new PlayerText:FC_ColorCells[MAX_PLAYERS][FC_COLOR_CELLS];
+new PlayerText:FC_ColorPrev[MAX_PLAYERS];
+new PlayerText:FC_ColorNext[MAX_PLAYERS];
+new PlayerText:FC_ColorPageText[MAX_PLAYERS];
+new PlayerText:FC_ColorClose[MAX_PLAYERS];
+new FC_ColorPage[MAX_PLAYERS],FC_ColorMode[MAX_PLAYERS],FC_ColorSelected[MAX_PLAYERS];
 
 stock FactionCore_ColorIdToRGB(id,&color)
 {
@@ -351,59 +361,219 @@ stock FactionCore_ColorIdToRGB(id,&color)
     color=FC_PaletteRGB[id];
     return 1;
 }
+stock FC_ColorRgba(rgb)
+{
+    return (rgb<<8)|0xFF;
+}
+stock FC_HexRgb(const hex[])
+{
+    new value=0,nibble;
+    for(new i;i<6&&hex[i];i++)
+    {
+        if(hex[i]>='0'&&hex[i]<='9') nibble=hex[i]-'0';
+        else if(hex[i]>='A'&&hex[i]<='F') nibble=hex[i]-'A'+10;
+        else if(hex[i]>='a'&&hex[i]<='f') nibble=hex[i]-'a'+10;
+        else return 0;
+        value=(value<<4)|nibble;
+    }
+    return value;
+}
+stock FC_ColorDestroyGrid(playerid)
+{
+    if(!FC_ColorGridActive[playerid]) return 1;
+    CancelSelectTextDraw(playerid);
+    PlayerTextDrawDestroy(playerid,FC_ColorPanel[playerid]);
+    PlayerTextDrawDestroy(playerid,FC_ColorTitle[playerid]);
+    PlayerTextDrawDestroy(playerid,FC_ColorHint[playerid]);
+    for(new i;i<FC_COLOR_CELLS;i++)
+        PlayerTextDrawDestroy(playerid,FC_ColorCells[playerid][i]);
+    PlayerTextDrawDestroy(playerid,FC_ColorPrev[playerid]);
+    PlayerTextDrawDestroy(playerid,FC_ColorNext[playerid]);
+    PlayerTextDrawDestroy(playerid,FC_ColorPageText[playerid]);
+    PlayerTextDrawDestroy(playerid,FC_ColorClose[playerid]);
+    FC_ColorGridActive[playerid]=false;
+    return 1;
+}
+stock FC_ColorTotal(mode)
+{
+    if(mode==0) return sizeof(FC_PaletteRGB);
+    return sizeof(FC_VehicleHex);
+}
+stock FC_ColorOpenGrid(playerid,mode,page)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 0;
+    if(mode<0||mode>1) return 0;
+    FC_ColorDestroyGrid(playerid);
+    new total=FC_ColorTotal(mode);
+    new pages=(total+FC_COLOR_CELLS-1)/FC_COLOR_CELLS;
+    if(page<0) page=0;
+    if(page>=pages) page=pages-1;
+    FC_ColorMode[playerid]=mode;
+    FC_ColorPage[playerid]=page;
 
+    FC_ColorPanel[playerid]=CreatePlayerTextDraw(playerid,100.0,60.0,"_");
+    PlayerTextDrawFont(playerid,FC_ColorPanel[playerid],1);
+    PlayerTextDrawLetterSize(playerid,FC_ColorPanel[playerid],0.0,0.0);
+    PlayerTextDrawTextSize(playerid,FC_ColorPanel[playerid],440.0,350.0);
+    PlayerTextDrawUseBox(playerid,FC_ColorPanel[playerid],1);
+    PlayerTextDrawBoxColor(playerid,FC_ColorPanel[playerid],0x101820EE);
+    PlayerTextDrawColor(playerid,FC_ColorPanel[playerid],0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid,FC_ColorPanel[playerid],0);
+    PlayerTextDrawSetShadow(playerid,FC_ColorPanel[playerid],0);
+    PlayerTextDrawSetSelectable(playerid,FC_ColorPanel[playerid],0);
+
+    FC_ColorTitle[playerid]=CreatePlayerTextDraw(playerid,120.0,72.0,
+        mode==0?"SERVER PALETTE":"GTA VEHICLE COLORS");
+    PlayerTextDrawFont(playerid,FC_ColorTitle[playerid],1);
+    PlayerTextDrawLetterSize(playerid,FC_ColorTitle[playerid],0.25,1.1);
+    PlayerTextDrawTextSize(playerid,FC_ColorTitle[playerid],400.0,20.0);
+    PlayerTextDrawColor(playerid,FC_ColorTitle[playerid],0xF5F7FAFF);
+    PlayerTextDrawSetOutline(playerid,FC_ColorTitle[playerid],1);
+    PlayerTextDrawSetSelectable(playerid,FC_ColorTitle[playerid],0);
+
+    FC_ColorHint[playerid]=CreatePlayerTextDraw(playerid,120.0,94.0,
+        mode==0?"Tap a color to view its name and HEX value":"Tap a color to view its vehicle color ID and HEX");
+    PlayerTextDrawFont(playerid,FC_ColorHint[playerid],1);
+    PlayerTextDrawLetterSize(playerid,FC_ColorHint[playerid],0.15,0.8);
+    PlayerTextDrawTextSize(playerid,FC_ColorHint[playerid],400.0,16.0);
+    PlayerTextDrawColor(playerid,FC_ColorHint[playerid],0xC9D2DCFF);
+    PlayerTextDrawSetOutline(playerid,FC_ColorHint[playerid],0);
+    PlayerTextDrawSetSelectable(playerid,FC_ColorHint[playerid],0);
+
+    for(new i;i<FC_COLOR_CELLS;i++)
+    {
+        new index=page*FC_COLOR_CELLS+i;
+        if(index>=total) break;
+        new col=i%6,row=i/6,rgb,label[8];
+        if(mode==0)
+        {
+            rgb=FC_PaletteRGB[index];
+            format(label,sizeof(label),"%d",index);
+        }
+        else
+        {
+            rgb=FC_HexRgb(FC_VehicleHex[index]);
+            format(label,sizeof(label),"%d",index);
+        }
+        FC_ColorCells[playerid][i]=CreatePlayerTextDraw(playerid,
+            132.0+(float(col)*58.0),122.0+(float(row)*38.0),label);
+        PlayerTextDrawFont(playerid,FC_ColorCells[playerid][i],1);
+        PlayerTextDrawLetterSize(playerid,FC_ColorCells[playerid][i],0.18,0.85);
+        PlayerTextDrawTextSize(playerid,FC_ColorCells[playerid][i],52.0,31.0);
+        PlayerTextDrawAlignment(playerid,FC_ColorCells[playerid][i],2);
+        PlayerTextDrawUseBox(playerid,FC_ColorCells[playerid][i],1);
+        PlayerTextDrawBoxColor(playerid,FC_ColorCells[playerid][i],FC_ColorRgba(rgb));
+        PlayerTextDrawBackgroundColor(playerid,FC_ColorCells[playerid][i],0x000000FF);
+        PlayerTextDrawColor(playerid,FC_ColorCells[playerid][i],0xFFFFFFFF);
+        PlayerTextDrawSetOutline(playerid,FC_ColorCells[playerid][i],1);
+        PlayerTextDrawSetShadow(playerid,FC_ColorCells[playerid][i],1);
+        PlayerTextDrawSetSelectable(playerid,FC_ColorCells[playerid][i],1);
+        PlayerTextDrawShow(playerid,FC_ColorCells[playerid][i]);
+    }
+    FC_ColorPrev[playerid]=CreatePlayerTextDraw(playerid,130.0,365.0,"< PREV");
+    FC_ColorNext[playerid]=CreatePlayerTextDraw(playerid,365.0,365.0,"NEXT >");
+    FC_ColorClose[playerid]=CreatePlayerTextDraw(playerid,450.0,365.0,"CLOSE");
+    new PlayerText:buttons[3];
+    buttons[0]=FC_ColorPrev[playerid];
+    buttons[1]=FC_ColorNext[playerid];
+    buttons[2]=FC_ColorClose[playerid];
+    for(new b;b<3;b++)
+    {
+        PlayerTextDrawFont(playerid,buttons[b],1);
+        PlayerTextDrawLetterSize(playerid,buttons[b],0.17,0.9);
+        PlayerTextDrawTextSize(playerid,buttons[b],65.0,24.0);
+        PlayerTextDrawUseBox(playerid,buttons[b],1);
+        PlayerTextDrawBoxColor(playerid,buttons[b],0x36495DFF);
+        PlayerTextDrawBackgroundColor(playerid,buttons[b],0x000000FF);
+        PlayerTextDrawColor(playerid,buttons[b],0xFFFFFFFF);
+        PlayerTextDrawSetOutline(playerid,buttons[b],0);
+        PlayerTextDrawSetSelectable(playerid,buttons[b],1);
+    }
+    FC_ColorPageText[playerid]=CreatePlayerTextDraw(playerid,300.0,369.0,"1/1");
+    PlayerTextDrawFont(playerid,FC_ColorPageText[playerid],1);
+    PlayerTextDrawLetterSize(playerid,FC_ColorPageText[playerid],0.18,0.9);
+    PlayerTextDrawTextSize(playerid,FC_ColorPageText[playerid],55.0,22.0);
+    PlayerTextDrawAlignment(playerid,FC_ColorPageText[playerid],2);
+    PlayerTextDrawColor(playerid,FC_ColorPageText[playerid],0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid,FC_ColorPageText[playerid],1);
+    PlayerTextDrawSetSelectable(playerid,FC_ColorPageText[playerid],0);
+
+    new pageText[16];
+    format(pageText,sizeof(pageText),"%d/%d",page+1,pages);
+    PlayerTextDrawSetString(playerid,FC_ColorPageText[playerid],pageText);
+    FC_ColorGridActive[playerid]=true;
+    PlayerTextDrawShow(playerid,FC_ColorPanel[playerid]);
+    PlayerTextDrawShow(playerid,FC_ColorTitle[playerid]);
+    PlayerTextDrawShow(playerid,FC_ColorHint[playerid]);
+    PlayerTextDrawShow(playerid,FC_ColorPrev[playerid]);
+    PlayerTextDrawShow(playerid,FC_ColorNext[playerid]);
+    PlayerTextDrawShow(playerid,FC_ColorPageText[playerid]);
+    PlayerTextDrawShow(playerid,FC_ColorClose[playerid]);
+    SelectTextDraw(playerid,0xEDBE66FF);
+    return 1;
+}
+stock FC_ColorShowDetail(playerid,index)
+{
+    new total=FC_ColorTotal(FC_ColorMode[playerid]);
+    if(index<0||index>=total) return Error(playerid,"ID warna tidak valid.");
+    FC_ColorSelected[playerid]=index;
+    new rgb,hex[7],detail[192],title[48];
+    if(FC_ColorMode[playerid]==0)
+    {
+        rgb=FC_PaletteRGB[index];
+        format(hex,sizeof(hex),"%06X",rgb);
+        format(title,sizeof(title),"Server Color #%d",index);
+        format(detail,sizeof(detail),"Name: %s\nID: %d\nPreview: {%s}████████{FFFFFF}\nHEX: #%s\nRGB: %d, %d, %d",
+            FC_PaletteName[index],index,hex,hex,(rgb>>16)&0xFF,(rgb>>8)&0xFF,rgb&0xFF);
+    }
+    else
+    {
+        format(hex,sizeof(hex),"%s",FC_VehicleHex[index]);
+        rgb=FC_HexRgb(hex);
+        format(title,sizeof(title),"Vehicle Color #%d",index);
+        format(detail,sizeof(detail),"GTA Vehicle Color ID: %d\nPreview: {%s}████████{FFFFFF}\nHEX: #%s\nRGB: %d, %d, %d",
+            index,hex,hex,(rgb>>16)&0xFF,(rgb>>8)&0xFF,rgb&0xFF);
+    }
+    FC_ColorDestroyGrid(playerid);
+    return ShowPlayerDialog(playerid,FC_COLOR_DETAIL,DIALOG_STYLE_MSGBOX,title,detail,"Back","Close");
+}
 stock FactionColor_ShowMain(playerid)
 {
+    if(FC_ColorGridActive[playerid]) FC_ColorDestroyGrid(playerid);
     return ShowPlayerDialog(playerid,FC_COLOR_MAIN,DIALOG_STYLE_LIST,"Color Reference",
-        "ID Color (Server Palette)\nVehicle Color ID (GTA SA 0-255)","Open","Close");
+        "Server Color Palette (36 colors)\nVehicle Color Palette (256 colors)","Open","Close");
 }
 CMD:listcolor(playerid,params[])
 {
     #pragma unused params
     return FactionColor_ShowMain(playerid);
 }
-stock FactionColor_ShowPalette(playerid)
+public FactionColor_OnClick(playerid,playertextid)
 {
-    new list[3000],line[128],hex[7];
-    format(list,sizeof(list),"ID\tPreview\tName\tHEX\t0xHEX\n");
-    FC_ColorCount[playerid]=sizeof(FC_PaletteRGB);
-    for(new i;i<FC_ColorCount[playerid];i++)
+    if(playerid<0||playerid>=MAX_PLAYERS||!FC_ColorGridActive[playerid]) return 0;
+    if(playertextid==_:FC_ColorClose[playerid])
     {
-        format(hex,sizeof(hex),"%06X",FC_PaletteRGB[i]);
-        format(line,sizeof(line),"%d\t{%s}####{FFFFFF}\t%s\t#%s\t0x%s\n",i,hex,FC_PaletteName[i],hex,hex);
-        strcat(list,line);
+        FC_ColorDestroyGrid(playerid);
+        return FactionColor_ShowMain(playerid);
     }
-    return ShowPlayerDialog(playerid,FC_COLOR_PALETTE,DIALOG_STYLE_TABLIST_HEADERS,"Server Color IDs",list,"Detail","Back");
-}
-stock FactionColor_ShowVehicles(playerid,page)
-{
-    new pages=(sizeof(FC_VehicleHex)+FC_COLOR_PAGE_SIZE-1)/FC_COLOR_PAGE_SIZE;
-    if(page<0) page=0;
-    if(page>=pages) page=pages-1;
-    FC_ColorPage[playerid]=page;
-    new list[2600],line[96],row=0,start=page*FC_COLOR_PAGE_SIZE,end=start+FC_COLOR_PAGE_SIZE;
-    if(end>sizeof(FC_VehicleHex)) end=sizeof(FC_VehicleHex);
-    format(list,sizeof(list),"ID\tPreview\tHEX\n");
-    if(page>0)
+    if(playertextid==_:FC_ColorPrev[playerid])
     {
-        FC_ColorRows[playerid][row++]=-1;
-        strcat(list,"< Previous Page\t\t\n");
+        if(FC_ColorPage[playerid]>0) return FC_ColorOpenGrid(playerid,FC_ColorMode[playerid],FC_ColorPage[playerid]-1);
+        return 1;
     }
-    for(new i=start;i<end;i++)
+    if(playertextid==_:FC_ColorNext[playerid])
     {
-        FC_ColorRows[playerid][row++]=i;
-        format(line,sizeof(line),"%d\t{%s}####{FFFFFF}\t#%s / 0x%s\n",i,FC_VehicleHex[i],FC_VehicleHex[i],FC_VehicleHex[i]);
-        strcat(list,line);
+        new pages=(FC_ColorTotal(FC_ColorMode[playerid])+FC_COLOR_CELLS-1)/FC_COLOR_CELLS;
+        if(FC_ColorPage[playerid]+1<pages)
+            return FC_ColorOpenGrid(playerid,FC_ColorMode[playerid],FC_ColorPage[playerid]+1);
+        return 1;
     }
-    if(page+1<pages)
+    for(new i;i<FC_COLOR_CELLS;i++)
     {
-        FC_ColorRows[playerid][row++]=-2;
-        strcat(list,"Next Page >\t\t\n");
+        if(playertextid==_:FC_ColorCells[playerid][i])
+            return FC_ColorShowDetail(playerid,FC_ColorPage[playerid]*FC_COLOR_CELLS+i);
     }
-    FC_ColorCount[playerid]=row;
-    new title[48];
-    format(title,sizeof(title),"Vehicle Color ID (%d/%d)",page+1,pages);
-    return ShowPlayerDialog(playerid,FC_COLOR_VEHICLE,DIALOG_STYLE_TABLIST_HEADERS,title,list,"Detail","Back");
+    return 0;
 }
 stock FactionColor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
@@ -411,36 +581,14 @@ stock FactionColor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==FC_COLOR_MAIN)
     {
         if(!response) return 1;
-        if(listitem==0) return FactionColor_ShowPalette(playerid);
-        if(listitem==1) return FactionColor_ShowVehicles(playerid,0);
+        if(listitem==0) return FC_ColorOpenGrid(playerid,0,0);
+        if(listitem==1) return FC_ColorOpenGrid(playerid,1,0);
         return 1;
-    }
-    if(dialogid==FC_COLOR_PALETTE)
-    {
-        if(!response) return FactionColor_ShowMain(playerid);
-        if(listitem<0||listitem>=sizeof(FC_PaletteRGB)) return Error(playerid,"ID warna tidak valid.");
-        new hex[7],detail[160];
-        format(hex,sizeof(hex),"%06X",FC_PaletteRGB[listitem]);
-        format(detail,sizeof(detail),"ID Color: %d\nPreview: {%s}########{FFFFFF}\nName: %s\nHEX: #%s\n0xHEX: 0x%s",listitem,hex,FC_PaletteName[listitem],hex,hex);
-        FC_ColorMode[playerid]=0;
-        return ShowPlayerDialog(playerid,FC_COLOR_DETAIL,DIALOG_STYLE_MSGBOX,"Color Detail",detail,"Back","");
-    }
-    if(dialogid==FC_COLOR_VEHICLE)
-    {
-        if(!response) return FactionColor_ShowMain(playerid);
-        if(listitem<0||listitem>=FC_ColorCount[playerid]) return Error(playerid,"Vehicle color tidak valid.");
-        new id=FC_ColorRows[playerid][listitem],detail[128];
-        if(id==-1) return FactionColor_ShowVehicles(playerid,FC_ColorPage[playerid]-1);
-        if(id==-2) return FactionColor_ShowVehicles(playerid,FC_ColorPage[playerid]+1);
-        format(detail,sizeof(detail),"Vehicle Color ID: %d\nPreview: {%s}########{FFFFFF}\nHEX: #%s\n0xHEX: 0x%s",id,FC_VehicleHex[id],FC_VehicleHex[id],FC_VehicleHex[id]);
-        FC_ColorMode[playerid]=1;
-        return ShowPlayerDialog(playerid,FC_COLOR_DETAIL,DIALOG_STYLE_MSGBOX,"Vehicle Color Detail",detail,"Back","");
     }
     if(dialogid==FC_COLOR_DETAIL)
     {
         if(!response) return 1;
-        if(FC_ColorMode[playerid]) return FactionColor_ShowVehicles(playerid,FC_ColorPage[playerid]);
-        return FactionColor_ShowPalette(playerid);
+        return FC_ColorOpenGrid(playerid,FC_ColorMode[playerid],FC_ColorPage[playerid]);
     }
     return 0;
 }
