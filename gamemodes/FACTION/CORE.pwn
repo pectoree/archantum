@@ -30,6 +30,7 @@
 #define FC_LOCKER_DELETE 30031
 #define FC_LOCKER_CONTENTS 30032
 #define FC_UNIFORM_CONFIRM 30034
+#define FC_CONFIG_MENU 30035
 #define FC_MAX_LOCKER_POINTS 32
 #define FC_RANK_ACTIONS 62990
 #define FC_RANK_DELETE_CONFIRM 62991
@@ -38,6 +39,9 @@ forward FactionTable_AdminEdit(playerid,factionid);
 forward FactionPerm_ShowTiersForFaction(playerid,factionid);
 forward FactionPerm_ShowRankPermissions(playerid,factionid,ranklevel);
 forward FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel);
+forward FactionEditor_SetPermission(playerid,const permission[]);
+forward FE_ShowArmorStock(playerid);
+forward FactionGarage_ShowFactionFleet(playerid);
 #define FC_MAX_GPS 64
 #define FC_LACT_OPEN 0
 #define FC_LACT_DUTY 1
@@ -69,6 +73,7 @@ new FC_PayId[MAX_PLAYERS], FC_PayAmount[MAX_PLAYERS];
 new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_MemberTarget[MAX_PLAYERS];
 new FC_ServiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_ServiceCount[MAX_PLAYERS], FC_ServiceSelected[MAX_PLAYERS];
 new bool:FC_IsGovManage[MAX_PLAYERS];
+new FC_ConfigAction[MAX_PLAYERS],FC_ConfigDbId[MAX_PLAYERS],FC_ConfigFaction[MAX_PLAYERS],FC_ConfigRank[MAX_PLAYERS];
 new FC_LockerType[MAX_PLAYERS][12];
 new FC_LockerAction[MAX_PLAYERS];
 new FC_LockerMenuAction[MAX_PLAYERS][6], FC_LockerMenuCount[MAX_PLAYERS];
@@ -639,6 +644,102 @@ stock FactionCore_ShowEditMenu(playerid,factionid)
         "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nRank Management\nPaycheck Configuration\nFaction Storage Capacity\nFaction Locker Settings\nFaction Point Management\nFaction Storage Settings\nTable Recipe Settings",
         "Pilih","Tutup");
 }
+stock FactionCore_ShowConfigMenu(playerid)
+{
+    return ShowPlayerDialog(playerid,FC_CONFIG_MENU,DIALOG_STYLE_LIST,"Faction Configuration",
+        "Faction Points\nLocker Skin Settings\nStorage Catalog\nLocker Categories\nWeapon Configuration\nArmor Stock\nTable Recipes\nVehicle Fleet",
+        "Open","Close");
+}
+stock FactionCore_RequestConfigAccess(playerid,action)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pFaction]<1||action<0||action>7)
+        return Error(playerid,"Faction configuration tidak valid.");
+    FC_ConfigAction[playerid]=action;
+    FC_ConfigDbId[playerid]=pData[playerid][pID];
+    FC_ConfigFaction[playerid]=pData[playerid][pFaction];
+    FC_ConfigRank[playerid]=pData[playerid][pFactionRank];
+    new permission[48],query[256];
+    switch(action)
+    {
+        case 0: format(permission,sizeof(permission),"point.manage");
+        case 1: format(permission,sizeof(permission),"locker.manage");
+        case 2: format(permission,sizeof(permission),"storage.manage");
+        case 3: format(permission,sizeof(permission),"locker.category.manage");
+        case 4: format(permission,sizeof(permission),"weapon.manage");
+        case 5: format(permission,sizeof(permission),"armor.manage");
+        case 6: format(permission,sizeof(permission),"table.manage");
+        case 7: format(permission,sizeof(permission),"vehicle.manage");
+    }
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
+        FC_ConfigFaction[playerid],FC_ConfigRank[playerid],permission);
+    mysql_tquery(g_SQL,query,"FC_OnConfigAccess","dddd",playerid,
+        FC_ConfigDbId[playerid],FC_ConfigFaction[playerid],FC_ConfigRank[playerid]);
+    return 1;
+}
+forward FC_OnConfigAccess(playerid,playerdbid,factionid,ranklevel);
+public FC_OnConfigAccess(playerid,playerdbid,factionid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid||
+        pData[playerid][pFactionRank]!=ranklevel||
+        FC_ConfigDbId[playerid]!=playerdbid||FC_ConfigFaction[playerid]!=factionid||
+        FC_ConfigRank[playerid]!=ranklevel) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Gagal memeriksa permission konfigurasi faction.");
+    new allowed,permission[48];
+    cache_get_value_name_int(0,"allowed",allowed);
+    switch(FC_ConfigAction[playerid])
+    {
+        case 0: format(permission,sizeof(permission),"point.manage");
+        case 1: format(permission,sizeof(permission),"locker.manage");
+        case 2: format(permission,sizeof(permission),"storage.manage");
+        case 3: format(permission,sizeof(permission),"locker.category.manage");
+        case 4: format(permission,sizeof(permission),"weapon.manage");
+        case 5: format(permission,sizeof(permission),"armor.manage");
+        case 6: format(permission,sizeof(permission),"table.manage");
+        case 7: format(permission,sizeof(permission),"vehicle.manage");
+        default: return Error(playerid,"Aksi konfigurasi faction tidak valid.");
+    }
+    if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission %s.",permission);
+    switch(FC_ConfigAction[playerid])
+    {
+        case 0:
+        {
+            FactionEditor_SetPermission(playerid,permission);
+            return FactionEditor_ShowPointTypes(playerid,factionid);
+        }
+        case 1:
+        {
+            FC_EditFaction[playerid]=factionid;
+            FC_EditFactionDbId[playerid]=playerdbid;
+            SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
+            return FactionCore_ShowLockerContents(playerid,factionid);
+        }
+        case 2,4:
+        {
+            FactionEditor_SetPermission(playerid,permission);
+            return FactionEditor_ShowStorageMenu(playerid,factionid);
+        }
+        case 3:
+        {
+            FactionEditor_SetPermission(playerid,permission);
+            return FE_ShowLockerCats(playerid,factionid);
+        }
+        case 5:
+            return FE_ShowArmorStock(playerid);
+        case 6:
+        {
+            FactionEditor_SetPermission(playerid,permission);
+            return FE_ShowRecipeMenu(playerid,factionid);
+        }
+        case 7:
+            return FactionGarage_ShowFactionFleet(playerid);
+    }
+    return 1;
+}
+
 stock FactionCore_ShowLockerEditor(playerid,factionid)
 {
     FC_EditFaction[playerid]=factionid;
@@ -1114,9 +1215,9 @@ public FactionCore_OnManage(playerid,dbid)
         return Error(playerid,"Kamu harus berada di Management Locker faction.");
     format(title,sizeof(title),"Management Locker - %s",name);
     if(FC_IsGovManage[playerid])
-        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nPublic Service Prices","Select","Close");
+        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration\nPublic Service Prices","Select","Close");
     else
-        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management","Select","Close");
+        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration","Select","Close");
     return 1;
 }
 
@@ -1864,8 +1965,17 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         else if(listitem==3) FactionCore_ShowAccess(playerid);
         else if(listitem==4) FactionCore_ShowLogs(playerid);
         else if(listitem==5) FactionCore_ShowMoneyMenu(playerid);
-        else if(listitem==6 && FC_IsGovManage[playerid]) FactionCore_ShowGovPrices(playerid);
+        else if(listitem==6) return FactionCore_ShowConfigMenu(playerid);
+        else if(listitem==7 && FC_IsGovManage[playerid]) FactionCore_ShowGovPrices(playerid);
         return 1;
+    }
+    if(dialogid==FC_CONFIG_MENU)
+    {
+        if(!response) return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,"Management Locker",
+            FC_IsGovManage[playerid]?"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration\nPublic Service Prices":"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration",
+            "Select","Close");
+        if(listitem<0||listitem>7) return Error(playerid,"Pilihan konfigurasi faction tidak valid.");
+        return FactionCore_RequestConfigAccess(playerid,listitem);
     }
     if(dialogid==FC_MEMBERS)
     {
