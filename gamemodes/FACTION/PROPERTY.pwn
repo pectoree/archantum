@@ -8,6 +8,7 @@ new FP_Count[MAX_PLAYERS], FP_Ids[MAX_PLAYERS][LIMIT_PER_PLAYER];
 new FP_Type[MAX_PLAYERS], FP_Actor[MAX_PLAYERS], FP_ActorDb[MAX_PLAYERS];
 new FP_Staff[MAX_PLAYERS], FP_Selected[MAX_PLAYERS];
 new bool:FP_Pending[MAX_PLAYERS];
+new bool:FP_PermissionPending[MAX_PLAYERS];
 
 stock FactionProperty_OpenSale(actorid,targetid,propertytype,bool:staffmode)
 {
@@ -126,7 +127,47 @@ stock FactionProperty_Confirm(playerid,listitem)
     return 1;
 }
 
+forward FactionProperty_OnServicePermission(playerid,buyerdbid,actorid,actordb,type);
+public FactionProperty_OnServicePermission(playerid,buyerdbid,actorid,actordb,type)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS) return 1;
+    FP_PermissionPending[playerid]=false;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=buyerdbid||
+        !IsPlayerConnected(actorid)||pData[actorid][pID]!=actordb||
+        FP_Actor[playerid]!=actorid||FP_ActorDb[playerid]!=actordb||
+        FP_Type[playerid]!=type||!FP_Staff[playerid]) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Gagal memvalidasi permission layanan Government.");
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed)
+        return Error(actorid,"Rank kamu tidak memiliki permission untuk layanan buyback properti ini.");
+    return FactionProperty_StartBuybackAllowed(playerid);
+}
 stock FactionProperty_StartBuyback(playerid)
+{
+    new actorid=FP_Actor[playerid],assetid=FP_Selected[playerid],type=FP_Type[playerid];
+    if(FP_Staff[playerid])
+    {
+        if(FP_PermissionPending[playerid]) return Error(playerid,"Pemeriksaan permission layanan sedang diproses.");
+        if(!IsPlayerConnected(actorid)||pData[actorid][pID]!=FP_ActorDb[playerid])
+            return Error(playerid,"Petugas Government tidak lagi valid.");
+        new permission[48],query[256];
+        if(type==1) format(permission,sizeof(permission),"service.sell_house");
+        else if(type==2) format(permission,sizeof(permission),"service.sell_business");
+        else if(type==3) format(permission,sizeof(permission),"service.sell_workshop");
+        else return Error(playerid,"Jenis layanan buyback tidak valid.");
+        FP_PermissionPending[playerid]=true;
+        mysql_format(g_SQL,query,sizeof(query),
+            "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
+            pData[actorid][pFaction],pData[actorid][pFactionRank],permission);
+        mysql_tquery(g_SQL,query,"FactionProperty_OnServicePermission","ddddd",
+            playerid,pData[playerid][pID],actorid,FP_ActorDb[playerid],type);
+        return 1;
+    }
+    return FactionProperty_StartBuybackAllowed(playerid);
+}
+stock FactionProperty_StartBuybackAllowed(playerid)
 {
     new actorid=FP_Actor[playerid],assetid=FP_Selected[playerid],type=FP_Type[playerid];
     if(FP_Pending[playerid]) return Error(playerid,"Transaksi properti sedang diproses.");
