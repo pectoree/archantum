@@ -3352,7 +3352,7 @@ stock Admin_SetLeaderSave(playerid,actorDbId,otherid,targetDbId,factionid,rankle
     AL_ActorDbId[playerid]=actorDbId;
     format(AL_FactionType[playerid],12,"%s",factiontype);
     mysql_format(g_SQL,query,sizeof(query),
-        "UPDATE players SET faction=%d,factionrank=%d,factionlead=%d WHERE reg_id=%d",
+        "UPDATE players SET faction=%d,factionrank=%d,factionlead=%d,duty=0,dutytime=0,faction_duty_minutes=0 WHERE reg_id=%d",
         factionid,ranklevel,factionid,targetDbId);
     mysql_tquery(g_SQL,query,"Admin_OnLeaderSaved","dddddds[12]",
         playerid,actorDbId,otherid,targetDbId,factionid,ranklevel,AL_FactionType[playerid]);
@@ -3372,6 +3372,9 @@ public Admin_OnLeaderSaved(playerid,actorDbId,otherid,targetDbId,factionid,rankl
         pData[otherid][pFaction]=factionid;
         pData[otherid][pFactionRank]=ranklevel;
         pData[otherid][pFactionLead]=factionid;
+        pData[otherid][pOnDuty]=false;
+        pData[otherid][pOnDutyTime]=0;
+        pData[otherid][pFactionDutyMinutes]=0;
         format(pData[otherid][pFactionType],12,"%s",factiontype);
         if(factionid>0)
         {
