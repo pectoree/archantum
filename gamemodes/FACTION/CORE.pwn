@@ -2078,6 +2078,30 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         new query[256]; mysql_format(g_SQL,query,sizeof(query),"CALL Faction_PayInvoice(%d,%d)",pData[playerid][pID],FC_PayId[playerid]);
         mysql_tquery(g_SQL,query,"FactionCore_OnPayInvoice","dd",playerid,FC_PayId[playerid]); return 1;
     }
+    if(dialogid==FC_LOG_CATEGORIES)
+    {
+        if(!response) return FactionCore_ShowManagementMenu(playerid);
+        if(listitem<0||listitem>7) return Error(playerid,"Kategori log tidak valid.");
+        return FactionCore_LoadLogs(playerid,listitem);
+    }
+    if(dialogid==FC_LOG_ENTRIES)
+    {
+        if(!response) return FactionCore_ShowLogs(playerid);
+        if(listitem<0||listitem>=FC_LogCount[playerid]||listitem>=FC_MAX_LOGS)
+            return Error(playerid,"Log yang dipilih tidak valid.");
+        new detail[512];
+        format(detail,sizeof(detail),"Player: %s (ID %d)\nAction: %s\nDetail: %s\nTime: %s",
+            FC_LogActorName[playerid][listitem],FC_LogActor[playerid][listitem],
+            FC_LogAction[playerid][listitem],FC_LogDetail[playerid][listitem],
+            FC_LogTime[playerid][listitem]);
+        return ShowPlayerDialog(playerid,FC_LOG_DETAIL,DIALOG_STYLE_MSGBOX,
+            "Faction Log Detail",detail,"Back","Close");
+    }
+    if(dialogid==FC_LOG_DETAIL)
+    {
+        if(!response) return FactionCore_ShowManagementMenu(playerid);
+        return FactionCore_LoadLogs(playerid,FC_LogCategory[playerid]);
+    }
     if(dialogid==FC_MANAGE)
     {
         if(!response) return 1;
@@ -2463,32 +2487,86 @@ stock FactionCore_ShowAccess(playerid)
 }
 stock FactionCore_ShowLogs(playerid)
 {
-    new query[768];
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1)
+        return Error(playerid,"Faction logs tidak valid.");
+    new query[256];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT actor_id,action,detail,created_at FROM (SELECT faction_id,actor_id,action,detail,created_at,id AS sort_id FROM faction_logs WHERE faction_id=%d UNION ALL SELECT faction_id,actor_id,CONCAT('MONEY_',direction) AS action,CONCAT(source,':',CAST(amount AS CHAR)) AS detail,created_at,id AS sort_id FROM faction_finance WHERE faction_id=%d) AS faction_history WHERE faction_id=%d AND Faction_HasPermission(faction_id,%d,'logs.view')=1 ORDER BY created_at DESC,sort_id DESC LIMIT 30",
-        pData[playerid][pFaction],pData[playerid][pFaction],pData[playerid][pFaction],pData[playerid][pFactionRank]);
-    mysql_tquery(g_SQL,query,"FC_OnLogs","dd",playerid,pData[playerid][pID]);
+        "SELECT Faction_HasPermission(%d,%d,'logs.view') AS allowed",
+        pData[playerid][pFaction],pData[playerid][pFactionRank]);
+    mysql_tquery(g_SQL,query,"FC_OnLogsAccess","dddd",
+        playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank]);
     return 1;
 }
-forward FC_OnLogs(playerid,playerdbid);
-public FC_OnLogs(playerid,playerdbid)
+forward FC_OnLogsAccess(playerid,playerdbid,factionid,ranklevel);
+public FC_OnLogsAccess(playerid,playerdbid,factionid,ranklevel)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    new rows=cache_num_rows(),list[4096],line[192],action[32],detail[128],created[32];
-    if(!rows) return Error(playerid,"Tidak ada log atau rank kamu belum memiliki izin logs.view.");
-    format(list,sizeof(list),"Actor\tAction\tDetail\tTime\n");
-    for(new i;i<rows;i++)
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid||
+        pData[playerid][pFactionRank]!=ranklevel) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Gagal memvalidasi akses Faction Logs.");
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission logs.view.");
+    return ShowPlayerDialog(playerid,FC_LOG_CATEGORIES,DIALOG_STYLE_LIST,"Faction Log Categories",
+        "All Logs\nMembers & Ranks\nFaction & Points\nFinance\nServices & Tables\nVehicles & Garage\nDNA Records\nOther / Unclassified",
+        "Open","Back");
+}
+stock FactionCore_LoadLogs(playerid,category)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pFaction]<1||category<0||category>7)
+        return Error(playerid,"Kategori Faction Logs tidak valid.");
+    FC_LogCategory[playerid]=category;
+    new filter[640],query[2048];
+    switch(category)
     {
-        new actor;
-        cache_get_value_name_int(i,"actor_id",actor);
+        case 0: format(filter,sizeof(filter),"1=1");
+        case 1: format(filter,sizeof(filter),"(h.action LIKE 'MEMBER_%%' OR h.action LIKE 'RANK_%%' OR h.action LIKE 'SETFACTION%%' OR h.action LIKE 'SETLEADER%%')");
+        case 2: format(filter,sizeof(filter),"(h.action LIKE 'FACTION_%%' OR h.action LIKE 'POINT_%%' OR h.action LIKE 'LOCKER_%%' OR h.action LIKE 'STORAGE_%%' OR h.action LIKE 'PERMISSION_%%' OR h.action LIKE 'PAYCHECK_%%' OR h.action LIKE 'GPS_%%')");
+        case 3: format(filter,sizeof(filter),"(h.action LIKE 'MONEY_%%' OR h.action LIKE 'INVOICE_%%' OR h.action LIKE 'TREASURY_%%')");
+        case 4: format(filter,sizeof(filter),"(h.action LIKE 'SERVICE_%%' OR h.action LIKE 'TABLE_%%' OR h.action LIKE 'CRAFT_%%' OR h.action LIKE 'RESTO_%%' OR h.action LIKE 'PUBLIC_%%' OR h.action LIKE 'ARREST_%%')");
+        case 5: format(filter,sizeof(filter),"(h.action LIKE 'VEHICLE_%%' OR h.action LIKE 'GARAGE_%%' OR h.action LIKE 'REPAIR_%%')");
+        case 6: format(filter,sizeof(filter),"(h.action LIKE '%%DNA%%')");
+        case 7: format(filter,sizeof(filter),"(h.action NOT LIKE 'MEMBER_%%' AND h.action NOT LIKE 'RANK_%%' AND h.action NOT LIKE 'SETFACTION%%' AND h.action NOT LIKE 'SETLEADER%%' AND h.action NOT LIKE 'FACTION_%%' AND h.action NOT LIKE 'POINT_%%' AND h.action NOT LIKE 'LOCKER_%%' AND h.action NOT LIKE 'STORAGE_%%' AND h.action NOT LIKE 'PERMISSION_%%' AND h.action NOT LIKE 'PAYCHECK_%%' AND h.action NOT LIKE 'GPS_%%' AND h.action NOT LIKE 'MONEY_%%' AND h.action NOT LIKE 'INVOICE_%%' AND h.action NOT LIKE 'TREASURY_%%' AND h.action NOT LIKE 'SERVICE_%%' AND h.action NOT LIKE 'TABLE_%%' AND h.action NOT LIKE 'CRAFT_%%' AND h.action NOT LIKE 'RESTO_%%' AND h.action NOT LIKE 'PUBLIC_%%' AND h.action NOT LIKE 'ARREST_%%' AND h.action NOT LIKE 'VEHICLE_%%' AND h.action NOT LIKE 'GARAGE_%%' AND h.action NOT LIKE 'REPAIR_%%' AND h.action NOT LIKE '%%DNA%%')");
+    }
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT h.actor_id,COALESCE(p.username,CONCAT('ID ',h.actor_id)) AS actor_name,h.action,h.detail,h.created_at,h.sort_id FROM (SELECT actor_id,action,detail,created_at,id AS sort_id FROM faction_logs WHERE faction_id=%d UNION ALL SELECT actor_id,CONCAT('MONEY_',direction) AS action,CONCAT(source,':',CAST(amount AS CHAR)) AS detail,created_at,id AS sort_id FROM faction_finance WHERE faction_id=%d) AS h LEFT JOIN players p ON p.reg_id=h.actor_id WHERE %s ORDER BY h.created_at DESC,h.sort_id DESC LIMIT %d",
+        pData[playerid][pFaction],pData[playerid][pFaction],filter,FC_MAX_LOGS);
+    mysql_tquery(g_SQL,query,"FC_OnLogs","dddd",
+        playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank]);
+    return 1;
+}
+forward FC_OnLogs(playerid,playerdbid,factionid,ranklevel);
+public FC_OnLogs(playerid,playerdbid,factionid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid||
+        pData[playerid][pFactionRank]!=ranklevel) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal membaca log faction.");
+    new rows=cache_num_rows(),list[8192],line[320],action[32],detail[128],created[32],actorName[32];
+    FC_LogCount[playerid]=0;
+    format(list,sizeof(list),"PLAYER\tACTION\tDETAIL\tTIME\n");
+    for(new i;i<rows&&i<FC_MAX_LOGS;i++)
+    {
+        cache_get_value_name(i,"actor_name",actorName,sizeof(actorName));
         cache_get_value_name(i,"action",action,sizeof(action));
         cache_get_value_name(i,"detail",detail,sizeof(detail));
         cache_get_value_name(i,"created_at",created,sizeof(created));
-        format(line,sizeof(line),"%d\t%s\t%s\t%s\n",actor,action,detail,created);
-        strcat(list,line);
+        cache_get_value_name_int(i,"actor_id",FC_LogActor[playerid][i]);
+        format(FC_LogActorName[playerid][i],32,"%s",actorName);
+        format(FC_LogAction[playerid][i],32,"%s",action);
+        format(FC_LogDetail[playerid][i],128,"%s",detail);
+        format(FC_LogTime[playerid][i],32,"%s",created);
+        format(line,sizeof(line),"%s\t%s\t%s\t%s\n",actorName,action,detail,created);
+        strcat(list,line,sizeof(list));
+        FC_LogCount[playerid]++;
     }
-    ShowPlayerDialog(playerid,FC_LOG_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Faction Logs",list,"Close","");
-    return 1;
+    if(!FC_LogCount[playerid])
+        return ShowPlayerDialog(playerid,FC_LOG_ENTRIES,DIALOG_STYLE_MSGBOX,
+            "Faction Logs","Tidak ada catatan pada kategori ini.","Back","");
+    return ShowPlayerDialog(playerid,FC_LOG_ENTRIES,DIALOG_STYLE_TABLIST_HEADERS,
+        "Faction Logs",list,"Detail","Back");
 }
 
 stock FactionCore_ShowMoneyMenu(playerid)
