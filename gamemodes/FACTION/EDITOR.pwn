@@ -104,8 +104,7 @@ stock FactionEditor_SetPermission(playerid,const permission[])
 stock FE_Authorized(playerid,const permission[])
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pID]<1) return 0;
-    if(pData[playerid][pAdmin]>=5)
-        return (!FE_PlayerDbId[playerid]||FE_PlayerDbId[playerid]==pData[playerid][pID]);
+    if(pData[playerid][pAdmin]>=5) return 1;
     if(pData[playerid][pID]!=FE_PlayerDbId[playerid]||
         FE_Faction[playerid]<1||pData[playerid][pFaction]!=FE_Faction[playerid]) return 0;
     return !strcmp(FE_Permission[playerid],permission,true);
