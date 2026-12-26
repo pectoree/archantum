@@ -142,7 +142,7 @@ public FP_OnServicePerm(playerid,buyerdbid,actorid,actordb,type)
     cache_get_value_name_int(0,"allowed",allowed);
     if(!allowed)
         return Error(actorid,"Rank kamu tidak memiliki permission untuk layanan buyback properti ini.");
-    return FactionProperty_StartBuybackAllowed(playerid);
+    return FP_StartBuybackAllowed(playerid);
 }
 stock FactionProperty_StartBuyback(playerid)
 {
@@ -165,9 +165,9 @@ stock FactionProperty_StartBuyback(playerid)
             playerid,pData[playerid][pID],actorid,FP_ActorDb[playerid],type);
         return 1;
     }
-    return FactionProperty_StartBuybackAllowed(playerid);
+    return FP_StartBuybackAllowed(playerid);
 }
-stock FactionProperty_StartBuybackAllowed(playerid)
+stock FP_StartBuybackAllowed(playerid)
 {
     new actorid=FP_Actor[playerid],assetid=FP_Selected[playerid],type=FP_Type[playerid];
     if(FP_Pending[playerid]) return Error(playerid,"Transaksi properti sedang diproses.");
