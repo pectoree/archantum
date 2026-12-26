@@ -3166,6 +3166,7 @@ public PDialog_OnPlayerConnect(playerid)
 public PDialog_OnPlayerDisconnect(playerid, reason)
 {
 	FactionUI_Reset(playerid,false);
+	FactionStorage_OnDisconnect(playerid);
 	FactionCore_RemovePresence(playerid);
 	FactionServices_OnDisconnect(playerid);
 	FactionCore_StopDuty(playerid,true);
