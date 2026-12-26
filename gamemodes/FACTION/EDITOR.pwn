@@ -235,7 +235,7 @@ stock FactionEditor_ShowStorageMenu(playerid,factionid)
     FE_Faction[playerid]=factionid;
     FE_PlayerDbId[playerid]=pData[playerid][pID];
     return ShowPlayerDialog(playerid,FE_STORAGE_MENU,DIALOG_STYLE_LIST,"Faction Storage Settings",
-        "Add / Enable Item\nView Configured Items\nWeapon Models\nManage Weapon List","Select","Back");
+        "Add / Enable Item\nView Configured Items\nWeapon Models\nManage Weapon List\nLocker Take Categories","Select","Back");
 }
 stock FE_LoadWeaponConfigs(playerid)
 {
@@ -263,7 +263,10 @@ public FE_OnWeaponConfigs(playerid,playerdbid)
         format(line,sizeof(line),"%d\\t%d\\t%s\\n",FE_WeaponConfigIds[playerid][i],FE_WeaponAmmo[playerid][i],enabled?"ON":"OFF");
         strcat(list,line,sizeof(list));
     }
-    if(!FE_WeaponConfigCount[playerid]) return Error(playerid,"Belum ada senjata dalam konfigurasi Storage.");
+    if(!FE_WeaponConfigCount[playerid])
+        return ShowPlayerDialog(playerid,FE_WEAPON_LIST,DIALOG_STYLE_MSGBOX,"Faction Storage - Weapon List",
+            "Belum ada weapon yang dikonfigurasi. Pilih Weapon Models untuk menambahkan senjata dan ammo per take.",
+            "Back","");
     return ShowPlayerDialog(playerid,FE_WEAPON_LIST,DIALOG_STYLE_TABLIST_HEADERS,
         "Faction Storage - Weapon List",list,"Toggle","Back");
 }
@@ -352,7 +355,10 @@ public FactionEditor_OnStorageItems(playerid,playerdbid)
         strcat(list,line,sizeof(list));
         FE_StorageCount[playerid]++;
     }
-    if(!rows) return Error(playerid,"Belum ada item dalam katalog Storage.");
+    if(!rows)
+        return ShowPlayerDialog(playerid,FE_STORAGE_ITEMS,DIALOG_STYLE_MSGBOX,"Faction Storage Catalog",
+            "Katalog masih kosong. Item output dari Table akan ditambahkan otomatis saat berhasil dibuat. Kamu juga bisa menambahkan item secara manual melalui Add / Enable Item.",
+            "Back","");
     return ShowPlayerDialog(playerid,FE_STORAGE_ITEMS,DIALOG_STYLE_TABLIST_HEADERS,
         "Faction Storage Catalog",list,"Toggle","Back");
 }
@@ -410,7 +416,10 @@ public FE_OnRecipesLoaded(playerid,playerdbid)
         format(line,sizeof(line),"%d\t%s %s\t%s\t%d\t%s\n",id,kind,key,storage,qty,enabled?"ON":"OFF");
         strcat(list,line,sizeof(list));
     }
-    if(!FE_RecipeCount[playerid]) return Error(playerid,"Belum ada recipe untuk Table ini.");
+    if(!FE_RecipeCount[playerid])
+        return ShowPlayerDialog(playerid,FE_RECIPE_LIST,DIALOG_STYLE_MSGBOX,"Faction Table Recipes",
+            "Belum ada output untuk Table ini. Pilih Add Output untuk membuat output dan daftar bahan yang diperlukan.",
+            "Back","");
     return ShowPlayerDialog(playerid,FE_RECIPE_LIST,DIALOG_STYLE_TABLIST_HEADERS,
         "Faction Table Recipes",list,"Manage","Back");
 }
@@ -431,7 +440,7 @@ forward FE_OnRecipeAdded(playerid,playerdbid);
 public FE_OnRecipeAdded(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Output Table gagal disimpan.");
+    if(mysql_errno(g_SQL)||cache_affected_rows()<1) return Error(playerid,"Output Table gagal disimpan. Pastikan faction aktif dan data output valid.");
     FE_RecipeSelected[playerid]=cache_insert_id();
     Info(playerid,"Output berhasil disimpan. Tambahkan ingredient satu per satu.");
     return FE_ShowIngredientInput(playerid);
@@ -516,6 +525,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FE_RECIPE_LIST)
     {
+        if(!FE_RecipeCount[playerid]) return FE_ShowTableActions(playerid);
         if(!response) return FE_ShowTableActions(playerid);
         if(listitem<0||listitem>=FE_RecipeCount[playerid]) return Error(playerid,"Recipe tidak valid.");
         FE_RecipeSelected[playerid]=FE_RecipeIds[playerid][listitem];
@@ -573,7 +583,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FE_LOCKER_CATEGORIES)
     {
-        if(!response) return FactionCore_ShowLockerEditor(playerid,FE_Faction[playerid]);
+        if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
         if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||
             listitem<0||listitem>=FE_CategoryCount[playerid]) return Error(playerid,"Kategori Locker tidak valid.");
         new query[256],key[16];
@@ -587,10 +597,13 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     if(dialogid==FE_STORAGE_MENU)
     {
         if(!response) return FactionCore_ShowEditMenu(playerid,FE_Faction[playerid]);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||FE_Faction[playerid]<1)
+            return Error(playerid,"Sesi Faction Storage Settings tidak valid. Buka kembali /editfaction.");
         if(listitem==0) return FactionEditor_AddStorageItem(playerid);
         if(listitem==1) return FactionEditor_LoadStorageItems(playerid);
         if(listitem==2) return FE_ShowWeaponSelector(playerid);
         if(listitem==3) return FE_LoadWeaponConfigs(playerid);
+        if(listitem==4) return FE_ShowLockerCats(playerid,FE_Faction[playerid]);
         return 1;
     }
     if(dialogid==FE_WEAPON_LIST)
@@ -607,13 +620,17 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FE_WEAPON_AMMO)
     {
-        if(!response) return FE_ShowWeaponSelector(playerid);
+        if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||FE_Faction[playerid]<1)
+            return Error(playerid,"Sesi konfigurasi weapon tidak valid. Buka kembali Storage Settings.");
         if(!IsNumeric(inputtext)) return Error(playerid,"Ammo harus berupa angka.");
         return FE_SaveWeaponConfig(playerid,strval(inputtext));
     }
     if(dialogid==FE_STORAGE_ADD)
     {
         if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
+        if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||FE_Faction[playerid]<1)
+            return Error(playerid,"Sesi tambah item Storage tidak valid. Buka kembali Storage Settings.");
         new type[32],key[48],model,query[512];
         if(sscanf(inputtext,"s[32]dS()[48]",type,model,key)||isnull(key)||model<0||model>20000)
             return Error(playerid,"Format salah. Contoh: MEDICINE 2709 Medicine");
