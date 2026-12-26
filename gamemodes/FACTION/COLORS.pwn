@@ -548,6 +548,12 @@ CMD:listcolor(playerid,params[])
     #pragma unused params
     return FactionColor_ShowMain(playerid);
 }
+stock FactionColor_Cancel(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!FC_ColorGridActive[playerid]) return 0;
+    FC_ColorDestroyGrid(playerid);
+    return 1;
+}
 public FactionColor_OnClick(playerid,playertextid)
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!FC_ColorGridActive[playerid]) return 0;
