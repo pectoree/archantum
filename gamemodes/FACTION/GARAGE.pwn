@@ -125,10 +125,10 @@ CMD:editgarage(playerid,params[])
             return Usage(playerid,"/editfgarage [idgarage] add [color1] [color2] - model dipilih melalui menu 2D");
         if(color1<0||color1>255||color2<0||color2>255)
             return Error(playerid,"Warna kendaraan harus 0 sampai 255.");
-        FG_PreviewGarageId[playerid]=id;
-        FG_PreviewColor1[playerid]=color1;
-        FG_PreviewColor2[playerid]=color2;
-        FG_PreviewPlayerDbId[playerid]=pData[playerid][pID];
+        FG_AddGarageId[playerid]=id;
+        FG_AddColor1[playerid]=color1;
+        FG_AddColor2[playerid]=color2;
+        FG_AddPlayerDbId[playerid]=pData[playerid][pID];
         return FactionUI_Open(playerid,FUI_GARAGE,212,
             "Faction Garage - Select Vehicle","Choose a vehicle model (ID 400-611).");
     }
@@ -682,14 +682,14 @@ forward FactionGarage_OnModelSelected(playerid, model);
 public FactionGarage_OnModelSelected(playerid, model)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pAdmin]<5||
-        FG_PreviewPlayerDbId[playerid]!=pData[playerid][pID]||
-        model<400||model>611||FG_PreviewGarageId[playerid]<1)
+        FG_AddPlayerDbId[playerid]!=pData[playerid][pID]||
+        model<400||model>611||FG_AddGarageId[playerid]<1)
         return Error(playerid,"Sesi pemilihan kendaraan Faction Garage sudah tidak valid.");
 
-    new query[512],garageid=FG_PreviewGarageId[playerid];
+    new query[512],garageid=FG_AddGarageId[playerid];
     mysql_format(g_SQL,query,sizeof(query),
         "INSERT INTO faction_vehicles(faction_id,model_id,color1,color2,home_garage_id,component_cost,active,broke,is_spawned,vehicle_health) SELECT faction_id,%d,%d,%d,id,10,1,0,0,1000 FROM faction_garages WHERE id=%d AND garage_type='MAIN' AND active=1",
-        model,FG_PreviewColor1[playerid],FG_PreviewColor2[playerid],garageid);
+        model,FG_AddColor1[playerid],FG_AddColor2[playerid],garageid);
     mysql_tquery(g_SQL,query,"FactionGarage_OnVehicleAdded","dd",playerid,pData[playerid][pID]);
     return 1;
 }
