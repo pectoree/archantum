@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 25, 2026 at 09:52 AM
+-- Generation Time: Dec 26, 2026 at 02:06 AM
 -- Server version: 10.11.14-MariaDB-0ubuntu0.24.04.1
 -- PHP Version: 8.3.6
 
@@ -45,6 +45,9 @@ CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_BankTransfer` (IN `p_facti
 
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ClaimVehicle` (IN `p_faction` INT UNSIGNED, IN `p_asset` BIGINT UNSIGNED, IN `p_garage` BIGINT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_repair` TINYINT UNSIGNED)   BEGIN
  DECLARE v_found TINYINT DEFAULT 1$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_CraftConfigured` (IN `p_faction` INT UNSIGNED, IN `p_recipe_id` BIGINT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+    DECLARE v_count INT DEFAULT 0$$
 
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_CraftDrug` (IN `p_faction` INT UNSIGNED, IN `p_recipe` VARCHAR(48), IN `p_actor` INT UNSIGNED)   BEGIN
  DECLARE v_exists INT DEFAULT 0$$
@@ -92,27 +95,55 @@ CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_RestoRefundPurchase` (IN `
  DECLARE v_gov INT UNSIGNED DEFAULT 0$$
 
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ReturnArmor` (IN `p_faction` INT UNSIGNED, IN `p_amount` INT UNSIGNED, IN `p_issued` INT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
- DECLARE v_stock INT UNSIGNED DEFAULT 0$$
+    IF p_amount > 0 THEN
+        INSERT INTO faction_storage (faction_id, item_type, item_key, quantity, unit_weight, updated_at)
+        VALUES (p_faction, 'ARMOR', 'ARMOR', p_amount, 0, NOW())
+        ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity), updated_at = NOW()$$
 
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ReturnMedicine` (IN `p_faction` INT UNSIGNED, IN `p_item` VARCHAR(48), IN `p_amount` INT UNSIGNED)   BEGIN
  INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at)
   VALUES(p_faction,'MEDICINE',p_item,p_amount,5,NOW())
   ON DUPLICATE KEY UPDATE quantity=quantity+VALUES(quantity),updated_at=NOW()$$
 
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_ReturnStorageItem` (IN `p_faction` INT UNSIGNED, IN `p_type` VARCHAR(32), IN `p_item` VARCHAR(48), IN `p_amount` INT UNSIGNED, IN `p_weight` DECIMAL(12,3))   BEGIN
+    IF p_amount > 0 AND p_type NOT IN ('WEAPON', 'AMMO', 'ARMOR') THEN
+        INSERT INTO faction_storage (faction_id, item_type, item_key, quantity, unit_weight, updated_at)
+        VALUES (p_faction, p_type, p_item, p_amount, p_weight, NOW())
+        ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity),
+            unit_weight = VALUES(unit_weight), updated_at = NOW()$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_SyncRankTiers` (IN `p_faction` INT UNSIGNED, IN `p_rank` SMALLINT UNSIGNED)   BEGIN
+    INSERT IGNORE INTO faction_permission_tiers(faction_id,tier_name,sort_order)
+    SELECT faction_id,CONCAT('Rank ',rank_level),rank_level
+    FROM faction_ranks
+    WHERE faction_id=p_faction AND (p_rank=0 OR rank_level=p_rank)$$
+
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_TakeArmor` (IN `p_faction` INT UNSIGNED, IN `p_amount` INT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
- DECLARE v_stock INT UNSIGNED DEFAULT 0$$
+    START TRANSACTION$$
 
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_TakeMedicine` (IN `p_faction` INT UNSIGNED, IN `p_item` VARCHAR(48), IN `p_amount` INT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
  START TRANSACTION$$
 
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_TakeStorageItem` (IN `p_faction` INT UNSIGNED, IN `p_type` VARCHAR(32), IN `p_item` VARCHAR(48), IN `p_amount` INT UNSIGNED, IN `p_actor` INT UNSIGNED)   BEGIN
+    START TRANSACTION$$
+
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_TakeWeapon` (IN `p_faction` INT UNSIGNED, IN `p_weapon` VARCHAR(48), IN `p_actor` INT UNSIGNED)   BEGIN
- DECLARE v_ammo INT UNSIGNED DEFAULT 0$$
+    DECLARE v_ammo INT UNSIGNED DEFAULT 0$$
 
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Paycheck_Add` (IN `p_owner` INT UNSIGNED, IN `p_info` VARCHAR(64), IN `p_amount` BIGINT UNSIGNED)   BEGIN
     DECLARE v_net BIGINT UNSIGNED DEFAULT 0$$
 
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Paycheck_AddSalary` (IN `p_owner` INT UNSIGNED, IN `p_salary_id` BIGINT UNSIGNED)   BEGIN
+    DECLARE v_found TINYINT DEFAULT 1$$
+
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Paycheck_Claim` (IN `p_owner` INT UNSIGNED, IN `p_paycheck` BIGINT UNSIGNED)   BEGIN
     DECLARE v_found TINYINT DEFAULT 1$$
+
+--
+-- Functions
+--
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` FUNCTION `Faction_HasPermission` (`p_faction` INT UNSIGNED, `p_rank` SMALLINT UNSIGNED, `p_permission` VARCHAR(48)) RETURNS TINYINT(4) READS SQL DATA BEGIN
+    DECLARE v_tier BIGINT UNSIGNED DEFAULT NULL$$
 
 DELIMITER ;
 
@@ -681,6 +712,80 @@ CREATE TABLE `faction_crafting` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `faction_craft_ingredients`
+--
+
+CREATE TABLE `faction_craft_ingredients` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `recipe_id` bigint(20) UNSIGNED NOT NULL,
+  `item_type` varchar(32) NOT NULL,
+  `item_key` varchar(48) NOT NULL,
+  `quantity` bigint(20) UNSIGNED NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_craft_ingredients`
+--
+
+INSERT INTO `faction_craft_ingredients` (`id`, `recipe_id`, `item_type`, `item_key`, `quantity`) VALUES
+(1, 18, 'FOOD_MATERIAL', 'Fish', 1),
+(2, 19, 'FOOD_MATERIAL', 'Fish', 1),
+(4, 16, 'FOOD_MATERIAL', 'Beef', 1),
+(5, 17, 'FOOD_MATERIAL', 'Beef', 1),
+(7, 16, 'FOOD_MATERIAL', 'Water', 1),
+(8, 17, 'FOOD_MATERIAL', 'Water', 1),
+(9, 18, 'FOOD_MATERIAL', 'Water', 1),
+(10, 17, 'FOOD_MATERIAL', 'Milk', 1),
+(11, 19, 'FOOD_MATERIAL', 'Milk', 1),
+(13, 16, 'FOOD_MATERIAL', 'Bread', 1),
+(14, 18, 'FOOD_MATERIAL', 'Bread', 1),
+(15, 19, 'FOOD_MATERIAL', 'Bread', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_craft_recipes`
+--
+
+CREATE TABLE `faction_craft_recipes` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `table_type` varchar(16) NOT NULL COMMENT 'GUN, DRUG, FOOD',
+  `output_kind` varchar(12) NOT NULL COMMENT 'ITEM, WEAPON, ARMOR',
+  `storage_type` varchar(32) NOT NULL DEFAULT '',
+  `output_key` varchar(48) NOT NULL DEFAULT '',
+  `output_quantity` int(10) UNSIGNED NOT NULL DEFAULT 1,
+  `output_model` int(11) NOT NULL DEFAULT 0,
+  `output_weight` decimal(12,3) NOT NULL DEFAULT 0.000,
+  `ammo_quantity` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `cooldown_seconds` int(10) UNSIGNED NOT NULL DEFAULT 0,
+  `enabled` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ;
+
+--
+-- Dumping data for table `faction_craft_recipes`
+--
+
+INSERT INTO `faction_craft_recipes` (`id`, `faction_id`, `table_type`, `output_kind`, `storage_type`, `output_key`, `output_quantity`, `output_model`, `output_weight`, `ammo_quantity`, `cooldown_seconds`, `enabled`, `created_at`, `updated_at`) VALUES
+(1, 1, 'GUN', 'WEAPON', 'WEAPON', '22', 1, 0, 900.000, 100, 3600, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(2, 1, 'GUN', 'WEAPON', 'WEAPON', '24', 1, 0, 1000.000, 100, 3600, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(3, 1, 'GUN', 'WEAPON', 'WEAPON', '29', 1, 0, 3000.000, 120, 3600, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(4, 1, 'GUN', 'WEAPON', 'WEAPON', '3', 1, 0, 500.000, 0, 3600, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(5, 1, 'GUN', 'WEAPON', 'WEAPON', '31', 1, 0, 3500.000, 120, 3600, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(6, 1, 'GUN', 'WEAPON', 'WEAPON', '34', 1, 0, 6000.000, 30, 3600, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(7, 3, 'DRUG', 'ITEM', 'MEDICINE', 'Antidepressant', 5, 0, 5.000, 0, 1, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(8, 3, 'DRUG', 'ITEM', 'MEDICINE', 'Bandage', 5, 0, 5.000, 0, 1, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(9, 3, 'DRUG', 'ITEM', 'MEDICINE', 'Medicine', 5, 0, 5.000, 0, 1, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(16, 5, 'FOOD', 'ITEM', 'FOOD_READY', 'Big Burger', 1, 2703, 400.000, 0, 5, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(17, 5, 'FOOD', 'ITEM', 'FOOD_READY', 'Steak', 1, 19882, 450.000, 0, 5, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(18, 5, 'FOOD', 'ITEM', 'FOOD_READY', 'Patty Burger', 1, 2703, 300.000, 0, 5, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44'),
+(19, 5, 'FOOD', 'ITEM', 'FOOD_READY', 'Pizza Stack', 1, 19580, 500.000, 0, 5, 1, '2026-12-26 09:54:44', '2026-12-26 09:54:44');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `faction_finance`
 --
 
@@ -785,6 +890,45 @@ CREATE TABLE `faction_invoices` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `faction_locker_access`
+--
+
+CREATE TABLE `faction_locker_access` (
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `category_key` varchar(16) NOT NULL,
+  `enabled` tinyint(3) UNSIGNED NOT NULL DEFAULT 0,
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_locker_access`
+--
+
+INSERT INTO `faction_locker_access` (`faction_id`, `category_key`, `enabled`, `updated_at`) VALUES
+(1, 'ARMOR', 1, '2026-12-26 09:44:25'),
+(1, 'ITEMS', 1, '2026-12-26 09:44:25'),
+(1, 'MEDICAL', 0, '2026-12-26 09:44:25'),
+(1, 'WEAPONS', 1, '2026-12-26 09:44:25'),
+(2, 'ARMOR', 0, '2026-12-26 09:44:25'),
+(2, 'ITEMS', 1, '2026-12-26 09:44:25'),
+(2, 'MEDICAL', 0, '2026-12-26 09:44:25'),
+(2, 'WEAPONS', 0, '2026-12-26 09:44:25'),
+(3, 'ARMOR', 0, '2026-12-26 09:44:25'),
+(3, 'ITEMS', 1, '2026-12-26 09:44:25'),
+(3, 'MEDICAL', 1, '2026-12-26 09:44:25'),
+(3, 'WEAPONS', 0, '2026-12-26 09:44:25'),
+(4, 'ARMOR', 0, '2026-12-26 09:44:25'),
+(4, 'ITEMS', 1, '2026-12-26 09:44:25'),
+(4, 'MEDICAL', 0, '2026-12-26 09:44:25'),
+(4, 'WEAPONS', 0, '2026-12-26 09:44:25'),
+(5, 'ARMOR', 0, '2026-12-26 09:44:25'),
+(5, 'ITEMS', 1, '2026-12-26 09:44:25'),
+(5, 'MEDICAL', 0, '2026-12-26 09:44:25'),
+(5, 'WEAPONS', 0, '2026-12-26 09:44:25');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `faction_logs`
 --
 
@@ -820,7 +964,26 @@ INSERT INTO `faction_logs` (`id`, `faction_id`, `actor_id`, `action`, `detail`, 
 (17, 1, 1, 'GPS_CHECKPOINT_EDIT', 'Lokasi checkpoint GPS faction diperbarui', '2026-12-25 16:21:39'),
 (18, 1, 1, 'POINT_EDIT', 'management', '2026-12-25 16:23:51'),
 (19, 1, 1, 'OFF_DUTY', 'Duty ditutup otomatis', '2026-12-25 16:50:36'),
-(20, 1, 1, 'OFF_DUTY', 'Duty ditutup otomatis', '2026-12-25 17:52:15');
+(20, 1, 1, 'OFF_DUTY', 'Duty ditutup otomatis', '2026-12-25 17:52:15'),
+(21, 1, 1, 'OFF_DUTY', 'Duty ditutup otomatis', '2026-12-25 18:22:27'),
+(22, 1, 1, 'RANK_EDIT', 'Konfigurasi rank diperbarui', '2026-12-25 19:37:57'),
+(23, 1, 1, 'RANK_EDIT', 'Konfigurasi rank diperbarui', '2026-12-25 19:38:27'),
+(24, 1, 1, 'RANK_EDIT', 'Konfigurasi rank diperbarui', '2026-12-25 19:41:26'),
+(25, 1, 1, 'RANK_EDIT', 'Konfigurasi rank diperbarui', '2026-12-25 19:41:33'),
+(26, 1, 1, 'RANK_EDIT', 'Konfigurasi rank diperbarui', '2026-12-25 19:41:40'),
+(27, 1, 1, 'RANK_EDIT', 'Konfigurasi rank diperbarui', '2026-12-25 19:42:02'),
+(28, 1, 1, 'RANK_EDIT', 'Konfigurasi rank diperbarui', '2026-12-25 19:42:16'),
+(29, 1, 1, 'RANK_EDIT', 'Konfigurasi rank diperbarui', '2026-12-25 19:42:49'),
+(30, 1, 1, 'RANK_EDIT', 'Konfigurasi rank diperbarui', '2026-12-25 19:43:00'),
+(31, 1, 1, 'RANK_EDIT', 'Konfigurasi rank diperbarui', '2026-12-25 19:43:26'),
+(32, 1, 1, 'RANK_EDIT', 'Konfigurasi rank diperbarui', '2026-12-25 19:43:36'),
+(33, 1, 1, 'POINT_EDIT', 'management', '2026-12-25 19:43:51'),
+(34, 1, 1, 'POINT_EDIT', 'management', '2026-12-25 19:44:20'),
+(35, 1, 1, 'LOCKER_MOVE', 'Point ID 15 dipindahkan', '2026-12-25 19:46:37'),
+(36, 1, 1, 'ON_DUTY', 'Member mulai duty', '2026-12-25 19:47:16'),
+(37, 1, 1, 'UNIFORM_SET', '311', '2026-12-25 19:47:31'),
+(38, 1, 1, 'VEHICLE_TAKE', 'Kendaraan dikeluarkan dari garage', '2026-12-25 19:50:56'),
+(39, 1, 1, 'OFF_DUTY', 'Duty ditutup otomatis', '2026-12-25 19:55:30');
 
 -- --------------------------------------------------------
 
@@ -1944,7 +2107,111 @@ INSERT INTO `faction_permissions` (`id`, `faction_id`, `rank_level`, `permission
 (1207, 6, 7, 'vehicle.repair', 1),
 (1208, 6, 8, 'vehicle.repair', 1),
 (1209, 6, 9, 'vehicle.repair', 1),
-(1210, 6, 10, 'vehicle.repair', 1);
+(1210, 6, 10, 'vehicle.repair', 1),
+(1288, 1, 1, 'arrest.use', 1),
+(1289, 1, 2, 'arrest.use', 1),
+(1290, 1, 3, 'arrest.use', 1),
+(1291, 1, 4, 'arrest.use', 1),
+(1292, 1, 5, 'arrest.use', 1),
+(1293, 1, 6, 'arrest.use', 1),
+(1294, 1, 7, 'arrest.use', 1),
+(1295, 1, 8, 'arrest.use', 1),
+(1296, 1, 9, 'arrest.use', 1),
+(1297, 1, 10, 'arrest.use', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_permission_presence`
+--
+
+CREATE TABLE `faction_permission_presence` (
+  `player_id` int(10) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `rank_level` smallint(5) UNSIGNED NOT NULL,
+  `tier_id` bigint(20) UNSIGNED DEFAULT NULL,
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_permission_tiers`
+--
+
+CREATE TABLE `faction_permission_tiers` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `tier_name` varchar(32) NOT NULL,
+  `sort_order` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_permission_tiers`
+--
+
+INSERT INTO `faction_permission_tiers` (`id`, `faction_id`, `tier_name`, `sort_order`, `created_at`) VALUES
+(1, 1, 'Rank 1', 1, '2026-12-26 09:44:25'),
+(2, 1, 'Rank 2', 2, '2026-12-26 09:44:25'),
+(3, 1, 'Rank 3', 3, '2026-12-26 09:44:25'),
+(4, 1, 'Rank 4', 4, '2026-12-26 09:44:25'),
+(5, 1, 'Rank 5', 5, '2026-12-26 09:44:25'),
+(6, 1, 'Rank 6', 6, '2026-12-26 09:44:25'),
+(7, 1, 'Rank 7', 7, '2026-12-26 09:44:25'),
+(8, 1, 'Rank 8', 8, '2026-12-26 09:44:25'),
+(9, 1, 'Rank 9', 9, '2026-12-26 09:44:25'),
+(10, 1, 'Rank 10', 10, '2026-12-26 09:44:25'),
+(11, 2, 'Rank 1', 1, '2026-12-26 09:44:25'),
+(12, 2, 'Rank 2', 2, '2026-12-26 09:44:25'),
+(13, 2, 'Rank 3', 3, '2026-12-26 09:44:25'),
+(14, 2, 'Rank 4', 4, '2026-12-26 09:44:25'),
+(15, 2, 'Rank 5', 5, '2026-12-26 09:44:25'),
+(16, 2, 'Rank 6', 6, '2026-12-26 09:44:25'),
+(17, 2, 'Rank 7', 7, '2026-12-26 09:44:25'),
+(18, 2, 'Rank 8', 8, '2026-12-26 09:44:25'),
+(19, 2, 'Rank 9', 9, '2026-12-26 09:44:25'),
+(20, 2, 'Rank 10', 10, '2026-12-26 09:44:25'),
+(21, 3, 'Rank 1', 1, '2026-12-26 09:44:25'),
+(22, 3, 'Rank 2', 2, '2026-12-26 09:44:25'),
+(23, 3, 'Rank 3', 3, '2026-12-26 09:44:25'),
+(24, 3, 'Rank 4', 4, '2026-12-26 09:44:25'),
+(25, 3, 'Rank 5', 5, '2026-12-26 09:44:25'),
+(26, 3, 'Rank 6', 6, '2026-12-26 09:44:25'),
+(27, 3, 'Rank 7', 7, '2026-12-26 09:44:25'),
+(28, 3, 'Rank 8', 8, '2026-12-26 09:44:25'),
+(29, 3, 'Rank 9', 9, '2026-12-26 09:44:25'),
+(30, 3, 'Rank 10', 10, '2026-12-26 09:44:25'),
+(31, 4, 'Rank 1', 1, '2026-12-26 09:44:25'),
+(32, 4, 'Rank 2', 2, '2026-12-26 09:44:25'),
+(33, 4, 'Rank 3', 3, '2026-12-26 09:44:25'),
+(34, 4, 'Rank 4', 4, '2026-12-26 09:44:25'),
+(35, 4, 'Rank 5', 5, '2026-12-26 09:44:25'),
+(36, 4, 'Rank 6', 6, '2026-12-26 09:44:25'),
+(37, 4, 'Rank 7', 7, '2026-12-26 09:44:25'),
+(38, 4, 'Rank 8', 8, '2026-12-26 09:44:25'),
+(39, 4, 'Rank 9', 9, '2026-12-26 09:44:25'),
+(40, 4, 'Rank 10', 10, '2026-12-26 09:44:25'),
+(41, 5, 'Rank 1', 1, '2026-12-26 09:44:25'),
+(42, 5, 'Rank 2', 2, '2026-12-26 09:44:25'),
+(43, 5, 'Rank 3', 3, '2026-12-26 09:44:25'),
+(44, 5, 'Rank 4', 4, '2026-12-26 09:44:25'),
+(45, 5, 'Rank 5', 5, '2026-12-26 09:44:25'),
+(46, 5, 'Rank 6', 6, '2026-12-26 09:44:25'),
+(47, 5, 'Rank 7', 7, '2026-12-26 09:44:25'),
+(48, 5, 'Rank 8', 8, '2026-12-26 09:44:25'),
+(49, 5, 'Rank 9', 9, '2026-12-26 09:44:25'),
+(50, 5, 'Rank 10', 10, '2026-12-26 09:44:25'),
+(51, 6, 'Rank 1', 1, '2026-12-26 09:44:25'),
+(52, 6, 'Rank 2', 2, '2026-12-26 09:44:25'),
+(53, 6, 'Rank 3', 3, '2026-12-26 09:44:25'),
+(54, 6, 'Rank 4', 4, '2026-12-26 09:44:25'),
+(55, 6, 'Rank 5', 5, '2026-12-26 09:44:25'),
+(56, 6, 'Rank 6', 6, '2026-12-26 09:44:25'),
+(57, 6, 'Rank 7', 7, '2026-12-26 09:44:25'),
+(58, 6, 'Rank 8', 8, '2026-12-26 09:44:25'),
+(59, 6, 'Rank 9', 9, '2026-12-26 09:44:25'),
+(60, 6, 'Rank 10', 10, '2026-12-26 09:44:25');
 
 -- --------------------------------------------------------
 
@@ -1977,9 +2244,11 @@ INSERT INTO `faction_points` (`id`, `faction_id`, `point_type`, `point_code`, `p
 (4, 4, 'gps', 0, 645.63, -1356.65, 13.56, 0, 0, 0, '2026-12-24 19:14:54'),
 (5, 5, 'gps', 0, 333.95, -1809.59, 4.48, 0, 0, 0, '2026-12-24 19:14:54'),
 (9, 1, 'service', 0, 246.78, 118.538, 1003.24, 352.871, 1500000001, 10, '2026-12-25 10:23:31'),
-(10, 1, 'management', 0, 219.769, 108.541, 1003.22, 73.2702, 1500000001, 10, '2026-12-25 10:30:50'),
-(15, 1, 'locker', 0, 222.345, 109.184, 1003.22, 351.174, 1500000001, 10, '2026-12-25 10:32:30'),
-(23, 1, 'gun_table', 0, 226.314, 122.189, 999.047, 286.111, 1500000001, 10, '2026-12-25 16:26:28');
+(10, 1, 'management', 0, 218.718, 108.061, 1003.22, 152.586, 1500000001, 10, '2026-12-25 10:30:50'),
+(15, 1, 'locker', 0, 261.743, 110.633, 1004.62, 102.685, 1500000001, 10, '2026-12-25 10:32:30'),
+(23, 1, 'gun_table', 0, 226.314, 122.189, 999.047, 286.111, 1500000001, 10, '2026-12-25 16:26:28'),
+(26, 1, 'public_service', 0, 246.78, 118.538, 1003.24, 352.871, 1500000001, 10, '2026-12-25 10:23:31'),
+(27, 1, 'faction_service', 0, 246.78, 118.538, 1003.24, 352.871, 1500000001, 10, '2026-12-25 10:23:31');
 
 -- --------------------------------------------------------
 
@@ -1992,74 +2261,75 @@ CREATE TABLE `faction_ranks` (
   `faction_id` int(10) UNSIGNED NOT NULL,
   `rank_level` smallint(5) UNSIGNED NOT NULL,
   `rank_name` varchar(32) NOT NULL,
-  `access_tier` tinyint(3) UNSIGNED NOT NULL DEFAULT 1
+  `access_tier` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
+  `permission_tier_id` bigint(20) UNSIGNED DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `faction_ranks`
 --
 
-INSERT INTO `faction_ranks` (`id`, `faction_id`, `rank_level`, `rank_name`, `access_tier`) VALUES
-(1, 1, 1, 'Trainee', 1),
-(2, 2, 1, 'Trainee', 1),
-(3, 3, 1, 'Trainee', 1),
-(4, 4, 1, 'Trainee', 1),
-(5, 5, 1, 'Trainee', 1),
-(8, 1, 2, 'Junior', 1),
-(9, 2, 2, 'Junior', 1),
-(10, 3, 2, 'Junior', 1),
-(11, 4, 2, 'Junior', 1),
-(12, 5, 2, 'Junior', 1),
-(15, 1, 3, 'Senior', 1),
-(16, 2, 3, 'Senior', 1),
-(17, 3, 3, 'Senior', 1),
-(18, 4, 3, 'Senior', 1),
-(19, 5, 3, 'Senior', 1),
-(22, 1, 4, 'Supervisor', 1),
-(23, 2, 4, 'Supervisor', 1),
-(24, 3, 4, 'Supervisor', 1),
-(25, 4, 4, 'Supervisor', 1),
-(26, 5, 4, 'Supervisor', 1),
-(29, 1, 5, 'Manager', 1),
-(30, 2, 5, 'Manager', 1),
-(31, 3, 5, 'Manager', 1),
-(32, 4, 5, 'Manager', 1),
-(33, 5, 5, 'Manager', 1),
-(36, 1, 6, 'Director', 1),
-(37, 2, 6, 'Director', 1),
-(38, 3, 6, 'Director', 1),
-(39, 4, 6, 'Director', 1),
-(40, 5, 6, 'Director', 1),
-(43, 1, 7, 'Deputy Manager', 2),
-(44, 2, 7, 'Deputy Manager', 2),
-(45, 3, 7, 'Deputy Manager', 2),
-(46, 4, 7, 'Deputy Manager', 2),
-(47, 5, 7, 'Deputy Manager', 2),
-(50, 1, 8, 'Assistant Director', 2),
-(51, 2, 8, 'Assistant Director', 2),
-(52, 3, 8, 'Assistant Director', 2),
-(53, 4, 8, 'Assistant Director', 2),
-(54, 5, 8, 'Assistant Director', 2),
-(57, 1, 9, 'Deputy Chief', 2),
-(58, 2, 9, 'Deputy Chief', 2),
-(59, 3, 9, 'Deputy Chief', 2),
-(60, 4, 9, 'Deputy Chief', 2),
-(61, 5, 9, 'Deputy Chief', 2),
-(64, 1, 10, 'Chief', 3),
-(65, 2, 10, 'Chief', 3),
-(66, 3, 10, 'Chief', 3),
-(67, 4, 10, 'Chief', 3),
-(68, 5, 10, 'Chief', 3),
-(71, 6, 1, 'Trainee', 1),
-(72, 6, 2, 'Junior', 1),
-(73, 6, 3, 'Senior', 1),
-(74, 6, 4, 'Supervisor', 1),
-(75, 6, 5, 'Manager', 1),
-(76, 6, 6, 'Director', 1),
-(77, 6, 7, 'Deputy Manager', 2),
-(78, 6, 8, 'Assistant Director', 2),
-(79, 6, 9, 'Deputy Chief', 2),
-(80, 6, 10, 'Chief', 3);
+INSERT INTO `faction_ranks` (`id`, `faction_id`, `rank_level`, `rank_name`, `access_tier`, `permission_tier_id`) VALUES
+(1, 1, 1, 'Internship', 1, 1),
+(2, 2, 1, 'Trainee', 1, 11),
+(3, 3, 1, 'Trainee', 1, 21),
+(4, 4, 1, 'Trainee', 1, 31),
+(5, 5, 1, 'Trainee', 1, 41),
+(8, 1, 2, 'Police Officer I', 1, 2),
+(9, 2, 2, 'Junior', 1, 12),
+(10, 3, 2, 'Junior', 1, 22),
+(11, 4, 2, 'Junior', 1, 32),
+(12, 5, 2, 'Junior', 1, 42),
+(15, 1, 3, 'Police Officer II', 1, 3),
+(16, 2, 3, 'Senior', 1, 13),
+(17, 3, 3, 'Senior', 1, 23),
+(18, 4, 3, 'Senior', 1, 33),
+(19, 5, 3, 'Senior', 1, 43),
+(22, 1, 4, 'Police Officer III', 1, 4),
+(23, 2, 4, 'Supervisor', 1, 14),
+(24, 3, 4, 'Supervisor', 1, 24),
+(25, 4, 4, 'Supervisor', 1, 34),
+(26, 5, 4, 'Supervisor', 1, 44),
+(29, 1, 5, 'Sergeant', 1, 5),
+(30, 2, 5, 'Manager', 1, 15),
+(31, 3, 5, 'Manager', 1, 25),
+(32, 4, 5, 'Manager', 1, 35),
+(33, 5, 5, 'Manager', 1, 45),
+(36, 1, 6, 'Lieutenant', 1, 6),
+(37, 2, 6, 'Director', 1, 16),
+(38, 3, 6, 'Director', 1, 26),
+(39, 4, 6, 'Director', 1, 36),
+(40, 5, 6, 'Director', 1, 46),
+(43, 1, 7, 'Captaint', 2, 7),
+(44, 2, 7, 'Deputy Manager', 2, 17),
+(45, 3, 7, 'Deputy Manager', 2, 27),
+(46, 4, 7, 'Deputy Manager', 2, 37),
+(47, 5, 7, 'Deputy Manager', 2, 47),
+(50, 1, 8, 'Deputy Chief', 2, 8),
+(51, 2, 8, 'Assistant Director', 2, 18),
+(52, 3, 8, 'Assistant Director', 2, 28),
+(53, 4, 8, 'Assistant Director', 2, 38),
+(54, 5, 8, 'Assistant Director', 2, 48),
+(57, 1, 9, 'Assistant of Chief', 2, 9),
+(58, 2, 9, 'Deputy Chief', 2, 19),
+(59, 3, 9, 'Deputy Chief', 2, 29),
+(60, 4, 9, 'Deputy Chief', 2, 39),
+(61, 5, 9, 'Deputy Chief', 2, 49),
+(64, 1, 10, 'Chief of Police', 3, 10),
+(65, 2, 10, 'Chief', 3, 20),
+(66, 3, 10, 'Chief', 3, 30),
+(67, 4, 10, 'Chief', 3, 40),
+(68, 5, 10, 'Chief', 3, 50),
+(71, 6, 1, 'Trainee', 1, 51),
+(72, 6, 2, 'Junior', 1, 52),
+(73, 6, 3, 'Senior', 1, 53),
+(74, 6, 4, 'Supervisor', 1, 54),
+(75, 6, 5, 'Manager', 1, 55),
+(76, 6, 6, 'Director', 1, 56),
+(77, 6, 7, 'Deputy Manager', 2, 57),
+(78, 6, 8, 'Assistant Director', 2, 58),
+(79, 6, 9, 'Deputy Chief', 2, 59),
+(80, 6, 10, 'Chief', 3, 60);
 
 -- --------------------------------------------------------
 
@@ -2153,6 +2423,50 @@ CREATE TABLE `faction_storage` (
   `updated_at` datetime NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Triggers `faction_storage`
+--
+DELIMITER $$
+CREATE TRIGGER `faction_storage_catalog_ai` AFTER INSERT ON `faction_storage` FOR EACH ROW BEGIN
+    IF NEW.item_type NOT IN ('WEAPON', 'AMMO', 'ARMOR') THEN
+        INSERT INTO faction_storage_catalog
+            (faction_id, item_type, item_key, item_model, display_name, enabled, source_table)
+        VALUES
+            (NEW.faction_id, NEW.item_type, NEW.item_key, 0, NEW.item_key, 1, 'AUTO')
+        ON DUPLICATE KEY UPDATE
+            enabled = IF(source_table = 'MANUAL', enabled, 1),
+            source_table = IF(source_table = 'MANUAL', source_table, 'AUTO')$$
+DELIMITER ;
+DELIMITER $$
+CREATE TRIGGER `faction_storage_catalog_au` AFTER UPDATE ON `faction_storage` FOR EACH ROW BEGIN
+    IF NEW.item_type NOT IN ('WEAPON', 'AMMO', 'ARMOR') THEN
+        INSERT INTO faction_storage_catalog
+            (faction_id, item_type, item_key, item_model, display_name, enabled, source_table)
+        VALUES
+            (NEW.faction_id, NEW.item_type, NEW.item_key, 0, NEW.item_key, 1, 'AUTO')
+        ON DUPLICATE KEY UPDATE
+            enabled = IF(source_table = 'MANUAL', enabled, 1),
+            source_table = IF(source_table = 'MANUAL', source_table, 'AUTO')$$
+DELIMITER ;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_storage_catalog`
+--
+
+CREATE TABLE `faction_storage_catalog` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `item_type` varchar(32) NOT NULL,
+  `item_key` varchar(48) NOT NULL,
+  `item_model` int(11) NOT NULL DEFAULT 0,
+  `display_name` varchar(48) NOT NULL DEFAULT '',
+  `enabled` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
+  `source_table` varchar(16) NOT NULL DEFAULT 'MANUAL',
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 -- --------------------------------------------------------
 
 --
@@ -2167,6 +2481,1117 @@ CREATE TABLE `faction_storage_items` (
   `item_model` int(11) NOT NULL DEFAULT 0,
   `quantity` int(10) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_tier_permissions`
+--
+
+CREATE TABLE `faction_tier_permissions` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `tier_id` bigint(20) UNSIGNED NOT NULL,
+  `permission_key` varchar(48) NOT NULL,
+  `permission_state` tinyint(4) NOT NULL DEFAULT -1 COMMENT '-1 deny, 0 conditional, 1 allow',
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ;
+
+--
+-- Dumping data for table `faction_tier_permissions`
+--
+
+INSERT INTO `faction_tier_permissions` (`id`, `tier_id`, `permission_key`, `permission_state`, `updated_at`) VALUES
+(1, 1, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(2, 1, 'locker.access', 1, '2026-12-26 09:44:25'),
+(3, 1, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(4, 1, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(5, 1, 'locker.items', 1, '2026-12-26 09:44:25'),
+(6, 1, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(7, 1, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(8, 1, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(9, 1, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(10, 1, 'logs.view', -1, '2026-12-26 09:44:25'),
+(11, 1, 'management.access', -1, '2026-12-26 09:44:25'),
+(12, 1, 'member.manage', -1, '2026-12-26 09:44:25'),
+(13, 1, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(14, 1, 'service.manage', -1, '2026-12-26 09:44:25'),
+(15, 1, 'service.staff', 1, '2026-12-26 09:44:25'),
+(16, 1, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(17, 1, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(18, 1, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(19, 11, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(20, 11, 'locker.access', 1, '2026-12-26 09:44:25'),
+(21, 11, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(22, 11, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(23, 11, 'locker.items', 1, '2026-12-26 09:44:25'),
+(24, 11, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(25, 11, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(26, 11, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(27, 11, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(28, 11, 'logs.view', -1, '2026-12-26 09:44:25'),
+(29, 11, 'management.access', -1, '2026-12-26 09:44:25'),
+(30, 11, 'member.manage', -1, '2026-12-26 09:44:25'),
+(31, 11, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(32, 11, 'service.manage', -1, '2026-12-26 09:44:25'),
+(33, 11, 'service.staff', 1, '2026-12-26 09:44:25'),
+(34, 11, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(35, 11, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(36, 11, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(37, 21, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(38, 21, 'locker.access', 1, '2026-12-26 09:44:25'),
+(39, 21, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(40, 21, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(41, 21, 'locker.items', 1, '2026-12-26 09:44:25'),
+(42, 21, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(43, 21, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(44, 21, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(45, 21, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(46, 21, 'logs.view', -1, '2026-12-26 09:44:25'),
+(47, 21, 'management.access', -1, '2026-12-26 09:44:25'),
+(48, 21, 'member.manage', -1, '2026-12-26 09:44:25'),
+(49, 21, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(50, 21, 'service.manage', -1, '2026-12-26 09:44:25'),
+(51, 21, 'service.staff', 1, '2026-12-26 09:44:25'),
+(52, 21, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(53, 21, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(54, 21, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(55, 31, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(56, 31, 'locker.access', 1, '2026-12-26 09:44:25'),
+(57, 31, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(58, 31, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(59, 31, 'locker.items', 1, '2026-12-26 09:44:25'),
+(60, 31, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(61, 31, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(62, 31, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(63, 31, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(64, 31, 'logs.view', -1, '2026-12-26 09:44:25'),
+(65, 31, 'management.access', -1, '2026-12-26 09:44:25'),
+(66, 31, 'member.manage', -1, '2026-12-26 09:44:25'),
+(67, 31, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(68, 31, 'service.manage', -1, '2026-12-26 09:44:25'),
+(69, 31, 'service.staff', 1, '2026-12-26 09:44:25'),
+(70, 31, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(71, 31, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(72, 31, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(73, 41, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(74, 41, 'locker.access', 1, '2026-12-26 09:44:25'),
+(75, 41, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(76, 41, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(77, 41, 'locker.items', 1, '2026-12-26 09:44:25'),
+(78, 41, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(79, 41, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(80, 41, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(81, 41, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(82, 41, 'logs.view', -1, '2026-12-26 09:44:25'),
+(83, 41, 'management.access', -1, '2026-12-26 09:44:25'),
+(84, 41, 'member.manage', -1, '2026-12-26 09:44:25'),
+(85, 41, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(86, 41, 'service.manage', -1, '2026-12-26 09:44:25'),
+(87, 41, 'service.staff', 1, '2026-12-26 09:44:25'),
+(88, 41, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(89, 41, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(90, 41, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(91, 2, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(92, 2, 'locker.access', 1, '2026-12-26 09:44:25'),
+(93, 2, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(94, 2, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(95, 2, 'locker.items', 1, '2026-12-26 09:44:25'),
+(96, 2, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(97, 2, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(98, 2, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(99, 2, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(100, 2, 'logs.view', -1, '2026-12-26 09:44:25'),
+(101, 2, 'management.access', -1, '2026-12-26 09:44:25'),
+(102, 2, 'member.manage', -1, '2026-12-26 09:44:25'),
+(103, 2, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(104, 2, 'service.manage', -1, '2026-12-26 09:44:25'),
+(105, 2, 'service.staff', 1, '2026-12-26 09:44:25'),
+(106, 2, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(107, 2, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(108, 2, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(109, 12, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(110, 12, 'locker.access', 1, '2026-12-26 09:44:25'),
+(111, 12, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(112, 12, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(113, 12, 'locker.items', 1, '2026-12-26 09:44:25'),
+(114, 12, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(115, 12, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(116, 12, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(117, 12, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(118, 12, 'logs.view', -1, '2026-12-26 09:44:25'),
+(119, 12, 'management.access', -1, '2026-12-26 09:44:25'),
+(120, 12, 'member.manage', -1, '2026-12-26 09:44:25'),
+(121, 12, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(122, 12, 'service.manage', -1, '2026-12-26 09:44:25'),
+(123, 12, 'service.staff', 1, '2026-12-26 09:44:25'),
+(124, 12, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(125, 12, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(126, 12, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(127, 22, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(128, 22, 'locker.access', 1, '2026-12-26 09:44:25'),
+(129, 22, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(130, 22, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(131, 22, 'locker.items', 1, '2026-12-26 09:44:25'),
+(132, 22, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(133, 22, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(134, 22, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(135, 22, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(136, 22, 'logs.view', -1, '2026-12-26 09:44:25'),
+(137, 22, 'management.access', -1, '2026-12-26 09:44:25'),
+(138, 22, 'member.manage', -1, '2026-12-26 09:44:25'),
+(139, 22, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(140, 22, 'service.manage', -1, '2026-12-26 09:44:25'),
+(141, 22, 'service.staff', 1, '2026-12-26 09:44:25'),
+(142, 22, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(143, 22, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(144, 22, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(145, 32, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(146, 32, 'locker.access', 1, '2026-12-26 09:44:25'),
+(147, 32, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(148, 32, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(149, 32, 'locker.items', 1, '2026-12-26 09:44:25'),
+(150, 32, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(151, 32, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(152, 32, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(153, 32, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(154, 32, 'logs.view', -1, '2026-12-26 09:44:25'),
+(155, 32, 'management.access', -1, '2026-12-26 09:44:25'),
+(156, 32, 'member.manage', -1, '2026-12-26 09:44:25'),
+(157, 32, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(158, 32, 'service.manage', -1, '2026-12-26 09:44:25'),
+(159, 32, 'service.staff', 1, '2026-12-26 09:44:25'),
+(160, 32, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(161, 32, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(162, 32, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(163, 42, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(164, 42, 'locker.access', 1, '2026-12-26 09:44:25'),
+(165, 42, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(166, 42, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(167, 42, 'locker.items', 1, '2026-12-26 09:44:25'),
+(168, 42, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(169, 42, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(170, 42, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(171, 42, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(172, 42, 'logs.view', -1, '2026-12-26 09:44:25'),
+(173, 42, 'management.access', -1, '2026-12-26 09:44:25'),
+(174, 42, 'member.manage', -1, '2026-12-26 09:44:25'),
+(175, 42, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(176, 42, 'service.manage', -1, '2026-12-26 09:44:25'),
+(177, 42, 'service.staff', 1, '2026-12-26 09:44:25'),
+(178, 42, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(179, 42, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(180, 42, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(181, 3, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(182, 3, 'locker.access', 1, '2026-12-26 09:44:25'),
+(183, 3, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(184, 3, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(185, 3, 'locker.items', 1, '2026-12-26 09:44:25'),
+(186, 3, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(187, 3, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(188, 3, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(189, 3, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(190, 3, 'logs.view', -1, '2026-12-26 09:44:25'),
+(191, 3, 'management.access', -1, '2026-12-26 09:44:25'),
+(192, 3, 'member.manage', -1, '2026-12-26 09:44:25'),
+(193, 3, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(194, 3, 'service.manage', -1, '2026-12-26 09:44:25'),
+(195, 3, 'service.staff', 1, '2026-12-26 09:44:25'),
+(196, 3, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(197, 3, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(198, 3, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(199, 13, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(200, 13, 'locker.access', 1, '2026-12-26 09:44:25'),
+(201, 13, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(202, 13, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(203, 13, 'locker.items', 1, '2026-12-26 09:44:25'),
+(204, 13, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(205, 13, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(206, 13, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(207, 13, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(208, 13, 'logs.view', -1, '2026-12-26 09:44:25'),
+(209, 13, 'management.access', -1, '2026-12-26 09:44:25'),
+(210, 13, 'member.manage', -1, '2026-12-26 09:44:25'),
+(211, 13, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(212, 13, 'service.manage', -1, '2026-12-26 09:44:25'),
+(213, 13, 'service.staff', 1, '2026-12-26 09:44:25'),
+(214, 13, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(215, 13, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(216, 13, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(217, 23, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(218, 23, 'locker.access', 1, '2026-12-26 09:44:25'),
+(219, 23, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(220, 23, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(221, 23, 'locker.items', 1, '2026-12-26 09:44:25'),
+(222, 23, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(223, 23, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(224, 23, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(225, 23, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(226, 23, 'logs.view', -1, '2026-12-26 09:44:25'),
+(227, 23, 'management.access', -1, '2026-12-26 09:44:25'),
+(228, 23, 'member.manage', -1, '2026-12-26 09:44:25'),
+(229, 23, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(230, 23, 'service.manage', -1, '2026-12-26 09:44:25'),
+(231, 23, 'service.staff', 1, '2026-12-26 09:44:25'),
+(232, 23, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(233, 23, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(234, 23, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(235, 33, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(236, 33, 'locker.access', 1, '2026-12-26 09:44:25'),
+(237, 33, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(238, 33, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(239, 33, 'locker.items', 1, '2026-12-26 09:44:25'),
+(240, 33, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(241, 33, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(242, 33, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(243, 33, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(244, 33, 'logs.view', -1, '2026-12-26 09:44:25'),
+(245, 33, 'management.access', -1, '2026-12-26 09:44:25'),
+(246, 33, 'member.manage', -1, '2026-12-26 09:44:25'),
+(247, 33, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(248, 33, 'service.manage', -1, '2026-12-26 09:44:25'),
+(249, 33, 'service.staff', 1, '2026-12-26 09:44:25'),
+(250, 33, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(251, 33, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(252, 33, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(253, 43, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(254, 43, 'locker.access', 1, '2026-12-26 09:44:25'),
+(255, 43, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(256, 43, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(257, 43, 'locker.items', 1, '2026-12-26 09:44:25'),
+(258, 43, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(259, 43, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(260, 43, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(261, 43, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(262, 43, 'logs.view', -1, '2026-12-26 09:44:25'),
+(263, 43, 'management.access', -1, '2026-12-26 09:44:25'),
+(264, 43, 'member.manage', -1, '2026-12-26 09:44:25'),
+(265, 43, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(266, 43, 'service.manage', -1, '2026-12-26 09:44:25'),
+(267, 43, 'service.staff', 1, '2026-12-26 09:44:25'),
+(268, 43, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(269, 43, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(270, 43, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(271, 4, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(272, 4, 'locker.access', 1, '2026-12-26 09:44:25'),
+(273, 4, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(274, 4, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(275, 4, 'locker.items', 1, '2026-12-26 09:44:25'),
+(276, 4, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(277, 4, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(278, 4, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(279, 4, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(280, 4, 'logs.view', -1, '2026-12-26 09:44:25'),
+(281, 4, 'management.access', -1, '2026-12-26 09:44:25'),
+(282, 4, 'member.manage', -1, '2026-12-26 09:44:25'),
+(283, 4, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(284, 4, 'service.manage', -1, '2026-12-26 09:44:25'),
+(285, 4, 'service.staff', 1, '2026-12-26 09:44:25'),
+(286, 4, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(287, 4, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(288, 4, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(289, 14, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(290, 14, 'locker.access', 1, '2026-12-26 09:44:25'),
+(291, 14, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(292, 14, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(293, 14, 'locker.items', 1, '2026-12-26 09:44:25'),
+(294, 14, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(295, 14, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(296, 14, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(297, 14, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(298, 14, 'logs.view', -1, '2026-12-26 09:44:25'),
+(299, 14, 'management.access', -1, '2026-12-26 09:44:25'),
+(300, 14, 'member.manage', -1, '2026-12-26 09:44:25'),
+(301, 14, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(302, 14, 'service.manage', -1, '2026-12-26 09:44:25'),
+(303, 14, 'service.staff', 1, '2026-12-26 09:44:25'),
+(304, 14, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(305, 14, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(306, 14, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(307, 24, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(308, 24, 'locker.access', 1, '2026-12-26 09:44:25'),
+(309, 24, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(310, 24, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(311, 24, 'locker.items', 1, '2026-12-26 09:44:25'),
+(312, 24, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(313, 24, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(314, 24, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(315, 24, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(316, 24, 'logs.view', -1, '2026-12-26 09:44:25'),
+(317, 24, 'management.access', -1, '2026-12-26 09:44:25'),
+(318, 24, 'member.manage', -1, '2026-12-26 09:44:25'),
+(319, 24, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(320, 24, 'service.manage', -1, '2026-12-26 09:44:25'),
+(321, 24, 'service.staff', 1, '2026-12-26 09:44:25'),
+(322, 24, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(323, 24, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(324, 24, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(325, 34, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(326, 34, 'locker.access', 1, '2026-12-26 09:44:25'),
+(327, 34, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(328, 34, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(329, 34, 'locker.items', 1, '2026-12-26 09:44:25'),
+(330, 34, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(331, 34, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(332, 34, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(333, 34, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(334, 34, 'logs.view', -1, '2026-12-26 09:44:25'),
+(335, 34, 'management.access', -1, '2026-12-26 09:44:25'),
+(336, 34, 'member.manage', -1, '2026-12-26 09:44:25'),
+(337, 34, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(338, 34, 'service.manage', -1, '2026-12-26 09:44:25'),
+(339, 34, 'service.staff', 1, '2026-12-26 09:44:25'),
+(340, 34, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(341, 34, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(342, 34, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(343, 44, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(344, 44, 'locker.access', 1, '2026-12-26 09:44:25'),
+(345, 44, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(346, 44, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(347, 44, 'locker.items', 1, '2026-12-26 09:44:25'),
+(348, 44, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(349, 44, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(350, 44, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(351, 44, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(352, 44, 'logs.view', -1, '2026-12-26 09:44:25'),
+(353, 44, 'management.access', -1, '2026-12-26 09:44:25'),
+(354, 44, 'member.manage', -1, '2026-12-26 09:44:25'),
+(355, 44, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(356, 44, 'service.manage', -1, '2026-12-26 09:44:25'),
+(357, 44, 'service.staff', 1, '2026-12-26 09:44:25'),
+(358, 44, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(359, 44, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(360, 44, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(361, 5, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(362, 5, 'locker.access', 1, '2026-12-26 09:44:25'),
+(363, 5, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(364, 5, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(365, 5, 'locker.items', 1, '2026-12-26 09:44:25'),
+(366, 5, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(367, 5, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(368, 5, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(369, 5, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(370, 5, 'logs.view', -1, '2026-12-26 09:44:25'),
+(371, 5, 'management.access', -1, '2026-12-26 09:44:25'),
+(372, 5, 'member.manage', -1, '2026-12-26 09:44:25'),
+(373, 5, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(374, 5, 'service.manage', -1, '2026-12-26 09:44:25'),
+(375, 5, 'service.staff', 1, '2026-12-26 09:44:25'),
+(376, 5, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(377, 5, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(378, 5, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(379, 15, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(380, 15, 'locker.access', 1, '2026-12-26 09:44:25'),
+(381, 15, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(382, 15, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(383, 15, 'locker.items', 1, '2026-12-26 09:44:25'),
+(384, 15, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(385, 15, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(386, 15, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(387, 15, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(388, 15, 'logs.view', -1, '2026-12-26 09:44:25'),
+(389, 15, 'management.access', -1, '2026-12-26 09:44:25'),
+(390, 15, 'member.manage', -1, '2026-12-26 09:44:25'),
+(391, 15, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(392, 15, 'service.manage', -1, '2026-12-26 09:44:25'),
+(393, 15, 'service.staff', 1, '2026-12-26 09:44:25'),
+(394, 15, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(395, 15, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(396, 15, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(397, 25, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(398, 25, 'locker.access', 1, '2026-12-26 09:44:25'),
+(399, 25, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(400, 25, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(401, 25, 'locker.items', 1, '2026-12-26 09:44:25'),
+(402, 25, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(403, 25, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(404, 25, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(405, 25, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(406, 25, 'logs.view', -1, '2026-12-26 09:44:25'),
+(407, 25, 'management.access', -1, '2026-12-26 09:44:25'),
+(408, 25, 'member.manage', -1, '2026-12-26 09:44:25'),
+(409, 25, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(410, 25, 'service.manage', -1, '2026-12-26 09:44:25'),
+(411, 25, 'service.staff', 1, '2026-12-26 09:44:25'),
+(412, 25, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(413, 25, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(414, 25, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(415, 35, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(416, 35, 'locker.access', 1, '2026-12-26 09:44:25'),
+(417, 35, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(418, 35, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(419, 35, 'locker.items', 1, '2026-12-26 09:44:25'),
+(420, 35, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(421, 35, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(422, 35, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(423, 35, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(424, 35, 'logs.view', -1, '2026-12-26 09:44:25'),
+(425, 35, 'management.access', -1, '2026-12-26 09:44:25'),
+(426, 35, 'member.manage', -1, '2026-12-26 09:44:25'),
+(427, 35, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(428, 35, 'service.manage', -1, '2026-12-26 09:44:25'),
+(429, 35, 'service.staff', 1, '2026-12-26 09:44:25'),
+(430, 35, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(431, 35, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(432, 35, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(433, 45, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(434, 45, 'locker.access', 1, '2026-12-26 09:44:25'),
+(435, 45, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(436, 45, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(437, 45, 'locker.items', 1, '2026-12-26 09:44:25'),
+(438, 45, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(439, 45, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(440, 45, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(441, 45, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(442, 45, 'logs.view', -1, '2026-12-26 09:44:25'),
+(443, 45, 'management.access', -1, '2026-12-26 09:44:25'),
+(444, 45, 'member.manage', -1, '2026-12-26 09:44:25'),
+(445, 45, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(446, 45, 'service.manage', -1, '2026-12-26 09:44:25'),
+(447, 45, 'service.staff', 1, '2026-12-26 09:44:25'),
+(448, 45, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(449, 45, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(450, 45, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(451, 6, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(452, 6, 'locker.access', 1, '2026-12-26 09:44:25'),
+(453, 6, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(454, 6, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(455, 6, 'locker.items', 1, '2026-12-26 09:44:25'),
+(456, 6, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(457, 6, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(458, 6, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(459, 6, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(460, 6, 'logs.view', -1, '2026-12-26 09:44:25'),
+(461, 6, 'management.access', -1, '2026-12-26 09:44:25'),
+(462, 6, 'member.manage', -1, '2026-12-26 09:44:25'),
+(463, 6, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(464, 6, 'service.manage', -1, '2026-12-26 09:44:25'),
+(465, 6, 'service.staff', 1, '2026-12-26 09:44:25'),
+(466, 6, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(467, 6, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(468, 6, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(469, 16, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(470, 16, 'locker.access', 1, '2026-12-26 09:44:25'),
+(471, 16, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(472, 16, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(473, 16, 'locker.items', 1, '2026-12-26 09:44:25'),
+(474, 16, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(475, 16, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(476, 16, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(477, 16, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(478, 16, 'logs.view', -1, '2026-12-26 09:44:25'),
+(479, 16, 'management.access', -1, '2026-12-26 09:44:25'),
+(480, 16, 'member.manage', -1, '2026-12-26 09:44:25'),
+(481, 16, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(482, 16, 'service.manage', -1, '2026-12-26 09:44:25'),
+(483, 16, 'service.staff', 1, '2026-12-26 09:44:25'),
+(484, 16, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(485, 16, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(486, 16, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(487, 26, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(488, 26, 'locker.access', 1, '2026-12-26 09:44:25'),
+(489, 26, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(490, 26, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(491, 26, 'locker.items', 1, '2026-12-26 09:44:25'),
+(492, 26, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(493, 26, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(494, 26, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(495, 26, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(496, 26, 'logs.view', -1, '2026-12-26 09:44:25'),
+(497, 26, 'management.access', -1, '2026-12-26 09:44:25'),
+(498, 26, 'member.manage', -1, '2026-12-26 09:44:25'),
+(499, 26, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(500, 26, 'service.manage', -1, '2026-12-26 09:44:25'),
+(501, 26, 'service.staff', 1, '2026-12-26 09:44:25'),
+(502, 26, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(503, 26, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(504, 26, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(505, 36, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(506, 36, 'locker.access', 1, '2026-12-26 09:44:25'),
+(507, 36, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(508, 36, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(509, 36, 'locker.items', 1, '2026-12-26 09:44:25'),
+(510, 36, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(511, 36, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(512, 36, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(513, 36, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(514, 36, 'logs.view', -1, '2026-12-26 09:44:25'),
+(515, 36, 'management.access', -1, '2026-12-26 09:44:25'),
+(516, 36, 'member.manage', -1, '2026-12-26 09:44:25'),
+(517, 36, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(518, 36, 'service.manage', -1, '2026-12-26 09:44:25'),
+(519, 36, 'service.staff', 1, '2026-12-26 09:44:25'),
+(520, 36, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(521, 36, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(522, 36, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(523, 46, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(524, 46, 'locker.access', 1, '2026-12-26 09:44:25'),
+(525, 46, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(526, 46, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(527, 46, 'locker.items', 1, '2026-12-26 09:44:25'),
+(528, 46, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(529, 46, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(530, 46, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(531, 46, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(532, 46, 'logs.view', -1, '2026-12-26 09:44:25'),
+(533, 46, 'management.access', -1, '2026-12-26 09:44:25'),
+(534, 46, 'member.manage', -1, '2026-12-26 09:44:25'),
+(535, 46, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(536, 46, 'service.manage', -1, '2026-12-26 09:44:25'),
+(537, 46, 'service.staff', 1, '2026-12-26 09:44:25'),
+(538, 46, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(539, 46, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(540, 46, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(541, 7, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(542, 7, 'locker.access', 1, '2026-12-26 09:44:25'),
+(543, 7, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(544, 7, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(545, 7, 'locker.items', 1, '2026-12-26 09:44:25'),
+(546, 7, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(547, 7, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(548, 7, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(549, 7, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(550, 7, 'logs.view', -1, '2026-12-26 09:44:25'),
+(551, 7, 'management.access', -1, '2026-12-26 09:44:25'),
+(552, 7, 'member.manage', -1, '2026-12-26 09:44:25'),
+(553, 7, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(554, 7, 'service.manage', -1, '2026-12-26 09:44:25'),
+(555, 7, 'service.staff', 1, '2026-12-26 09:44:25'),
+(556, 7, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(557, 7, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(558, 7, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(559, 17, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(560, 17, 'locker.access', 1, '2026-12-26 09:44:25'),
+(561, 17, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(562, 17, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(563, 17, 'locker.items', 1, '2026-12-26 09:44:25'),
+(564, 17, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(565, 17, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(566, 17, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(567, 17, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(568, 17, 'logs.view', -1, '2026-12-26 09:44:25'),
+(569, 17, 'management.access', -1, '2026-12-26 09:44:25'),
+(570, 17, 'member.manage', -1, '2026-12-26 09:44:25'),
+(571, 17, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(572, 17, 'service.manage', -1, '2026-12-26 09:44:25'),
+(573, 17, 'service.staff', 1, '2026-12-26 09:44:25'),
+(574, 17, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(575, 17, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(576, 17, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(577, 27, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(578, 27, 'locker.access', 1, '2026-12-26 09:44:25'),
+(579, 27, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(580, 27, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(581, 27, 'locker.items', 1, '2026-12-26 09:44:25'),
+(582, 27, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(583, 27, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(584, 27, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(585, 27, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(586, 27, 'logs.view', -1, '2026-12-26 09:44:25'),
+(587, 27, 'management.access', -1, '2026-12-26 09:44:25'),
+(588, 27, 'member.manage', -1, '2026-12-26 09:44:25'),
+(589, 27, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(590, 27, 'service.manage', -1, '2026-12-26 09:44:25'),
+(591, 27, 'service.staff', 1, '2026-12-26 09:44:25'),
+(592, 27, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(593, 27, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(594, 27, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(595, 37, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(596, 37, 'locker.access', 1, '2026-12-26 09:44:25'),
+(597, 37, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(598, 37, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(599, 37, 'locker.items', 1, '2026-12-26 09:44:25'),
+(600, 37, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(601, 37, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(602, 37, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(603, 37, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(604, 37, 'logs.view', -1, '2026-12-26 09:44:25'),
+(605, 37, 'management.access', -1, '2026-12-26 09:44:25'),
+(606, 37, 'member.manage', -1, '2026-12-26 09:44:25'),
+(607, 37, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(608, 37, 'service.manage', -1, '2026-12-26 09:44:25'),
+(609, 37, 'service.staff', 1, '2026-12-26 09:44:25'),
+(610, 37, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(611, 37, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(612, 37, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(613, 47, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(614, 47, 'locker.access', 1, '2026-12-26 09:44:25'),
+(615, 47, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(616, 47, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(617, 47, 'locker.items', 1, '2026-12-26 09:44:25'),
+(618, 47, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(619, 47, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(620, 47, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(621, 47, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(622, 47, 'logs.view', -1, '2026-12-26 09:44:25'),
+(623, 47, 'management.access', -1, '2026-12-26 09:44:25'),
+(624, 47, 'member.manage', -1, '2026-12-26 09:44:25'),
+(625, 47, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(626, 47, 'service.manage', -1, '2026-12-26 09:44:25'),
+(627, 47, 'service.staff', 1, '2026-12-26 09:44:25'),
+(628, 47, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(629, 47, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(630, 47, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(631, 8, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(632, 8, 'locker.access', 1, '2026-12-26 09:44:25'),
+(633, 8, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(634, 8, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(635, 8, 'locker.items', 1, '2026-12-26 09:44:25'),
+(636, 8, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(637, 8, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(638, 8, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(639, 8, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(640, 8, 'logs.view', -1, '2026-12-26 09:44:25'),
+(641, 8, 'management.access', -1, '2026-12-26 09:44:25'),
+(642, 8, 'member.manage', -1, '2026-12-26 09:44:25'),
+(643, 8, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(644, 8, 'service.manage', -1, '2026-12-26 09:44:25'),
+(645, 8, 'service.staff', 1, '2026-12-26 09:44:25'),
+(646, 8, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(647, 8, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(648, 8, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(649, 18, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(650, 18, 'locker.access', 1, '2026-12-26 09:44:25'),
+(651, 18, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(652, 18, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(653, 18, 'locker.items', 1, '2026-12-26 09:44:25'),
+(654, 18, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(655, 18, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(656, 18, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(657, 18, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(658, 18, 'logs.view', -1, '2026-12-26 09:44:25'),
+(659, 18, 'management.access', -1, '2026-12-26 09:44:25'),
+(660, 18, 'member.manage', -1, '2026-12-26 09:44:25'),
+(661, 18, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(662, 18, 'service.manage', -1, '2026-12-26 09:44:25'),
+(663, 18, 'service.staff', 1, '2026-12-26 09:44:25'),
+(664, 18, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(665, 18, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(666, 18, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(667, 28, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(668, 28, 'locker.access', 1, '2026-12-26 09:44:25'),
+(669, 28, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(670, 28, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(671, 28, 'locker.items', 1, '2026-12-26 09:44:25'),
+(672, 28, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(673, 28, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(674, 28, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(675, 28, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(676, 28, 'logs.view', -1, '2026-12-26 09:44:25'),
+(677, 28, 'management.access', -1, '2026-12-26 09:44:25'),
+(678, 28, 'member.manage', -1, '2026-12-26 09:44:25'),
+(679, 28, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(680, 28, 'service.manage', -1, '2026-12-26 09:44:25'),
+(681, 28, 'service.staff', 1, '2026-12-26 09:44:25'),
+(682, 28, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(683, 28, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(684, 28, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(685, 38, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(686, 38, 'locker.access', 1, '2026-12-26 09:44:25'),
+(687, 38, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(688, 38, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(689, 38, 'locker.items', 1, '2026-12-26 09:44:25'),
+(690, 38, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(691, 38, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(692, 38, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(693, 38, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(694, 38, 'logs.view', -1, '2026-12-26 09:44:25'),
+(695, 38, 'management.access', -1, '2026-12-26 09:44:25'),
+(696, 38, 'member.manage', -1, '2026-12-26 09:44:25'),
+(697, 38, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(698, 38, 'service.manage', -1, '2026-12-26 09:44:25'),
+(699, 38, 'service.staff', 1, '2026-12-26 09:44:25'),
+(700, 38, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(701, 38, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(702, 38, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(703, 48, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(704, 48, 'locker.access', 1, '2026-12-26 09:44:25'),
+(705, 48, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(706, 48, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(707, 48, 'locker.items', 1, '2026-12-26 09:44:25'),
+(708, 48, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(709, 48, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(710, 48, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(711, 48, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(712, 48, 'logs.view', -1, '2026-12-26 09:44:25'),
+(713, 48, 'management.access', -1, '2026-12-26 09:44:25'),
+(714, 48, 'member.manage', -1, '2026-12-26 09:44:25'),
+(715, 48, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(716, 48, 'service.manage', -1, '2026-12-26 09:44:25'),
+(717, 48, 'service.staff', 1, '2026-12-26 09:44:25'),
+(718, 48, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(719, 48, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(720, 48, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(721, 9, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(722, 9, 'locker.access', 1, '2026-12-26 09:44:25'),
+(723, 9, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(724, 9, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(725, 9, 'locker.items', 1, '2026-12-26 09:44:25'),
+(726, 9, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(727, 9, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(728, 9, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(729, 9, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(730, 9, 'logs.view', -1, '2026-12-26 09:44:25'),
+(731, 9, 'management.access', -1, '2026-12-26 09:44:25'),
+(732, 9, 'member.manage', -1, '2026-12-26 09:44:25'),
+(733, 9, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(734, 9, 'service.manage', -1, '2026-12-26 09:44:25'),
+(735, 9, 'service.staff', 1, '2026-12-26 09:44:25'),
+(736, 9, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(737, 9, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(738, 9, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(739, 19, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(740, 19, 'locker.access', 1, '2026-12-26 09:44:25'),
+(741, 19, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(742, 19, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(743, 19, 'locker.items', 1, '2026-12-26 09:44:25'),
+(744, 19, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(745, 19, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(746, 19, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(747, 19, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(748, 19, 'logs.view', -1, '2026-12-26 09:44:25'),
+(749, 19, 'management.access', -1, '2026-12-26 09:44:25'),
+(750, 19, 'member.manage', -1, '2026-12-26 09:44:25'),
+(751, 19, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(752, 19, 'service.manage', -1, '2026-12-26 09:44:25'),
+(753, 19, 'service.staff', 1, '2026-12-26 09:44:25'),
+(754, 19, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(755, 19, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(756, 19, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(757, 29, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(758, 29, 'locker.access', 1, '2026-12-26 09:44:25'),
+(759, 29, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(760, 29, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(761, 29, 'locker.items', 1, '2026-12-26 09:44:25'),
+(762, 29, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(763, 29, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(764, 29, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(765, 29, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(766, 29, 'logs.view', -1, '2026-12-26 09:44:25'),
+(767, 29, 'management.access', -1, '2026-12-26 09:44:25'),
+(768, 29, 'member.manage', -1, '2026-12-26 09:44:25'),
+(769, 29, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(770, 29, 'service.manage', -1, '2026-12-26 09:44:25'),
+(771, 29, 'service.staff', 1, '2026-12-26 09:44:25'),
+(772, 29, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(773, 29, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(774, 29, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(775, 39, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(776, 39, 'locker.access', 1, '2026-12-26 09:44:25'),
+(777, 39, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(778, 39, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(779, 39, 'locker.items', 1, '2026-12-26 09:44:25'),
+(780, 39, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(781, 39, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(782, 39, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(783, 39, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(784, 39, 'logs.view', -1, '2026-12-26 09:44:25'),
+(785, 39, 'management.access', -1, '2026-12-26 09:44:25'),
+(786, 39, 'member.manage', -1, '2026-12-26 09:44:25'),
+(787, 39, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(788, 39, 'service.manage', -1, '2026-12-26 09:44:25'),
+(789, 39, 'service.staff', 1, '2026-12-26 09:44:25'),
+(790, 39, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(791, 39, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(792, 39, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(793, 49, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(794, 49, 'locker.access', 1, '2026-12-26 09:44:25'),
+(795, 49, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(796, 49, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(797, 49, 'locker.items', 1, '2026-12-26 09:44:25'),
+(798, 49, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(799, 49, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(800, 49, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(801, 49, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(802, 49, 'logs.view', -1, '2026-12-26 09:44:25'),
+(803, 49, 'management.access', -1, '2026-12-26 09:44:25'),
+(804, 49, 'member.manage', -1, '2026-12-26 09:44:25'),
+(805, 49, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(806, 49, 'service.manage', -1, '2026-12-26 09:44:25'),
+(807, 49, 'service.staff', 1, '2026-12-26 09:44:25'),
+(808, 49, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(809, 49, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(810, 49, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(811, 10, 'finance.manage', 1, '2026-12-26 09:44:25'),
+(812, 10, 'locker.access', 1, '2026-12-26 09:44:25'),
+(813, 10, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(814, 10, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(815, 10, 'locker.items', 1, '2026-12-26 09:44:25'),
+(816, 10, 'locker.manage', 1, '2026-12-26 09:44:25'),
+(817, 10, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(818, 10, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(819, 10, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(820, 10, 'logs.view', 1, '2026-12-26 09:44:25'),
+(821, 10, 'management.access', 1, '2026-12-26 09:44:25'),
+(822, 10, 'member.manage', 1, '2026-12-26 09:44:25'),
+(823, 10, 'rank.manage', 1, '2026-12-26 09:44:25'),
+(824, 10, 'service.manage', 1, '2026-12-26 09:44:25'),
+(825, 10, 'service.staff', 1, '2026-12-26 09:44:25'),
+(826, 10, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(827, 10, 'vehicle.manage', 1, '2026-12-26 09:44:25'),
+(828, 10, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(829, 20, 'finance.manage', 1, '2026-12-26 09:44:25'),
+(830, 20, 'locker.access', 1, '2026-12-26 09:44:25'),
+(831, 20, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(832, 20, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(833, 20, 'locker.items', 1, '2026-12-26 09:44:25'),
+(834, 20, 'locker.manage', 1, '2026-12-26 09:44:25'),
+(835, 20, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(836, 20, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(837, 20, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(838, 20, 'logs.view', 1, '2026-12-26 09:44:25'),
+(839, 20, 'management.access', 1, '2026-12-26 09:44:25'),
+(840, 20, 'member.manage', 1, '2026-12-26 09:44:25'),
+(841, 20, 'rank.manage', 1, '2026-12-26 09:44:25'),
+(842, 20, 'service.manage', 1, '2026-12-26 09:44:25'),
+(843, 20, 'service.staff', 1, '2026-12-26 09:44:25'),
+(844, 20, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(845, 20, 'vehicle.manage', 1, '2026-12-26 09:44:25'),
+(846, 20, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(847, 30, 'finance.manage', 1, '2026-12-26 09:44:25'),
+(848, 30, 'locker.access', 1, '2026-12-26 09:44:25'),
+(849, 30, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(850, 30, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(851, 30, 'locker.items', 1, '2026-12-26 09:44:25'),
+(852, 30, 'locker.manage', 1, '2026-12-26 09:44:25'),
+(853, 30, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(854, 30, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(855, 30, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(856, 30, 'logs.view', 1, '2026-12-26 09:44:25'),
+(857, 30, 'management.access', 1, '2026-12-26 09:44:25'),
+(858, 30, 'member.manage', 1, '2026-12-26 09:44:25'),
+(859, 30, 'rank.manage', 1, '2026-12-26 09:44:25'),
+(860, 30, 'service.manage', 1, '2026-12-26 09:44:25'),
+(861, 30, 'service.staff', 1, '2026-12-26 09:44:25'),
+(862, 30, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(863, 30, 'vehicle.manage', 1, '2026-12-26 09:44:25'),
+(864, 30, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(865, 40, 'finance.manage', 1, '2026-12-26 09:44:25'),
+(866, 40, 'locker.access', 1, '2026-12-26 09:44:25'),
+(867, 40, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(868, 40, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(869, 40, 'locker.items', 1, '2026-12-26 09:44:25'),
+(870, 40, 'locker.manage', 1, '2026-12-26 09:44:25'),
+(871, 40, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(872, 40, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(873, 40, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(874, 40, 'logs.view', 1, '2026-12-26 09:44:25'),
+(875, 40, 'management.access', 1, '2026-12-26 09:44:25'),
+(876, 40, 'member.manage', 1, '2026-12-26 09:44:25'),
+(877, 40, 'rank.manage', 1, '2026-12-26 09:44:25'),
+(878, 40, 'service.manage', 1, '2026-12-26 09:44:25'),
+(879, 40, 'service.staff', 1, '2026-12-26 09:44:25'),
+(880, 40, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(881, 40, 'vehicle.manage', 1, '2026-12-26 09:44:25'),
+(882, 40, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(883, 50, 'finance.manage', 1, '2026-12-26 09:44:25'),
+(884, 50, 'locker.access', 1, '2026-12-26 09:44:25'),
+(885, 50, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(886, 50, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(887, 50, 'locker.items', 1, '2026-12-26 09:44:25'),
+(888, 50, 'locker.manage', 1, '2026-12-26 09:44:25'),
+(889, 50, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(890, 50, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(891, 50, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(892, 50, 'logs.view', 1, '2026-12-26 09:44:25'),
+(893, 50, 'management.access', 1, '2026-12-26 09:44:25'),
+(894, 50, 'member.manage', 1, '2026-12-26 09:44:25'),
+(895, 50, 'rank.manage', 1, '2026-12-26 09:44:25'),
+(896, 50, 'service.manage', 1, '2026-12-26 09:44:25'),
+(897, 50, 'service.staff', 1, '2026-12-26 09:44:25'),
+(898, 50, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(899, 50, 'vehicle.manage', 1, '2026-12-26 09:44:25'),
+(900, 50, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(901, 51, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(902, 51, 'locker.access', 1, '2026-12-26 09:44:25'),
+(903, 51, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(904, 51, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(905, 51, 'locker.items', 1, '2026-12-26 09:44:25'),
+(906, 51, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(907, 51, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(908, 51, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(909, 51, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(910, 51, 'logs.view', -1, '2026-12-26 09:44:25'),
+(911, 51, 'management.access', -1, '2026-12-26 09:44:25'),
+(912, 51, 'member.manage', -1, '2026-12-26 09:44:25'),
+(913, 51, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(914, 51, 'service.manage', -1, '2026-12-26 09:44:25'),
+(915, 51, 'service.staff', 1, '2026-12-26 09:44:25'),
+(916, 51, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(917, 51, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(918, 51, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(919, 52, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(920, 52, 'locker.access', 1, '2026-12-26 09:44:25'),
+(921, 52, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(922, 52, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(923, 52, 'locker.items', 1, '2026-12-26 09:44:25'),
+(924, 52, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(925, 52, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(926, 52, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(927, 52, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(928, 52, 'logs.view', -1, '2026-12-26 09:44:25'),
+(929, 52, 'management.access', -1, '2026-12-26 09:44:25'),
+(930, 52, 'member.manage', -1, '2026-12-26 09:44:25'),
+(931, 52, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(932, 52, 'service.manage', -1, '2026-12-26 09:44:25'),
+(933, 52, 'service.staff', 1, '2026-12-26 09:44:25'),
+(934, 52, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(935, 52, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(936, 52, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(937, 53, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(938, 53, 'locker.access', 1, '2026-12-26 09:44:25'),
+(939, 53, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(940, 53, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(941, 53, 'locker.items', 1, '2026-12-26 09:44:25'),
+(942, 53, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(943, 53, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(944, 53, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(945, 53, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(946, 53, 'logs.view', -1, '2026-12-26 09:44:25'),
+(947, 53, 'management.access', -1, '2026-12-26 09:44:25'),
+(948, 53, 'member.manage', -1, '2026-12-26 09:44:25'),
+(949, 53, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(950, 53, 'service.manage', -1, '2026-12-26 09:44:25'),
+(951, 53, 'service.staff', 1, '2026-12-26 09:44:25'),
+(952, 53, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(953, 53, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(954, 53, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(955, 54, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(956, 54, 'locker.access', 1, '2026-12-26 09:44:25');
+INSERT INTO `faction_tier_permissions` (`id`, `tier_id`, `permission_key`, `permission_state`, `updated_at`) VALUES
+(957, 54, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(958, 54, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(959, 54, 'locker.items', 1, '2026-12-26 09:44:25'),
+(960, 54, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(961, 54, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(962, 54, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(963, 54, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(964, 54, 'logs.view', -1, '2026-12-26 09:44:25'),
+(965, 54, 'management.access', -1, '2026-12-26 09:44:25'),
+(966, 54, 'member.manage', -1, '2026-12-26 09:44:25'),
+(967, 54, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(968, 54, 'service.manage', -1, '2026-12-26 09:44:25'),
+(969, 54, 'service.staff', 1, '2026-12-26 09:44:25'),
+(970, 54, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(971, 54, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(972, 54, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(973, 55, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(974, 55, 'locker.access', 1, '2026-12-26 09:44:25'),
+(975, 55, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(976, 55, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(977, 55, 'locker.items', 1, '2026-12-26 09:44:25'),
+(978, 55, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(979, 55, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(980, 55, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(981, 55, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(982, 55, 'logs.view', -1, '2026-12-26 09:44:25'),
+(983, 55, 'management.access', -1, '2026-12-26 09:44:25'),
+(984, 55, 'member.manage', -1, '2026-12-26 09:44:25'),
+(985, 55, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(986, 55, 'service.manage', -1, '2026-12-26 09:44:25'),
+(987, 55, 'service.staff', 1, '2026-12-26 09:44:25'),
+(988, 55, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(989, 55, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(990, 55, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(991, 56, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(992, 56, 'locker.access', 1, '2026-12-26 09:44:25'),
+(993, 56, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(994, 56, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(995, 56, 'locker.items', 1, '2026-12-26 09:44:25'),
+(996, 56, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(997, 56, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(998, 56, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(999, 56, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(1000, 56, 'logs.view', -1, '2026-12-26 09:44:25'),
+(1001, 56, 'management.access', -1, '2026-12-26 09:44:25'),
+(1002, 56, 'member.manage', -1, '2026-12-26 09:44:25'),
+(1003, 56, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(1004, 56, 'service.manage', -1, '2026-12-26 09:44:25'),
+(1005, 56, 'service.staff', 1, '2026-12-26 09:44:25'),
+(1006, 56, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(1007, 56, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(1008, 56, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(1009, 57, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(1010, 57, 'locker.access', 1, '2026-12-26 09:44:25'),
+(1011, 57, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(1012, 57, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(1013, 57, 'locker.items', 1, '2026-12-26 09:44:25'),
+(1014, 57, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(1015, 57, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(1016, 57, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(1017, 57, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(1018, 57, 'logs.view', -1, '2026-12-26 09:44:25'),
+(1019, 57, 'management.access', -1, '2026-12-26 09:44:25'),
+(1020, 57, 'member.manage', -1, '2026-12-26 09:44:25'),
+(1021, 57, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(1022, 57, 'service.manage', -1, '2026-12-26 09:44:25'),
+(1023, 57, 'service.staff', 1, '2026-12-26 09:44:25'),
+(1024, 57, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(1025, 57, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(1026, 57, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(1027, 58, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(1028, 58, 'locker.access', 1, '2026-12-26 09:44:25'),
+(1029, 58, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(1030, 58, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(1031, 58, 'locker.items', 1, '2026-12-26 09:44:25'),
+(1032, 58, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(1033, 58, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(1034, 58, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(1035, 58, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(1036, 58, 'logs.view', -1, '2026-12-26 09:44:25'),
+(1037, 58, 'management.access', -1, '2026-12-26 09:44:25'),
+(1038, 58, 'member.manage', -1, '2026-12-26 09:44:25'),
+(1039, 58, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(1040, 58, 'service.manage', -1, '2026-12-26 09:44:25'),
+(1041, 58, 'service.staff', 1, '2026-12-26 09:44:25'),
+(1042, 58, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(1043, 58, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(1044, 58, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(1045, 59, 'finance.manage', -1, '2026-12-26 09:44:25'),
+(1046, 59, 'locker.access', 1, '2026-12-26 09:44:25'),
+(1047, 59, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(1048, 59, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(1049, 59, 'locker.items', 1, '2026-12-26 09:44:25'),
+(1050, 59, 'locker.manage', -1, '2026-12-26 09:44:25'),
+(1051, 59, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(1052, 59, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(1053, 59, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(1054, 59, 'logs.view', -1, '2026-12-26 09:44:25'),
+(1055, 59, 'management.access', -1, '2026-12-26 09:44:25'),
+(1056, 59, 'member.manage', -1, '2026-12-26 09:44:25'),
+(1057, 59, 'rank.manage', -1, '2026-12-26 09:44:25'),
+(1058, 59, 'service.manage', -1, '2026-12-26 09:44:25'),
+(1059, 59, 'service.staff', 1, '2026-12-26 09:44:25'),
+(1060, 59, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(1061, 59, 'vehicle.manage', -1, '2026-12-26 09:44:25'),
+(1062, 59, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(1063, 60, 'finance.manage', 1, '2026-12-26 09:44:25'),
+(1064, 60, 'locker.access', 1, '2026-12-26 09:44:25'),
+(1065, 60, 'locker.armor', 1, '2026-12-26 09:44:25'),
+(1066, 60, 'locker.duty', 1, '2026-12-26 09:44:25'),
+(1067, 60, 'locker.items', 1, '2026-12-26 09:44:25'),
+(1068, 60, 'locker.manage', 1, '2026-12-26 09:44:25'),
+(1069, 60, 'locker.medical', 1, '2026-12-26 09:44:25'),
+(1070, 60, 'locker.uniform', 1, '2026-12-26 09:44:25'),
+(1071, 60, 'locker.weapon', 1, '2026-12-26 09:44:25'),
+(1072, 60, 'logs.view', 1, '2026-12-26 09:44:25'),
+(1073, 60, 'management.access', 1, '2026-12-26 09:44:25'),
+(1074, 60, 'member.manage', 1, '2026-12-26 09:44:25'),
+(1075, 60, 'rank.manage', 1, '2026-12-26 09:44:25'),
+(1076, 60, 'service.manage', 1, '2026-12-26 09:44:25'),
+(1077, 60, 'service.staff', 1, '2026-12-26 09:44:25'),
+(1078, 60, 'vehicle.access', 1, '2026-12-26 09:44:25'),
+(1079, 60, 'vehicle.manage', 1, '2026-12-26 09:44:25'),
+(1080, 60, 'vehicle.repair', 1, '2026-12-26 09:44:25'),
+(2048, 1, 'arrest.use', 1, '2026-12-26 09:49:21'),
+(2049, 2, 'arrest.use', 1, '2026-12-26 09:49:21'),
+(2050, 3, 'arrest.use', 1, '2026-12-26 09:49:21'),
+(2051, 4, 'arrest.use', 1, '2026-12-26 09:49:21'),
+(2052, 5, 'arrest.use', 1, '2026-12-26 09:49:21'),
+(2053, 6, 'arrest.use', 1, '2026-12-26 09:49:21'),
+(2054, 7, 'arrest.use', 1, '2026-12-26 09:49:21'),
+(2055, 8, 'arrest.use', 1, '2026-12-26 09:49:21'),
+(2056, 9, 'arrest.use', 1, '2026-12-26 09:49:21'),
+(2057, 10, 'arrest.use', 1, '2026-12-26 09:49:21');
 
 -- --------------------------------------------------------
 
@@ -2209,7 +3634,7 @@ CREATE TABLE `faction_vehicles` (
 --
 
 INSERT INTO `faction_vehicles` (`id`, `faction_id`, `model_id`, `color1`, `color2`, `home_garage_id`, `responsible_id`, `broke`, `vehicle_health`, `component_cost`, `is_spawned`, `repairing`, `broke_at`, `active`) VALUES
-(1, 1, 497, 0, 0, 1, 0, 0, 1000, 10, 0, 0, NULL, 1);
+(1, 1, 497, 0, 0, 1, 1, 0, 1000, 10, 0, 0, NULL, 1);
 
 -- --------------------------------------------------------
 
@@ -2261,6 +3686,32 @@ INSERT INTO `faction_vehpoint_legacy_backup` (`id`, `owner`, `type`, `posx`, `po
 (6, 0, 2, 1422.9, -1794.81, 33.4297, 34.1903, 0, 0),
 (7, 0, 4, 741.293, -1348.69, 25.2202, 184.882, 0, 0),
 (8, 0, 5, 315.199, -1842.42, 3.5412, 81.7883, 0, 0);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_weapon_settings`
+--
+
+CREATE TABLE `faction_weapon_settings` (
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `weapon_id` smallint(5) UNSIGNED NOT NULL,
+  `ammo_per_take` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `enabled` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_weapon_settings`
+--
+
+INSERT INTO `faction_weapon_settings` (`faction_id`, `weapon_id`, `ammo_per_take`, `enabled`, `updated_at`) VALUES
+(1, 3, 0, 1, '2026-12-26 09:44:25'),
+(1, 22, 100, 1, '2026-12-26 09:44:25'),
+(1, 24, 100, 1, '2026-12-26 09:44:25'),
+(1, 29, 120, 1, '2026-12-26 09:44:25'),
+(1, 31, 120, 1, '2026-12-26 09:44:25'),
+(1, 34, 30, 1, '2026-12-26 09:44:25');
 
 -- --------------------------------------------------------
 
@@ -2461,8 +3912,8 @@ CREATE TABLE `fish_points` (
 --
 
 INSERT INTO `fish_points` (`id`, `max_fish_id`, `radius`, `fish_id_a`, `fish_id_b`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `created_by`, `created_at`, `updated_at`) VALUES
-(1, 6, 10, 3, 2, 381.662, -2087.86, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779386, 1798191778),
-(2, 5, 10, 3, 1, 386.93, -2088.1, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779038, 1798191778);
+(1, 6, 10, 3, 4, 381.662, -2087.86, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779386, 1798248963),
+(2, 5, 10, 2, 3, 386.93, -2088.1, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779038, 1798248963);
 
 -- --------------------------------------------------------
 
@@ -3156,7 +4607,9 @@ INSERT INTO `loglogin` (`no`, `username`, `reg_id`, `password`, `time`) VALUES
 (315, 'pectoree', 1, 'akunkecil', '2026-12-25 03:53:53'),
 (316, 'pectoree', 1, 'akunkecil', '2026-12-25 09:56:43'),
 (317, 'pectoree', 1, 'akunkecil', '2026-12-25 16:14:38'),
-(318, 'pectoree', 1, 'akunkecil', '2026-12-25 17:45:23');
+(318, 'pectoree', 1, 'akunkecil', '2026-12-25 17:45:23'),
+(319, 'pectoree', 1, 'akunkecil', '2026-12-25 18:20:01'),
+(320, 'pectoree', 1, 'akunkecil', '2026-12-25 19:36:48');
 
 -- --------------------------------------------------------
 
@@ -3200,7 +4653,8 @@ INSERT INTO `logstaff` (`command`, `admin`, `adminid`, `player`, `playerid`, `st
 ('SETMONEY', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1000', 1797928254),
 ('SETMONEY', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '10000', 1797928289),
 ('SETLEADER', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1', 1798164161),
-('SETLEADER', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1', 1798187051);
+('SETLEADER', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1', 1798187051),
+('SETLEADER', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1', 1798199385);
 
 -- --------------------------------------------------------
 
@@ -3637,7 +5091,7 @@ CREATE TABLE `players` (
 --
 
 INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `bankcard_expiry`, `invoice_count`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `radarin`, `radar_cooldown_until`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `stress`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `fish_sell_txn`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `helptype`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`, `faction_duty_minutes`, `faction_armor`, `drug_use_count`, `drug_test_value`, `drug_test_time`, `health_cert_time`, `testdrug`, `criminal_cert_time`) VALUES
-(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 10, 12, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-25 17:52:15', 10496, 500, 236852, 0, 0, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 13, 5, 22, 2568, 137, 0, 1, '22/04/1999', -1, -1, -1, 247.879, 114.864, 1003.54, 237.485, 10, 1500000001, 100, 0, 50, 35, 44, 0, 0, 0, 0, 0, 1, 6, 1, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 13, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 10, 12, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-25 19:55:30', 10496, 500, 236852, 0, 0, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 13, 26, 29, 235, 137, 311, 1, '22/04/1999', -1, -1, -1, 235.941, 117.546, 1003.52, 134.991, 10, 1500000001, 99, 0, 42, 25, 55, 0, 0, 0, 0, 240, 1, 6, 1, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 13, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -3653,8 +5107,16 @@ CREATE TABLE `player_paychecks` (
   `received_at` datetime NOT NULL DEFAULT current_timestamp(),
   `available_at` datetime NOT NULL,
   `status` tinyint(3) UNSIGNED NOT NULL DEFAULT 0 COMMENT '0=waiting/ready,1=claimed',
+  `source_salary_id` bigint(20) UNSIGNED DEFAULT NULL,
   `claimed_at` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `player_paychecks`
+--
+
+INSERT INTO `player_paychecks` (`id`, `owner`, `info`, `amount`, `received_at`, `available_at`, `status`, `source_salary_id`, `claimed_at`) VALUES
+(1, 1, 'Duty/Taxi Paycheck', 216, '2026-12-26 10:05:13', '2026-12-26 10:35:13', 0, 1, NULL);
 
 -- --------------------------------------------------------
 
@@ -3787,7 +5249,8 @@ CREATE TABLE `rental_expiry_notices` (
 
 INSERT INTO `rental_expiry_notices` (`id`, `owner_id`, `vehicle_model`, `transferred_items`, `created_at`, `delivered_at`) VALUES
 (1, 1, 454, 0, 1797860484, 1797860484),
-(2, 1, 543, 6, 1797938664, 1797938664);
+(2, 1, 543, 6, 1797938664, 1797938664),
+(3, 1, 462, 0, 1798198635, 1798198635);
 
 -- --------------------------------------------------------
 
@@ -3821,6 +5284,13 @@ CREATE TABLE `salary` (
   `money` int(11) NOT NULL DEFAULT 0,
   `date` varchar(36) DEFAULT ''
 ) ENGINE=MyISAM DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+--
+-- Dumping data for table `salary`
+--
+
+INSERT INTO `salary` (`id`, `owner`, `info`, `money`, `date`) VALUES
+(1, 1, 'Duty/Taxi Paycheck', 240, '2026-12-25 19:51:34');
 
 -- --------------------------------------------------------
 
@@ -4398,7 +5868,7 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (46, 37, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 96, -529.694, -2217.25, 41.5867, 36.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059870, 0),
 (48, 39, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.796, -1347.27, 12.9561, 111.824, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684060439, 0),
 (49, 38, 515, 'Roadtrain', 1, 4, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 19000, 1915.82, 41, 1180.52, -1338.55, 15.2829, 122.774, 0, 0, 3145762, 131074, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 23.278, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 23.478, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (52, 41, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1882.56, 74, -775.782, -29.2794, 47.7677, 245.323, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071035, 0),
 (53, 42, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1965.42, 86, 1272.36, -1315.27, 13.1862, 77.9766, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071162, 0),
 (54, 40, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1954.77, 56, 1465.91, -1743.07, 13.1359, 265.606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071215, 0),
@@ -4429,8 +5899,7 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (79, 60, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 95, 1135.17, -2034.66, 68.7052, 266.719, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081127, 0),
 (80, 61, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 816.798, -1341.89, 13.2198, 78.8446, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081260, 0),
 (81, 16, 422, 'Bobcat', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10000, 2000, 99, 1124.02, -1385.57, 13.8427, 89.4088, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684082769, 0),
-(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 380.02, -2045.79, 8.9472, 170.787, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(93, 1, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 1150.55, -2036.63, 69.6071, 90.4882, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1798195348, 0);
+(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 380.02, -2045.79, 9.1472, 170.787, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -4672,6 +6141,20 @@ ALTER TABLE `faction_crafting`
   ADD UNIQUE KEY `uq_faction_recipe` (`faction_id`,`recipe_key`);
 
 --
+-- Indexes for table `faction_craft_ingredients`
+--
+ALTER TABLE `faction_craft_ingredients`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_recipe_ingredient` (`recipe_id`,`item_type`,`item_key`);
+
+--
+-- Indexes for table `faction_craft_recipes`
+--
+ALTER TABLE `faction_craft_recipes`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_faction_craft_table` (`faction_id`,`table_type`,`enabled`);
+
+--
 -- Indexes for table `faction_finance`
 --
 ALTER TABLE `faction_finance`
@@ -4703,6 +6186,12 @@ ALTER TABLE `faction_invoices`
   ADD KEY `idx_invoice_due` (`status`,`due_at`,`id`);
 
 --
+-- Indexes for table `faction_locker_access`
+--
+ALTER TABLE `faction_locker_access`
+  ADD PRIMARY KEY (`faction_id`,`category_key`);
+
+--
 -- Indexes for table `faction_logs`
 --
 ALTER TABLE `faction_logs`
@@ -4722,6 +6211,22 @@ ALTER TABLE `faction_mdc_points`
 ALTER TABLE `faction_permissions`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uq_faction_permission` (`faction_id`,`rank_level`,`permission_key`);
+
+--
+-- Indexes for table `faction_permission_presence`
+--
+ALTER TABLE `faction_permission_presence`
+  ADD PRIMARY KEY (`player_id`),
+  ADD KEY `idx_faction_permission_presence` (`faction_id`,`tier_id`),
+  ADD KEY `fk_faction_permission_presence_tier` (`tier_id`);
+
+--
+-- Indexes for table `faction_permission_tiers`
+--
+ALTER TABLE `faction_permission_tiers`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_tier_name` (`faction_id`,`tier_name`),
+  ADD KEY `idx_faction_tier_order` (`faction_id`,`sort_order`,`id`);
 
 --
 -- Indexes for table `faction_points`
@@ -4759,12 +6264,26 @@ ALTER TABLE `faction_storage`
   ADD UNIQUE KEY `uq_faction_storage` (`faction_id`,`item_type`,`item_key`);
 
 --
+-- Indexes for table `faction_storage_catalog`
+--
+ALTER TABLE `faction_storage_catalog`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_storage_catalog` (`faction_id`,`item_type`,`item_key`);
+
+--
 -- Indexes for table `faction_storage_items`
 --
 ALTER TABLE `faction_storage_items`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uq_faction_storage_slot` (`faction_id`,`slot_id`),
   ADD KEY `idx_faction_storage_item` (`faction_id`,`item_name`);
+
+--
+-- Indexes for table `faction_tier_permissions`
+--
+ALTER TABLE `faction_tier_permissions`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_tier_permission` (`tier_id`,`permission_key`);
 
 --
 -- Indexes for table `faction_uniforms`
@@ -4790,6 +6309,12 @@ ALTER TABLE `faction_vehpoint`
 --
 ALTER TABLE `faction_vehpoint_legacy_backup`
   ADD PRIMARY KEY (`id`);
+
+--
+-- Indexes for table `faction_weapon_settings`
+--
+ALTER TABLE `faction_weapon_settings`
+  ADD PRIMARY KEY (`faction_id`,`weapon_id`);
 
 --
 -- Indexes for table `familys`
@@ -5005,6 +6530,7 @@ ALTER TABLE `players`
 --
 ALTER TABLE `player_paychecks`
   ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_paycheck_salary` (`source_salary_id`),
   ADD KEY `idx_paycheck_owner` (`owner`,`status`,`available_at`,`id`);
 
 --
@@ -5207,6 +6733,18 @@ ALTER TABLE `faction_crafting`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `faction_craft_ingredients`
+--
+ALTER TABLE `faction_craft_ingredients`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
+
+--
+-- AUTO_INCREMENT for table `faction_craft_recipes`
+--
+ALTER TABLE `faction_craft_recipes`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `faction_finance`
 --
 ALTER TABLE `faction_finance`
@@ -5216,7 +6754,7 @@ ALTER TABLE `faction_finance`
 -- AUTO_INCREMENT for table `faction_food_recipes`
 --
 ALTER TABLE `faction_food_recipes`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT for table `faction_garages`
@@ -5234,7 +6772,7 @@ ALTER TABLE `faction_invoices`
 -- AUTO_INCREMENT for table `faction_logs`
 --
 ALTER TABLE `faction_logs`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=21;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=40;
 
 --
 -- AUTO_INCREMENT for table `faction_mdc_points`
@@ -5246,13 +6784,19 @@ ALTER TABLE `faction_mdc_points`
 -- AUTO_INCREMENT for table `faction_permissions`
 --
 ALTER TABLE `faction_permissions`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1286;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1304;
+
+--
+-- AUTO_INCREMENT for table `faction_permission_tiers`
+--
+ALTER TABLE `faction_permission_tiers`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=64;
 
 --
 -- AUTO_INCREMENT for table `faction_points`
 --
 ALTER TABLE `faction_points`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=24;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
 
 --
 -- AUTO_INCREMENT for table `faction_ranks`
@@ -5270,7 +6814,7 @@ ALTER TABLE `faction_recipes`
 -- AUTO_INCREMENT for table `faction_services`
 --
 ALTER TABLE `faction_services`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=18;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=19;
 
 --
 -- AUTO_INCREMENT for table `faction_storage`
@@ -5279,10 +6823,22 @@ ALTER TABLE `faction_storage`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `faction_storage_catalog`
+--
+ALTER TABLE `faction_storage_catalog`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `faction_storage_items`
 --
 ALTER TABLE `faction_storage_items`
   MODIFY `id` int(10) UNSIGNED NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `faction_tier_permissions`
+--
+ALTER TABLE `faction_tier_permissions`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `faction_vehicles`
@@ -5354,7 +6910,7 @@ ALTER TABLE `inventory`
 -- AUTO_INCREMENT for table `loglogin`
 --
 ALTER TABLE `loglogin`
-  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=319;
+  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=321;
 
 --
 -- AUTO_INCREMENT for table `phonebook`
@@ -5372,7 +6928,7 @@ ALTER TABLE `players`
 -- AUTO_INCREMENT for table `player_paychecks`
 --
 ALTER TABLE `player_paychecks`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `privatefarm_storage_items`
@@ -5390,13 +6946,13 @@ ALTER TABLE `rental_custom_models`
 -- AUTO_INCREMENT for table `rental_expiry_notices`
 --
 ALTER TABLE `rental_expiry_notices`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `salary`
 --
 ALTER TABLE `salary`
-  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT for table `toys`
@@ -5445,6 +7001,18 @@ ALTER TABLE `faction_crafting`
   ADD CONSTRAINT `fk_faction_crafting` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
 
 --
+-- Constraints for table `faction_craft_ingredients`
+--
+ALTER TABLE `faction_craft_ingredients`
+  ADD CONSTRAINT `fk_faction_craft_ingredient_recipe` FOREIGN KEY (`recipe_id`) REFERENCES `faction_craft_recipes` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_craft_recipes`
+--
+ALTER TABLE `faction_craft_recipes`
+  ADD CONSTRAINT `fk_faction_craft_recipe_faction` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
 -- Constraints for table `faction_finance`
 --
 ALTER TABLE `faction_finance`
@@ -5469,6 +7037,12 @@ ALTER TABLE `faction_invoices`
   ADD CONSTRAINT `fk_faction_invoice` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`);
 
 --
+-- Constraints for table `faction_locker_access`
+--
+ALTER TABLE `faction_locker_access`
+  ADD CONSTRAINT `fk_faction_locker_access_faction` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
 -- Constraints for table `faction_logs`
 --
 ALTER TABLE `faction_logs`
@@ -5485,6 +7059,18 @@ ALTER TABLE `faction_mdc_points`
 --
 ALTER TABLE `faction_permissions`
   ADD CONSTRAINT `fk_faction_permissions` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_permission_presence`
+--
+ALTER TABLE `faction_permission_presence`
+  ADD CONSTRAINT `fk_faction_permission_presence_tier` FOREIGN KEY (`tier_id`) REFERENCES `faction_permission_tiers` (`id`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `faction_permission_tiers`
+--
+ALTER TABLE `faction_permission_tiers`
+  ADD CONSTRAINT `fk_faction_permission_tier_faction` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `faction_points`
@@ -5517,10 +7103,22 @@ ALTER TABLE `faction_storage`
   ADD CONSTRAINT `fk_faction_storage` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
 
 --
+-- Constraints for table `faction_storage_catalog`
+--
+ALTER TABLE `faction_storage_catalog`
+  ADD CONSTRAINT `fk_faction_storage_catalog_faction` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
 -- Constraints for table `faction_storage_items`
 --
 ALTER TABLE `faction_storage_items`
   ADD CONSTRAINT `fk_faction_storage_items` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_tier_permissions`
+--
+ALTER TABLE `faction_tier_permissions`
+  ADD CONSTRAINT `fk_faction_tier_permission_tier` FOREIGN KEY (`tier_id`) REFERENCES `faction_permission_tiers` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `faction_uniforms`
@@ -5533,6 +7131,12 @@ ALTER TABLE `faction_uniforms`
 --
 ALTER TABLE `faction_vehicles`
   ADD CONSTRAINT `fk_faction_vehicles` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_weapon_settings`
+--
+ALTER TABLE `faction_weapon_settings`
+  ADD CONSTRAINT `fk_faction_weapon_settings_faction` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
