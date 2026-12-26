@@ -239,8 +239,10 @@ jobs:
               const colorNormalizationReport = [];
               for (const setter of ['TextDrawColor', 'TextDrawBackgroundColor', 'TextDrawBoxColor']) {
                 const sourceSetter = setter.replace(/^TextDraw/, 'PlayerTextDraw');
-                const sourceNumericPattern = new RegExp('\\b(?:' + setter + '|' + sourceSetter + ')\\s*\\(\\s*[^,]+,\\s*-?\\d+\\b', 'g');
-                const sourceNumericCount = (originalContent.match(sourceNumericPattern) || []).length;
+                const globalNumericPattern = new RegExp('\\b' + setter + '\\s*\\(\\s*[^,]+,\\s*-?\\d+\\b', 'g');
+                const playerNumericPattern = new RegExp('\\b' + sourceSetter + '\\s*\\(\\s*playerid\\s*,\\s*[^,]+,\\s*-?\\d+\\b', 'g');
+                const sourceNumericCount = (originalContent.match(globalNumericPattern) || []).length +
+                  (originalContent.match(playerNumericPattern) || []).length;
                 const pattern = new RegExp('\\b' + setter + '\\s*\\(\\s*([^,]+),\\s*(-?\\d+)\\b', 'g');
                 let replacements = 0;
                 sourceContent = sourceContent.replace(pattern, (whole, name, value) => {
