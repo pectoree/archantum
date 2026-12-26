@@ -272,48 +272,38 @@ public FE_OnWeaponConfigs(playerid,playerdbid)
 }
 stock FE_ShowWeaponPreview(playerid)
 {
-    new list[4096],line[96],label[32];
+    if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||FE_Faction[playerid]<1)
+        return Error(playerid,"Sesi edit Faction Storage tidak valid. Buka kembali /editfaction.");
+
     for(new i;i<sizeof(FE_WeaponIds)&&i<FE_MAX_WEAPON_PICK;i++)
-    {
         FE_WeaponPickIds[playerid][i]=FE_WeaponIds[i];
-        switch(FE_WeaponIds[i])
-        {
-            case 16: format(label,sizeof(label),"Grenade");
-            case 17: format(label,sizeof(label),"Tear Gas");
-            case 18: format(label,sizeof(label),"Molotov");
-            case 22: format(label,sizeof(label),"Pistol");
-            case 23: format(label,sizeof(label),"Silenced Pistol");
-            case 24: format(label,sizeof(label),"Desert Eagle");
-            case 25: format(label,sizeof(label),"Shotgun");
-            case 26: format(label,sizeof(label),"Sawn-Off");
-            case 27: format(label,sizeof(label),"Combat Shotgun");
-            case 28: format(label,sizeof(label),"Micro SMG");
-            case 29: format(label,sizeof(label),"MP5");
-            case 30: format(label,sizeof(label),"AK-47");
-            case 31: format(label,sizeof(label),"M4");
-            case 32: format(label,sizeof(label),"TEC-9");
-            case 33: format(label,sizeof(label),"Rifle");
-            case 34: format(label,sizeof(label),"Sniper Rifle");
-            case 35: format(label,sizeof(label),"Rocket Launcher");
-            case 36: format(label,sizeof(label),"Heat-Seeking");
-            case 37: format(label,sizeof(label),"Flamethrower");
-            case 38: format(label,sizeof(label),"Minigun");
-            case 39: format(label,sizeof(label),"Satchel");
-            case 40: format(label,sizeof(label),"Detonator");
-            case 41: format(label,sizeof(label),"Spray Can");
-            case 42: format(label,sizeof(label),"Fire Extinguisher");
-            case 43: format(label,sizeof(label),"Camera");
-            case 44: format(label,sizeof(label),"Night Vision");
-            case 45: format(label,sizeof(label),"Thermal Goggles");
-            case 46: format(label,sizeof(label),"Parachute");
-            default: format(label,sizeof(label),"Weapon");
-        }
-        format(line,sizeof(line),"ID %d - %s\n",FE_WeaponIds[i],label);
-        strcat(list,line,sizeof(list));
-    }
-    return ShowPlayerDialog(playerid,FE_WEAPON_PREVIEW,DIALOG_STYLE_LIST,
-        "Faction Storage - Select Weapon",list,"Select","Cancel");
+
+    return FactionUI_Open(playerid,FUI_WEAPON,sizeof(FE_WeaponIds),
+        "Faction Storage - Select Weapon","Choose a weapon to configure its ammo.");
 }
+
+public FactionEditor_OnWeaponSelected(playerid, weaponid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pAdmin]<5||
+        FE_PlayerDbId[playerid]!=pData[playerid][pID]||FE_Faction[playerid]<1)
+        return Error(playerid,"Sesi edit Faction Storage sudah tidak valid.");
+
+    new bool:found=false;
+    for(new i;i<sizeof(FE_WeaponIds);i++)
+    {
+        if(FE_WeaponIds[i]==weaponid)
+        {
+            found=true;
+            break;
+        }
+    }
+    if(!found) return Error(playerid,"Weapon yang dipilih tidak tersedia.");
+
+    FE_WeaponSelected[playerid]=weaponid;
+    return ShowPlayerDialog(playerid,FE_WEAPON_AMMO,DIALOG_STYLE_INPUT,
+        "Weapon Ammo Settings","Masukkan ammo yang diberikan setiap mengambil 1 senjata (0-10000):","Save","Cancel");
+}
+
 stock FE_SaveWeaponConfig(playerid,ammo)
 {
     if(FE_WeaponSelected[playerid]<1||ammo<0||ammo>10000) return Error(playerid,"Weapon atau ammo tidak valid.");
