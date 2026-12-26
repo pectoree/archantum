@@ -36,6 +36,7 @@
 #define FC_MAX_LOCKER_POINTS 32
 
 forward FactionTable_AdminEdit(playerid,factionid);
+forward FactionPerm_ShowTiersForFaction(playerid,factionid);
 #define FC_MAX_GPS 64
 #define FC_LACT_OPEN 0
 #define FC_LACT_DUTY 1
