@@ -641,6 +641,7 @@ forward FE_ShowLockerCats(playerid,factionid);
 stock FactionCore_ShowEditMenu(playerid,factionid)
 {
     FC_EditFaction[playerid]=factionid;
+    FC_EditFactionDbId[playerid]=pData[playerid][pID];
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_EDIT_MENU,DIALOG_STYLE_LIST,"Edit Faction",
         "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nRank Management\nPaycheck Configuration\nFaction Storage Capacity\nFaction Locker Settings\nFaction Point Management\nFaction Storage Settings\nTable Recipe Settings",
@@ -1104,20 +1105,21 @@ CMD:editfaction(playerid,params[])
     if(!strcmp(type,"locker",true))
     {
         if(isnull(value)) return FactionCore_ShowLockerEditor(playerid,id);
-        new action[20],rank,skin;
-        if(sscanf(value,"s[20]D(0)D(0)",action,rank,skin)) return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] [skinid] / weapon]");
+        new action[20],rank;
+        if(sscanf(value,"s[20]D(0)",action,rank)) return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] / weapon]");
         if(!strcmp(action,"add",true)) return FactionCore_AddLockerPoint(playerid,id);
         if(!strcmp(action,"skin",true))
         {
-            if(rank<1||rank>20||skin<0||skin>311) return Error(playerid,"Rank 1-20 dan Skin ID 0-311.");
-            mysql_format(g_SQL,query,sizeof(query),"INSERT INTO faction_uniforms(faction_id,rank_level,skin_id) VALUES(%d,%d,%d) ON DUPLICATE KEY UPDATE skin_id=VALUES(skin_id)",id,rank,skin);
-            mysql_tquery(g_SQL,query);
-            FactionCore_Log(id,pData[playerid][pID],"LOCKER_SKIN",value);
-            return Info(playerid,"Uniform rank %d disimpan dengan Skin ID %d.",rank,skin);
+            if(rank<1||rank>20) return Error(playerid,"Rank ID harus berada di antara 1 sampai 20.");
+            FC_EditFaction[playerid]=id;
+            FC_EditFactionDbId[playerid]=pData[playerid][pID];
+            FC_PendingSkinRank[playerid]=rank;
+            return FactionUI_Open(playerid,FUI_SKIN,312,
+                "Faction Locker - Uniform Skin","Select a skin ID for the chosen rank.");
         }
         if(!strcmp(action,"weapon",true)) return FactionEditor_ShowStorageMenu(playerid,id);
         if(isnull(action)||!strcmp(action,"location",true)) return FactionCore_SavePoint(playerid,id,"locker");
-        return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] [skinid] / weapon]");
+        return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] / weapon]");
     }
     if(!strcmp(type,"point",true))
     {
