@@ -235,7 +235,7 @@ stock FactionEditor_ShowStorageMenu(playerid,factionid)
     FE_Faction[playerid]=factionid;
     FE_PlayerDbId[playerid]=pData[playerid][pID];
     return ShowPlayerDialog(playerid,FE_STORAGE_MENU,DIALOG_STYLE_LIST,"Faction Storage Settings",
-        "Add / Enable Item\nView Configured Items\nWeapon Models (Preview)\nManage Weapon List","Select","Back");
+        "Add / Enable Item\nView Configured Items\nWeapon Models\nManage Weapon List","Select","Back");
 }
 stock FE_LoadWeaponConfigs(playerid)
 {
@@ -267,7 +267,7 @@ public FE_OnWeaponConfigs(playerid,playerdbid)
     return ShowPlayerDialog(playerid,FE_WEAPON_LIST,DIALOG_STYLE_TABLIST_HEADERS,
         "Faction Storage - Weapon List",list,"Toggle","Back");
 }
-stock FE_ShowWeaponPreview(playerid)
+stock FE_ShowWeaponSelector(playerid)
 {
     if(pData[playerid][pAdmin]<5||FE_PlayerDbId[playerid]!=pData[playerid][pID]||FE_Faction[playerid]<1)
         return Error(playerid,"Sesi edit Faction Storage tidak valid. Buka kembali /editfaction.");
@@ -589,7 +589,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
         if(!response) return FactionCore_ShowEditMenu(playerid,FE_Faction[playerid]);
         if(listitem==0) return FactionEditor_AddStorageItem(playerid);
         if(listitem==1) return FactionEditor_LoadStorageItems(playerid);
-        if(listitem==2) return FE_ShowWeaponPreview(playerid);
+        if(listitem==2) return FE_ShowWeaponSelector(playerid);
         if(listitem==3) return FE_LoadWeaponConfigs(playerid);
         return 1;
     }
@@ -607,7 +607,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FE_WEAPON_AMMO)
     {
-        if(!response) return FE_ShowWeaponPreview(playerid);
+        if(!response) return FE_ShowWeaponSelector(playerid);
         if(!IsNumeric(inputtext)) return Error(playerid,"Ammo harus berupa angka.");
         return FE_SaveWeaponConfig(playerid,strval(inputtext));
     }
