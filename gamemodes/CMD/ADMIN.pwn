@@ -3259,9 +3259,10 @@ stock Admin_SetFactionPersist(playerid,otherid,factionid,ranklevel,const faction
     mysql_format(g_SQL,query,sizeof(query),
         "UPDATE players SET faction=%d,factionrank=%d,factionlead=0,duty=0,dutytime=0,faction_duty_minutes=0 WHERE reg_id=%d",
         factionid,ranklevel,AF_TargetDbId[playerid]);
-    mysql_tquery(g_SQL,query,"Admin_OnFactionPersist","dddddd",
+    if(!mysql_tquery(g_SQL,query,"Admin_OnFactionPersist","dddddd",
         playerid,AF_ActorDbId[playerid],AF_TargetDbId[playerid],
-        factionid,ranklevel,otherid);
+        factionid,ranklevel,otherid))
+        return Error(playerid,"Query setfaction gagal dimasukkan ke MySQL. Coba lagi dan periksa log server.");
     Info(playerid,"Permintaan setfaction sedang diproses...");
     return 1;
 }
@@ -3343,8 +3344,9 @@ CMD:setfaction(playerid, params[])
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT f.type FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d WHERE f.id=%d AND f.is_active=1 LIMIT 1",
         rank,fid);
-    mysql_tquery(g_SQL,query,"Admin_OnFactionRankValid","dddddd",
-        playerid,pData[playerid][pID],otherid,pData[otherid][pID],fid,rank);
+    if(!mysql_tquery(g_SQL,query,"Admin_OnFactionRankValid","dddddd",
+        playerid,pData[playerid][pID],otherid,pData[otherid][pID],fid,rank))
+        return Error(playerid,"Query validasi setfaction gagal dijalankan. Periksa koneksi database.");
     Info(playerid,"Memvalidasi faction dan rank untuk %s...",pData[otherid][pName]);
     return 1;
 }
@@ -3366,8 +3368,9 @@ stock Admin_SetLeaderSave(playerid,actorDbId,otherid,targetDbId,factionid,rankle
     mysql_format(g_SQL,query,sizeof(query),
         "UPDATE players SET faction=%d,factionrank=%d,factionlead=%d,duty=0,dutytime=0,faction_duty_minutes=0 WHERE reg_id=%d",
         factionid,ranklevel,factionid,targetDbId);
-    mysql_tquery(g_SQL,query,"Admin_OnLeaderSaved","dddddd",
-        playerid,actorDbId,otherid,targetDbId,factionid,ranklevel);
+    if(!mysql_tquery(g_SQL,query,"Admin_OnLeaderSaved","dddddd",
+        playerid,actorDbId,otherid,targetDbId,factionid,ranklevel))
+        return Error(playerid,"Query setleader gagal dimasukkan ke MySQL. Periksa koneksi database.");
     Info(playerid,"Permintaan setleader sedang diproses...");
     return 1;
 }
@@ -3450,8 +3453,9 @@ CMD:setleader(playerid, params[])
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT r.rank_level,f.type FROM faction_ranks r JOIN factions f ON f.id=r.faction_id WHERE r.faction_id=%d AND f.is_active=1 ORDER BY r.rank_level DESC LIMIT 1",
         fid);
-    mysql_tquery(g_SQL,query,"Admin_OnLeaderRank","ddddd",
-        playerid,pData[playerid][pID],otherid,pData[otherid][pID],fid);
+    if(!mysql_tquery(g_SQL,query,"Admin_OnLeaderRank","ddddd",
+        playerid,pData[playerid][pID],otherid,pData[otherid][pID],fid))
+        return Error(playerid,"Query rank tertinggi setleader gagal dijalankan. Periksa koneksi database.");
     Info(playerid,"Mencari rank tertinggi faction untuk %s...",pData[otherid][pName]);
     return 1;
 }
