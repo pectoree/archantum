@@ -110,17 +110,8 @@ jobs:
 
                   green = {"textdraw_list", "textdraw_export", "file_read"}
                   yellow = {"textdraw_create", "textdraw_update", "textdraw_import", "textdraw_preview", "file_write", "set_server_root", "update_file_tools"}
-                  if tool == "file_write":
-                      target = args.get("path")
-                      parts = target.split("/") if isinstance(target, str) else []
-                      if (not isinstance(target, str) or not target.startswith("staging/")
-                          or target.startswith("/") or "\\" in target
-                          or any(part in ("", ".", "..") for part in parts)):
-                          raise SystemExit(f"{path}: file_write hanya boleh menulis path aman di dalam staging/.")
-                      if target != "staging/TEXTDRAW.pwn":
-                          raise SystemExit(f"{path}: pilot hanya mengizinkan staging/TEXTDRAW.pwn.")
-                  if tool == "file_read" and args.get("path") != "staging/TEXTDRAW.pwn":
-                      raise SystemExit(f"{path}: file_read pilot hanya boleh membaca staging/TEXTDRAW.pwn.")
+                  if tool in {"file_write", "file_read"} and args.get("path") != "samp/staging/TEXTDRAW.pwn":
+                      raise SystemExit(f"{path}: {tool} pilot hanya boleh path persis samp/staging/TEXTDRAW.pwn.")
                   if tool == "set_server_root" and (args != {"path": "/home/container/samp"}):
                       raise SystemExit(f"{path}: set_server_root hanya boleh path persis /home/container/samp tanpa parameter tambahan.")
                   if tool == "update_file_tools" and (rid != "tdtools-20261227-install01" or args != {}):
@@ -193,7 +184,7 @@ jobs:
           let sourceSnapshot = null;
           let sourceContent = null;
           if (toolName === 'file_write' || toolName === 'file_read') {
-            if (args.path !== 'staging/TEXTDRAW.pwn') throw new Error('RED BLOCK: file operation hanya boleh staging/TEXTDRAW.pwn.');
+            if (args.path !== 'samp/staging/TEXTDRAW.pwn') throw new Error('RED BLOCK: file_read/file_write hanya boleh path persis samp/staging/TEXTDRAW.pwn.');
             sourceContent = execFileSync('git', ['show', 'FETCH_HEAD:gamemodes/DATA/TEXTDRAW.pwn'], { encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
             const bytes = Buffer.byteLength(sourceContent, 'utf8');
             const maxBytes = 256 * 1024;
@@ -214,13 +205,8 @@ jobs:
           if (!green.has(toolName) && !yellow.has(toolName)) throw new Error('RED BLOCK: tool tidak diizinkan.');
           if (toolName !== 'set_server_root' && request.confirm !== true) throw new Error('YELLOW BLOCK: confirm: true wajib untuk bootstrap root pada MCP session ini.');
           if (yellow.has(toolName) && request.confirm !== true) throw new Error('YELLOW BLOCK: confirm: true wajib.');
-          if (toolName === 'file_write' || toolName === 'file_read') {
-            const target = args?.path;
-            const parts = typeof target === 'string' ? target.split('/') : [];
-            if (typeof target !== 'string' || !target.startsWith('staging/') || target.startsWith('/') || target.includes('\\\\') || parts.some(p => !p || p === '.' || p === '..')) {
-              throw new Error('RED BLOCK: file operation hanya boleh path aman di dalam staging/.');
-            }
-            if (target !== 'staging/TEXTDRAW.pwn') throw new Error('RED BLOCK: pilot hanya mengizinkan staging/TEXTDRAW.pwn.');
+          if ((toolName === 'file_write' || toolName === 'file_read') && args?.path !== 'samp/staging/TEXTDRAW.pwn') {
+            throw new Error('RED BLOCK: file_read/file_write hanya boleh path persis samp/staging/TEXTDRAW.pwn.');
           }
           if (toolName === 'set_server_root' && (Object.keys(args).length !== 1 || args.path !== '/home/container/samp')) {
             throw new Error('RED BLOCK: set_server_root hanya boleh path persis /home/container/samp tanpa parameter tambahan.');
