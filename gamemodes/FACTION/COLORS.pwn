@@ -571,6 +571,9 @@ stock FactionColor_Cancel(playerid)
 public FactionColor_OnClick(playerid,playertextid)
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!FC_ColorGridActive[playerid]) return 0;
+    printf("[COLOR UI CLICK] player=%d mode=%d page=%d td=%d prev=%d next=%d close=%d",
+        playerid,FC_ColorMode[playerid],FC_ColorPage[playerid],playertextid,
+        _:FC_ColorPrev[playerid],_:FC_ColorNext[playerid],_:FC_ColorClose[playerid]);
     if(playertextid==_:FC_ColorClose[playerid])
     {
         FC_ColorDestroyGrid(playerid);
