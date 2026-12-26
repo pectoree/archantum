@@ -349,7 +349,7 @@ public FP_OnPerms(playerid,playerdbid)
         new permstate;
         cache_get_value_name(i,"permission_key",key,sizeof(key));
         cache_get_value_name_int(i,"permission_state",permstate);
-        if(!strncmp(key,"service.",8,true)&&!FP_IsServicePermissionForFaction(playerid,key))
+        if(!strcmp(key,"service.",true,8)&&!FP_IsServicePermissionForFaction(playerid,key))
             continue;
         format(FP_PermKeys[playerid][FP_PermCount[playerid]],48,"%s",key);
         FP_PermissionDescription(key,description,sizeof(description));
