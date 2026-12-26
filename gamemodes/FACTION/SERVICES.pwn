@@ -1224,11 +1224,11 @@ stock FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,service[],boo
     new query[256];
     if(completed)
         mysql_format(g_SQL,query,sizeof(query),
-            "UPDATE faction_public_service_orders SET status=1,completed_at=NOW() WHERE invoice_id=%d AND receiver_id=%d AND status=2",
+            "UPDATE faction_public_service_orders SET status=1,completed_at=NOW(),processing_at=NULL WHERE invoice_id=%d AND receiver_id=%d AND status=2",
             invoiceid,pData[playerid][pID]);
     else
         mysql_format(g_SQL,query,sizeof(query),
-            "UPDATE faction_public_service_orders SET status=0,completed_at=NULL WHERE invoice_id=%d AND receiver_id=%d AND status=2",
+            "UPDATE faction_public_service_orders SET status=0,completed_at=NULL,processing_at=NULL WHERE invoice_id=%d AND receiver_id=%d AND status=2",
             invoiceid,pData[playerid][pID]);
     mysql_tquery(g_SQL,query);
     if(completed)
@@ -1249,7 +1249,7 @@ stock FactionServices_ResetInvoiceClaim(invoiceid,playerdbid)
 {
     new query[192];
     mysql_format(g_SQL,query,sizeof(query),
-        "UPDATE faction_public_service_orders SET status=0 WHERE invoice_id=%d AND receiver_id=%d AND status=2",
+        "UPDATE faction_public_service_orders SET status=0,processing_at=NULL WHERE invoice_id=%d AND receiver_id=%d AND status=2",
         invoiceid,playerdbid);
     mysql_tquery(g_SQL,query);
     return 1;
@@ -1260,7 +1260,7 @@ stock FactionServices_InvoicePaid(playerid,invoiceid)
         !pData[playerid][IsLoggedIn]||invoiceid<1) return 0;
     new query[320];
     mysql_format(g_SQL,query,sizeof(query),
-        "UPDATE faction_public_service_orders SET status=2 WHERE invoice_id=%d AND receiver_id=%d AND status=0 AND EXISTS(SELECT 1 FROM faction_invoices WHERE id=%d AND receiver_id=%d AND status=2)",
+        "UPDATE faction_public_service_orders SET status=2,processing_at=NOW() WHERE invoice_id=%d AND receiver_id=%d AND status=0 AND EXISTS(SELECT 1 FROM faction_invoices WHERE id=%d AND receiver_id=%d AND status=2)",
         invoiceid,pData[playerid][pID],invoiceid,pData[playerid][pID]);
     if(!mysql_tquery(g_SQL,query,"FactionServices_OnInvoiceClaimed","ddd",
         playerid,pData[playerid][pID],invoiceid))
@@ -1394,9 +1394,23 @@ stock FactionServices_ProcessPaidOrders(playerid)
         !pData[playerid][IsLoggedIn]) return 0;
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT o.invoice_id FROM faction_public_service_orders o JOIN faction_invoices i ON i.id=o.invoice_id WHERE o.receiver_id=%d AND o.status=0 AND i.status=2 ORDER BY o.invoice_id ASC LIMIT 10",
+        "UPDATE faction_public_service_orders SET status=0,processing_at=NULL WHERE receiver_id=%d AND status=2 AND processing_at IS NOT NULL AND processing_at<=DATE_SUB(NOW(),INTERVAL 2 MINUTE)",
         pData[playerid][pID]);
-    mysql_tquery(g_SQL,query,"FactionServices_OnPaidOrders","dd",playerid,pData[playerid][pID]);
+    if(!mysql_tquery(g_SQL,query,"FactionServices_OnPaidOrderRecovery","dd",
+        playerid,pData[playerid][pID]))
+        return 0;
+    return 1;
+}
+forward FactionServices_OnPaidOrderRecovery(playerid,playerdbid);
+public FactionServices_OnPaidOrderRecovery(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid) return 1;
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT o.invoice_id FROM faction_public_service_orders o JOIN faction_invoices i ON i.id=o.invoice_id WHERE o.receiver_id=%d AND o.status=0 AND i.status=2 ORDER BY o.invoice_id ASC LIMIT 10",
+        playerdbid);
+    mysql_tquery(g_SQL,query,"FactionServices_OnPaidOrders","dd",playerid,playerdbid);
     return 1;
 }
 forward FactionServices_OnPaidOrders(playerid,playerdbid);
