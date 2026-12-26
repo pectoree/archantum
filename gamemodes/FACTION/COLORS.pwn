@@ -471,7 +471,7 @@ stock FC_ColorOpenGrid(playerid,mode,page)
             format(label,sizeof(label),"%d",index);
         }
         FC_ColorCells[playerid][i]=CreatePlayerTextDraw(playerid,
-            153.0+(float(col)*69.0),108.0+(float(row)*42.0),label);
+            181.0+(float(col)*69.0),108.0+(float(row)*42.0),label);
         PlayerTextDrawFont(playerid,FC_ColorCells[playerid][i],1);
         PlayerTextDrawLetterSize(playerid,FC_ColorCells[playerid][i],0.16,0.78);
         PlayerTextDrawTextSize(playerid,FC_ColorCells[playerid][i],64.0,35.0);
