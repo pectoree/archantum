@@ -110,6 +110,12 @@ stock FE_Authorized(playerid,const permission[])
         FE_Faction[playerid]<1||pData[playerid][pFaction]!=FE_Faction[playerid]) return 0;
     return !strcmp(FE_Permission[playerid],permission,true);
 }
+stock FE_BackToConfig(playerid)
+{
+    if(pData[playerid][pAdmin]>=5&&FE_Faction[playerid]>0)
+        return FactionCore_ShowEditMenu(playerid,FE_Faction[playerid]);
+    return FactionCore_ShowConfigMenu(playerid);
+}
 stock FactionEditor_ShowPointTypes(playerid, factionid)
 {
     if(pData[playerid][pAdmin]>=5)
@@ -680,7 +686,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
 
     if(dialogid==FE_TABLE_MENU)
     {
-        if(!response) return FactionCore_ShowConfigMenu(playerid);
+        if(!response) return FE_BackToConfig(playerid);
         if(!FE_Authorized(playerid,"table.manage")) return Error(playerid,"Permission table.manage diperlukan.");
         if(listitem!=0||isnull(FE_TableType[playerid]))
             return Error(playerid,"Pilihan Table tidak valid. Buka kembali menu Faction Table.");
@@ -809,8 +815,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     {
         if(!response)
         {
-            if(pData[playerid][pAdmin]>=5) return FactionCore_ShowEditMenu(playerid,FE_Faction[playerid]);
-            return FactionCore_ShowConfigMenu(playerid);
+            return FE_BackToConfig(playerid);
         }
         if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=FE_PlayerDbId[playerid]||
             (pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=FE_Faction[playerid])||
