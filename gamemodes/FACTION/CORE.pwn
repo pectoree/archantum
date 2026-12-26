@@ -34,6 +34,9 @@
 #define FC_MAX_LOCKER_POINTS 32
 #define FC_RANK_ACTIONS 31026
 #define FC_RANK_DELETE_CONFIRM 31027
+#define FC_LOG_CATEGORIES 31100
+#define FC_LOG_ENTRIES 31101
+#define FC_LOG_DETAIL 31102
 
 forward FactionTable_AdminEdit(playerid,factionid);
 forward FactionPerm_ShowTiersForFaction(playerid,factionid);
@@ -76,6 +79,13 @@ new bool:FC_IsGovManage[MAX_PLAYERS];
 new FC_ConfigAction[MAX_PLAYERS],FC_ConfigDbId[MAX_PLAYERS],FC_ConfigFaction[MAX_PLAYERS],FC_ConfigRank[MAX_PLAYERS];
 new FC_ConfigMenuActions[MAX_PLAYERS][9],FC_ConfigMenuCount[MAX_PLAYERS];
 new FC_ConfigMenuDbId[MAX_PLAYERS],FC_ConfigMenuFaction[MAX_PLAYERS],FC_ConfigMenuRank[MAX_PLAYERS];
+new FC_RankReturnSource[MAX_PLAYERS];
+new FC_ManageFactionName[MAX_PLAYERS][48];
+#define FC_MAX_LOGS 30
+new FC_LogCount[MAX_PLAYERS],FC_LogCategory[MAX_PLAYERS];
+new FC_LogActor[MAX_PLAYERS][FC_MAX_LOGS],FC_LogAction[MAX_PLAYERS][FC_MAX_LOGS][32];
+new FC_LogActorName[MAX_PLAYERS][FC_MAX_LOGS][32],FC_LogDetail[MAX_PLAYERS][FC_MAX_LOGS][128];
+new FC_LogTime[MAX_PLAYERS][FC_MAX_LOGS][32];
 new FC_LockerType[MAX_PLAYERS][12];
 new FC_LockerAction[MAX_PLAYERS];
 new FC_LockerMenuAction[MAX_PLAYERS][6], FC_LockerMenuCount[MAX_PLAYERS];
@@ -832,6 +842,7 @@ public FC_OnConfigAccess(playerid,playerdbid,factionid,ranklevel)
             return FactionGarage_ShowFactionFleet(playerid);
         case 8:
         {
+            FC_RankReturnSource[playerid]=3;
             SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
             SetPVarInt(playerid,"FC_RANK_UI",1);
             return FactionCore_ShowRankEditor(playerid);
@@ -1305,24 +1316,31 @@ CMD:management(playerid,params[])
     mysql_tquery(g_SQL,query,"FactionCore_OnManage","dd",playerid,pData[playerid][pID]);
     return 1;
 }
+stock FactionCore_ShowManagementMenu(playerid)
+{
+    new title[96];
+    format(title,sizeof(title),"Management Locker - %s",FC_ManageFactionName[playerid]);
+    if(FC_IsGovManage[playerid])
+        return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
+            "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration\nPublic Service Prices","Select","Close");
+    return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
+        "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration","Select","Close");
+}
 forward FactionCore_OnManage(playerid,dbid);
 public FactionCore_OnManage(playerid,dbid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pID]!=dbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memeriksa akses Management Locker.");
     if(!cache_num_rows()) return Error(playerid,"Management Locker belum dibuat atau rank kamu belum memiliki izin management.access. Admin dapat mengatur titik melalui /editfaction.");
-    new Float:x,Float:y,Float:z,world,interior,name[48],title[96];
+    new Float:x,Float:y,Float:z,world,interior;
     cache_get_value_name_float(0,"posx",x); cache_get_value_name_float(0,"posy",y); cache_get_value_name_float(0,"posz",z);
-    cache_get_value_name_int(0,"world",world); cache_get_value_name_int(0,"interior",interior); cache_get_value_name(0,"name",name,sizeof(name));
+    cache_get_value_name_int(0,"world",world); cache_get_value_name_int(0,"interior",interior);
+    cache_get_value_name(0,"name",FC_ManageFactionName[playerid],sizeof(FC_ManageFactionName[]));
     new factiontype[12]; cache_get_value_name(0,"type",factiontype,sizeof(factiontype));
     FC_IsGovManage[playerid]=!strcmp(factiontype,"GOV",true);
     if(GetPlayerVirtualWorld(playerid)!=world||GetPlayerInterior(playerid)!=interior||!IsPlayerInRangeOfPoint(playerid,3.5,x,y,z))
         return Error(playerid,"Kamu harus berada di Management Locker faction.");
-    format(title,sizeof(title),"Management Locker - %s",name);
-    if(FC_IsGovManage[playerid])
-        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration\nPublic Service Prices","Select","Close");
-    else
-        ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration","Select","Close");
-    return 1;
+    return FactionCore_ShowManagementMenu(playerid);
 }
 
 
@@ -1832,6 +1850,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==3) return FactionCore_SaveGpsCheckpoint(playerid,id);
         if(listitem==4)
         {
+            FC_RankReturnSource[playerid]=2;
             SetPVarInt(playerid,"FC_RANK_UI",1);
             SetPVarInt(playerid,"FP_RETURN_RANK",1);
             return FactionCore_ShowRankEditor(playerid);
@@ -2075,17 +2094,35 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             new query[256]; mysql_format(g_SQL,query,sizeof(query),"SELECT paycheck_interval,paycheck_amount FROM factions WHERE id=%d",pData[playerid][pFaction]);
             mysql_tquery(g_SQL,query,"FactionCore_OnPaycheck","d",playerid);
         }
-        else if(listitem==2) { SetPVarInt(playerid,"FC_EDIT_FACTION",pData[playerid][pFaction]); return FactionCore_ShowRankEditor(playerid); }
+        else if(listitem==2)
+        {
+            FC_RankReturnSource[playerid]=1;
+            SetPVarInt(playerid,"FC_RANK_UI",1);
+            SetPVarInt(playerid,"FC_EDIT_FACTION",pData[playerid][pFaction]);
+            return FactionCore_ShowRankEditor(playerid);
+        }
         else if(listitem==3) FactionCore_ShowAccess(playerid);
         else if(listitem==4) FactionCore_ShowLogs(playerid);
         else if(listitem==5) FactionCore_ShowMoneyMenu(playerid);
-        else if(listitem==6) return FactionCore_ShowConfigMenu(playerid);
+        else if(listitem==6)
+        {
+            SetPVarInt(playerid,"FC_CONFIG_RETURN_MANAGE",1);
+            return FactionCore_ShowConfigMenu(playerid);
+        }
         else if(listitem==7 && FC_IsGovManage[playerid]) FactionCore_ShowGovPrices(playerid);
         return 1;
     }
     if(dialogid==FC_CONFIG_MENU)
     {
-        if(!response) return 1;
+        if(!response)
+        {
+            if(GetPVarInt(playerid,"FC_CONFIG_RETURN_MANAGE"))
+            {
+                DeletePVar(playerid,"FC_CONFIG_RETURN_MANAGE");
+                return FactionCore_ShowManagementMenu(playerid);
+            }
+            return 1;
+        }
         if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
             pData[playerid][pID]!=FC_ConfigMenuDbId[playerid]||
             pData[playerid][pFaction]!=FC_ConfigMenuFaction[playerid]||
@@ -2164,11 +2201,10 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 
         // A non-admin manager may only assign a rank below their own rank.
         mysql_format(g_SQL,query,sizeof(query),
-            "UPDATE players p JOIN faction_ranks r ON r.faction_id=%d AND r.rank_level=%d SET p.factionrank=%d WHERE p.reg_id=%d AND p.faction=%d AND (%d>=5 OR (r.rank_level<%d AND EXISTS(SELECT 1 FROM players actor WHERE actor.reg_id=%d AND actor.faction=%d AND actor.factionrank=%d) AND Faction_HasPermission(%d,%d,'member.manage')=1))",
-            factionid,rank,rank,FC_MemberTarget[playerid],factionid,
-            pData[playerid][pAdmin],pData[playerid][pFactionRank],
-            pData[playerid][pID],factionid,pData[playerid][pFactionRank],
-            factionid,pData[playerid][pFactionRank]);
+            "UPDATE players AS target JOIN faction_ranks AS r ON r.faction_id=%d AND r.rank_level=%d JOIN players AS actor ON actor.reg_id=%d AND actor.faction=%d AND actor.factionrank=%d SET target.factionrank=%d WHERE target.reg_id=%d AND target.faction=%d AND (%d>=5 OR (r.rank_level<%d AND Faction_HasPermission(%d,%d,'member.manage')=1))",
+            factionid,rank,pData[playerid][pID],factionid,pData[playerid][pFactionRank],
+            rank,FC_MemberTarget[playerid],factionid,pData[playerid][pAdmin],
+            pData[playerid][pFactionRank],factionid,pData[playerid][pFactionRank]);
         mysql_tquery(g_SQL,query,"FC_OnMemberRankSaved","ddddd",
             playerid,pData[playerid][pID],FC_MemberTarget[playerid],factionid,rank);
         return 1;
@@ -2185,7 +2221,16 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             DeletePVar(playerid,"FP_RETURN_RANK");
             DeletePVar(playerid,"FP_ASSIGN_TARGET_MODE");
             DeletePVar(playerid,"FP_ASSIGN_TARGET_RANK");
-            if(pData[playerid][pAdmin]>=5 && factionid>0) return FactionCore_ShowEditMenu(playerid,factionid);
+            new returnSource=FC_RankReturnSource[playerid];
+            FC_RankReturnSource[playerid]=0;
+            if(returnSource==2 && pData[playerid][pAdmin]>=5 && factionid>0)
+                return FactionCore_ShowEditMenu(playerid,factionid);
+            if(returnSource==3)
+                return FactionCore_ShowConfigMenu(playerid);
+            if(returnSource==1)
+                return FactionCore_ShowManagementMenu(playerid);
+            if(pData[playerid][pAdmin]>=5 && factionid>0)
+                return FactionCore_ShowEditMenu(playerid,factionid);
             DeletePVar(playerid,"FC_EDIT_FACTION");
             return 1;
         }
@@ -2638,9 +2683,12 @@ stock FC_OpenMemberMgmt(playerid)
 forward FC_OnMemberManageAccess(playerid,playerdbid);
 public FC_OnMemberManageAccess(playerid,playerdbid)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]<1) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Query permission member.manage gagal. Periksa koneksi database.");
     new allowed;
-    if(cache_num_rows()) cache_get_value_name_int(0,"allowed",allowed);
+    cache_get_value_name_int(0,"allowed",allowed);
     if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission member.manage.");
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
