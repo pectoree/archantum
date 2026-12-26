@@ -67,7 +67,7 @@ stock FactionServices_OpenPoint(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn])
         return Error(playerid,"Kamu harus login untuk menggunakan Public Service.");
-    FactionServices_ProcessPaidOrders(playerid);
+    FS_ProcessPaidOrders(playerid);
     printf("[PUBLIC SERVICE] request player=%d dbid=%d faction=%d duty=%d world=%d interior=%d",playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pOnDuty],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
@@ -447,7 +447,7 @@ stock FactionServices_PayNow(actorid,targetid,service[],action,actorDbOverride=0
         new payload[128];
         if(action==SVC_ACT_NEWS_AD)
             format(payload,sizeof(payload),"%s",SVC_AdText[targetid]);
-        return FactionServices_CreatePublicInvoice(targetid,service,action,payload);
+        return FS_CreatePublicInvoice(targetid,service,action,payload);
     }
     new actorDb=(actorDbOverride>0)?actorDbOverride:pData[actorid][pID];
     SVC_PendingAction[targetid]=action;
@@ -1138,7 +1138,7 @@ stock FactionServices_SelectAllowed(playerid,listitem)
     return FactionServices_Pay(playerid,targetid,service,action);
 }
 
-stock FactionServices_CreatePublicInvoice(playerid,service[],action,payload[])
+stock FS_CreatePublicInvoice(playerid,service[],action,payload[])
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         !SVC_Faction[playerid]||SVC_Faction[playerid]<1)
@@ -1158,7 +1158,7 @@ stock FactionServices_CreatePublicInvoice(playerid,service[],action,payload[])
         "CALL Faction_CreatePublicServiceInvoice(%d,%d,'%e',%d,'%e')",
         pData[playerid][pID],SVC_InvoiceFaction[playerid],SVC_InvoiceCode[playerid],
         action,SVC_InvoicePayload[playerid]);
-    if(!mysql_tquery(g_SQL,query,"FactionServices_OnInvoiceCreated","ddd",
+    if(!mysql_tquery(g_SQL,query,"FS_OnInvoiceCreated","ddd",
         playerid,pData[playerid][pID],SVC_InvoiceFaction[playerid]))
     {
         SVC_InvoiceCreating[playerid]=false;
@@ -1168,8 +1168,8 @@ stock FactionServices_CreatePublicInvoice(playerid,service[],action,payload[])
     Info(playerid,"Membuat invoice otomatis untuk layanan %s...",service);
     return 1;
 }
-forward FactionServices_OnInvoiceCreated(playerid,playerdbid,factionid);
-public FactionServices_OnInvoiceCreated(playerid,playerdbid,factionid)
+forward FS_OnInvoiceCreated(playerid,playerdbid,factionid);
+public FS_OnInvoiceCreated(playerid,playerdbid,factionid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pID]!=playerdbid) return 1;
@@ -1236,7 +1236,7 @@ stock FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,service[],boo
     return 1;
 }
 
-stock FactionServices_ResetInvoiceClaim(invoiceid,playerdbid)
+stock FS_ResetInvoiceClaim(invoiceid,playerdbid)
 {
     new query[192];
     mysql_format(g_SQL,query,sizeof(query),
@@ -1253,36 +1253,36 @@ stock FactionServices_InvoicePaid(playerid,invoiceid)
     mysql_format(g_SQL,query,sizeof(query),
         "UPDATE faction_public_service_orders SET status=2,processing_at=NOW() WHERE invoice_id=%d AND receiver_id=%d AND status=0 AND EXISTS(SELECT 1 FROM faction_invoices WHERE id=%d AND receiver_id=%d AND status=2)",
         invoiceid,pData[playerid][pID],invoiceid,pData[playerid][pID]);
-    if(!mysql_tquery(g_SQL,query,"FactionServices_OnInvoiceClaimed","ddd",
+    if(!mysql_tquery(g_SQL,query,"FS_OnInvoiceClaimed","ddd",
         playerid,pData[playerid][pID],invoiceid))
         return 0;
     return 1;
 }
-forward FactionServices_OnInvoiceClaimed(playerid,playerdbid,invoiceid);
-public FactionServices_OnInvoiceClaimed(playerid,playerdbid,invoiceid)
+forward FS_OnInvoiceClaimed(playerid,playerdbid,invoiceid);
+public FS_OnInvoiceClaimed(playerid,playerdbid,invoiceid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pID]!=playerdbid)
-        return FactionServices_ResetInvoiceClaim(invoiceid,playerdbid);
+        return FS_ResetInvoiceClaim(invoiceid,playerdbid);
     if(mysql_errno(g_SQL))
-        return FactionServices_ResetInvoiceClaim(invoiceid,playerdbid);
+        return FS_ResetInvoiceClaim(invoiceid,playerdbid);
     if(cache_affected_rows()<1) return 1;
     new query[320];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT faction_id,service_code,action,payload FROM faction_public_service_orders WHERE invoice_id=%d AND receiver_id=%d AND status=2 LIMIT 1",
         invoiceid,playerdbid);
-    mysql_tquery(g_SQL,query,"FactionServices_OnInvoiceOrder","ddd",
+    mysql_tquery(g_SQL,query,"FS_OnInvoiceOrder","ddd",
         playerid,playerdbid,invoiceid);
     return 1;
 }
-forward FactionServices_OnInvoiceOrder(playerid,playerdbid,invoiceid);
-public FactionServices_OnInvoiceOrder(playerid,playerdbid,invoiceid)
+forward FS_OnInvoiceOrder(playerid,playerdbid,invoiceid);
+public FS_OnInvoiceOrder(playerid,playerdbid,invoiceid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pID]!=playerdbid)
-        return FactionServices_ResetInvoiceClaim(invoiceid,playerdbid);
+        return FS_ResetInvoiceClaim(invoiceid,playerdbid);
     if(mysql_errno(g_SQL)||!cache_num_rows())
-        return FactionServices_ResetInvoiceClaim(invoiceid,playerdbid);
+        return FS_ResetInvoiceClaim(invoiceid,playerdbid);
     new factionid,action,service[40],payload[128];
     cache_get_value_name_int(0,"faction_id",factionid);
     cache_get_value_name_int(0,"action",action);
@@ -1380,7 +1380,7 @@ public FactionServices_OnInvoiceOrder(playerid,playerdbid,invoiceid)
     return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,service,true,detail);
 }
 
-stock FactionServices_ProcessPaidOrders(playerid)
+stock FS_ProcessPaidOrders(playerid)
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)||
         !pData[playerid][IsLoggedIn]) return 0;
@@ -1388,13 +1388,13 @@ stock FactionServices_ProcessPaidOrders(playerid)
     mysql_format(g_SQL,query,sizeof(query),
         "UPDATE faction_public_service_orders SET status=0,processing_at=NULL WHERE receiver_id=%d AND status=2 AND processing_at IS NOT NULL AND processing_at<=DATE_SUB(NOW(),INTERVAL 2 MINUTE)",
         pData[playerid][pID]);
-    if(!mysql_tquery(g_SQL,query,"FactionServices_OnPaidOrderRecovery","dd",
+    if(!mysql_tquery(g_SQL,query,"FS_OnPaidOrderRecovery","dd",
         playerid,pData[playerid][pID]))
         return 0;
     return 1;
 }
-forward FactionServices_OnPaidOrderRecovery(playerid,playerdbid);
-public FactionServices_OnPaidOrderRecovery(playerid,playerdbid)
+forward FS_OnPaidOrderRecovery(playerid,playerdbid);
+public FS_OnPaidOrderRecovery(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pID]!=playerdbid) return 1;
@@ -1402,11 +1402,11 @@ public FactionServices_OnPaidOrderRecovery(playerid,playerdbid)
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT o.invoice_id FROM faction_public_service_orders o JOIN faction_invoices i ON i.id=o.invoice_id WHERE o.receiver_id=%d AND o.status=0 AND i.status=2 ORDER BY o.invoice_id ASC LIMIT 10",
         playerdbid);
-    mysql_tquery(g_SQL,query,"FactionServices_OnPaidOrders","dd",playerid,playerdbid);
+    mysql_tquery(g_SQL,query,"FS_OnPaidOrders","dd",playerid,playerdbid);
     return 1;
 }
-forward FactionServices_OnPaidOrders(playerid,playerdbid);
-public FactionServices_OnPaidOrders(playerid,playerdbid)
+forward FS_OnPaidOrders(playerid,playerdbid);
+public FS_OnPaidOrders(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pID]!=playerdbid) return 1;
