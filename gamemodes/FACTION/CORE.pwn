@@ -1507,7 +1507,8 @@ public FactionCore_OnSkinSelected(playerid, skin)
     return ShowPlayerDialog(playerid,FC_UNIFORM_CONFIRM,DIALOG_STYLE_MSGBOX,
         title,message,"Pakai","Kembali");
 }
-public FactionCore_OnSkinSelectorClosed(playerid)
+forward FC_OnSkinClose(playerid);
+public FC_OnSkinClose(playerid)
 {
     if(playerid<0||playerid>=MAX_PLAYERS) return 1;
     if(FC_PendingSkinRank[playerid]>0) FC_PendingSkinRank[playerid]=0;
