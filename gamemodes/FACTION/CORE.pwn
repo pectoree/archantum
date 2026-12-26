@@ -1462,6 +1462,7 @@ stock FactionCore_StartInvoice(playerid,targetid)
 public FactionCore_OnSkinSelected(playerid, skin)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pAdmin]<5||
+        FC_EditFactionDbId[playerid]!=pData[playerid][pID]||
         FC_EditFaction[playerid]<1||FC_PendingSkinRank[playerid]<1||skin<0||skin>311)
         return Error(playerid,"Pilihan skin locker tidak valid. Buka kembali /editfaction.");
 
