@@ -39,6 +39,7 @@ new FE_NewRecipeWeight[MAX_PLAYERS], FE_NewRecipeCooldown[MAX_PLAYERS];
 #define FE_MAX_POINTS 32
 
 new FE_Faction[MAX_PLAYERS];
+new bool:FE_ReturnToEdit[MAX_PLAYERS];
 new FE_PointType[MAX_PLAYERS][24];
 new FE_Query[512];
 new FE_PlayerDbId[MAX_PLAYERS];
@@ -110,9 +111,15 @@ stock FE_Authorized(playerid,const permission[])
         FE_Faction[playerid]<1||pData[playerid][pFaction]!=FE_Faction[playerid]) return 0;
     return !strcmp(FE_Permission[playerid],permission,true);
 }
+stock FactionEditor_SetReturnToEdit(playerid,bool:enabled)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS) return 0;
+    FE_ReturnToEdit[playerid]=enabled;
+    return 1;
+}
 stock FE_BackToConfig(playerid)
 {
-    if(pData[playerid][pAdmin]>=5&&FE_Faction[playerid]>0)
+    if(FE_ReturnToEdit[playerid]&&pData[playerid][pAdmin]>=5&&FE_Faction[playerid]>0)
         return FactionCore_ShowEditMenu(playerid,FE_Faction[playerid]);
     return FactionCore_ShowConfigMenu(playerid);
 }
