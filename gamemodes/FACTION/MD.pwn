@@ -1,13 +1,13 @@
 // MD Drug Table, import marijuana and locker medicine stock.
-#define MD_DLG_RECIPES 61700
-#define MD_DLG_EDIT 61701
-#define MD_DLG_RECIPE_COST 61702
-#define MD_DLG_LOCKER 61703
-#define MD_DLG_TAKE 61704
-#define MD_DLG_IMPORT 61705
-#define MD_DLG_IMPORT_AMOUNT 61706
-#define MD_DLG_SALVE_CONFIRM 61707
-#define MD_DLG_CONFIG 61708
+#define MD_DLG_RECIPES 31030
+#define MD_DLG_EDIT 31031
+#define MD_DLG_RECIPE_COST 31032
+#define MD_DLG_LOCKER 31033
+#define MD_DLG_TAKE 31034
+#define MD_DLG_IMPORT 31035
+#define MD_DLG_IMPORT_AMOUNT 31036
+#define MD_DLG_SALVE_CONFIRM 31037
+#define MD_DLG_CONFIG 31038
 new MD_ConfigIds[MAX_PLAYERS][32],MD_ConfigCount[MAX_PLAYERS];
 
 new MD_RecipeIndex[MAX_PLAYERS][3], MD_LockerIndex[MAX_PLAYERS][3];
