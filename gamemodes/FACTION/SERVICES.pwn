@@ -46,7 +46,7 @@ new SVC_QuizScore[MAX_PLAYERS];
 new SVC_QuizIds[MAX_PLAYERS][SVC_QUIZ_COUNT];
 new SVC_PendingPerm[MAX_PLAYERS][48];
 new SVC_PendingPermDbId[MAX_PLAYERS],SVC_PendingPermFaction[MAX_PLAYERS],SVC_PendingPermRank[MAX_PLAYERS];
-new SVC_PendingPermTarget[MAX_PLAYERS];
+new SVC_PendingPermTarget[MAX_PLAYERS],SVC_PendingPermTargetDb[MAX_PLAYERS];
 new bool:SVC_PayWaiting[MAX_PLAYERS];
 new SVC_PayActor[MAX_PLAYERS],SVC_PayActorDb[MAX_PLAYERS],SVC_PayTarget[MAX_PLAYERS],SVC_PayTargetDb[MAX_PLAYERS];
 new SVC_PayAction[MAX_PLAYERS],SVC_PayOverride[MAX_PLAYERS],SVC_PayFaction[MAX_PLAYERS],SVC_PayRank[MAX_PLAYERS];
@@ -924,7 +924,9 @@ public SVC_OnServicePermission(playerid,playerdbid,factionid,ranklevel,listitem)
         pData[playerid][pFaction]!=factionid||
         pData[playerid][pFactionRank]!=ranklevel||
         !pData[playerid][pOnDuty]||!SVC_StaffMode[playerid]||
-        SVC_TargetId[playerid]!=SVC_PendingPermTarget[playerid]) return 1;
+        SVC_TargetId[playerid]!=SVC_PendingPermTarget[playerid]||
+        !IsPlayerConnected(SVC_PendingPermTarget[playerid])||
+        pData[SVC_PendingPermTarget[playerid]][pID]!=SVC_PendingPermTargetDb[playerid]) return 1;
     if(mysql_errno(g_SQL)||!cache_num_rows())
         return Error(playerid,"Gagal memeriksa permission layanan faction.");
     new allowed;
@@ -951,6 +953,7 @@ stock FactionServices_Select(playerid,listitem)
         SVC_PendingPermFaction[playerid]=pData[playerid][pFaction];
         SVC_PendingPermRank[playerid]=pData[playerid][pFactionRank];
         SVC_PendingPermTarget[playerid]=targetid;
+        SVC_PendingPermTargetDb[playerid]=pData[targetid][pID];
         mysql_format(g_SQL,query,sizeof(query),
             "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
             pData[playerid][pFaction],pData[playerid][pFactionRank],permission);
