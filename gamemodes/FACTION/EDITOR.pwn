@@ -803,7 +803,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
             return FactionCore_ShowConfigMenu(playerid);
         }
         if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=FE_PlayerDbId[playerid]||
-            pData[playerid][pFaction]!=FE_Faction[playerid]||
+            (pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=FE_Faction[playerid])||
             listitem<0||listitem>=FE_StorageMenuCount[playerid])
             return Error(playerid,"Sesi Faction Storage Settings tidak valid.");
         switch(FE_StorageMenuActions[playerid][listitem])
