@@ -175,7 +175,6 @@ stock FactionCore_OpenLocker(playerid)
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk menggunakan faction locker.");
     if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
     printf("[FACTION LOCKER] request player=%d dbid=%d faction=%d rank=%d world=%d interior=%d",playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid));
-    Info(playerid,"Memeriksa lokasi faction locker...");
     ItemStorage_ClearFactionPoint(playerid);
     new query[768],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
@@ -831,7 +830,6 @@ CMD:editfaction(playerid,params[])
     if(pData[playerid][pAdmin]<5) return Error(playerid,"/editfaction memerlukan Admin Level 5 atau lebih tinggi.");
     if(isnull(params))
     {
-        Info(playerid,"Memuat daftar faction...");
         return FactionCore_ShowFactionList(playerid);
     }
     new id,type[24],value[128],query[1024];
