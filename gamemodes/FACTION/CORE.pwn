@@ -1459,6 +1459,23 @@ stock FactionCore_StartInvoice(playerid,targetid)
     ShowPlayerDialog(playerid,FC_INV_AMOUNT,DIALOG_STYLE_INPUT,"Invoice - Harga","Masukkan nominal invoice:","Next","Cancel"); return 1;
 }
 
+public FactionCore_OnSkinSelected(playerid, skin)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pAdmin]<5||
+        FC_EditFaction[playerid]<1||FC_PendingSkinRank[playerid]<1||skin<0||skin>311)
+        return Error(playerid,"Pilihan skin locker tidak valid. Buka kembali /editfaction.");
+
+    new query[256],factionid=FC_EditFaction[playerid],rank=FC_PendingSkinRank[playerid];
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO faction_uniforms(faction_id,rank_level,skin_id) VALUES(%d,%d,%d) ON DUPLICATE KEY UPDATE skin_id=VALUES(skin_id)",
+        factionid,rank,skin);
+    mysql_tquery(g_SQL,query);
+    FactionCore_Log(factionid,pData[playerid][pID],"UNIFORM_SET","Skin rank diperbarui melalui TextDraw 2D");
+    Info(playerid,"Skin untuk rank %d berhasil disimpan.",rank);
+    FC_PendingSkinRank[playerid]=0;
+    return FactionCore_ShowLockerContents(playerid,factionid);
+}
+
 stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     if(dialogid==FC_EDIT_FACTION_LIST)
@@ -1593,14 +1610,8 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
                 if(sscanf(inputtext,"d",rank)||rank<1||rank>20)
                     return Error(playerid,"Rank harus berada di antara 1 sampai 20.");
                 FC_PendingSkinRank[playerid]=rank;
-                new skins[16384],line[48];
-                for(new skin=0;skin<=311;skin++)
-                {
-                    format(line,sizeof(line),"Skin ID %d\n",skin);
-                    strcat(skins,line,sizeof(skins));
-                }
-                return ShowPlayerDialog(playerid,FC_PREVIEW_SKIN,DIALOG_STYLE_LIST,
-                    "Faction Locker - Select Uniform Skin",skins,"Select","Cancel");
+                return FactionUI_Open(playerid,FUI_SKIN,312,
+                    "Faction Locker - Uniform Skin","Select a skin ID from 0 to 311.");
             }
             case 5:
             {
