@@ -870,7 +870,7 @@ forward FE_OnLockerCatSaved(playerid,playerdbid);
 public FE_OnLockerCatSaved(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
-        FE_PlayerDbId[playerid]!=playerdbid||pData[playerid][pAdmin]<5) return 1;
+        FE_PlayerDbId[playerid]!=playerdbid||!FE_Authorized(playerid,"locker.category.manage")) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Kategori Locker gagal diperbarui.");
     Info(playerid,"Kategori Locker diperbarui.");
     return FE_ShowLockerCats(playerid,FE_Faction[playerid]);
