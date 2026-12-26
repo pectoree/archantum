@@ -9,7 +9,7 @@
 
 new FG_ChoiceIds[MAX_PLAYERS][FG_MAX_CHOICES];
 new FG_ChoiceCount[MAX_PLAYERS];
-new FG_PreviewGarageId[MAX_PLAYERS],FG_PreviewColor1[MAX_PLAYERS],FG_PreviewColor2[MAX_PLAYERS];
+new FG_PreviewGarageId[MAX_PLAYERS],FG_PreviewColor1[MAX_PLAYERS],FG_PreviewColor2[MAX_PLAYERS],FG_PreviewPlayerDbId[MAX_PLAYERS];
 new FG_SelectedGarage[MAX_PLAYERS];
 new FG_RepairPoint[MAX_PLAYERS];
 new Float:FG_RepairX[MAX_PLAYERS], Float:FG_RepairY[MAX_PLAYERS], Float:FG_RepairZ[MAX_PLAYERS], Float:FG_RepairA[MAX_PLAYERS];
@@ -129,15 +129,9 @@ CMD:editgarage(playerid,params[])
         FG_PreviewGarageId[playerid]=id;
         FG_PreviewColor1[playerid]=color1;
         FG_PreviewColor2[playerid]=color2;
-        new list[16384],line[128],name[32];
-        for(new model=400;model<=611;model++)
-        {
-            format(name,sizeof(name),"%s",GetVehicleModelName(model));
-            format(line,sizeof(line),"ID %d - %s\n",model,name);
-            strcat(list,line,sizeof(list));
-        }
-        return ShowPlayerDialog(playerid,FG_DLG_MODEL_PREVIEW,DIALOG_STYLE_LIST,
-            "Faction Garage - Select Vehicle",list,"Select","Cancel");
+        FG_PreviewPlayerDbId[playerid]=pData[playerid][pID];
+        return FactionUI_Open(playerid,FUI_GARAGE,212,
+            "Faction Garage - Select Vehicle","Choose a vehicle model (ID 400-611).");
     }
     if(!strcmp(action,"component",true))
     {
@@ -682,6 +676,21 @@ public FactionGarage_OnBrokeList(playerid,playerdbid)
         strcat(list,line);
     }
     ShowPlayerDialog(playerid,FG_DLG_BROKE,DIALOG_STYLE_TABLIST_HEADERS,"Broke Garage",list,"Take","Close");
+    return 1;
+}
+
+public FactionGarage_OnModelSelected(playerid, model)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pAdmin]<5||
+        FG_PreviewPlayerDbId[playerid]!=pData[playerid][pID]||
+        model<400||model>611||FG_PreviewGarageId[playerid]<1)
+        return Error(playerid,"Sesi pemilihan kendaraan Faction Garage sudah tidak valid.");
+
+    new query[512],garageid=FG_PreviewGarageId[playerid];
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO faction_vehicles(faction_id,model_id,color1,color2,home_garage_id,component_cost,active,broke,is_spawned,vehicle_health) SELECT faction_id,%d,%d,%d,id,10,1,0,0,1000 FROM faction_garages WHERE id=%d AND garage_type='MAIN' AND active=1",
+        model,FG_PreviewColor1[playerid],FG_PreviewColor2[playerid],garageid);
+    mysql_tquery(g_SQL,query,"FactionGarage_OnVehicleAdded","dd",playerid,pData[playerid][pID]);
     return 1;
 }
 
