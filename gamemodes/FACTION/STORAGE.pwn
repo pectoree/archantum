@@ -37,7 +37,7 @@ stock FactionStorage_OpenItems(playerid)
     new Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
     mysql_format(g_SQL,FS_Query,sizeof(FS_Query),
-        "SELECT posx,posy,posz,world,interior FROM faction_points WHERE faction_id=%d AND point_type='storage' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=64.0 ORDER BY POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2) LIMIT 1",
+        "SELECT posx,posy,posz,world,interior FROM faction_points WHERE faction_id=%d AND point_type IN ('storage','locker') AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=64.0 ORDER BY POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2) LIMIT 1",
         FS_Faction[playerid],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z,x,y,z);
     mysql_tquery(g_SQL,FS_Query,"FactionStorage_OnStoragePoint","dd",playerid,FS_PlayerDbId[playerid]);
     return 1;
@@ -106,8 +106,7 @@ public FactionStorage_OnCatalog(playerid,playerdbid)
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
         FS_PlayerDbId[playerid]!=playerdbid||pData[playerid][pFaction]!=FS_Faction[playerid]) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat katalog Faction Storage.");
-    if(!pData[playerid][pOnDuty]||
-        !ItemStorage_IsAuthorized(playerid,ITEM_STORAGE_FACTION,FS_Faction[playerid]))
+    if(!pData[playerid][pOnDuty]||!FactionStorage_IsAtPoint(playerid))
         return Error(playerid,"Kamu harus tetap berada di Faction Storage Point.");
 
     new rows=cache_num_rows(),list[4096],line[192],type[32],key[48];
@@ -192,7 +191,7 @@ stock FactionStorage_DepositItem(playerid,index,amount)
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pFaction]!=FS_Faction[playerid]||
         pData[playerid][pID]!=FS_PlayerDbId[playerid]||!pData[playerid][pOnDuty]||
-        !ItemStorage_IsAuthorized(playerid,ITEM_STORAGE_FACTION,FS_Faction[playerid]))
+        !FactionStorage_IsAtPoint(playerid))
         return Error(playerid,"Sesi atau lokasi Faction Storage tidak valid.");
     if(index<0||index>=FS_ItemCount[playerid]||amount<1||
         amount>Inventory_Count(playerid,FS_ItemKey[playerid][index]))
@@ -215,12 +214,7 @@ forward FactionStorage_OnDepositPermission(playerid,playerdbid,factionid,ranklev
 public FactionStorage_OnDepositPermission(playerid,playerdbid,factionid,ranklevel,amount)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
-        FS_PlayerDbId[playerid]!=playerdbid)
-    {
-        FS_Pending[playerid]=false;
-        InventoryTransferBusy[playerid]=false;
-        return 1;
-    }
+        FS_PlayerDbId[playerid]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)||!cache_num_rows())
     {
         FS_Pending[playerid]=false;
@@ -251,13 +245,11 @@ public FactionStorage_OnDepositPermission(playerid,playerdbid,factionid,rankleve
 forward FactionStorage_OnDeposited(playerid,playerdbid,factionid,index,amount);
 public FactionStorage_OnDeposited(playerid,playerdbid,factionid,index,amount)
 {
-    if(playerid>=0&&playerid<MAX_PLAYERS)
-    {
-        FS_Pending[playerid]=false;
-        InventoryTransferBusy[playerid]=false;
-    }
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+    if(playerid<0||playerid>=MAX_PLAYERS||
+        !IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
         FS_PlayerDbId[playerid]!=playerdbid) return 1;
+    FS_Pending[playerid]=false;
+    InventoryTransferBusy[playerid]=false;
     if(mysql_errno(g_SQL)) return Error(playerid,"Deposit gagal diproses database. Periksa server log.");
 
     new success,reason,stored,weight;
@@ -290,6 +282,19 @@ public FactionStorage_OnDeposited(playerid,playerdbid,factionid,index,amount)
         amount,FS_ItemKey[playerid][index],stored);
     FactionCore_Log(factionid,playerdbid,"STORAGE_DEPOSIT",FS_ItemKey[playerid][index]);
     return FactionStorage_LoadCatalog(playerid);
+}
+
+stock FactionStorage_OnDisconnect(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS) return 0;
+    FS_Pending[playerid]=false;
+    FS_Faction[playerid]=0;
+    FS_PlayerDbId[playerid]=0;
+    FS_ItemCount[playerid]=0;
+    FS_StorageWeight[playerid]=0;
+    FS_StorageCapacity[playerid]=0;
+    InventoryTransferBusy[playerid]=false;
+    return 1;
 }
 
 CMD:fstorage(playerid,params[])
