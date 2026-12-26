@@ -189,7 +189,7 @@ jobs:
           if (toolName === 'file_write' || toolName === 'file_read') {
             if (args.path !== 'samp/TEXTDRAW.pwn') throw new Error('RED BLOCK: file_read/file_write hanya boleh path persis samp/TEXTDRAW.pwn.');
             sourceContent = execFileSync('git', ['show', 'FETCH_HEAD:gamemodes/DATA/TEXTDRAW.pwn'], { encoding: 'utf8', maxBuffer: 2 * 1024 * 1024 });
-            if (requestId.startsWith('tdstage-transform-20261227-') || requestId.startsWith('tdstage-playerglobal-20261227-')) {
+            if (requestId.startsWith('tdstage-transform-20261227-') || requestId.startsWith('tdstage-playerglobal-20261227-') || requestId.startsWith('tdstage-test4-20261227-')) {
               const originalContent = sourceContent;
               const groups = new Map();
               const addGroup = (name, kind, index) => {
@@ -229,7 +229,20 @@ jobs:
                 const pattern = new RegExp('\\b' + name + '\\s*\\[\\s*playerid\\s*\\]', 'g');
                 sourceContent = sourceContent.replace(pattern, () => { playerNameReferenceReplacements++; return name; });
               }
-              transformReport = { arrayGroups: report, playerSetterTransform: playerSetterReport, playerNameGroups: [...playerNames].sort(), playerNameReferenceReplacements };
+              const declarationTypeReplacements = (sourceContent.match(/\\bPlayerText\\s*:/g) || []).length;
+              sourceContent = sourceContent.replace(/\\bPlayerText\\s*:/g, 'Text:');
+              const colorNormalizationReport = [];
+              for (const setter of ['TextDrawColor', 'TextDrawBackgroundColor', 'TextDrawBoxColor']) {
+                const pattern = new RegExp('\\\\b' + setter + '\\\\s*\\\\(\\\\s*([^,]+),\\\\s*(-?\\\\d+)\\\\b', 'g');
+                let replacements = 0;
+                sourceContent = sourceContent.replace(pattern, (whole, name, value) => {
+                  const unsigned = Number(value) >>> 0;
+                  replacements++;
+                  return setter + '(' + name + ', 0x' + unsigned.toString(16).toUpperCase().padStart(8, '0');
+                });
+                colorNormalizationReport.push({ setter, replacements });
+              }
+              transformReport = { arrayGroups: report, playerSetterTransform: playerSetterReport, playerNameGroups: [...playerNames].sort(), playerNameReferenceReplacements, declarationTypeReplacements, colorNormalization: colorNormalizationReport };
               if (report.length === 0) throw new Error('ARRAY TRANSFORM FAILED: tidak ada assignment TextDraw array yang ditemukan.');
               if (playerCreateCount === 0 || playerSetterNames.length === 0) throw new Error('PLAYER SETTER TRANSFORM FAILED: CreatePlayerTextDraw atau setter Player tidak ditemukan.');
             }
