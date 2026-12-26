@@ -376,8 +376,8 @@ forward FG_OnAdminVehicleDeleted(playerid,playerdbid,garageid,assetid,factionid)
 public FG_OnAdminVehicleDeleted(playerid,playerdbid,garageid,assetid,factionid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
-        pData[playerid][pAdmin]<5||FG_AdminDbId[playerid]!=playerdbid||
-        FG_AdminGarageId[playerid]!=garageid) return 1;
+        FG_AdminDbId[playerid]!=playerdbid||FG_AdminGarageId[playerid]!=garageid||
+        !FG_CanManageFleet(playerid)) return 1;
     if(mysql_errno(g_SQL)||cache_affected_rows()<1)
         return Error(playerid,"Kendaraan tidak dapat dihapus. Pastikan kendaraan belum Spawned.");
     new detail[64];
