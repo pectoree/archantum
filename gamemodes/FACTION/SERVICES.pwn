@@ -44,6 +44,9 @@ new SVC_DriverVehicle[MAX_PLAYERS];
 new SVC_QuizStep[MAX_PLAYERS];
 new SVC_QuizScore[MAX_PLAYERS];
 new SVC_QuizIds[MAX_PLAYERS][SVC_QUIZ_COUNT];
+new SVC_PendingPerm[MAX_PLAYERS][48];
+new SVC_PendingPermDbId[MAX_PLAYERS],SVC_PendingPermFaction[MAX_PLAYERS],SVC_PendingPermRank[MAX_PLAYERS];
+new SVC_PendingPermTarget[MAX_PLAYERS];
 
 stock FactionServices_HasIDCard(playerid)
 {
@@ -741,7 +744,112 @@ stock FactionServices_OnDisconnect(playerid)
     return 1;
 }
 
+stock SVC_GetPermKey(playerid,listitem,key[],size)
+{
+    if(!SVC_StaffMode[playerid]) return 0;
+    if(!strcmp(SVC_Type[playerid],"PD",true))
+    {
+        switch(listitem)
+        {
+            case 0: format(key,size,"service.weapon_license");
+            case 1: format(key,size,"service.driver_license");
+            case 2: format(key,size,"service.lumber_license");
+            case 3: format(key,size,"service.truck_license");
+            case 4: format(key,size,"service.vehicle_plate");
+            case 5: format(key,size,"service.criminal_clearance");
+            default: return 0;
+        }
+        return 1;
+    }
+    if(!strcmp(SVC_Type[playerid],"GOV",true))
+    {
+        switch(listitem)
+        {
+            case 0: format(key,size,"service.arch_id_card");
+            case 1: format(key,size,"service.sell_house");
+            case 2: format(key,size,"service.sell_business");
+            case 3: format(key,size,"service.sell_workshop");
+            default: return 0;
+        }
+        return 1;
+    }
+    if(!strcmp(SVC_Type[playerid],"MD",true))
+    {
+        switch(listitem)
+        {
+            case 0: format(key,size,"service.health_certificate");
+            case 1: format(key,size,"service.medicine");
+            case 2: format(key,size,"service.antidepressant");
+            case 3: format(key,size,"service.bandage");
+            default: return 0;
+        }
+        return 1;
+    }
+    if(!strcmp(SVC_Type[playerid],"NEWS",true))
+    {
+        switch(listitem)
+        {
+            case 0: format(key,size,"service.advertisement");
+            case 1: format(key,size,"service.broadcast_toggle");
+            case 2: format(key,size,"service.broadcast_send");
+            case 3: format(key,size,"service.guest_invite");
+            case 4: format(key,size,"service.guest_remove");
+            case 5: format(key,size,"service.live_broadcast");
+            default: return 0;
+        }
+        return 1;
+    }
+    return 0;
+}
+forward SVC_OnServicePermission(playerid,playerdbid,factionid,ranklevel,listitem);
+public SVC_OnServicePermission(playerid,playerdbid,factionid,ranklevel,listitem)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||
+        SVC_PendingPermDbId[playerid]!=playerdbid||
+        SVC_PendingPermFaction[playerid]!=factionid||
+        SVC_PendingPermRank[playerid]!=ranklevel||
+        pData[playerid][pFaction]!=factionid||
+        pData[playerid][pFactionRank]!=ranklevel||
+        !pData[playerid][pOnDuty]||!SVC_StaffMode[playerid]||
+        SVC_TargetId[playerid]!=SVC_PendingPermTarget[playerid]) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Gagal memeriksa permission layanan faction.");
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed)
+        return Error(playerid,"Rank kamu tidak memiliki permission %s.",SVC_PendingPerm[playerid]);
+    return FactionServices_SelectAllowed(playerid,listitem);
+}
 stock FactionServices_Select(playerid,listitem)
+{
+    new targetid=SVC_StaffMode[playerid]?SVC_TargetId[playerid]:playerid;
+    if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
+        return Error(playerid,"Player layanan tidak valid.");
+    if(SVC_StaffMode[playerid])
+    {
+        if(!pData[playerid][pOnDuty]||pData[playerid][pFaction]<1||
+            !FactionServices_TargetNear(playerid,targetid))
+            return Error(playerid,"Petugas harus tetap On Duty dan target berada di dekatnya.");
+        new permission[48],query[256];
+        if(!SVC_GetPermKey(playerid,listitem,permission,sizeof(permission)))
+            return Error(playerid,"Jenis layanan tidak valid untuk mode petugas.");
+        format(SVC_PendingPerm[playerid],48,"%s",permission);
+        SVC_PendingPermDbId[playerid]=pData[playerid][pID];
+        SVC_PendingPermFaction[playerid]=pData[playerid][pFaction];
+        SVC_PendingPermRank[playerid]=pData[playerid][pFactionRank];
+        SVC_PendingPermTarget[playerid]=targetid;
+        mysql_format(g_SQL,query,sizeof(query),
+            "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
+            pData[playerid][pFaction],pData[playerid][pFactionRank],permission);
+        mysql_tquery(g_SQL,query,"SVC_OnServicePermission","ddddd",
+            playerid,pData[playerid][pID],pData[playerid][pFaction],
+            pData[playerid][pFactionRank],listitem);
+        return 1;
+    }
+    return FactionServices_SelectAllowed(playerid,listitem);
+}
+stock FactionServices_SelectAllowed(playerid,listitem)
 {
     new targetid=SVC_StaffMode[playerid]?SVC_TargetId[playerid]:playerid;
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]) return Error(playerid,"Player layanan tidak valid.");
