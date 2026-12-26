@@ -45,6 +45,7 @@ forward FC_OnMemberRankSaved(playerid,actorDbId,targetDbId,factionid,ranklevel);
 forward FactionCore_ShowMembers(playerid);
 forward FactionCore_ShowMemberActions(playerid);
 forward FactionEditor_SetPermission(playerid,const permission[]);
+forward FactionEditor_SetReturnToEdit(playerid,bool:enabled);
 forward FE_ShowArmorStock(playerid);
 forward FactionGarage_ShowFactionFleet(playerid);
 #define FC_MAX_GPS 64
@@ -653,6 +654,7 @@ forward FE_ShowLockerCats(playerid,factionid);
 
 stock FactionCore_ShowEditMenu(playerid,factionid)
 {
+    FactionEditor_SetReturnToEdit(playerid,true);
     FC_EditFaction[playerid]=factionid;
     FC_EditFactionDbId[playerid]=pData[playerid][pID];
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
@@ -662,6 +664,7 @@ stock FactionCore_ShowEditMenu(playerid,factionid)
 }
 stock FactionCore_ShowConfigMenu(playerid)
 {
+    FactionEditor_SetReturnToEdit(playerid,false);
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1)
         return Error(playerid,"Kamu harus menjadi anggota faction untuk membuka konfigurasi.");
     FC_ConfigMenuDbId[playerid]=pData[playerid][pID];
@@ -757,6 +760,7 @@ stock FC_RequestConfigAccess(playerid,action)
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pFaction]<1||action<0||action>8)
         return Error(playerid,"Faction configuration tidak valid.");
+    FactionEditor_SetReturnToEdit(playerid,false);
     FC_ConfigAction[playerid]=action;
     FC_ConfigDbId[playerid]=pData[playerid][pID];
     FC_ConfigFaction[playerid]=pData[playerid][pFaction];
