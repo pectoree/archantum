@@ -25,7 +25,7 @@ new FR_DepositItem[MAX_PLAYERS][32];
 new FR_EditFaction[MAX_PLAYERS], FR_SelectedRecipe[MAX_PLAYERS][32];
 new bool:FR_BuyPending[MAX_PLAYERS];
 new bool:FR_PermPending[MAX_PLAYERS];
-new FR_PermDbId[MAX_PLAYERS],FR_PermFaction[MAX_PLAYERS],FR_PermTarget[MAX_PLAYERS],FR_PermListItem[MAX_PLAYERS];
+new FR_PermDbId[MAX_PLAYERS],FR_PermFaction[MAX_PLAYERS],FR_PermRank[MAX_PLAYERS],FR_PermTarget[MAX_PLAYERS],FR_PermListItem[MAX_PLAYERS];
 
 stock FactionResto_IsMember(playerid)
 {
@@ -291,16 +291,19 @@ public FactionResto_OnRefunded(playerid,buyer,buyerDbId,actorDbId)
     return 1;
 }
 
-forward FR_OnServicePermission(playerid,playerdbid,factionid,targetdbid,listitem);
-public FR_OnServicePermission(playerid,playerdbid,factionid,targetdbid,listitem)
+forward FR_OnServicePermission(playerid,playerdbid,factionid,ranklevel,targetdbid,listitem);
+public FR_OnServicePermission(playerid,playerdbid,factionid,ranklevel,targetdbid,listitem)
 {
     if(playerid<0||playerid>=MAX_PLAYERS) return 1;
     FR_PermPending[playerid]=false;
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
-        pData[playerid][pFaction]!=factionid||FR_Faction[playerid]!=factionid||
-        FR_PermDbId[playerid]!=playerdbid||FR_PermTarget[playerid]!=targetdbid||
-        FR_TargetDbId[playerid]!=targetdbid||!SVC_StaffMode[playerid]||
-        !pData[playerid][pOnDuty]) return 1;
+        pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel||
+        FR_Faction[playerid]!=factionid||FR_PermDbId[playerid]!=playerdbid||
+        FR_PermFaction[playerid]!=factionid||FR_PermRank[playerid]!=ranklevel||
+        FR_PermTarget[playerid]!=targetdbid||FR_PermListItem[playerid]!=listitem||
+        FR_TargetDbId[playerid]!=targetdbid||!IsPlayerConnected(FR_Target[playerid])||
+        pData[FR_Target[playerid]][pID]!=targetdbid||!SVC_StaffMode[playerid]||
+        !pData[playerid][pOnDuty]||!FactionServices_TargetNear(playerid,FR_Target[playerid])) return 1;
     if(mysql_errno(g_SQL)||!cache_num_rows())
         return Error(playerid,"Gagal memvalidasi permission layanan RESTO.");
     new allowed;
@@ -323,14 +326,15 @@ stock FactionResto_BuySelected(playerid,listitem)
         FR_PermPending[playerid]=true;
         FR_PermDbId[playerid]=pData[playerid][pID];
         FR_PermFaction[playerid]=pData[playerid][pFaction];
+        FR_PermRank[playerid]=pData[playerid][pFactionRank];
         FR_PermTarget[playerid]=FR_TargetDbId[playerid];
         FR_PermListItem[playerid]=listitem;
         new query[192];
         mysql_format(g_SQL,query,sizeof(query),
             "SELECT Faction_HasPermission(%d,%d,'service.restaurant_food') AS allowed",
             pData[playerid][pFaction],pData[playerid][pFactionRank]);
-        mysql_tquery(g_SQL,query,"FR_OnServicePermission","ddddd",
-            playerid,FR_PermDbId[playerid],FR_PermFaction[playerid],
+        mysql_tquery(g_SQL,query,"FR_OnServicePermission","dddddd",
+            playerid,FR_PermDbId[playerid],FR_PermFaction[playerid],FR_PermRank[playerid],
             FR_PermTarget[playerid],listitem);
         return 1;
     }
