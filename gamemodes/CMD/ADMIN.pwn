@@ -3327,19 +3327,23 @@ public Admin_OnLeaderSaved(playerid,actorDbId,otherid,targetDbId,factionid,rankl
         }
         else
         {
+            new query[128];
             mysql_format(g_SQL,query,sizeof(query),
                 "DELETE FROM faction_permission_presence WHERE player_id=%d",targetDbId);
             mysql_tquery(g_SQL,query);
             SetPlayerColor(otherid,COLOR_WHITE);
         }
-        Servers(otherid,"%s has set your faction leader rank to %d.",IsPlayerConnected(playerid)?pData[playerid][pName]:"Admin",ranklevel);
+        Servers(otherid,"Your faction leader rank has been set to %d.",ranklevel);
     }
     if(IsPlayerConnected(playerid)&&pData[playerid][pID]==actorDbId)
     {
         new tmp[64];
         format(tmp,sizeof(tmp),"%d(rank %d)",factionid,ranklevel);
         StaffCommandLog("SETLEADER",playerid,otherid,tmp);
-        Servers(playerid,"Leader %s berhasil diatur ke faction %d rank %d.",IsPlayerConnected(otherid)?pData[otherid][pName]:"target",factionid,ranklevel);
+        new targetName[24];
+        if(IsPlayerConnected(otherid)&&pData[otherid][pID]==targetDbId) format(targetName,sizeof(targetName),"%s",pData[otherid][pName]);
+        else format(targetName,sizeof(targetName),"target");
+        Servers(playerid,"Leader %s berhasil diatur ke faction %d rank %d.",targetName,factionid,ranklevel);
     }
     return 1;
 }
