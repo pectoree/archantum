@@ -107,7 +107,7 @@ public MD_OnDrugPoint(playerid,dbid)
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di MD Drug Table.");
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT r.id,r.output_kind,r.output_key,r.output_quantity,COALESCE(s.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=CASE r.output_kind WHEN 'ITEM' THEN r.storage_type WHEN 'WEAPON' THEN 'WEAPON' ELSE 'ARMOR' END AND s.item_key=CASE r.output_kind WHEN 'ITEM' THEN r.output_key WHEN 'WEAPON' THEN r.output_key ELSE 'ARMOR' END LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('CFG',r.id) WHERE r.faction_id=%d AND r.table_type='DRUG' AND r.enabled=1 ORDER BY r.id LIMIT 32",
+        "SELECT r.id,r.output_kind,r.output_key,r.output_quantity,COALESCE(s.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until,COALESCE(GROUP_CONCAT(CONCAT(i.item_key,' x',i.quantity,' (stock ',COALESCE(ing.quantity,0),')') ORDER BY i.item_key SEPARATOR ', '),'No ingredients') AS ingredients FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=CASE r.output_kind WHEN 'ITEM' THEN r.storage_type WHEN 'WEAPON' THEN 'WEAPON' ELSE 'ARMOR' END AND s.item_key=CASE r.output_kind WHEN 'ITEM' THEN r.output_key WHEN 'WEAPON' THEN r.output_key ELSE 'ARMOR' END LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('CFG',r.id) LEFT JOIN faction_craft_ingredients i ON i.recipe_id=r.id LEFT JOIN faction_storage ing ON ing.faction_id=r.faction_id AND ing.item_type=i.item_type AND ing.item_key=i.item_key WHERE r.faction_id=%d AND r.table_type='DRUG' AND r.enabled=1 GROUP BY r.id,r.output_kind,r.output_key,r.output_quantity,s.quantity,c.cooldown_until ORDER BY r.id LIMIT 32",
         pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"MD_OnConfigRecipes","dd",playerid,dbid);
     return 1;
@@ -119,19 +119,31 @@ public MD_OnConfigRecipes(playerid,dbid)
     if(mysql_errno(g_SQL)) return Error(playerid,"Database recipe Drug Table gagal dibaca.");
     MD_ConfigCount[playerid]=cache_num_rows();
     if(!MD_ConfigCount[playerid]) return Error(playerid,"Recipe Drug Table belum diatur melalui /editfaction.");
-    new list[3072],line[160],kind[12],key[48];
-    format(list,sizeof(list),"OUTPUT TYPE\tITEM\tSTOCK\tCOOLDOWN\n");
+    new list[8192],line[768],kind[12],key[48],ingredients[512],output[96];
+    format(list,sizeof(list),"OUTPUT\tSTOCK\tREQUIRED INGREDIENTS\tCOOLDOWN\n");
     for(new i;i<MD_ConfigCount[playerid]&&i<32;i++)
     {
-        new qty,stockCount,cooldown;
+        new qty,stockCount,cooldown,itemid;
         cache_get_value_name_int(i,"id",MD_ConfigIds[playerid][i]);
         cache_get_value_name(i,"output_kind",kind,sizeof(kind));
         cache_get_value_name(i,"output_key",key,sizeof(key));
+        cache_get_value_name(i,"ingredients",ingredients,sizeof(ingredients));
         cache_get_value_name_int(i,"output_quantity",qty);
         cache_get_value_name_int(i,"stock",stockCount);
         cache_get_value_name_int(i,"cooldown_until",cooldown);
-        if(cooldown>gettime()) format(line,sizeof(line),"%s\t%s x%d\t%d\t%d min\n",kind,key,qty,stockCount,(cooldown-gettime()+59)/60);
-        else format(line,sizeof(line),"%s\t%s x%d\t%d\tReady\n",kind,key,qty,stockCount);
+        if(!strcmp(kind,"ITEM",true))
+        {
+            itemid=Inventory_GetRegistryIndex(key);
+            if(itemid>=0) format(output,sizeof(output),"%s (ID %d) x%d",key,itemid,qty);
+            else format(output,sizeof(output),"%s x%d",key,qty);
+        }
+        else format(output,sizeof(output),"%s %s x%d",kind,key,qty);
+        if(cooldown>gettime())
+            format(line,sizeof(line),"%s\t%d\t%s\t%d min\n",
+                output,stockCount,ingredients,(cooldown-gettime()+59)/60);
+        else
+            format(line,sizeof(line),"%s\t%d\t%s\tReady\n",
+                output,stockCount,ingredients);
         strcat(list,line,sizeof(list));
     }
     return ShowPlayerDialog(playerid,MD_DLG_CONFIG,DIALOG_STYLE_TABLIST_HEADERS,"MD Drug Table",list,"Craft","Close");
