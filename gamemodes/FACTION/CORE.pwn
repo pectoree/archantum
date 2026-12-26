@@ -2535,7 +2535,7 @@ stock FactionCore_ShowGovPrices(playerid)
     FC_ServicePriceAdmin[playerid]=(pData[playerid][pAdmin]>=5);
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id,faction_id,service_name,price FROM faction_services s WHERE s.faction_id=%d AND s.enabled=1 AND (%d>=5 OR Faction_HasPermission(s.faction_id,%d,'service.manage')=1) ORDER BY service_name ASC LIMIT %d",
+        "SELECT id,faction_id,service_name,price FROM faction_services s WHERE s.faction_id=%d AND s.enabled=1 AND s.service_code<>'restaurant_food' AND (%d>=5 OR Faction_HasPermission(s.faction_id,%d,'service.manage')=1) ORDER BY service_name ASC LIMIT %d",
         pData[playerid][pFaction],pData[playerid][pAdmin],pData[playerid][pFactionRank],FC_MAX_LIST);
     if(!mysql_tquery(g_SQL,query,"FactionCore_OnGovPrices","dd",playerid,pData[playerid][pID]))
         return Error(playerid,"Query daftar harga layanan gagal dijalankan.");
