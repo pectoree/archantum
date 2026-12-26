@@ -11,6 +11,7 @@
 #define FP_MAX_PERMS 64
 
 new FP_Faction[MAX_PLAYERS];
+new FP_FactionType[MAX_PLAYERS][12];
 new FP_PlayerDbId[MAX_PLAYERS];
 new FP_TierCount[MAX_PLAYERS];
 new FP_TierIds[MAX_PLAYERS][FP_MAX_TIERS];
@@ -38,14 +39,14 @@ stock FactionPerm_ShowTiersForFaction(playerid,factionid)
     if(pData[playerid][pAdmin]>=5)
     {
         mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
-            "SELECT id FROM factions WHERE id=%d AND is_active=1 LIMIT 1",factionid);
+            "SELECT type FROM factions WHERE id=%d AND is_active=1 LIMIT 1",factionid);
         mysql_tquery(g_SQL,FP_Query,"FP_OnAdminFactionAccess","dd",playerid,FP_PlayerDbId[playerid]);
     }
     else
     {
         mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
-            "SELECT Faction_HasPermission(%d,%d,'rank.manage') AS allowed",
-            factionid,pData[playerid][pFactionRank]);
+            "SELECT f.type,Faction_HasPermission(f.id,%d,'rank.manage') AS allowed FROM factions f WHERE f.id=%d AND f.is_active=1 LIMIT 1",
+            pData[playerid][pFactionRank],factionid);
         mysql_tquery(g_SQL,FP_Query,"FP_OnAccess","dd",playerid,FP_PlayerDbId[playerid]);
     }
     return 1;
@@ -58,6 +59,7 @@ public FP_OnAdminFactionAccess(playerid,playerdbid)
         pData[playerid][pAdmin]<5) return 1;
     if(mysql_errno(g_SQL)||!cache_num_rows())
         return Error(playerid,"Faction tujuan tidak ditemukan atau sudah nonaktif.");
+    cache_get_value_name(0,"type",FP_FactionType[playerid],sizeof(FP_FactionType[]));
     return FactionPerm_LoadTierList(playerid,playerdbid);
 }
 stock FactionPerm_LoadTierList(playerid,playerdbid)
@@ -74,9 +76,10 @@ public FP_OnAccess(playerid,playerdbid)
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid||
         (pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=FP_Faction[playerid])) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memeriksa akses rank.manage.");
+    if(mysql_errno(g_SQL)||!cache_num_rows()) return Error(playerid,"Gagal memeriksa akses rank.manage atau faction tidak aktif.");
+    cache_get_value_name(0,"type",FP_FactionType[playerid],sizeof(FP_FactionType[]));
     new allowed;
-    if(cache_num_rows()) cache_get_value_name_int(0,"allowed",allowed);
+    cache_get_value_name_int(0,"allowed",allowed);
     if(!allowed) return Error(playerid,"Permission rank.manage diperlukan untuk mengatur tier faction.");
     return FactionPerm_LoadTierList(playerid,playerdbid);
 }
@@ -152,7 +155,7 @@ stock FactionPerm_ShowRankPermissions(playerid,factionid,ranklevel)
     FP_PlayerDbId[playerid]=pData[playerid][pID];
     FP_RankTarget[playerid]=ranklevel;
     mysql_format(g_SQL,FP_Query,sizeof(FP_Query),
-        "SELECT COALESCE(permission_tier_id,0) AS tier_id FROM faction_ranks WHERE faction_id=%d AND rank_level=%d LIMIT 1",
+        "SELECT COALESCE(r.permission_tier_id,0) AS tier_id,f.type FROM faction_ranks r JOIN factions f ON f.id=r.faction_id WHERE r.faction_id=%d AND r.rank_level=%d AND f.is_active=1 LIMIT 1",
         factionid,ranklevel);
     mysql_tquery(g_SQL,FP_Query,"FP_OnRankPermissionsReady","ddd",
         playerid,FP_PlayerDbId[playerid],ranklevel);
@@ -167,6 +170,7 @@ public FP_OnRankPermissionsReady(playerid,playerdbid,ranklevel)
     if(mysql_errno(g_SQL)||!cache_num_rows())
         return Error(playerid,"Rank tidak ditemukan atau permission tier gagal dibaca.");
     cache_get_value_name_int(0,"tier_id",FP_CurrentTier[playerid]);
+    cache_get_value_name(0,"type",FP_FactionType[playerid],sizeof(FP_FactionType[]));
     if(FP_CurrentTier[playerid]<1)
         return Error(playerid,"Rank ini belum memiliki permission tier. Gunakan Set Permission Tier terlebih dahulu.");
     SetPVarInt(playerid,"FP_RETURN_RANK_ACTION",1);
@@ -223,6 +227,90 @@ new const FP_DefaultPermKeys[][48] =
     "service.restaurant_food"
 };
 
+stock FP_IsServicePermissionForFaction(playerid,const key[])
+{
+    if(!strcmp(key,"service.manage",true)||!strcmp(key,"service.staff",true)) return 1;
+    if(!strcmp(FP_FactionType[playerid],"PD",true))
+    {
+        return !strcmp(key,"service.weapon_license",true)||
+            !strcmp(key,"service.driver_license",true)||
+            !strcmp(key,"service.lumber_license",true)||
+            !strcmp(key,"service.truck_license",true)||
+            !strcmp(key,"service.vehicle_plate",true)||
+            !strcmp(key,"service.criminal_clearance",true);
+    }
+    if(!strcmp(FP_FactionType[playerid],"GOV",true))
+        return !strcmp(key,"service.arch_id_card",true)||
+            !strcmp(key,"service.sell_house",true)||
+            !strcmp(key,"service.sell_business",true)||
+            !strcmp(key,"service.sell_workshop",true);
+    if(!strcmp(FP_FactionType[playerid],"MD",true))
+        return !strcmp(key,"service.health_certificate",true)||
+            !strcmp(key,"service.medicine",true)||
+            !strcmp(key,"service.antidepressant",true)||
+            !strcmp(key,"service.bandage",true);
+    if(!strcmp(FP_FactionType[playerid],"NEWS",true))
+        return !strcmp(key,"service.advertisement",true)||
+            !strcmp(key,"service.broadcast_toggle",true)||
+            !strcmp(key,"service.broadcast_send",true)||
+            !strcmp(key,"service.guest_invite",true)||
+            !strcmp(key,"service.guest_remove",true)||
+            !strcmp(key,"service.live_broadcast",true);
+    if(!strcmp(FP_FactionType[playerid],"RESTO",true)||!strcmp(FP_FactionType[playerid],"SACF",true))
+        return !strcmp(key,"service.restaurant_food",true);
+    return 0;
+}
+stock FP_PermissionDescription(const key[],description[],size)
+{
+    if(!strcmp(key,"management.access",true)) format(description,size,"Open the faction management locker.");
+    else if(!strcmp(key,"member.manage",true)) format(description,size,"View members and manage member rank, duty reset and membership.");
+    else if(!strcmp(key,"finance.manage",true)) format(description,size,"Manage faction invoices, money and financial transactions.");
+    else if(!strcmp(key,"rank.manage",true)) format(description,size,"Edit rank names and manage subordinate rank permission tiers.");
+    else if(!strcmp(key,"logs.view",true)) format(description,size,"View faction activity and finance history.");
+    else if(!strcmp(key,"service.manage",true)) format(description,size,"Configure public and faction service prices.");
+    else if(!strcmp(key,"service.staff",true)) format(description,size,"Open staff-side service tools while On Duty.");
+    else if(!strcmp(key,"locker.manage",true)) format(description,size,"Manage faction locker uniforms and rank skins.");
+    else if(!strcmp(key,"locker.access",true)) format(description,size,"Open and use the faction locker.");
+    else if(!strcmp(key,"locker.duty",true)) format(description,size,"Toggle faction On Duty and Off Duty.");
+    else if(!strcmp(key,"locker.uniform",true)) format(description,size,"Select an approved faction uniform.");
+    else if(!strcmp(key,"locker.weapon",true)) format(description,size,"Take configured weapons from the faction locker.");
+    else if(!strcmp(key,"locker.armor",true)) format(description,size,"Take armor from faction stock.");
+    else if(!strcmp(key,"locker.medical",true)) format(description,size,"Access faction medical locker supplies.");
+    else if(!strcmp(key,"locker.items",true)) format(description,size,"Deposit carried inventory items into faction storage.");
+    else if(!strcmp(key,"vehicle.manage",true)) format(description,size,"Manage faction fleet vehicles and garage assets.");
+    else if(!strcmp(key,"vehicle.access",true)) format(description,size,"Take and use faction vehicles.");
+    else if(!strcmp(key,"vehicle.repair",true)) format(description,size,"Repair faction vehicles at an authorized point.");
+    else if(!strcmp(key,"point.manage",true)) format(description,size,"Create, relocate and delete faction service points.");
+    else if(!strcmp(key,"table.manage",true)) format(description,size,"Configure table outputs, recipes and required ingredients.");
+    else if(!strcmp(key,"storage.manage",true)) format(description,size,"Add and enable inventory items in the faction storage catalog.");
+    else if(!strcmp(key,"locker.category.manage",true)) format(description,size,"Enable or disable the locker take categories.");
+    else if(!strcmp(key,"weapon.manage",true)) format(description,size,"Configure available faction weapon models and ammo.");
+    else if(!strcmp(key,"armor.manage",true)) format(description,size,"Configure faction armor stock and amount.");
+    else if(!strcmp(key,"arrest.use",true)) format(description,size,"Use the faction arrest and booking system.");
+    else if(!strcmp(key,"service.weapon_license",true)) format(description,size,"Issue weapon licenses through PD services.");
+    else if(!strcmp(key,"service.driver_license",true)) format(description,size,"Issue basic driver licenses through PD services.");
+    else if(!strcmp(key,"service.lumber_license",true)) format(description,size,"Issue lumber licenses through PD services.");
+    else if(!strcmp(key,"service.truck_license",true)) format(description,size,"Issue commercial driver licenses through PD services.");
+    else if(!strcmp(key,"service.vehicle_plate",true)) format(description,size,"Issue or manage vehicle plates through PD services.");
+    else if(!strcmp(key,"service.criminal_clearance",true)) format(description,size,"Issue criminal clearance documents through PD services.");
+    else if(!strcmp(key,"service.arch_id_card",true)) format(description,size,"Issue Arch ID cards through Government services.");
+    else if(!strcmp(key,"service.sell_house",true)) format(description,size,"Process house buybacks through Government services.");
+    else if(!strcmp(key,"service.sell_business",true)) format(description,size,"Process business buybacks through Government services.");
+    else if(!strcmp(key,"service.sell_workshop",true)) format(description,size,"Process workshop buybacks through Government services.");
+    else if(!strcmp(key,"service.health_certificate",true)) format(description,size,"Issue medical health certificates through MD services.");
+    else if(!strcmp(key,"service.medicine",true)) format(description,size,"Dispense medicine through MD services.");
+    else if(!strcmp(key,"service.antidepressant",true)) format(description,size,"Dispense antidepressant through MD services.");
+    else if(!strcmp(key,"service.bandage",true)) format(description,size,"Dispense bandages through MD services.");
+    else if(!strcmp(key,"service.advertisement",true)) format(description,size,"Manage NEWS advertisement services.");
+    else if(!strcmp(key,"service.broadcast_toggle",true)) format(description,size,"Start and stop NEWS broadcasts.");
+    else if(!strcmp(key,"service.broadcast_send",true)) format(description,size,"Send public NEWS broadcast messages.");
+    else if(!strcmp(key,"service.guest_invite",true)) format(description,size,"Invite a guest to a NEWS broadcast.");
+    else if(!strcmp(key,"service.guest_remove",true)) format(description,size,"Remove a guest from a NEWS broadcast.");
+    else if(!strcmp(key,"service.live_broadcast",true)) format(description,size,"Allow a guest to speak during a NEWS live broadcast.");
+    else if(!strcmp(key,"service.restaurant_food",true)) format(description,size,"Configure restaurant food services.");
+    else format(description,size,"Faction capability: %s",key);
+    return 1;
+}
 stock FP_ShowPermissions(playerid)
 {
     if(FP_CurrentTier[playerid]<1) return Error(playerid,"Permission tier belum dipilih.");
@@ -252,23 +340,28 @@ forward FP_OnPerms(playerid,playerdbid);
 public FP_OnPerms(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FP_PlayerDbId[playerid]!=playerdbid) return 1;
-    new rows=cache_num_rows(),list[4096],line[128],key[48],status[8];
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat daftar permission tier.");
+    new rows=cache_num_rows(),list[8192],line[256],key[48],status[8],description[144];
     FP_PermCount[playerid]=0;
-    format(list,sizeof(list),"PERMISSION\tSTATE\n");
+    format(list,sizeof(list),"PERMISSION\tDESCRIPTION\tSTATE\n");
     for(new i;i<rows&&i<FP_MAX_PERMS;i++)
     {
         new permstate;
         cache_get_value_name(i,"permission_key",key,sizeof(key));
         cache_get_value_name_int(i,"permission_state",permstate);
-        format(FP_PermKeys[playerid][i],48,"%s",key);
-        if(permstate==1) format(status,sizeof(status),"✓");
-        else if(permstate==0) format(status,sizeof(status),"–");
+        if(!strncmp(key,"service.",8,true)&&!FP_IsServicePermissionForFaction(playerid,key))
+            continue;
+        format(FP_PermKeys[playerid][FP_PermCount[playerid]],48,"%s",key);
+        FP_PermissionDescription(key,description,sizeof(description));
+        if(permstate==1) format(status,sizeof(status),"v");
+        else if(permstate==0) format(status,sizeof(status),"-");
         else format(status,sizeof(status),"X");
-        format(line,sizeof(line),"%s\t%s\n",key,status);
+        format(line,sizeof(line),"%s\t%s\t%s\n",key,description,status);
         strcat(list,line,sizeof(list));
         FP_PermCount[playerid]++;
     }
-    return ShowPlayerDialog(playerid,FP_PERMS,DIALOG_STYLE_TABLIST_HEADERS,"Permission State: ✓ / – / X",list,"Change","Back");
+    return ShowPlayerDialog(playerid,FP_PERMS,DIALOG_STYLE_TABLIST_HEADERS,
+        "Faction Permission (v / - / X)",list,"Change","Back");
 }
 forward FP_OnPermSaved(playerid,playerdbid);
 public FP_OnPermSaved(playerid,playerdbid)
