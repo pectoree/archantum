@@ -17,7 +17,7 @@ new FG_SelectedGarage[MAX_PLAYERS];
 new FG_AdminGarageId[MAX_PLAYERS],FG_AdminDbId[MAX_PLAYERS],FG_AdminVehicleCount[MAX_PLAYERS];
 new FG_AdminVehicleIds[MAX_PLAYERS][FG_MAX_CHOICES],FG_AdminVehicleFaction[MAX_PLAYERS][FG_MAX_CHOICES];
 new FG_AdminVehicleSpawned[MAX_PLAYERS][FG_MAX_CHOICES],FG_AdminSelectedVehicle[MAX_PLAYERS];
-new FG_AdminSelectedFaction[MAX_PLAYERS],FG_AdminSelectedSpawned[MAX_PLAYERS];
+new FG_AdminSelectedFaction[MAX_PLAYERS],FG_AdminSelectedSpawned[MAX_PLAYERS],FG_AdminRank[MAX_PLAYERS];
 new FG_RepairPoint[MAX_PLAYERS];
 new Float:FG_RepairX[MAX_PLAYERS], Float:FG_RepairY[MAX_PLAYERS], Float:FG_RepairZ[MAX_PLAYERS], Float:FG_RepairA[MAX_PLAYERS];
 new FG_RepairWorld[MAX_PLAYERS], FG_RepairInterior[MAX_PLAYERS];
@@ -126,6 +126,8 @@ CMD:editgarage(playerid,params[])
         if(id<1) return Error(playerid,"ID garage tidak valid.");
         FG_AdminGarageId[playerid]=id;
         FG_AdminDbId[playerid]=pData[playerid][pID];
+        FG_AdminSelectedFaction[playerid]=0;
+        FG_AdminRank[playerid]=pData[playerid][pFactionRank];
         FG_AdminVehicleCount[playerid]=0;
         mysql_format(g_SQL,query,sizeof(query),
             "SELECT v.id,v.faction_id,v.model_id,v.color1,v.color2,v.broke,v.is_spawned,v.vehicle_health FROM faction_vehicles v JOIN faction_garages g ON g.id=v.home_garage_id AND g.active=1 WHERE v.home_garage_id=%d AND v.active=1 ORDER BY v.id LIMIT %d",
@@ -239,8 +241,8 @@ forward FactionGarage_OnListVehicles(playerid,playerdbid,garageid);
 public FactionGarage_OnListVehicles(playerid,playerdbid,garageid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
-        pData[playerid][pAdmin]<5||FG_AdminDbId[playerid]!=playerdbid||
-        FG_AdminGarageId[playerid]!=garageid) return 1;
+        FG_AdminDbId[playerid]!=playerdbid||FG_AdminGarageId[playerid]!=garageid||
+        !FG_CanManageFleet(playerid)) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Gagal membaca daftar kendaraan garage.");
     new rows=cache_num_rows(),list[3000],line[160];
     FG_AdminVehicleCount[playerid]=0;
@@ -272,6 +274,73 @@ public FactionGarage_OnListVehicles(playerid,playerdbid,garageid)
     return ShowPlayerDialog(playerid,FG_DLG_ADMIN_VEHICLES,DIALOG_STYLE_TABLIST_HEADERS,
         "Faction Garage - Vehicle List",list,"Manage","Close");
 }
+stock FG_CanManageFleet(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=FG_AdminDbId[playerid]||
+        FG_AdminSelectedFaction[playerid]<1) return 0;
+    if(pData[playerid][pAdmin]>=5) return FG_AdminGarageId[playerid]>0;
+    return FG_AdminGarageId[playerid]==0&&
+        pData[playerid][pFaction]==FG_AdminSelectedFaction[playerid]&&
+        pData[playerid][pFactionRank]==FG_AdminRank[playerid];
+}
+stock FactionGarage_ShowFactionFleet(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pFaction]<1) return Error(playerid,"Faction fleet tidak valid.");
+    FG_AdminDbId[playerid]=pData[playerid][pID];
+    FG_AdminGarageId[playerid]=0;
+    FG_AdminSelectedFaction[playerid]=pData[playerid][pFaction];
+    FG_AdminRank[playerid]=pData[playerid][pFactionRank];
+    FG_AdminVehicleCount[playerid]=0;
+    new query[384];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT id,faction_id,model_id,color1,color2,broke,is_spawned,vehicle_health FROM faction_vehicles WHERE faction_id=%d AND active=1 ORDER BY id LIMIT %d",
+        FG_AdminSelectedFaction[playerid],FG_MAX_CHOICES);
+    mysql_tquery(g_SQL,query,"FG_OnFactionFleet","ddd",
+        playerid,FG_AdminDbId[playerid],FG_AdminSelectedFaction[playerid]);
+    return 1;
+}
+forward FG_OnFactionFleet(playerid,playerdbid,factionid);
+public FG_OnFactionFleet(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=FG_AdminRank[playerid]||
+        FG_AdminGarageId[playerid]!=0||FG_AdminSelectedFaction[playerid]!=factionid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat daftar kendaraan faction.");
+    new rows=cache_num_rows(),list[3000],line[160];
+    FG_AdminVehicleCount[playerid]=0;
+    format(list,sizeof(list),"ASSET ID\tMODEL\tCOLOR\tSTATUS\tHEALTH\n");
+    for(new i;i<rows&&i<FG_MAX_CHOICES;i++)
+    {
+        new id,model,color1,color2,broke,spawned;
+        new Float:health;
+        cache_get_value_name_int(i,"id",id);
+        cache_get_value_name_int(i,"model_id",model);
+        cache_get_value_name_int(i,"color1",color1);
+        cache_get_value_name_int(i,"color2",color2);
+        cache_get_value_name_int(i,"broke",broke);
+        cache_get_value_name_int(i,"is_spawned",spawned);
+        cache_get_value_name_float(i,"vehicle_health",health);
+        FG_AdminVehicleIds[playerid][i]=id;
+        FG_AdminVehicleFaction[playerid][i]=factionid;
+        FG_AdminVehicleSpawned[playerid][i]=spawned;
+        format(line,sizeof(line),"%d\t%d\t%d/%d\t%s\t%.0f\n",
+            id,model,color1,color2,broke?"Broke":(spawned?"Spawned":"Ready"),health);
+        strcat(list,line,sizeof(list));
+        FG_AdminVehicleCount[playerid]++;
+    }
+    if(!rows)
+        return ShowPlayerDialog(playerid,FG_DLG_ADMIN_VEHICLES,DIALOG_STYLE_MSGBOX,
+            "Faction Fleet","Belum ada kendaraan aktif pada faction ini.","Back","Close");
+    return ShowPlayerDialog(playerid,FG_DLG_ADMIN_VEHICLES,DIALOG_STYLE_TABLIST_HEADERS,
+        "Faction Fleet",list,"Manage","Close");
+}
+stock FG_ReturnFleet(playerid)
+{
+    if(FG_AdminGarageId[playerid]>0) return FactionGarage_ShowAdminVehicles(playerid);
+    return FactionGarage_ShowFactionFleet(playerid);
+}
 stock FG_ShowAdminVehicleActions(playerid)
 {
     new title[64],vehicleIndex=-1;
@@ -289,8 +358,8 @@ forward FG_OnAdminVehicleColorSaved(playerid,playerdbid,garageid,assetid,color1,
 public FG_OnAdminVehicleColorSaved(playerid,playerdbid,garageid,assetid,color1,color2)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
-        pData[playerid][pAdmin]<5||FG_AdminDbId[playerid]!=playerdbid||
-        FG_AdminGarageId[playerid]!=garageid) return 1;
+        FG_AdminDbId[playerid]!=playerdbid||FG_AdminGarageId[playerid]!=garageid||
+        !FG_CanManageFleet(playerid)) return 1;
     if(mysql_errno(g_SQL)||cache_affected_rows()<1)
         return Error(playerid,"Warna kendaraan gagal disimpan. Periksa kembali asset dan garage.");
     for(new vehicleid=1;vehicleid<MAX_VEHICLES;vehicleid++)
@@ -301,7 +370,7 @@ public FG_OnAdminVehicleColorSaved(playerid,playerdbid,garageid,assetid,color1,c
     FactionGarage_Log(FG_AdminSelectedFaction[playerid],playerdbid,"VEHICLE_COLOR",
         "Warna kendaraan faction diperbarui melalui admin editor");
     Info(playerid,"Warna kendaraan #%d berhasil diperbarui. Kendaraan aktif ikut berubah.",assetid);
-    return FactionGarage_ShowAdminVehicles(playerid);
+    return FG_ReturnFleet(playerid);
 }
 forward FG_OnAdminVehicleDeleted(playerid,playerdbid,garageid,assetid,factionid);
 public FG_OnAdminVehicleDeleted(playerid,playerdbid,garageid,assetid,factionid)
@@ -315,7 +384,7 @@ public FG_OnAdminVehicleDeleted(playerid,playerdbid,garageid,assetid,factionid)
     format(detail,sizeof(detail),"Asset #%d dihapus dari fleet",assetid);
     FactionGarage_Log(factionid,playerdbid,"VEHICLE_DELETE",detail);
     Info(playerid,"Kendaraan #%d dihapus dari daftar aktif garage.",assetid);
-    return FactionGarage_ShowAdminVehicles(playerid);
+    return FG_ReturnFleet(playerid);
 }
 forward FactionGarage_OnEdited(playerid,playerdbid);
 public FactionGarage_OnEdited(playerid,playerdbid)
@@ -825,9 +894,8 @@ stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     if(dialogid==FG_DLG_ADMIN_VEHICLES)
     {
         if(!response) return 1;
-        if(!IsPlayerConnected(playerid)||pData[playerid][pAdmin]<5||
-            pData[playerid][pID]!=FG_AdminDbId[playerid])
-            return Error(playerid,"Akses daftar kendaraan sudah kedaluwarsa.");
+        if(!FG_CanManageFleet(playerid))
+            return Error(playerid,"Akses daftar kendaraan sudah kedaluwarsa atau vehicle.manage tidak tersedia.");
         if(FG_AdminVehicleCount[playerid]<1)
             return Error(playerid,"Tidak ada kendaraan untuk dikelola.");
         if(listitem<0||listitem>=FG_AdminVehicleCount[playerid])
@@ -837,9 +905,8 @@ stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FG_DLG_ADMIN_ACTIONS)
     {
-        if(!response) return FactionGarage_ShowAdminVehicles(playerid);
-        if(pData[playerid][pAdmin]<5||pData[playerid][pID]!=FG_AdminDbId[playerid]||
-            FG_AdminSelectedVehicle[playerid]<1||FG_AdminGarageId[playerid]<1)
+        if(!response) return FG_ReturnFleet(playerid);
+        if(!FG_CanManageFleet(playerid)||FG_AdminSelectedVehicle[playerid]<1)
             return Error(playerid,"Sesi edit kendaraan sudah kedaluwarsa.");
         if(listitem==0)
         {
@@ -864,15 +931,15 @@ stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     if(dialogid==FG_DLG_ADMIN_COLOR)
     {
         if(!response) return FG_ShowAdminVehicleActions(playerid);
-        if(pData[playerid][pAdmin]<5||pData[playerid][pID]!=FG_AdminDbId[playerid]||
-            FG_AdminSelectedVehicle[playerid]<1||FG_AdminSelectedFaction[playerid]<1)
+        if(!FG_CanManageFleet(playerid)||FG_AdminSelectedVehicle[playerid]<1)
             return Error(playerid,"Sesi ubah warna kendaraan sudah kedaluwarsa.");
         new color1,color2,query[384];
         if(sscanf(inputtext,"dd",color1,color2)||color1<0||color1>255||color2<0||color2>255)
             return Error(playerid,"Format warna harus dua angka 0-255. Contoh: 1 3");
         mysql_format(g_SQL,query,sizeof(query),
-            "UPDATE faction_vehicles SET color1=%d,color2=%d WHERE id=%d AND home_garage_id=%d AND faction_id=%d AND active=1",
-            color1,color2,FG_AdminSelectedVehicle[playerid],FG_AdminGarageId[playerid],FG_AdminSelectedFaction[playerid]);
+            "UPDATE faction_vehicles SET color1=%d,color2=%d WHERE id=%d AND (%d=0 OR home_garage_id=%d) AND faction_id=%d AND active=1 AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'vehicle.manage')=1)",
+            color1,color2,FG_AdminSelectedVehicle[playerid],FG_AdminGarageId[playerid],FG_AdminGarageId[playerid],
+            FG_AdminSelectedFaction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
         mysql_tquery(g_SQL,query,"FG_OnAdminVehicleColorSaved","dddddd",
             playerid,FG_AdminDbId[playerid],FG_AdminGarageId[playerid],
             FG_AdminSelectedVehicle[playerid],color1,color2);
@@ -881,13 +948,13 @@ stock FactionGarage_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     if(dialogid==FG_DLG_ADMIN_DELETE)
     {
         if(!response) return FG_ShowAdminVehicleActions(playerid);
-        if(pData[playerid][pAdmin]<5||pData[playerid][pID]!=FG_AdminDbId[playerid]||
-            FG_AdminSelectedVehicle[playerid]<1||FG_AdminSelectedFaction[playerid]<1)
+        if(!FG_CanManageFleet(playerid)||FG_AdminSelectedVehicle[playerid]<1)
             return Error(playerid,"Sesi hapus kendaraan sudah kedaluwarsa.");
         new query[384];
         mysql_format(g_SQL,query,sizeof(query),
-            "UPDATE faction_vehicles SET active=0 WHERE id=%d AND home_garage_id=%d AND faction_id=%d AND active=1 AND is_spawned=0",
-            FG_AdminSelectedVehicle[playerid],FG_AdminGarageId[playerid],FG_AdminSelectedFaction[playerid]);
+            "UPDATE faction_vehicles SET active=0 WHERE id=%d AND (%d=0 OR home_garage_id=%d) AND faction_id=%d AND active=1 AND is_spawned=0 AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'vehicle.manage')=1)",
+            FG_AdminSelectedVehicle[playerid],FG_AdminGarageId[playerid],FG_AdminGarageId[playerid],
+            FG_AdminSelectedFaction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
         mysql_tquery(g_SQL,query,"FG_OnAdminVehicleDeleted","ddddd",
             playerid,FG_AdminDbId[playerid],FG_AdminGarageId[playerid],
             FG_AdminSelectedVehicle[playerid],FG_AdminSelectedFaction[playerid]);
