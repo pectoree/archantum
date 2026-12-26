@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Dec 26, 2026 at 02:06 AM
+-- Generation Time: Dec 26, 2026 at 03:59 AM
 -- Server version: 10.11.14-MariaDB-0ubuntu0.24.04.1
 -- PHP Version: 8.3.6
 
@@ -63,6 +63,9 @@ CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_CreditGovTreasury` (IN `p_
 
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_DepositComponent` (IN `p_faction` INT UNSIGNED, IN `p_player` INT UNSIGNED, IN `p_amount` INT UNSIGNED)   BEGIN
  DECLARE v_found TINYINT DEFAULT 1$$
+
+CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_DepositStorageItem` (IN `p_faction` INT UNSIGNED, IN `p_actor` INT UNSIGNED, IN `p_item_type` VARCHAR(32), IN `p_item_key` VARCHAR(48), IN `p_amount` INT UNSIGNED, IN `p_unit_weight` DECIMAL(12,3))   BEGIN
+    DECLARE v_not_found TINYINT DEFAULT 0$$
 
 CREATE DEFINER=`u9_oAi0VWYk2I`@`%` PROCEDURE `Faction_GovBuybackProperty` (IN `p_player` INT UNSIGNED, IN `p_type` TINYINT UNSIGNED, IN `p_asset` INT UNSIGNED, IN `p_business_name` VARCHAR(128))   BEGIN
  DECLARE v_missing TINYINT DEFAULT 0$$
@@ -983,7 +986,19 @@ INSERT INTO `faction_logs` (`id`, `faction_id`, `actor_id`, `action`, `detail`, 
 (36, 1, 1, 'ON_DUTY', 'Member mulai duty', '2026-12-25 19:47:16'),
 (37, 1, 1, 'UNIFORM_SET', '311', '2026-12-25 19:47:31'),
 (38, 1, 1, 'VEHICLE_TAKE', 'Kendaraan dikeluarkan dari garage', '2026-12-25 19:50:56'),
-(39, 1, 1, 'OFF_DUTY', 'Duty ditutup otomatis', '2026-12-25 19:55:30');
+(39, 1, 1, 'OFF_DUTY', 'Duty ditutup otomatis', '2026-12-25 19:55:30'),
+(40, 1, 1, 'ON_DUTY', 'Member mulai duty', '2026-12-26 10:25:06'),
+(41, 1, 1, 'FACTION_EDIT', '10 100', '2026-12-26 10:27:38'),
+(42, 1, 1, 'POINT_EDIT', 'management', '2026-12-26 10:27:54'),
+(43, 1, 1, 'POINT_EDIT', 'management', '2026-12-26 10:28:13'),
+(44, 1, 1, 'UNIFORM_SET', 'Skin rank diperbarui melalui TextDraw 2D', '2026-12-26 10:29:29'),
+(45, 1, 1, 'UNIFORM_SET', '310', '2026-12-26 10:30:03'),
+(46, 1, 1, 'UNIFORM_SET', 'Skin rank diperbarui melalui TextDraw 2D', '2026-12-26 10:30:40'),
+(47, 1, 1, 'OFF_DUTY', 'Duty ditutup otomatis', '2026-12-26 10:35:04'),
+(48, 1, 1, 'ON_DUTY', 'Member mulai duty', '2026-12-26 11:50:46'),
+(49, 1, 1, 'OFF_DUTY', 'Member mengakhiri duty', '2026-12-26 11:50:49'),
+(50, 1, 1, 'ON_DUTY', 'Member mulai duty', '2026-12-26 11:50:52'),
+(51, 1, 1, 'OFF_DUTY', 'Duty ditutup otomatis', '2026-12-26 11:58:27');
 
 -- --------------------------------------------------------
 
@@ -2244,7 +2259,7 @@ INSERT INTO `faction_points` (`id`, `faction_id`, `point_type`, `point_code`, `p
 (4, 4, 'gps', 0, 645.63, -1356.65, 13.56, 0, 0, 0, '2026-12-24 19:14:54'),
 (5, 5, 'gps', 0, 333.95, -1809.59, 4.48, 0, 0, 0, '2026-12-24 19:14:54'),
 (9, 1, 'service', 0, 246.78, 118.538, 1003.24, 352.871, 1500000001, 10, '2026-12-25 10:23:31'),
-(10, 1, 'management', 0, 218.718, 108.061, 1003.22, 152.586, 1500000001, 10, '2026-12-25 10:30:50'),
+(10, 1, 'management', 0, 222.586, 108.269, 1003.22, 36.0502, 1500000001, 10, '2026-12-25 10:30:50'),
 (15, 1, 'locker', 0, 261.743, 110.633, 1004.62, 102.685, 1500000001, 10, '2026-12-25 10:32:30'),
 (23, 1, 'gun_table', 0, 226.314, 122.189, 999.047, 286.111, 1500000001, 10, '2026-12-25 16:26:28'),
 (26, 1, 'public_service', 0, 246.78, 118.538, 1003.24, 352.871, 1500000001, 10, '2026-12-25 10:23:31'),
@@ -3606,6 +3621,36 @@ CREATE TABLE `faction_uniforms` (
   `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Dumping data for table `faction_uniforms`
+--
+
+INSERT INTO `faction_uniforms` (`faction_id`, `rank_level`, `skin_id`, `updated_at`) VALUES
+(1, 10, 6, '2026-12-26 10:30:40');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `faction_uniform_options`
+--
+
+CREATE TABLE `faction_uniform_options` (
+  `id` bigint(20) UNSIGNED NOT NULL,
+  `faction_id` int(10) UNSIGNED NOT NULL,
+  `rank_level` smallint(5) UNSIGNED NOT NULL,
+  `skin_id` smallint(5) UNSIGNED NOT NULL,
+  `created_at` datetime NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Dumping data for table `faction_uniform_options`
+--
+
+INSERT INTO `faction_uniform_options` (`id`, `faction_id`, `rank_level`, `skin_id`, `created_at`) VALUES
+(1, 1, 10, 6, '2026-12-26 11:42:07'),
+(2, 1, 10, 32, '2026-12-26 11:53:38'),
+(3, 1, 10, 29, '2026-12-26 11:53:54');
+
 -- --------------------------------------------------------
 
 --
@@ -3634,7 +3679,8 @@ CREATE TABLE `faction_vehicles` (
 --
 
 INSERT INTO `faction_vehicles` (`id`, `faction_id`, `model_id`, `color1`, `color2`, `home_garage_id`, `responsible_id`, `broke`, `vehicle_health`, `component_cost`, `is_spawned`, `repairing`, `broke_at`, `active`) VALUES
-(1, 1, 497, 0, 0, 1, 1, 0, 1000, 10, 0, 0, NULL, 1);
+(1, 1, 497, 0, 0, 1, 1, 0, 1000, 10, 0, 0, NULL, 1),
+(2, 1, 444, 1, 1, 1, 0, 0, 1000, 10, 0, 0, NULL, 1);
 
 -- --------------------------------------------------------
 
@@ -3912,8 +3958,8 @@ CREATE TABLE `fish_points` (
 --
 
 INSERT INTO `fish_points` (`id`, `max_fish_id`, `radius`, `fish_id_a`, `fish_id_b`, `pos_x`, `pos_y`, `pos_z`, `interior`, `virtual_world`, `created_by`, `created_at`, `updated_at`) VALUES
-(1, 6, 10, 3, 4, 381.662, -2087.86, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779386, 1798248963),
-(2, 5, 10, 2, 3, 386.93, -2088.1, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779038, 1798248963);
+(1, 6, 10, 4, 2, 381.662, -2087.86, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779386, 1798256966),
+(2, 5, 10, 4, 1, 386.93, -2088.1, 7.83594, 0, 0, 'Thomas_Buscetta', 1797779038, 1798256966);
 
 -- --------------------------------------------------------
 
@@ -4609,7 +4655,9 @@ INSERT INTO `loglogin` (`no`, `username`, `reg_id`, `password`, `time`) VALUES
 (317, 'pectoree', 1, 'akunkecil', '2026-12-25 16:14:38'),
 (318, 'pectoree', 1, 'akunkecil', '2026-12-25 17:45:23'),
 (319, 'pectoree', 1, 'akunkecil', '2026-12-25 18:20:01'),
-(320, 'pectoree', 1, 'akunkecil', '2026-12-25 19:36:48');
+(320, 'pectoree', 1, 'akunkecil', '2026-12-25 19:36:48'),
+(321, 'pectoree', 1, 'akunkecil', '2026-12-26 10:24:22'),
+(322, 'pectoree', 1, 'akunkecil', '2026-12-26 11:50:06');
 
 -- --------------------------------------------------------
 
@@ -4654,7 +4702,8 @@ INSERT INTO `logstaff` (`command`, `admin`, `adminid`, `player`, `playerid`, `st
 ('SETMONEY', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '10000', 1797928289),
 ('SETLEADER', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1', 1798164161),
 ('SETLEADER', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1', 1798187051),
-('SETLEADER', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1', 1798199385);
+('SETLEADER', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1', 1798199385),
+('SETLEADER', 'Thomas_Buscetta(pect)', 1, 'Thomas_Buscetta', 1, '1', 1798252449);
 
 -- --------------------------------------------------------
 
@@ -5091,7 +5140,7 @@ CREATE TABLE `players` (
 --
 
 INSERT INTO `players` (`reg_id`, `username`, `ucp_name`, `adminname`, `twittername`, `ip`, `password`, `salt`, `email`, `admin`, `helper`, `level`, `levelup`, `vip`, `vip_time`, `gold`, `reg_date`, `last_login`, `money`, `bmoney`, `brek`, `bankcard_expiry`, `invoice_count`, `phone`, `phonecredit`, `phonebook`, `gpsins`, `twtins`, `aonains`, `radarin`, `radar_cooldown_until`, `wt`, `hours`, `minutes`, `seconds`, `paycheck`, `skin`, `facskin`, `gender`, `age`, `indoor`, `inbiz`, `inhouse`, `posx`, `posy`, `posz`, `posa`, `interior`, `world`, `health`, `armour`, `hunger`, `energy`, `stress`, `sick`, `hospital`, `injured`, `duty`, `dutytime`, `faction`, `factionrank`, `factionlead`, `family`, `familyrank`, `workshop`, `workshoprank`, `jail`, `jail_time`, `rehab`, `rehab_time`, `robbing`, `robbing_time`, `arrest`, `arrest_time`, `warn`, `job`, `job2`, `jobtime`, `sidejobtime`, `exitjob`, `taxitime`, `medicine`, `medkit`, `mask`, `helmet`, `fightingstyle`, `snack`, `sprunk`, `gas`, `bandage`, `gps`, `material`, `component`, `food`, `seed`, `potato`, `wheat`, `orange`, `price1`, `price2`, `price3`, `price4`, `marijuana`, `ephedrine`, `cocaine`, `meth`, `muriatic`, `plant`, `plant_time`, `fishtool`, `fish`, `fish_sell_txn`, `worm`, `idcard`, `idcard_time`, `drivelic`, `drivelic_time`, `trucklic`, `trucklic_time`, `lumberlic`, `lumberlic_time`, `weaponlic`, `weaponlic_time`, `hbemode`, `helptype`, `togpm`, `toglog`, `togads`, `togwt`, `daging`, `gandum`, `susu`, `susuolah`, `staterpack`, `Gun1`, `Gun2`, `Gun3`, `Gun4`, `Gun5`, `Gun6`, `Gun7`, `Gun8`, `Gun9`, `Gun10`, `Gun11`, `Gun12`, `Gun13`, `Ammo1`, `Ammo2`, `Ammo3`, `Ammo4`, `Ammo5`, `Ammo6`, `Ammo7`, `Ammo8`, `Ammo9`, `Ammo10`, `Ammo11`, `Ammo12`, `Ammo13`, `togreport`, `togask`, `togadminchat`, `togspeedcam`, `faction_duty_minutes`, `faction_armor`, `drug_use_count`, `drug_test_value`, `drug_test_time`, `health_cert_time`, `testdrug`, `criminal_cert_time`) VALUES
-(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 10, 12, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-25 19:55:30', 10496, 500, 236852, 0, 0, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 13, 26, 29, 235, 137, 311, 1, '22/04/1999', -1, -1, -1, 235.941, 117.546, 1003.52, 134.991, 10, 1500000001, 99, 0, 42, 25, 55, 0, 0, 0, 0, 240, 1, 6, 1, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 13, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0, 0, 0, 0);
+(1, 'Thomas_Buscetta', 'pectoree', 'pect', 'None', '163.223.78.173', '', '', 'None', 6, 0, 10, 12, 3, 0, 0, '2026-12-14 09:29:14', '2026-12-26 11:58:27', 10496, 500, 236852, 0, 0, 1829, 7, 1, 1, 0, 0, 1, 1797737237, 0, 13, 45, 28, 1374, 137, 310, 1, '22/04/1999', 1, -1, -1, 1527.03, -1669.12, 6.51875, 349.157, 0, 0, 99, 0, 35, 16, 64, 0, 0, 0, 0, 1200, 1, 6, 1, -1, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 13, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -5868,7 +5917,7 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (46, 37, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 96, -529.694, -2217.25, 41.5867, 36.848, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684059870, 0),
 (48, 39, 509, 'Bike', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 822.796, -1347.27, 12.9561, 111.824, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684060439, 0),
 (49, 38, 515, 'Roadtrain', 1, 4, -1, 0, 0, 3, 0, 0, 'None', 0, 0, 1, 19000, 1915.82, 41, 1180.52, -1338.55, 15.2829, 122.774, 0, 0, 3145762, 131074, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 23.478, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+(51, 1, 462, 'Faggio', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 3000, 2000, 96, 1282.97, -1355.91, 23.678, 2.72285, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
 (52, 41, 462, 'Faggio', 1, 0, -1, 0, 1, 3, 0, 0, 'None', 0, 0, -1, 0, 1882.56, 74, -775.782, -29.2794, 47.7677, 245.323, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071035, 0),
 (53, 42, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1965.42, 86, 1272.36, -1315.27, 13.1862, 77.9766, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071162, 0),
 (54, 40, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 1954.77, 56, 1465.91, -1743.07, 13.1359, 265.606, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684071215, 0),
@@ -5899,7 +5948,7 @@ INSERT INTO `vehicle` (`id`, `owner`, `model`, `name`, `color1`, `color2`, `pain
 (79, 60, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 95, 1135.17, -2034.66, 68.7052, 266.719, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081127, 0),
 (80, 61, 462, 'Faggio', 1, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 0, 2000, 100, 816.798, -1341.89, 13.2198, 78.8446, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684081260, 0),
 (81, 16, 422, 'Bobcat', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 10000, 2000, 99, 1124.02, -1385.57, 13.8427, 89.4088, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1684082769, 0),
-(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 380.02, -2045.79, 9.1472, 170.787, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+(85, 1, 543, 'Sadler', 0, 0, -1, 0, 0, 3, 0, 0, 'None', 0, 0, -1, 7500, 2000, 98, 380.02, -2045.79, 9.3472, 170.787, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
 -- --------------------------------------------------------
 
@@ -6290,6 +6339,14 @@ ALTER TABLE `faction_tier_permissions`
 --
 ALTER TABLE `faction_uniforms`
   ADD PRIMARY KEY (`faction_id`,`rank_level`);
+
+--
+-- Indexes for table `faction_uniform_options`
+--
+ALTER TABLE `faction_uniform_options`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_faction_uniform_option` (`faction_id`,`rank_level`,`skin_id`),
+  ADD KEY `idx_faction_uniform_rank` (`faction_id`,`rank_level`,`id`);
 
 --
 -- Indexes for table `faction_vehicles`
@@ -6772,7 +6829,7 @@ ALTER TABLE `faction_invoices`
 -- AUTO_INCREMENT for table `faction_logs`
 --
 ALTER TABLE `faction_logs`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=40;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=52;
 
 --
 -- AUTO_INCREMENT for table `faction_mdc_points`
@@ -6796,7 +6853,7 @@ ALTER TABLE `faction_permission_tiers`
 -- AUTO_INCREMENT for table `faction_points`
 --
 ALTER TABLE `faction_points`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=30;
 
 --
 -- AUTO_INCREMENT for table `faction_ranks`
@@ -6841,10 +6898,16 @@ ALTER TABLE `faction_tier_permissions`
   MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `faction_uniform_options`
+--
+ALTER TABLE `faction_uniform_options`
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
 -- AUTO_INCREMENT for table `faction_vehicles`
 --
 ALTER TABLE `faction_vehicles`
-  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint(20) UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `family_storage_items`
@@ -6910,7 +6973,7 @@ ALTER TABLE `inventory`
 -- AUTO_INCREMENT for table `loglogin`
 --
 ALTER TABLE `loglogin`
-  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=321;
+  MODIFY `no` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=323;
 
 --
 -- AUTO_INCREMENT for table `phonebook`
@@ -7125,6 +7188,12 @@ ALTER TABLE `faction_tier_permissions`
 --
 ALTER TABLE `faction_uniforms`
   ADD CONSTRAINT `fk_faction_uniform_faction` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `faction_uniform_options`
+--
+ALTER TABLE `faction_uniform_options`
+  ADD CONSTRAINT `fk_faction_uniform_option_faction` FOREIGN KEY (`faction_id`) REFERENCES `factions` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `faction_vehicles`
