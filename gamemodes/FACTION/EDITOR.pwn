@@ -308,7 +308,7 @@ public FE_OnLockerCats(playerid,playerdbid)
         cache_get_value_name_int(i,"enabled",enabled);
         format(FE_CategoryKey[playerid][i],16,"%s",key);
         FE_CategoryEnabled[playerid][i]=enabled;
-        format(line,sizeof(line),"%s\t%s\n",key,enabled?"✓":"X");
+        format(line,sizeof(line),"%s\t%s\n",key,enabled?"v":"X");
         strcat(list,line,sizeof(list));
         FE_CategoryCount[playerid]++;
     }
