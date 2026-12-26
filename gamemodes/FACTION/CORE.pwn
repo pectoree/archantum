@@ -74,6 +74,8 @@ new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_M
 new FC_ServiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_ServiceCount[MAX_PLAYERS], FC_ServiceSelected[MAX_PLAYERS];
 new bool:FC_IsGovManage[MAX_PLAYERS];
 new FC_ConfigAction[MAX_PLAYERS],FC_ConfigDbId[MAX_PLAYERS],FC_ConfigFaction[MAX_PLAYERS],FC_ConfigRank[MAX_PLAYERS];
+new FC_ConfigMenuActions[MAX_PLAYERS][8],FC_ConfigMenuCount[MAX_PLAYERS];
+new FC_ConfigMenuDbId[MAX_PLAYERS],FC_ConfigMenuFaction[MAX_PLAYERS],FC_ConfigMenuRank[MAX_PLAYERS];
 new FC_LockerType[MAX_PLAYERS][12];
 new FC_LockerAction[MAX_PLAYERS];
 new FC_LockerMenuAction[MAX_PLAYERS][6], FC_LockerMenuCount[MAX_PLAYERS];
@@ -646,9 +648,89 @@ stock FactionCore_ShowEditMenu(playerid,factionid)
 }
 stock FactionCore_ShowConfigMenu(playerid)
 {
-    return ShowPlayerDialog(playerid,FC_CONFIG_MENU,DIALOG_STYLE_LIST,"Faction Configuration",
-        "Faction Points\nLocker Skin Settings\nStorage Catalog\nLocker Categories\nWeapon Configuration\nArmor Stock\nTable Recipes\nVehicle Fleet",
-        "Open","Close");
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1)
+        return Error(playerid,"Kamu harus menjadi anggota faction untuk membuka konfigurasi.");
+    FC_ConfigMenuDbId[playerid]=pData[playerid][pID];
+    FC_ConfigMenuFaction[playerid]=pData[playerid][pFaction];
+    FC_ConfigMenuRank[playerid]=pData[playerid][pFactionRank];
+    new query[768];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT Faction_HasPermission(f.id,r.rank_level,'point.manage') AS point_perm,Faction_HasPermission(f.id,r.rank_level,'locker.manage') AS skin_perm,Faction_HasPermission(f.id,r.rank_level,'storage.manage') AS storage_perm,Faction_HasPermission(f.id,r.rank_level,'locker.category.manage') AS category_perm,Faction_HasPermission(f.id,r.rank_level,'weapon.manage') AS weapon_perm,Faction_HasPermission(f.id,r.rank_level,'armor.manage') AS armor_perm,Faction_HasPermission(f.id,r.rank_level,'table.manage') AS table_perm,Faction_HasPermission(f.id,r.rank_level,'vehicle.manage') AS vehicle_perm FROM factions f JOIN faction_ranks r ON r.faction_id=f.id AND r.rank_level=%d WHERE f.id=%d AND f.is_active=1 LIMIT 1",
+        FC_ConfigMenuRank[playerid],FC_ConfigMenuFaction[playerid]);
+    mysql_tquery(g_SQL,query,"FC_OnConfigMenuLoaded","dddd",playerid,
+        FC_ConfigMenuDbId[playerid],FC_ConfigMenuFaction[playerid],FC_ConfigMenuRank[playerid]);
+    return 1;
+}
+forward FC_OnConfigMenuLoaded(playerid,playerdbid,factionid,ranklevel);
+public FC_OnConfigMenuLoaded(playerid,playerdbid,factionid,ranklevel)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid||
+        pData[playerid][pFactionRank]!=ranklevel||
+        FC_ConfigMenuDbId[playerid]!=playerdbid||
+        FC_ConfigMenuFaction[playerid]!=factionid||
+        FC_ConfigMenuRank[playerid]!=ranklevel) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Faction atau konfigurasi rank tidak ditemukan.");
+    new list[512],allowed;
+    FC_ConfigMenuCount[playerid]=0;
+    cache_get_value_name_int(0,"point_perm",allowed);
+    if(allowed)
+    {
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=0;
+        strcat(list,"Faction Points\n",sizeof(list));
+    }
+    cache_get_value_name_int(0,"skin_perm",allowed);
+    if(allowed)
+    {
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=1;
+        strcat(list,"Locker Skin Settings\n",sizeof(list));
+    }
+    cache_get_value_name_int(0,"storage_perm",allowed);
+    if(allowed)
+    {
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=2;
+        strcat(list,"Storage Catalog\n",sizeof(list));
+    }
+    cache_get_value_name_int(0,"category_perm",allowed);
+    if(allowed)
+    {
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=3;
+        strcat(list,"Locker Categories\n",sizeof(list));
+    }
+    cache_get_value_name_int(0,"weapon_perm",allowed);
+    if(allowed)
+    {
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=4;
+        strcat(list,"Weapon Configuration\n",sizeof(list));
+    }
+    cache_get_value_name_int(0,"armor_perm",allowed);
+    if(allowed)
+    {
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=5;
+        strcat(list,"Armor Stock\n",sizeof(list));
+    }
+    cache_get_value_name_int(0,"table_perm",allowed);
+    if(allowed)
+    {
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=6;
+        strcat(list,"Table Recipes\n",sizeof(list));
+    }
+    cache_get_value_name_int(0,"vehicle_perm",allowed);
+    if(allowed)
+    {
+        FC_ConfigMenuActions[playerid][FC_ConfigMenuCount[playerid]++]=7;
+        strcat(list,"Vehicle Fleet",sizeof(list));
+    }
+    if(!FC_ConfigMenuCount[playerid])
+        return Error(playerid,"Rank kamu belum memiliki permission konfigurasi faction.");
+    return ShowPlayerDialog(playerid,FC_CONFIG_MENU,DIALOG_STYLE_LIST,
+        "Faction Configuration",list,"Open","Close");
+}
+CMD:fconfig(playerid,params[])
+{
+    #pragma unused params
+    return FactionCore_ShowConfigMenu(playerid);
 }
 stock FC_RequestConfigAccess(playerid,action)
 {
@@ -1987,11 +2069,14 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     if(dialogid==FC_CONFIG_MENU)
     {
-        if(!response) return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,"Management Locker",
-            FC_IsGovManage[playerid]?"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration\nPublic Service Prices":"Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration",
-            "Select","Close");
-        if(listitem<0||listitem>7) return Error(playerid,"Pilihan konfigurasi faction tidak valid.");
-        return FC_RequestConfigAccess(playerid,listitem);
+        if(!response) return 1;
+        if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+            pData[playerid][pID]!=FC_ConfigMenuDbId[playerid]||
+            pData[playerid][pFaction]!=FC_ConfigMenuFaction[playerid]||
+            pData[playerid][pFactionRank]!=FC_ConfigMenuRank[playerid]||
+            listitem<0||listitem>=FC_ConfigMenuCount[playerid])
+            return Error(playerid,"Sesi Faction Configuration sudah berubah. Jalankan /fconfig kembali.");
+        return FC_RequestConfigAccess(playerid,FC_ConfigMenuActions[playerid][listitem]);
     }
     if(dialogid==FC_MEMBERS)
     {
