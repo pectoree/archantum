@@ -45,6 +45,7 @@ forward FactionTable_AdminEdit(playerid,factionid);
 #define FC_LACT_MEDICAL 5
 #define FC_LACT_ITEMS 6
 #define FC_MAX_RANKS 20
+#define FC_MAX_UNIFORM_OPTIONS 48
 #define FC_MAX_ACCESS 64
 #define FC_MAX_LIST 20
 #define FC_MAX_MEMBERS 50
@@ -53,6 +54,7 @@ new FC_EditFaction[MAX_PLAYERS], FC_EditMode[MAX_PLAYERS];
 new FC_PendingSkinRank[MAX_PLAYERS];
 new FC_PendingUniformSkin[MAX_PLAYERS], FC_PendingUniformDbId[MAX_PLAYERS];
 new FC_PendingUniformFaction[MAX_PLAYERS], FC_PendingUniformRank[MAX_PLAYERS];
+new FC_UniformOptionCount[MAX_PLAYERS], FC_UniformOptions[MAX_PLAYERS][FC_MAX_UNIFORM_OPTIONS];
 new FC_EditFactionIds[MAX_PLAYERS][FC_MAX_LIST], FC_EditFactionCount[MAX_PLAYERS], FC_EditFactionDbId[MAX_PLAYERS];
 new FC_LockerPointIds[MAX_PLAYERS][FC_MAX_LOCKER_POINTS], FC_LockerPointCount[MAX_PLAYERS];
 new FC_LockerEditFaction[MAX_PLAYERS], FC_LockerEditPlayerDbId[MAX_PLAYERS], FC_LockerEditAction[MAX_PLAYERS], FC_LockerDeleteId[MAX_PLAYERS];
@@ -242,8 +244,10 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
             return FactionCore_SetDuty(playerid,!pData[playerid][pOnDuty]);
         case FC_LACT_UNIFORM:
         {
-            new query[256];
-            mysql_format(g_SQL,query,sizeof(query),"SELECT skin_id FROM faction_uniforms WHERE faction_id=%d AND rank_level=%d LIMIT 1",factionid,ranklevel);
+            new query[512];
+            mysql_format(g_SQL,query,sizeof(query),
+                "SELECT skin_id FROM faction_uniform_options WHERE faction_id=%d AND rank_level=%d UNION SELECT skin_id FROM faction_uniforms WHERE faction_id=%d AND rank_level=%d ORDER BY skin_id LIMIT %d",
+                factionid,ranklevel,factionid,ranklevel,FC_MAX_UNIFORM_OPTIONS);
             mysql_tquery(g_SQL,query,"FC_OnUniformLoaded","dddd",playerid,playerdbid,factionid,ranklevel);
         }
         case FC_LACT_WEAPON:
@@ -269,24 +273,28 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
 forward FC_OnUniformLoaded(playerid,playerdbid,factionid,ranklevel);
 public FC_OnUniformLoaded(playerid,playerdbid,factionid,ranklevel)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel) return 1;
-    if(cache_num_rows())
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat pilihan uniform faction.");
+    FC_UniformOptionCount[playerid]=0;
+    for(new i;i<cache_num_rows()&&i<FC_MAX_UNIFORM_OPTIONS;i++)
     {
-        new skin,message[160],title[64];
-        cache_get_value_name_int(0,"skin_id",skin);
-        if(skin>=0&&skin<=311)
-        {
-            FC_PendingUniformSkin[playerid]=skin;
-            FC_PendingUniformDbId[playerid]=playerdbid;
-            FC_PendingUniformFaction[playerid]=factionid;
-            FC_PendingUniformRank[playerid]=ranklevel;
-            format(title,sizeof(title),"Faction Uniform - Rank %d",FC_PendingUniformRank[playerid]);
-            format(message,sizeof(message),"Rank faction: %d\nSkin ID: %d\n\nTerapkan uniform ini?",ranklevel,skin);
-            return ShowPlayerDialog(playerid,FC_UNIFORM_CONFIRM,DIALOG_STYLE_MSGBOX,
-                title,message,"Pakai","Kembali");
-        }
+        new skin;
+        cache_get_value_name_int(i,"skin_id",skin);
+        if(skin<0||skin>311) continue;
+        FC_UniformOptions[playerid][FC_UniformOptionCount[playerid]++]=skin;
     }
-    return ShowPlayerDialog(playerid,FC_UNIFORM,DIALOG_STYLE_INPUT,"Select Faction Uniform","Uniform rank belum disetel. Masukkan Skin ID 0-311:","Save","Cancel");
+    if(!FC_UniformOptionCount[playerid])
+        return Error(playerid,"Belum ada gambar uniform untuk rank ini. Hubungi management faction.");
+    FC_PendingUniformSkin[playerid]=-1;
+    FC_PendingUniformDbId[playerid]=playerdbid;
+    FC_PendingUniformFaction[playerid]=factionid;
+    FC_PendingUniformRank[playerid]=ranklevel;
+    new title[64],description[96];
+    format(title,sizeof(title),"Uniform - Rank %d",ranklevel);
+    format(description,sizeof(description),"Pilih uniform yang telah disediakan untuk rank kamu.");
+    return FactionUI_OpenList(playerid,FUI_SKIN,FC_UniformOptions[playerid],
+        FC_UniformOptionCount[playerid],title,description);
 }
 
 stock FT_ReturnArmor(playerid)
@@ -1458,23 +1466,66 @@ stock FactionCore_StartInvoice(playerid,targetid)
     ShowPlayerDialog(playerid,FC_INV_AMOUNT,DIALOG_STYLE_INPUT,"Invoice - Harga","Masukkan nominal invoice:","Next","Cancel"); return 1;
 }
 
+forward FC_OnUniformOptionSaved(playerid,playerdbid,factionid,ranklevel,skinid);
+public FC_OnUniformOptionSaved(playerid,playerdbid,factionid,ranklevel,skinid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        pData[playerid][pAdmin]<5||FC_EditFaction[playerid]!=factionid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Skin uniform gagal ditambahkan. Periksa database.");
+    Info(playerid,"Skin %d berhasil ditambahkan sebagai pilihan rank %d.",skinid,ranklevel);
+    return FactionCore_ShowLockerContents(playerid,factionid);
+}
 forward FactionCore_OnSkinSelected(playerid, skin);
 public FactionCore_OnSkinSelected(playerid, skin)
 {
-    if(!IsPlayerConnected(playerid)||pData[playerid][pAdmin]<5||
-        FC_EditFactionDbId[playerid]!=pData[playerid][pID]||
-        FC_EditFaction[playerid]<1||FC_PendingSkinRank[playerid]<1||skin<0||skin>311)
-        return Error(playerid,"Pilihan skin locker tidak valid. Buka kembali /editfaction.");
+    if(!IsPlayerConnected(playerid)||skin<0||skin>311)
+        return Error(playerid,"Pilihan skin tidak valid.");
 
-    new query[256],factionid=FC_EditFaction[playerid],rank=FC_PendingSkinRank[playerid];
-    mysql_format(g_SQL,query,sizeof(query),
-        "INSERT INTO faction_uniforms(faction_id,rank_level,skin_id) VALUES(%d,%d,%d) ON DUPLICATE KEY UPDATE skin_id=VALUES(skin_id)",
-        factionid,rank,skin);
-    mysql_tquery(g_SQL,query);
-    FactionCore_Log(factionid,pData[playerid][pID],"UNIFORM_SET","Skin rank diperbarui melalui TextDraw 2D");
-    Info(playerid,"Skin untuk rank %d berhasil disimpan.",rank);
-    FC_PendingSkinRank[playerid]=0;
-    return FactionCore_ShowLockerContents(playerid,factionid);
+    if(FC_PendingSkinRank[playerid]>0)
+    {
+        if(pData[playerid][pAdmin]<5||FC_EditFactionDbId[playerid]!=pData[playerid][pID]||
+            FC_EditFaction[playerid]<1)
+            return Error(playerid,"Sesi edit skin rank tidak valid. Buka kembali /editfaction.");
+        new query[256],factionid=FC_EditFaction[playerid],rank=FC_PendingSkinRank[playerid];
+        mysql_format(g_SQL,query,sizeof(query),
+            "INSERT IGNORE INTO faction_uniform_options(faction_id,rank_level,skin_id) VALUES(%d,%d,%d)",
+            factionid,rank,skin);
+        mysql_tquery(g_SQL,query,"FC_OnUniformOptionSaved","ddddd",
+            playerid,pData[playerid][pID],factionid,rank,skin);
+        FC_PendingSkinRank[playerid]=0;
+        return 1;
+    }
+
+    if(FC_PendingUniformDbId[playerid]!=pData[playerid][pID]||
+        FC_PendingUniformFaction[playerid]!=pData[playerid][pFaction]||
+        FC_PendingUniformRank[playerid]!=pData[playerid][pFactionRank])
+        return Error(playerid,"Sesi pemilihan uniform sudah kedaluwarsa. Buka kembali locker.");
+
+    new bool:found=false;
+    for(new i;i<FC_UniformOptionCount[playerid];i++)
+        if(FC_UniformOptions[playerid][i]==skin) found=true;
+    if(!found) return Error(playerid,"Skin tersebut tidak tersedia untuk rank kamu.");
+
+    FC_PendingUniformSkin[playerid]=skin;
+    new title[64],message[160];
+    format(title,sizeof(title),"Uniform - Rank %d",FC_PendingUniformRank[playerid]);
+    format(message,sizeof(message),"Rank faction: %d\nSkin terpilih: %d\n\nTerapkan uniform ini?",
+        FC_PendingUniformRank[playerid],skin);
+    return ShowPlayerDialog(playerid,FC_UNIFORM_CONFIRM,DIALOG_STYLE_MSGBOX,
+        title,message,"Pakai","Kembali");
+}
+public FactionCore_OnSkinSelectorClosed(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS) return 1;
+    if(FC_PendingSkinRank[playerid]>0) FC_PendingSkinRank[playerid]=0;
+    else
+    {
+        FC_PendingUniformSkin[playerid]=-1;
+        FC_PendingUniformDbId[playerid]=0;
+        FC_PendingUniformFaction[playerid]=0;
+        FC_PendingUniformRank[playerid]=0;
+    }
+    return 1;
 }
 
 stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
