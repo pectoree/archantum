@@ -69,6 +69,10 @@ forward PDialog_OnGameModeExit();
 forward PDialog_OnPlayerConnect(playerid);
 forward PDialog_OnPlayerDisconnect(playerid, reason);
 forward PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid);
+forward FactionUI_OnClick(playerid,playertextid);
+forward FactionUI_Cancel(playerid);
+forward FactionColor_OnClick(playerid,playertextid);
+forward FactionColor_Cancel(playerid);
 #include <PreviewModelDialog>
 
 //#include <nex-ac>
