@@ -843,165 +843,51 @@ public FC_ColorLoad(playerid,playerdbid,factionid)
     return 1;
 }
 
+// Rank names are loaded from faction_ranks so /stats follows faction configuration.
+#define FC_RANK_CACHE_FACTIONS 64
+#define FC_RANK_CACHE_LEVELS 21
+new FactionRankCache[FC_RANK_CACHE_FACTIONS][FC_RANK_CACHE_LEVELS][32];
+
+stock Faction_LoadRankCache()
+{
+    for(new factionid; factionid<FC_RANK_CACHE_FACTIONS; factionid++)
+        for(new level; level<FC_RANK_CACHE_LEVELS; level++)
+            FactionRankCache[factionid][level][0]=0;
+    mysql_tquery(g_SQL,
+        "SELECT faction_id,rank_level,rank_name FROM faction_ranks WHERE faction_id>0 AND faction_id<64 AND rank_level>0 AND rank_level<21 ORDER BY faction_id,rank_level",
+        "Faction_OnRankCacheLoaded");
+    return 1;
+}
+forward Faction_OnRankCacheLoaded();
+public Faction_OnRankCacheLoaded()
+{
+    if(mysql_errno(g_SQL))
+    {
+        printf("[FACTION RANK] Failed to load rank-name cache. Error=%d",mysql_errno(g_SQL));
+        return 1;
+    }
+    new rows=cache_num_rows(),factionid,level,rankname[32];
+    for(new i;i<rows;i++)
+    {
+        cache_get_value_name_int(i,"faction_id",factionid);
+        cache_get_value_name_int(i,"rank_level",level);
+        cache_get_value_name(i,"rank_name",rankname,sizeof(rankname));
+        if(factionid>0&&factionid<FC_RANK_CACHE_FACTIONS&&level>0&&level<FC_RANK_CACHE_LEVELS)
+            format(FactionRankCache[factionid][level],32,"%s",rankname);
+    }
+    printf("[FACTION RANK] Loaded %d configured rank names.",rows);
+    return 1;
+}
 GetFactionRank(playerid)
 {
-	new rank[24];
-	if(pData[playerid][pFaction] == 1)
-	{
-		if(pData[playerid][pFactionRank] == 1)
-		{
-			rank = "Officer";
-		}
-		else if(pData[playerid][pFactionRank] == 2)
-		{
-			rank = "Staff";
-		}
-		else if(pData[playerid][pFactionRank] == 3)
-		{
-			rank = "Warden";
-		}
-		else if(pData[playerid][pFactionRank] == 4)
-		{
-			rank = "Captain";
-		}
-		else if(pData[playerid][pFactionRank] == 5)
-		{
-			rank = "Commander";
-		}
-		else if(pData[playerid][pFactionRank] == 6)
-		{
-			rank = "General";
-		}
-		else
-		{
-			rank = "None";
-		}
-	}
-  	if(pData[playerid][pFaction] == 2)
-	{
-		if(pData[playerid][pFactionRank] == 1)
-		{
-			rank = "Officer";
-		}
-		else if(pData[playerid][pFactionRank] == 2)
-		{
-			rank = "Agent Staff";
-		}
-		else if(pData[playerid][pFactionRank] == 3)
-		{
-			rank = "Regent";
-		}
-		else if(pData[playerid][pFactionRank] == 4)
-		{
-			rank = "Mayor";
-		}
-		else if(pData[playerid][pFactionRank] == 5)
-		{
-			rank = "Gubernur";
-		}
-		else if(pData[playerid][pFactionRank] == 6)
-		{
-			rank = "President";
-		}
-		else
-		{
-			rank = "None";
-		}
-	}
-	if(pData[playerid][pFaction] == 3)
-	{
-		if(pData[playerid][pFactionRank] == 1)
-		{
-			rank = "Officer";
-		}
-		else if(pData[playerid][pFactionRank] == 2)
-		{
-			rank = "Staff";
-		}
-		else if(pData[playerid][pFactionRank] == 3)
-		{
-			rank = "Paramedic";
-		}
-		else if(pData[playerid][pFactionRank] == 4)
-		{
-			rank = "Specialist";
-		}
-		else if(pData[playerid][pFactionRank] == 5)
-		{
-			rank = "Commissioner";
-		}
-		else if(pData[playerid][pFactionRank] == 6)
-		{
-			rank = "Doctor";
-		}
-		else
-		{
-			rank = "None";
-		}
-	}
-  	if(pData[playerid][pFaction] == 4)
-	{
-		if(pData[playerid][pFactionRank] == 1)
-		{
-			rank = "Officer";
-		}
-		else if(pData[playerid][pFactionRank] == 2)
-		{
-			rank = "Staff";
-		}
-		else if(pData[playerid][pFactionRank] == 3)
-		{
-			rank = "Reporter";
-		}
-		else if(pData[playerid][pFactionRank] == 4)
-		{
-			rank = "Producer";
-		}
-		else if(pData[playerid][pFactionRank] == 5)
-		{
-			rank = "Manager";
-		}
-		else if(pData[playerid][pFactionRank] == 6)
-		{
-			rank = "Director";
-		}
-		else
-		{
-			rank = "None";
-		}
-	}
-	if(pData[playerid][pFaction] == 5)
-	{
-		if(pData[playerid][pFactionRank] == 1)
-		{
-			rank = "Officer";
-		}
-		else if(pData[playerid][pFactionRank] == 2)
-		{
-			rank = "Staff";
-		}
-		else if(pData[playerid][pFactionRank] == 3)
-		{
-			rank = "Senior Staff";
-		}
-		else if(pData[playerid][pFactionRank] == 4)
-		{
-			rank = "Juru Masak";
-		}
-		else if(pData[playerid][pFactionRank] == 5)
-		{
-			rank = "Wakil Bos";
-		}
-		else if(pData[playerid][pFactionRank] == 6)
-		{
-			rank = "Bos Pedagang";
-		}
-		else
-		{
-			rank = "None";
-		}
-	}
-	return rank;
+    new rank[32],factionid=pData[playerid][pFaction],level=pData[playerid][pFactionRank];
+    if(factionid<1||level<1)
+        format(rank,sizeof(rank),"None");
+    else if(factionid<FC_RANK_CACHE_FACTIONS&&level<FC_RANK_CACHE_LEVELS&&FactionRankCache[factionid][level][0])
+        format(rank,sizeof(rank),"%s",FactionRankCache[factionid][level]);
+    else
+        format(rank,sizeof(rank),"Rank %d",level);
+    return rank;
 }
 
 SetPlayerArrest(playerid, cellid)
