@@ -18,12 +18,11 @@ public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
     return 1;
 }
 
-public OnPlayerClickTextDraw(playerid,Text:clickedid)
+
+hook OnPlayerDisconnect(playerid,reason)
 {
-    if(clickedid==Text:INVALID_TEXT_DRAW)
-    {
-        if(FactionUI_Cancel(playerid)) return 1;
-        if(FactionColor_Cancel(playerid)) return 1;
-    }
+    #pragma unused reason
+    FactionUI_Cancel(playerid);
+    FactionColor_Cancel(playerid);
     return 1;
 }
