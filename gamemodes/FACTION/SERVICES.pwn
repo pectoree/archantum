@@ -54,8 +54,8 @@ new SVC_PayAction[MAX_PLAYERS],SVC_PayOverride[MAX_PLAYERS],SVC_PayFaction[MAX_P
 new SVC_PayService[MAX_PLAYERS][40];
 new SVC_NewsText[MAX_PLAYERS][128],SVC_NewsTarget[MAX_PLAYERS],SVC_NewsTargetDb[MAX_PLAYERS],SVC_NewsMode[MAX_PLAYERS];
 new bool:SVC_InvoiceCreating[MAX_PLAYERS];
-new SVC_InvoiceAction[MAX_PLAYERS],SVC_InvoiceFaction[MAX_PLAYERS];
-new SVC_InvoiceCode[MAX_PLAYERS][40],SVC_InvoicePayload[MAX_PLAYERS][128];
+new SVC_InvoiceFaction[MAX_PLAYERS];
+new SVC_InvoicePayload[MAX_PLAYERS][128];
 forward FactionResto_InvoiceDeliver(playerid,factionid,invoiceid,const recipe[]);
 
 stock FactionServices_HasIDCard(playerid)
@@ -1156,9 +1156,7 @@ stock FactionServices_CreatePublicInvoice(playerid,service[],action,payload[])
         return Error(playerid,"Penerbitan invoice atau transaksi lain masih diproses.");
 
     SVC_InvoiceCreating[playerid]=true;
-    SVC_InvoiceAction[playerid]=action;
     SVC_InvoiceFaction[playerid]=SVC_Faction[playerid];
-    format(SVC_InvoiceCode[playerid],sizeof(SVC_InvoiceCode[]),"%s",service);
     format(SVC_InvoicePayload[playerid],sizeof(SVC_InvoicePayload[]),"%s",payload);
     SVC_PendingAction[playerid]=action;
 
@@ -1213,7 +1211,7 @@ public FactionServices_OnInvoiceCreated(playerid,playerdbid,factionid)
     }
     Info(playerid,"Invoice #%d untuk %s berhasil dibuat sebesar %s.",
         invoiceid,serviceName,FormatMoney(amount));
-    Info(playerid,"Pembayaran otomatis tersedia melalui /phone > MBanking atau Bank/ATM. Tidak perlu persetujuan pegawai.");
+    Info(playerid,"Bayar melalui /bank atau /atm > Bayar Invoice. Invoice sudah diterima otomatis; tidak perlu persetujuan pegawai.");
     InfoTD_MSG(playerid,3500,"~g~INVOICE CREATED");
     FactionCore_Log(factionid,playerdbid,"PUBLIC_INVOICE_CREATE",serviceName);
     return 1;
@@ -1273,8 +1271,9 @@ public FactionServices_OnInvoiceClaimed(playerid,playerdbid,invoiceid)
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pID]!=playerdbid)
         return FactionServices_ResetInvoiceClaim(invoiceid,playerdbid);
-    if(mysql_errno(g_SQL)||cache_affected_rows()<1)
+    if(mysql_errno(g_SQL))
         return FactionServices_ResetInvoiceClaim(invoiceid,playerdbid);
+    if(cache_affected_rows()<1) return 1;
     new query[320];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT faction_id,service_code,action,payload FROM faction_public_service_orders WHERE invoice_id=%d AND receiver_id=%d AND status=2 LIMIT 1",
@@ -1430,9 +1429,7 @@ hook OnPlayerDisconnect(playerid,reason)
     #pragma unused reason
     SVC_InvoiceCreating[playerid]=false;
     SVC_PendingAction[playerid]=0;
-    SVC_InvoiceAction[playerid]=0;
     SVC_InvoiceFaction[playerid]=0;
-    SVC_InvoiceCode[playerid][0]=EOS;
     SVC_InvoicePayload[playerid][0]=EOS;
     SVC_AdText[playerid][0]=EOS;
     return 1;
