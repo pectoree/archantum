@@ -1,7 +1,7 @@
 // Deposit-only general faction storage.
 // Weapons and armor remain separate locker categories; general items cannot be withdrawn here.
-#define FS_ITEM_LIST 62101
-#define FS_ITEM_AMOUNT 62102
+#define FS_ITEM_LIST 31040
+#define FS_ITEM_AMOUNT 31041
 #define FS_MAX_ITEMS 64
 
 new FS_Faction[MAX_PLAYERS];
