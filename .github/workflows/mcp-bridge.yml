@@ -216,7 +216,7 @@ jobs:
               playerSetterReport.push({ setter: 'CreatePlayerTextDraw', replacement: 'TextDrawCreate', replacements: playerCreateCount });
               const playerSetterNames = [...new Set([...sourceContent.matchAll(/\b(PlayerTextDraw[A-Za-z0-9_]+)\s*\(/g)].map(match => match[1]))].sort();
               for (const setter of playerSetterNames) {
-                const pattern = new RegExp('\\b' + setter + '\\s*\\(\\s*playerid\\s*,', 'g');
+                const pattern = new RegExp('\\b' + setter + '\\s*\\(\\s*([^,]+),\\s*(-?\\d+)\\b', 'g');
                 const replacements = (sourceContent.match(pattern) || []).length;
                 sourceContent = sourceContent.replace(pattern, setter.replace(/^PlayerTextDraw/, 'TextDraw') + '(');
                 playerSetterReport.push({ setter, replacement: setter.replace(/^PlayerTextDraw/, 'TextDraw'), replacements });
