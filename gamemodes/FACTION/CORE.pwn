@@ -638,7 +638,7 @@ stock FactionCore_ShowEditMenu(playerid,factionid)
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_EDIT_MENU,DIALOG_STYLE_LIST,"Edit Faction",
-        "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nManagement Locker\nRank Management\nPaycheck Configuration\nLocker Storage Capacity\nFaction Locker Settings\nFaction Point Management\nFaction Storage Settings\nTable Recipe Settings",
+        "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nRank Management\nRank Permission Tiers\nPaycheck Configuration\nLocker Storage Capacity\nFaction Locker Settings\nFaction Point Management\nFaction Storage Settings\nTable Recipe Settings",
         "Pilih","Tutup");
 }
 stock FactionCore_ShowLockerEditor(playerid,factionid)
@@ -646,7 +646,7 @@ stock FactionCore_ShowLockerEditor(playerid,factionid)
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_EDIT_LOCKER,DIALOG_STYLE_LIST,"Faction Locker Management",
-        "Set - Tambah lokasi locker\nLocation - Pindahkan lokasi locker\nIsi - Kelola weapon dan skin\nDelete - Hapus lokasi locker",
+        "Set - Tambah lokasi locker\nLocation - Pindahkan lokasi locker\nIsi - Kelola skin dan kategori\nDelete - Hapus lokasi locker",
         "Pilih","Kembali");
 }
 stock FactionCore_ShowLockerContents(playerid,factionid)
@@ -654,7 +654,7 @@ stock FactionCore_ShowLockerContents(playerid,factionid)
     FC_EditFaction[playerid]=factionid;
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_LOCKER_CONTENTS,DIALOG_STYLE_LIST,"Isi Faction Locker",
-        "Skin per Rank\nLocker Take Categories (Items/Weapons/Armor)","Pilih","Kembali");
+        "Tambah Skin per Rank\nLocker Take Categories (Items/Weapons/Armor)","Pilih","Kembali");
 }
 stock FactionCore_ShowLockerPoints(playerid,factionid,action)
 {
@@ -915,7 +915,7 @@ CMD:editfaction(playerid,params[])
             FactionCore_Log(id,pData[playerid][pID],"LOCKER_SKIN",value);
             return Info(playerid,"Uniform rank %d disimpan dengan Skin ID %d.",rank,skin);
         }
-        if(!strcmp(action,"weapon",true)) return FactionTable_AdminEdit(playerid,id);
+        if(!strcmp(action,"weapon",true)) return FactionEditor_ShowStorageMenu(playerid,id);
         if(isnull(action)||!strcmp(action,"location",true)) return FactionCore_SavePoint(playerid,id,"locker");
         return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] [skinid] / weapon]");
     }
@@ -1610,8 +1610,8 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==1) { FC_EditMode[playerid]=2; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Warna Faction","Masukkan #RRGGBB, 0xRRGGBB, ID:<0-35>, atau angka RGB.","Simpan","Batal"); }
         if(listitem==2) { FC_EditMode[playerid]=3; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Nama GPS","Masukkan nama GPS faction.","Simpan","Batal"); }
         if(listitem==3) return FactionCore_SaveGpsCheckpoint(playerid,id);
-        if(listitem==4) return FactionCore_SavePoint(playerid,id,"management");
-        if(listitem==5) { SetPVarInt(playerid,"FC_RANK_UI",1); return FactionCore_ShowRankEditor(playerid); }
+        if(listitem==4) { SetPVarInt(playerid,"FC_RANK_UI",1); return FactionCore_ShowRankEditor(playerid); }
+        if(listitem==5) return FactionPerm_ShowTiers(playerid);
         if(listitem==6) { FC_EditMode[playerid]=5; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Paycheck Faction","Masukkan format [interval menit] [nominal]. Contoh: 60 500","Simpan","Batal"); }
         if(listitem==7) { FC_EditMode[playerid]=6; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Locker Storage Capacity","Masukkan format [slot 1-30] [kapasitas kg 1-1000]. Contoh: 30 80","Simpan","Batal"); }
         if(listitem==8) return FactionCore_ShowLockerEditor(playerid,id);
