@@ -181,7 +181,8 @@ public LegacyBill_OnPaid(playerid,playerdbid,billid)
     SendFactionMessage(bilData[billid][bilType],COLOR_WHITE,""LB_E"[Pay Invoice] "WHITE_E"%s telah membayar invoice "YELLOW_E"%s "WHITE_E"sebesar "GREEN_E"%s",bilData[billid][billTargetName],bilData[billid][bilName],FormatMoney(amount));
     return 1;
 }
-stock LegacyBill_AutoPayTick()
+forward LegacyBill_AutoPayTick();
+public LegacyBill_AutoPayTick()
 {
     mysql_tquery(g_SQL,"SELECT bid FROM bill WHERE status=0 AND due_time>0 AND due_time<=UNIX_TIMESTAMP() ORDER BY due_time,bid LIMIT 25","LegacyBill_OnDueList");
     return 1;
