@@ -8,7 +8,7 @@
 
 #define FP_MAX_TIERS 24
 #define FP_MAX_RANKS 24
-#define FP_MAX_PERMS 40
+#define FP_MAX_PERMS 64
 
 new FP_Faction[MAX_PLAYERS];
 new FP_PlayerDbId[MAX_PLAYERS];
@@ -168,16 +168,68 @@ public FP_OnRankPermissionsReady(playerid,playerdbid,ranklevel)
     SetPVarInt(playerid,"FP_RETURN_RANK_ACTION_LEVEL",ranklevel);
     return FP_ShowPermissions(playerid);
 }
+new const FP_DefaultPermKeys[][48] =
+{
+    "management.access",
+    "member.manage",
+    "finance.manage",
+    "rank.manage",
+    "logs.view",
+    "service.manage",
+    "service.staff",
+    "locker.manage",
+    "locker.access",
+    "locker.duty",
+    "locker.uniform",
+    "locker.weapon",
+    "locker.armor",
+    "locker.medical",
+    "locker.items",
+    "vehicle.manage",
+    "vehicle.access",
+    "vehicle.repair",
+    "point.manage",
+    "table.manage",
+    "storage.manage",
+    "locker.category.manage",
+    "weapon.manage",
+    "armor.manage",
+    "arrest.use",
+    "service.weapon_license",
+    "service.driver_license",
+    "service.lumber_license",
+    "service.truck_license",
+    "service.vehicle_plate",
+    "service.criminal_clearance",
+    "service.arch_id_card",
+    "service.sell_house",
+    "service.sell_business",
+    "service.sell_workshop",
+    "service.health_certificate",
+    "service.medicine",
+    "service.antidepressant",
+    "service.bandage",
+    "service.advertisement",
+    "service.broadcast_toggle",
+    "service.broadcast_send",
+    "service.guest_invite",
+    "service.guest_remove",
+    "service.live_broadcast",
+    "service.restaurant_food"
+};
+
 stock FP_ShowPermissions(playerid)
 {
     if(FP_CurrentTier[playerid]<1) return Error(playerid,"Permission tier belum dipilih.");
-    new q[2048];
-    format(q,sizeof(q),"INSERT IGNORE INTO faction_tier_permissions(tier_id,permission_key,permission_state) VALUES (%d,'management.access',-1),(%d,'member.manage',-1),(%d,'finance.manage',-1),(%d,'rank.manage',-1),(%d,'logs.view',-1),(%d,'service.manage',-1),(%d,'service.staff',-1),(%d,'locker.manage',-1),(%d,'locker.access',-1),(%d,'locker.duty',-1),(%d,'locker.uniform',-1),(%d,'locker.weapon',-1),(%d,'locker.armor',-1),(%d,'locker.medical',-1),(%d,'locker.items',-1),(%d,'vehicle.manage',-1),(%d,'vehicle.access',-1),(%d,'vehicle.repair',-1),(%d,'point.manage',-1),(%d,'table.manage',-1),(%d,'storage.manage',-1),(%d,'locker.category.manage',-1),(%d,'weapon.manage',-1),(%d,'armor.manage',-1),(%d,'arrest.use',-1)",
-        FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],
-        FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],
-        FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],
-        FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],
-        FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid],FP_CurrentTier[playerid]);
+    new q[4096],row[96];
+    format(q,sizeof(q),"INSERT IGNORE INTO faction_tier_permissions(tier_id,permission_key,permission_state) VALUES ");
+    for(new i;i<sizeof(FP_DefaultPermKeys);i++)
+    {
+        format(row,sizeof(row),"%s(%d,'%s',-1)",i?",":"",FP_CurrentTier[playerid],FP_DefaultPermKeys[i]);
+        if(strlen(q)+strlen(row)>=sizeof(q)-1)
+            return Error(playerid,"Daftar permission terlalu besar untuk dimuat.");
+        strcat(q,row,sizeof(q));
+    }
     mysql_tquery(g_SQL,q,"FP_OnPermSeed","dd",playerid,FP_PlayerDbId[playerid]);
     return 1;
 }
