@@ -25,6 +25,7 @@ new FG_VehicleDbId[MAX_VEHICLES];
 new FG_VehicleFaction[MAX_VEHICLES];
 new FG_VehicleHome[MAX_VEHICLES];
 new bool:FG_DespawnPending[MAX_PLAYERS];
+new bool:FG_RepairPending[MAX_PLAYERS];
 new FG_PendingVehicle[MAX_PLAYERS],FG_PendingAsset[MAX_PLAYERS],FG_PendingFaction[MAX_PLAYERS],FG_PendingDbId[MAX_PLAYERS];
 
 public FactionGarage_IsFactionVehicle(vehicleid,factionid)
@@ -595,21 +596,63 @@ CMD:fdespawn(playerid,params[])
 
 CMD:frepair(playerid,params[])
 {
+    #pragma unused params
     if(pData[playerid][pFaction]<1||!pData[playerid][pOnDuty]) return Error(playerid,"Hanya anggota faction On Duty yang dapat memperbaiki kendaraan.");
     if(GetPlayerState(playerid)!=PLAYER_STATE_DRIVER) return Error(playerid,"Kamu harus mengemudikan kendaraan yang sedang diperbaiki.");
+    if(FG_RepairPending[playerid]) return Error(playerid,"Pemeriksaan perbaikan sedang diproses.");
     new vehicleid=GetPlayerVehicleID(playerid),assetid=FG_VehicleDbId[vehicleid],query[256];
     if(assetid<1||FG_VehicleFaction[vehicleid]!=pData[playerid][pFaction]) return Error(playerid,"Kendaraan ini bukan kendaraan faction kamu.");
     if(GetPlayerVirtualWorld(playerid)!=FG_RepairWorld[playerid]||
        GetPlayerInterior(playerid)!=FG_RepairInterior[playerid]||
        !IsPlayerInRangeOfPoint(playerid,6.0,FG_RepairX[playerid],FG_RepairY[playerid],FG_RepairZ[playerid]))
         return Error(playerid,"Perbaikan hanya dapat dilakukan di Broke Garage faction pada world dan interior yang benar.");
-    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_RepairVehicle(%d,%d,%d)",pData[playerid][pFaction],assetid,pData[playerid][pID]);
-    mysql_tquery(g_SQL,query,"FactionGarage_OnRepaired","ddd",playerid,pData[playerid][pID],vehicleid);
+    FG_RepairPending[playerid]=true;
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT Faction_HasPermission(%d,%d,'vehicle.repair') AS allowed",
+        pData[playerid][pFaction],pData[playerid][pFactionRank]);
+    mysql_tquery(g_SQL,query,"FG_OnRepairPermission","ddddd",
+        playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pFactionRank],vehicleid);
+    return 1;
+}
+forward FG_OnRepairPermission(playerid,playerdbid,factionid,ranklevel,vehicleid);
+public FG_OnRepairPermission(playerid,playerdbid,factionid,ranklevel,vehicleid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS) return 1;
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        pData[playerid][pFaction]!=factionid||pData[playerid][pFactionRank]!=ranklevel||
+        !pData[playerid][pOnDuty]||GetPlayerState(playerid)!=PLAYER_STATE_DRIVER||
+        GetPlayerVehicleID(playerid)!=vehicleid||!FG_RepairPending[playerid]) 
+    {
+        FG_RepairPending[playerid]=false;
+        return 1;
+    }
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+    {
+        FG_RepairPending[playerid]=false;
+        return Error(playerid,"Gagal memeriksa permission vehicle.repair.");
+    }
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed)
+    {
+        FG_RepairPending[playerid]=false;
+        return Error(playerid,"Rank kamu tidak memiliki permission vehicle.repair.");
+    }
+    new assetid=FG_VehicleDbId[vehicleid],query[256];
+    if(assetid<1||FG_VehicleFaction[vehicleid]!=factionid)
+    {
+        FG_RepairPending[playerid]=false;
+        return Error(playerid,"Data kendaraan berubah sebelum perbaikan.");
+    }
+    mysql_format(g_SQL,query,sizeof(query),
+        "CALL Faction_RepairVehicle(%d,%d,%d)",factionid,assetid,playerdbid);
+    mysql_tquery(g_SQL,query,"FactionGarage_OnRepaired","ddd",playerid,playerdbid,vehicleid);
     return 1;
 }
 forward FactionGarage_OnRepaired(playerid,playerdbid,vehicleid);
 public FactionGarage_OnRepaired(playerid,playerdbid,vehicleid)
 {
+    if(playerid>=0&&playerid<MAX_PLAYERS) FG_RepairPending[playerid]=false;
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
     new success,reason;
     if(!cache_num_rows()) return Error(playerid,"Proses perbaikan gagal.");
