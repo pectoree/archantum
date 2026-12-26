@@ -1,12 +1,12 @@
 // PD Gun Table, weapon/ammo inventory and shared armor stock.
-#define FT_GUN_LIST 61600
-#define FT_EDIT_MENU 61601
-#define FT_RECIPE_LIST 61602
-#define FT_RECIPE_COST 61603
-#define FT_ARMOR_AMOUNT 61604
+#define FT_GUN_LIST 31050
+#define FT_EDIT_MENU 31051
+#define FT_RECIPE_LIST 31052
+#define FT_RECIPE_COST 31053
+#define FT_ARMOR_AMOUNT 31054
 #define FT_MAX_GUNS 32
 #define FT_MAX_CONFIG_RECIPES 32
-#define FT_CONFIG_LIST 61605
+#define FT_CONFIG_LIST 31055
 #define FT_ARMOR_UNIT 80
 new FT_ConfigIds[MAX_PLAYERS][FT_MAX_CONFIG_RECIPES],FT_ConfigCount[MAX_PLAYERS];
 new FT_ConfigFaction[MAX_PLAYERS],FT_ConfigDbId[MAX_PLAYERS];
