@@ -32,8 +32,8 @@
 #define FC_UNIFORM_CONFIRM 30034
 #define FC_CONFIG_MENU 30035
 #define FC_MAX_LOCKER_POINTS 32
-#define FC_RANK_ACTIONS 62990
-#define FC_RANK_DELETE_CONFIRM 62991
+#define FC_RANK_ACTIONS 31026
+#define FC_RANK_DELETE_CONFIRM 31027
 
 forward FactionTable_AdminEdit(playerid,factionid);
 forward FactionPerm_ShowTiersForFaction(playerid,factionid);
