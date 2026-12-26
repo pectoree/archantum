@@ -227,7 +227,7 @@ new const FP_DefaultPermKeys[][48] =
     "service.restaurant_food"
 };
 
-stock FP_IsServicePermissionForFaction(playerid,const key[])
+stock FP_IsServicePerm(playerid,const key[])
 {
     if(!strcmp(key,"service.manage",true))
         return !strcmp(FP_FactionType[playerid],"GOV",true);
@@ -357,7 +357,7 @@ public FP_OnPerms(playerid,playerdbid)
         new permstate;
         cache_get_value_name(i,"permission_key",key,sizeof(key));
         cache_get_value_name_int(i,"permission_state",permstate);
-        if(!strcmp(key,"service.",true,8)&&!FP_IsServicePermissionForFaction(playerid,key))
+        if(!strcmp(key,"service.",true,8)&&!FP_IsServicePerm(playerid,key))
             continue;
         format(FP_PermKeys[playerid][FP_PermCount[playerid]],48,"%s",key);
         FP_PermissionDescription(key,description,sizeof(description));
