@@ -1165,7 +1165,7 @@ stock FS_CreatePublicInvoice(playerid,service[],action,payload[])
         SVC_PendingAction[playerid]=0;
         return Error(playerid,"Query invoice Public Service gagal dijalankan.");
     }
-    Info(playerid,"Membuat invoice otomatis untuk layanan %s...",service);
+    SendClientMessageEx(playerid,COLOR_WHITEP,"Membuat invoice otomatis untuk layanan %s...",service);
     return 1;
 }
 forward FS_OnInvoiceCreated(playerid,playerdbid,factionid);
@@ -1202,7 +1202,7 @@ public FS_OnInvoiceCreated(playerid,playerdbid,factionid)
             default: return Error(playerid,"Invoice Public Service gagal diterbitkan.");
         }
     }
-    Info(playerid,"Invoice #%d untuk %s berhasil dibuat sebesar %s.",
+    SendClientMessageEx(playerid,COLOR_WHITEP,"Invoice #%d untuk %s berhasil dibuat sebesar %s.",
         invoiceid,serviceName,FormatMoney(amount));
     Info(playerid,"Bayar melalui /bank atau /atm > Bayar Invoice. Invoice sudah diterima otomatis; tidak perlu persetujuan pegawai.");
     InfoTD_MSG(playerid,3500,"~g~INVOICE CREATED");
@@ -1225,11 +1225,11 @@ stock FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,service[],boo
     if(completed)
     {
         FactionCore_Log(factionid,pData[playerid][pID],"PUBLIC_SERVICE_COMPLETE",service);
-        if(message[0]) Info(playerid,"%s",message);
+        if(message[0]) SendClientMessageEx(playerid,COLOR_WHITEP,"%s",message);
     }
     else
     {
-        Error(playerid,"Invoice sudah dibayar, tetapi layanan belum dapat diberikan: %s. Perbaiki kendala lalu buka kembali /pservice untuk mencoba lagi.",message);
+        SendClientMessageEx(playerid,COLOR_GREY3,"Invoice sudah dibayar, tetapi layanan belum dapat diberikan: %s. Perbaiki kendala lalu buka kembali /pservice untuk mencoba lagi.",message);
         printf("[PUBLIC SERVICE INVOICE] delivery pending invoice=%d player=%d faction=%d service=%s",
             invoiceid,pData[playerid][pID],factionid,service);
     }
