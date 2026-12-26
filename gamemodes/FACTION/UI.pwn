@@ -6,6 +6,8 @@
 #define FUI_GARAGE 3
 #define FUI_ROWS 7
 
+forward FactionUI_OnClick(playerid, playertextid);
+
 new bool:FUI_Created[MAX_PLAYERS];
 new bool:FUI_Active[MAX_PLAYERS];
 new FUI_Mode[MAX_PLAYERS];
@@ -63,7 +65,7 @@ stock FactionUI_WeaponName(weaponid, name[], len)
     return 1;
 }
 
-stock FactionUI_Create(playerid, const title[], const description[])
+stock FactionUI_Create(playerid, title[], description[])
 {
     FUI_Background[playerid] = CreatePlayerTextDraw(playerid,145.0,78.0,"_");
     PlayerTextDrawFont(playerid,FUI_Background[playerid],1);
@@ -219,7 +221,7 @@ stock FactionUI_Reset(playerid, bool:cancel=true)
     return 1;
 }
 
-stock FactionUI_Open(playerid, mode, itemcount, const title[], const description[])
+stock FactionUI_Open(playerid, mode, itemcount, title[], description[])
 {
     if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 0;
     if(mode<FUI_SKIN||mode>FUI_GARAGE||itemcount<1) return 0;
