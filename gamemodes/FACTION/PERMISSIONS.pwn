@@ -229,7 +229,15 @@ new const FP_DefaultPermKeys[][48] =
 
 stock FP_IsServicePermissionForFaction(playerid,const key[])
 {
-    if(!strcmp(key,"service.manage",true)||!strcmp(key,"service.staff",true)) return 1;
+    if(!strcmp(key,"service.manage",true))
+        return !strcmp(FP_FactionType[playerid],"GOV",true);
+    if(!strcmp(key,"service.staff",true))
+        return !strcmp(FP_FactionType[playerid],"PD",true)||
+            !strcmp(FP_FactionType[playerid],"GOV",true)||
+            !strcmp(FP_FactionType[playerid],"MD",true)||
+            !strcmp(FP_FactionType[playerid],"NEWS",true)||
+            !strcmp(FP_FactionType[playerid],"RESTO",true)||
+            !strcmp(FP_FactionType[playerid],"SACF",true);
     if(!strcmp(FP_FactionType[playerid],"PD",true))
     {
         return !strcmp(key,"service.weapon_license",true)||
@@ -262,52 +270,52 @@ stock FP_IsServicePermissionForFaction(playerid,const key[])
 }
 stock FP_PermissionDescription(const key[],description[],size)
 {
-    if(!strcmp(key,"management.access",true)) format(description,size,"Open the faction management locker.");
-    else if(!strcmp(key,"member.manage",true)) format(description,size,"View members and manage member rank, duty reset and membership.");
-    else if(!strcmp(key,"finance.manage",true)) format(description,size,"Manage faction invoices, money and financial transactions.");
-    else if(!strcmp(key,"rank.manage",true)) format(description,size,"Edit rank names and manage subordinate rank permission tiers.");
-    else if(!strcmp(key,"logs.view",true)) format(description,size,"View faction activity and finance history.");
-    else if(!strcmp(key,"service.manage",true)) format(description,size,"Configure public and faction service prices.");
-    else if(!strcmp(key,"service.staff",true)) format(description,size,"Open staff-side service tools while On Duty.");
-    else if(!strcmp(key,"locker.manage",true)) format(description,size,"Manage faction locker uniforms and rank skins.");
-    else if(!strcmp(key,"locker.access",true)) format(description,size,"Open and use the faction locker.");
-    else if(!strcmp(key,"locker.duty",true)) format(description,size,"Toggle faction On Duty and Off Duty.");
-    else if(!strcmp(key,"locker.uniform",true)) format(description,size,"Select an approved faction uniform.");
-    else if(!strcmp(key,"locker.weapon",true)) format(description,size,"Take configured weapons from the faction locker.");
-    else if(!strcmp(key,"locker.armor",true)) format(description,size,"Take armor from faction stock.");
-    else if(!strcmp(key,"locker.medical",true)) format(description,size,"Access faction medical locker supplies.");
-    else if(!strcmp(key,"locker.items",true)) format(description,size,"Deposit carried inventory items into faction storage.");
-    else if(!strcmp(key,"vehicle.manage",true)) format(description,size,"Manage faction fleet vehicles and garage assets.");
-    else if(!strcmp(key,"vehicle.access",true)) format(description,size,"Take and use faction vehicles.");
-    else if(!strcmp(key,"vehicle.repair",true)) format(description,size,"Repair faction vehicles at an authorized point.");
-    else if(!strcmp(key,"point.manage",true)) format(description,size,"Create, relocate and delete faction service points.");
-    else if(!strcmp(key,"table.manage",true)) format(description,size,"Configure table outputs, recipes and required ingredients.");
-    else if(!strcmp(key,"storage.manage",true)) format(description,size,"Add and enable inventory items in the faction storage catalog.");
-    else if(!strcmp(key,"locker.category.manage",true)) format(description,size,"Enable or disable the locker take categories.");
-    else if(!strcmp(key,"weapon.manage",true)) format(description,size,"Configure available faction weapon models and ammo.");
-    else if(!strcmp(key,"armor.manage",true)) format(description,size,"Configure faction armor stock and amount.");
-    else if(!strcmp(key,"arrest.use",true)) format(description,size,"Use the faction arrest and booking system.");
-    else if(!strcmp(key,"service.weapon_license",true)) format(description,size,"Issue weapon licenses through PD services.");
-    else if(!strcmp(key,"service.driver_license",true)) format(description,size,"Issue basic driver licenses through PD services.");
-    else if(!strcmp(key,"service.lumber_license",true)) format(description,size,"Issue lumber licenses through PD services.");
-    else if(!strcmp(key,"service.truck_license",true)) format(description,size,"Issue commercial driver licenses through PD services.");
-    else if(!strcmp(key,"service.vehicle_plate",true)) format(description,size,"Issue or manage vehicle plates through PD services.");
-    else if(!strcmp(key,"service.criminal_clearance",true)) format(description,size,"Issue criminal clearance documents through PD services.");
-    else if(!strcmp(key,"service.arch_id_card",true)) format(description,size,"Issue Arch ID cards through Government services.");
-    else if(!strcmp(key,"service.sell_house",true)) format(description,size,"Process house buybacks through Government services.");
-    else if(!strcmp(key,"service.sell_business",true)) format(description,size,"Process business buybacks through Government services.");
-    else if(!strcmp(key,"service.sell_workshop",true)) format(description,size,"Process workshop buybacks through Government services.");
-    else if(!strcmp(key,"service.health_certificate",true)) format(description,size,"Issue medical health certificates through MD services.");
-    else if(!strcmp(key,"service.medicine",true)) format(description,size,"Dispense medicine through MD services.");
-    else if(!strcmp(key,"service.antidepressant",true)) format(description,size,"Dispense antidepressant through MD services.");
-    else if(!strcmp(key,"service.bandage",true)) format(description,size,"Dispense bandages through MD services.");
-    else if(!strcmp(key,"service.advertisement",true)) format(description,size,"Manage NEWS advertisement services.");
-    else if(!strcmp(key,"service.broadcast_toggle",true)) format(description,size,"Start and stop NEWS broadcasts.");
-    else if(!strcmp(key,"service.broadcast_send",true)) format(description,size,"Send public NEWS broadcast messages.");
-    else if(!strcmp(key,"service.guest_invite",true)) format(description,size,"Invite a guest to a NEWS broadcast.");
-    else if(!strcmp(key,"service.guest_remove",true)) format(description,size,"Remove a guest from a NEWS broadcast.");
-    else if(!strcmp(key,"service.live_broadcast",true)) format(description,size,"Allow a guest to speak during a NEWS live broadcast.");
-    else if(!strcmp(key,"service.restaurant_food",true)) format(description,size,"Configure restaurant food services.");
+    if(!strcmp(key,"management.access",true)) format(description,size,"Akses Management Locker faction.");
+    else if(!strcmp(key,"member.manage",true)) format(description,size,"Melihat anggota; mengatur rank, reset duty, dan keanggotaan.");
+    else if(!strcmp(key,"finance.manage",true)) format(description,size,"Mengelola invoice, kas, dan transaksi keuangan faction.");
+    else if(!strcmp(key,"rank.manage",true)) format(description,size,"Mengubah nama rank serta mengatur tier permission rank bawahan.");
+    else if(!strcmp(key,"logs.view",true)) format(description,size,"Melihat riwayat aktivitas dan keuangan faction.");
+    else if(!strcmp(key,"service.manage",true)) format(description,size,"Mengatur harga layanan publik faction GOV.");
+    else if(!strcmp(key,"service.staff",true)) format(description,size,"Membuka menu petugas layanan saat On Duty.");
+    else if(!strcmp(key,"locker.manage",true)) format(description,size,"Mengatur uniform locker dan skin berdasarkan rank.");
+    else if(!strcmp(key,"locker.access",true)) format(description,size,"Membuka dan menggunakan faction locker.");
+    else if(!strcmp(key,"locker.duty",true)) format(description,size,"Mengubah status On Duty dan Off Duty.");
+    else if(!strcmp(key,"locker.uniform",true)) format(description,size,"Memilih uniform resmi faction.");
+    else if(!strcmp(key,"locker.weapon",true)) format(description,size,"Mengambil senjata yang diizinkan dari locker.");
+    else if(!strcmp(key,"locker.armor",true)) format(description,size,"Mengambil armor dari stok faction.");
+    else if(!strcmp(key,"locker.medical",true)) format(description,size,"Mengakses perlengkapan medis pada locker.");
+    else if(!strcmp(key,"locker.items",true)) format(description,size,"Menyimpan item inventory ke faction storage.");
+    else if(!strcmp(key,"vehicle.manage",true)) format(description,size,"Mengelola kendaraan dan aset garage faction.");
+    else if(!strcmp(key,"vehicle.access",true)) format(description,size,"Mengambil dan menggunakan kendaraan faction.");
+    else if(!strcmp(key,"vehicle.repair",true)) format(description,size,"Memperbaiki kendaraan faction di titik resmi.");
+    else if(!strcmp(key,"point.manage",true)) format(description,size,"Membuat, memindahkan, dan menghapus faction point.");
+    else if(!strcmp(key,"table.manage",true)) format(description,size,"Mengatur output table, resep, dan bahan yang dibutuhkan.");
+    else if(!strcmp(key,"storage.manage",true)) format(description,size,"Menambah dan mengaktifkan item pada katalog storage faction.");
+    else if(!strcmp(key,"locker.category.manage",true)) format(description,size,"Mengaktifkan atau menonaktifkan kategori pengambilan locker.");
+    else if(!strcmp(key,"weapon.manage",true)) format(description,size,"Mengatur daftar senjata dan jumlah amunisi faction.");
+    else if(!strcmp(key,"armor.manage",true)) format(description,size,"Mengatur stok dan jumlah armor faction.");
+    else if(!strcmp(key,"arrest.use",true)) format(description,size,"Menggunakan sistem penangkapan dan booking faction.");
+    else if(!strcmp(key,"service.weapon_license",true)) format(description,size,"Menerbitkan lisensi senjata melalui layanan PD.");
+    else if(!strcmp(key,"service.driver_license",true)) format(description,size,"Menerbitkan SIM dasar melalui layanan PD.");
+    else if(!strcmp(key,"service.lumber_license",true)) format(description,size,"Menerbitkan lisensi lumber melalui layanan PD.");
+    else if(!strcmp(key,"service.truck_license",true)) format(description,size,"Menerbitkan lisensi pengemudi komersial melalui layanan PD.");
+    else if(!strcmp(key,"service.vehicle_plate",true)) format(description,size,"Menerbitkan atau mengelola plat kendaraan melalui layanan PD.");
+    else if(!strcmp(key,"service.criminal_clearance",true)) format(description,size,"Menerbitkan surat keterangan kepolisian melalui layanan PD.");
+    else if(!strcmp(key,"service.arch_id_card",true)) format(description,size,"Menerbitkan Arch ID melalui layanan Government.");
+    else if(!strcmp(key,"service.sell_house",true)) format(description,size,"Memproses pembelian kembali rumah melalui Government.");
+    else if(!strcmp(key,"service.sell_business",true)) format(description,size,"Memproses pembelian kembali bisnis melalui Government.");
+    else if(!strcmp(key,"service.sell_workshop",true)) format(description,size,"Memproses pembelian kembali workshop melalui Government.");
+    else if(!strcmp(key,"service.health_certificate",true)) format(description,size,"Menerbitkan sertifikat kesehatan melalui layanan MD.");
+    else if(!strcmp(key,"service.medicine",true)) format(description,size,"Memberikan obat melalui layanan MD.");
+    else if(!strcmp(key,"service.antidepressant",true)) format(description,size,"Memberikan antidepressant melalui layanan MD.");
+    else if(!strcmp(key,"service.bandage",true)) format(description,size,"Memberikan perban melalui layanan MD.");
+    else if(!strcmp(key,"service.advertisement",true)) format(description,size,"Mengelola layanan iklan NEWS.");
+    else if(!strcmp(key,"service.broadcast_toggle",true)) format(description,size,"Memulai dan menghentikan siaran NEWS.");
+    else if(!strcmp(key,"service.broadcast_send",true)) format(description,size,"Mengirim pesan siaran publik NEWS.");
+    else if(!strcmp(key,"service.guest_invite",true)) format(description,size,"Mengundang tamu ke siaran NEWS.");
+    else if(!strcmp(key,"service.guest_remove",true)) format(description,size,"Mengeluarkan tamu dari siaran NEWS.");
+    else if(!strcmp(key,"service.live_broadcast",true)) format(description,size,"Mengizinkan tamu berbicara saat siaran langsung NEWS.");
+    else if(!strcmp(key,"service.restaurant_food",true)) format(description,size,"Mengelola layanan makanan RESTO.");
     else format(description,size,"Faction capability: %s",key);
     return 1;
 }
