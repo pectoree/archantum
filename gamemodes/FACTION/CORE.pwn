@@ -32,7 +32,6 @@
 #define FC_LOCKER_POINTS 30030
 #define FC_LOCKER_DELETE 30031
 #define FC_LOCKER_CONTENTS 30032
-#define FC_PREVIEW_SKIN 30033
 #define FC_UNIFORM_PREVIEW 30034
 #define FC_MAX_LOCKER_POINTS 32
 
@@ -1513,20 +1512,6 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         }
         if(listitem==1) return FE_ShowLockerCats(playerid,id);
         return 1;
-    }
-    if(dialogid==FC_PREVIEW_SKIN)
-    {
-        if(!response) return FactionCore_ShowLockerContents(playerid,FC_EditFaction[playerid]);
-        if(pData[playerid][pAdmin]<5||FC_EditFaction[playerid]<1||FC_PendingSkinRank[playerid]<1||
-            listitem<0||listitem>311) return Error(playerid,"Pilihan skin locker tidak valid.");
-        new query[256],skin=listitem,id=FC_EditFaction[playerid];
-        mysql_format(g_SQL,query,sizeof(query),
-            "INSERT INTO faction_uniforms(faction_id,rank_level,skin_id) VALUES(%d,%d,%d) ON DUPLICATE KEY UPDATE skin_id=VALUES(skin_id)",
-            id,FC_PendingSkinRank[playerid],skin);
-        mysql_tquery(g_SQL,query);
-        FactionCore_Log(id,pData[playerid][pID],"UNIFORM_SET","Skin rank diperbarui melalui menu 2D");
-        Info(playerid,"Skin untuk rank %d berhasil disimpan.",FC_PendingSkinRank[playerid]);
-        return FactionCore_ShowLockerContents(playerid,id);
     }
     if(dialogid==FC_LOCKER_POINTS)
     {
