@@ -1,0 +1,213 @@
+name: MCP Bridge
+
+on:
+  workflow_dispatch:
+    inputs:
+      method:
+        description: "MCP JSON-RPC method (first run: tools/list)"
+        required: true
+        type: string
+        default: "tools/list"
+      tool_name:
+        description: "Tool name, required only for tools/call"
+        required: false
+        type: string
+        default: ""
+      arguments_json:
+        description: "JSON object for method params or tools/call arguments"
+        required: false
+        type: string
+        default: "{}"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-bridge-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  mcp-request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate secrets and inputs
+        env:
+          MCP_URL: ${{ secrets.MCP_URL }}
+          MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
+          MCP_METHOD: ${{ inputs.method }}
+          MCP_TOOL_NAME: ${{ inputs.tool_name }}
+          MCP_ARGUMENTS_JSON: ${{ inputs.arguments_json }}
+        run: |
+          set -euo pipefail
+          test -n "$MCP_URL" || { echo "::error::GitHub Secret MCP_URL belum diatur."; exit 1; }
+          test -n "$MCP_TOKEN" || { echo "::error::GitHub Secret MCP_TOKEN belum diatur."; exit 1; }
+          node -e 'const u=new URL(process.env.MCP_URL); if(u.protocol!=="https:") throw new Error("MCP_URL wajib menggunakan HTTPS");'
+          node -e 'JSON.parse(process.env.MCP_ARGUMENTS_JSON || "{}")'
+          if [ "$MCP_METHOD" = "tools/call" ] && [ -z "$MCP_TOOL_NAME" ]; then
+            echo "::error::tool_name wajib diisi untuk method tools/call."
+            exit 1
+          fi
+
+      - name: Initialize MCP session and send requested method
+        id: mcp
+        env:
+          MCP_URL: ${{ secrets.MCP_URL }}
+          MCP_TOKEN: ${{ secrets.MCP_TOKEN }}
+          MCP_METHOD: ${{ inputs.method }}
+          MCP_TOOL_NAME: ${{ inputs.tool_name }}
+          MCP_ARGUMENTS_JSON: ${{ inputs.arguments_json }}
+        run: |
+          set -euo pipefail
+          mkdir -p mcp-output
+          node <<'NODE'
+          const fs = require('node:fs');
+
+          const endpoint = new URL(process.env.MCP_URL);
+          const token = process.env.MCP_TOKEN;
+          const method = process.env.MCP_METHOD;
+          const toolName = process.env.MCP_TOOL_NAME || '';
+          let suppliedParams;
+          try {
+            suppliedParams = JSON.parse(process.env.MCP_ARGUMENTS_JSON || '{}');
+          } catch {
+            throw new Error('arguments_json bukan JSON yang valid.');
+          }
+          if (!suppliedParams || typeof suppliedParams !== 'object' || Array.isArray(suppliedParams)) {
+            throw new Error('arguments_json harus berupa objek JSON.');
+          }
+
+          const baseHeaders = {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json, text/event-stream'
+          };
+          let sessionId = '';
+          let protocolVersion = '';
+          let requestId = 0;
+
+          async function readMcpResponse(response) {
+            const contentType = (response.headers.get('content-type') || '').toLowerCase();
+            const raw = await response.text();
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}: ${raw.slice(0, 1200)}`);
+            }
+            if (!raw.trim()) return null;
+
+            if (contentType.includes('text/event-stream')) {
+              const messages = [];
+              let dataLines = [];
+              for (const line of raw.split(/\r?\n/)) {
+                if (line.startsWith('data:')) {
+                  dataLines.push(line.slice(5).trimStart());
+                } else if (line === '' && dataLines.length) {
+                  const data = dataLines.join('\n');
+                  if (data !== '[DONE]') {
+                    try { messages.push(JSON.parse(data)); }
+                    catch { messages.push({ raw_data: data }); }
+                  }
+                  dataLines = [];
+                }
+              }
+              if (dataLines.length) {
+                const data = dataLines.join('\n');
+                try { messages.push(JSON.parse(data)); }
+                catch { messages.push({ raw_data: data }); }
+              }
+              if (messages.length === 1) return messages[0];
+              return { transport: 'sse', messages };
+            }
+
+            try { return JSON.parse(raw); }
+            catch { return { raw_response: raw }; }
+          }
+
+          async function postRpc(payload, useProtocolHeader = true, allowEmpty = false) {
+            const headers = { ...baseHeaders };
+            if (sessionId) headers['Mcp-Session-Id'] = sessionId;
+            if (useProtocolHeader && protocolVersion) headers['MCP-Protocol-Version'] = protocolVersion;
+
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(payload),
+              redirect: 'error'
+            });
+
+            const returnedSession = response.headers.get('Mcp-Session-Id');
+            if (returnedSession) sessionId = returnedSession;
+
+            if (allowEmpty && response.status === 202) return null;
+            return await readMcpResponse(response);
+          }
+
+          const initialize = await postRpc({
+            jsonrpc: '2.0',
+            id: ++requestId,
+            method: 'initialize',
+            params: {
+              protocolVersion: '2025-03-26',
+              capabilities: {},
+              clientInfo: { name: 'archantum-mcp-bridge', version: '1.0.0' }
+            }
+          }, false);
+
+          fs.writeFileSync('mcp-output/initialize-response.json', JSON.stringify(initialize, null, 2) + '\n');
+          if (!initialize || initialize.error) {
+            throw new Error('MCP initialize gagal: ' + JSON.stringify(initialize));
+          }
+
+          const negotiated = initialize.result?.protocolVersion;
+          if (typeof negotiated !== 'string' || !negotiated) {
+            throw new Error('Respons initialize tidak memberikan result.protocolVersion.');
+          }
+          protocolVersion = negotiated;
+
+          const initializedResponse = await postRpc({
+            jsonrpc: '2.0',
+            method: 'notifications/initialized'
+          }, true, true);
+          fs.writeFileSync(
+            'mcp-output/initialized-notification.json',
+            JSON.stringify({ sent: true, response: initializedResponse }, null, 2) + '\n'
+          );
+
+          let params = suppliedParams;
+          if (method === 'tools/call') {
+            params = { name: toolName, arguments: suppliedParams };
+          }
+
+          const result = await postRpc({
+            jsonrpc: '2.0',
+            id: ++requestId,
+            method,
+            ...(Object.keys(params).length ? { params } : {})
+          }, true);
+
+          fs.writeFileSync('mcp-output/method-response.json', JSON.stringify(result, null, 2) + '\n');
+          if (method === 'tools/list') {
+            fs.writeFileSync('mcp-output/tools-list.json', JSON.stringify(result, null, 2) + '\n');
+          }
+          if (result?.error) {
+            throw new Error('MCP JSON-RPC error: ' + JSON.stringify(result.error));
+          }
+
+          fs.writeFileSync('mcp-output/session-info.json', JSON.stringify({
+            endpointHost: endpoint.host,
+            protocolVersion,
+            sessionEstablished: Boolean(sessionId),
+            sessionHeaderReceived: Boolean(sessionId),
+            method
+          }, null, 2) + '\n');
+
+          console.log(`MCP request succeeded: ${method}; protocol ${protocolVersion}; stateful session header: ${Boolean(sessionId)}`);
+          NODE
+
+      - name: Upload MCP response artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcp-response
+          path: mcp-output/
+          if-no-files-found: warn
+          retention-days: 7
