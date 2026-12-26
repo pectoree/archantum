@@ -20,6 +20,7 @@
 #define SVC_ACT_NEWS_AD 10
 #define SVC_ACT_HEALTH_CERT 11
 #define SVC_ACT_CRIMINAL_CERT 12
+#define SVC_ACT_RESTO_FOOD 13
 
 forward FactionMD_GiveServiceItem(playerid,action);
 
@@ -52,6 +53,10 @@ new SVC_PayActor[MAX_PLAYERS],SVC_PayActorDb[MAX_PLAYERS],SVC_PayTarget[MAX_PLAY
 new SVC_PayAction[MAX_PLAYERS],SVC_PayOverride[MAX_PLAYERS],SVC_PayFaction[MAX_PLAYERS],SVC_PayRank[MAX_PLAYERS];
 new SVC_PayService[MAX_PLAYERS][40];
 new SVC_NewsText[MAX_PLAYERS][128],SVC_NewsTarget[MAX_PLAYERS],SVC_NewsTargetDb[MAX_PLAYERS],SVC_NewsMode[MAX_PLAYERS];
+new bool:SVC_InvoiceCreating[MAX_PLAYERS];
+new SVC_InvoiceAction[MAX_PLAYERS],SVC_InvoiceFaction[MAX_PLAYERS];
+new SVC_InvoiceCode[MAX_PLAYERS][40],SVC_InvoicePayload[MAX_PLAYERS][128];
+forward FactionResto_InvoiceDeliver(playerid,factionid,invoiceid,const recipe[]);
 
 stock FactionServices_HasIDCard(playerid)
 {
@@ -441,7 +446,15 @@ stock FactionServices_PayNow(actorid,targetid,service[],action,actorDbOverride=0
                 return Error(actorid,"Petugas faction sudah On Duty. Silakan minta layanan langsung kepada petugas.");
         }
     }
-    if(SVC_PendingAction[targetid]) return Error(actorid,"Transaksi layanan player tersebut sedang diproses.");
+    if(SVC_PendingAction[targetid]||SVC_InvoiceCreating[targetid])
+        return Error(actorid,"Transaksi layanan atau penerbitan invoice player tersebut sedang diproses.");
+    if(actorid==targetid&&!SVC_StaffMode[actorid])
+    {
+        new payload[128];
+        if(action==SVC_ACT_NEWS_AD)
+            format(payload,sizeof(payload),"%s",SVC_AdText[targetid]);
+        return FactionServices_CreatePublicInvoice(targetid,service,action,payload);
+    }
     new actorDb=(actorDbOverride>0)?actorDbOverride:pData[actorid][pID];
     SVC_PendingAction[targetid]=action;
     SVC_PendingActor[targetid]=actorid;
@@ -1129,6 +1142,261 @@ stock FactionServices_SelectAllowed(playerid,listitem)
         if(pData[targetid][pIDCard]) return Error(playerid,"Player sudah memiliki Arch ID Card.");
     }
     return FactionServices_Pay(playerid,targetid,service,action);
+}
+
+stock FactionServices_CreatePublicInvoice(playerid,service[],action,payload[])
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        !SVC_Faction[playerid]||SVC_Faction[playerid]<1)
+        return Error(playerid,"Sesi Public Service tidak valid. Buka kembali /pservice.");
+    if(pData[playerid][pBankCardExpiry]<=gettime())
+        return Error(playerid,"Arch Bank Card harus aktif untuk menerima invoice Public Service.");
+    if(SVC_InvoiceCreating[playerid]||SVC_PendingAction[playerid])
+        return Error(playerid,"Penerbitan invoice atau transaksi lain masih diproses.");
+
+    SVC_InvoiceCreating[playerid]=true;
+    SVC_InvoiceAction[playerid]=action;
+    SVC_InvoiceFaction[playerid]=SVC_Faction[playerid];
+    format(SVC_InvoiceCode[playerid],sizeof(SVC_InvoiceCode[]),"%s",service);
+    format(SVC_InvoicePayload[playerid],sizeof(SVC_InvoicePayload[]),"%s",payload);
+    SVC_PendingAction[playerid]=action;
+
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),
+        "CALL Faction_CreatePublicServiceInvoice(%d,%d,'%e',%d,'%e')",
+        pData[playerid][pID],SVC_InvoiceFaction[playerid],SVC_InvoiceCode[playerid],
+        action,SVC_InvoicePayload[playerid]);
+    if(!mysql_tquery(g_SQL,query,"FactionServices_OnInvoiceCreated","ddd",
+        playerid,pData[playerid][pID],SVC_InvoiceFaction[playerid]))
+    {
+        SVC_InvoiceCreating[playerid]=false;
+        SVC_PendingAction[playerid]=0;
+        return Error(playerid,"Query invoice Public Service gagal dijalankan.");
+    }
+    Info(playerid,"Membuat invoice otomatis untuk layanan %s...",service);
+    return 1;
+}
+forward FactionServices_OnInvoiceCreated(playerid,playerdbid,factionid);
+public FactionServices_OnInvoiceCreated(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid) return 1;
+    SVC_InvoiceCreating[playerid]=false;
+    SVC_PendingAction[playerid]=0;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+    {
+        printf("[PUBLIC SERVICE INVOICE] create failed dbid=%d faction=%d errno=%d",
+            playerdbid,factionid,mysql_errno(g_SQL));
+        return Error(playerid,"Database gagal membuat invoice Public Service.");
+    }
+
+    new success,reason,invoiceid,amount,serviceName[64];
+    cache_get_value_name_int(0,"success",success);
+    cache_get_value_name_int(0,"reason",reason);
+    cache_get_value_name_int(0,"invoice_id",invoiceid);
+    cache_get_value_name_int(0,"amount",amount);
+    cache_get_value_name(0,"service_name",serviceName,sizeof(serviceName));
+    if(!success)
+    {
+        switch(reason)
+        {
+            case 1: return Error(playerid,"Akun penerima invoice tidak ditemukan.");
+            case 2: return Error(playerid,"Arch Bank Card belum aktif. Aktifkan melalui /bankcard.");
+            case 3: return Error(playerid,"Kamu sudah memiliki 3 invoice yang belum selesai dibayar.");
+            case 4: return Error(playerid,"Invoice untuk layanan ini masih aktif atau layanan sebelumnya belum selesai diberikan.");
+            case 5: return Error(playerid,"Menu RESTO tidak tersedia atau stok makanan habis.");
+            case 6: return Error(playerid,"Layanan ini belum diaktifkan pada konfigurasi faction.");
+            case 7: return Error(playerid,"Harga layanan belum ditentukan oleh faction.");
+            default: return Error(playerid,"Invoice Public Service gagal diterbitkan.");
+        }
+    }
+    Info(playerid,"Invoice #%d untuk %s berhasil dibuat sebesar %s.",
+        invoiceid,serviceName,FormatMoney(amount));
+    Info(playerid,"Pembayaran otomatis tersedia melalui /phone > MBanking atau Bank/ATM. Tidak perlu persetujuan pegawai.");
+    InfoTD_MSG(playerid,3500,"~g~INVOICE CREATED");
+    FactionCore_Log(factionid,playerdbid,"PUBLIC_INVOICE_CREATE",serviceName);
+    return 1;
+}
+
+stock FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,service[],bool:completed,message[])
+{
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "UPDATE faction_public_service_orders SET status=%d,completed_at=%s WHERE invoice_id=%d AND receiver_id=%d AND status=2",
+        completed?1:0,completed?"NOW()":"NULL",invoiceid,pData[playerid][pID]);
+    mysql_tquery(g_SQL,query);
+    if(completed)
+    {
+        FactionCore_Log(factionid,pData[playerid][pID],"PUBLIC_SERVICE_COMPLETE",service);
+        if(message[0]) Info(playerid,"%s",message);
+    }
+    else
+    {
+        Error(playerid,"Invoice sudah dibayar, tetapi layanan belum dapat diberikan: %s. Perbaiki kendala lalu buka kembali /pservice untuk mencoba lagi.",message);
+        printf("[PUBLIC SERVICE INVOICE] delivery pending invoice=%d player=%d faction=%d service=%s",
+            invoiceid,pData[playerid][pID],factionid,service);
+    }
+    return 1;
+}
+
+stock FactionServices_InvoicePaid(playerid,invoiceid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)||
+        !pData[playerid][IsLoggedIn]||invoiceid<1) return 0;
+    new query[320];
+    mysql_format(g_SQL,query,sizeof(query),
+        "UPDATE faction_public_service_orders SET status=2 WHERE invoice_id=%d AND receiver_id=%d AND status=0 AND EXISTS(SELECT 1 FROM faction_invoices WHERE id=%d AND receiver_id=%d AND status=2)",
+        invoiceid,pData[playerid][pID],invoiceid,pData[playerid][pID]);
+    if(!mysql_tquery(g_SQL,query,"FactionServices_OnInvoiceClaimed","ddd",
+        playerid,pData[playerid][pID],invoiceid))
+        return 0;
+    return 1;
+}
+forward FactionServices_OnInvoiceClaimed(playerid,playerdbid,invoiceid);
+public FactionServices_OnInvoiceClaimed(playerid,playerdbid,invoiceid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)||cache_affected_rows()<1) return 1;
+    new query[320];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT faction_id,service_code,action,payload FROM faction_public_service_orders WHERE invoice_id=%d AND receiver_id=%d AND status=2 LIMIT 1",
+        invoiceid,playerdbid);
+    mysql_tquery(g_SQL,query,"FactionServices_OnInvoiceOrder","ddd",
+        playerid,playerdbid,invoiceid);
+    return 1;
+}
+forward FactionServices_OnInvoiceOrder(playerid,playerdbid,invoiceid);
+public FactionServices_OnInvoiceOrder(playerid,playerdbid,invoiceid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows()) return 1;
+    new factionid,action,service[40],payload[128];
+    cache_get_value_name_int(0,"faction_id",factionid);
+    cache_get_value_name_int(0,"action",action);
+    cache_get_value_name(0,"service_code",service,sizeof(service));
+    cache_get_value_name(0,"payload",payload,sizeof(payload));
+    if(pData[playerid][pFaction]!=factionid && !strcmp(service,"restaurant_food",true))
+    {
+        FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,service,false,
+            "Kamu harus berada pada kondisi yang sesuai untuk menerima pesanan RESTO.");
+        return 1;
+    }
+
+    new success=1,detail[128];
+    switch(action)
+    {
+        case SVC_ACT_WEAPON:
+        {
+            if(pData[playerid][pWeapLic]) success=0;
+            else
+            {
+                pData[playerid][pWeapLic]=1;
+                pData[playerid][pWeapLicTime]=gettime()+(86400*8);
+                format(detail,sizeof(detail),"Weapon License berhasil diterbitkan.");
+            }
+        }
+        case SVC_ACT_DRIVER:
+        {
+            if(pData[playerid][pDriveLic]||!FactionServices_StartDriverExam(playerid)) success=0;
+            else format(detail,sizeof(detail),"Invoice Basic Driver License telah dibayar. Selesaikan ujian mengemudi.");
+        }
+        case SVC_ACT_TRUCK:
+        {
+            if(pData[playerid][pTruckLic]||!FactionServices_CreateTruckExam(playerid)) success=0;
+            else
+            {
+                SetPVarInt(playerid,"SVC_TRUCK_TEST",1);
+                SetPVarInt(playerid,"SVC_TRUCK_STEP",0);
+                FS_SetTruckCP(playerid,0);
+                format(detail,sizeof(detail),"Invoice Commercial Driver License telah dibayar. Selesaikan rute ujian truck.");
+            }
+        }
+        case SVC_ACT_LUMBER:
+        {
+            if(pData[playerid][pLumberLic]) success=0;
+            else
+            {
+                pData[playerid][pLumberLic]=1;
+                pData[playerid][pLumberLicTime]=gettime()+(86400*15);
+                format(detail,sizeof(detail),"Lumber License berhasil diterbitkan.");
+            }
+        }
+        case SVC_ACT_IDCARD:
+        {
+            if(pData[playerid][pIDCard]&&pData[playerid][pIDCardTime]>gettime()) success=0;
+            else
+            {
+                pData[playerid][pIDCard]=1;
+                pData[playerid][pIDCardTime]=gettime()+(86400*15);
+                format(detail,sizeof(detail),"Arch ID Card berhasil diterbitkan.");
+            }
+        }
+        case SVC_ACT_PLATE:
+        {
+            if(!FactionServices_ApplyPlate(playerid)) success=0;
+            else format(detail,sizeof(detail),"Vehicle Plate berhasil dipasang.");
+        }
+        case SVC_ACT_MEDICINE,SVC_ACT_ANTIDEPRESSANT,SVC_ACT_BANDAGE:
+        {
+            if(!FactionMD_GiveServiceItem(playerid,action)) success=0;
+            else format(detail,sizeof(detail),"Item layanan MD berhasil diterima.");
+        }
+        case SVC_ACT_NEWS_AD:
+        {
+            if(isnull(payload)) success=0;
+            else
+            {
+                foreach(new i:Player)
+                {
+                    if(IsPlayerConnected(i)&&pData[i][pTogAds]==0)
+                        SendClientMessageEx(i,COLOR_ORANGE2,"[NEWS AD] %s: %s",pData[playerid][pName],payload);
+                }
+                format(detail,sizeof(detail),"Advertisement berhasil dipublikasikan.");
+            }
+        }
+        case SVC_ACT_RESTO_FOOD:
+            return FactionResto_InvoiceDeliver(playerid,factionid,invoiceid,payload);
+        default: success=0;
+    }
+    if(!success)
+    {
+        if(action==SVC_ACT_DRIVER)
+            format(detail,sizeof(detail),"Kendaraan ujian belum tersedia atau lisensi sudah dimiliki. Coba lagi setelah kondisi diperbaiki.");
+        else if(action==SVC_ACT_TRUCK)
+            format(detail,sizeof(detail),"Kendaraan ujian truck belum tersedia atau lisensi sudah dimiliki. Coba lagi setelah kondisi diperbaiki.");
+        else if(action==SVC_ACT_PLATE)
+            format(detail,sizeof(detail),"Kamu harus mengendarai kendaraan pribadi yang valid untuk memasang plat.");
+        else
+            format(detail,sizeof(detail),"Persyaratan layanan belum terpenuhi atau inventory tidak dapat menerima item.");
+        return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,service,false,detail);
+    }
+    UpdatePlayerData(playerid);
+    return FactionServices_SetInvoiceOrder(playerid,invoiceid,factionid,service,true,detail);
+}
+
+stock FactionServices_ProcessPaidOrders(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)||
+        !pData[playerid][IsLoggedIn]) return 0;
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT o.invoice_id FROM faction_public_service_orders o JOIN faction_invoices i ON i.id=o.invoice_id WHERE o.receiver_id=%d AND o.status=0 AND i.status=2 ORDER BY o.invoice_id ASC LIMIT 10",
+        pData[playerid][pID]);
+    mysql_tquery(g_SQL,query,"FactionServices_OnPaidOrders","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+forward FactionServices_OnPaidOrders(playerid,playerdbid);
+public FactionServices_OnPaidOrders(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid) return 1;
+    new ids[10],rows=cache_num_rows();
+    if(rows>10) rows=10;
+    for(new i;i<rows;i++) cache_get_value_name_int(i,"invoice_id",ids[i]);
+    for(new i;i<rows;i++) FactionServices_InvoicePaid(playerid,ids[i]);
+    return 1;
 }
 
 stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
