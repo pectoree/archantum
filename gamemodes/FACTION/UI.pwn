@@ -304,6 +304,8 @@ public FactionUI_OnClick(playerid, playertextid)
     if(playerid<0||playerid>=MAX_PLAYERS||!FUI_Active[playerid]) return 0;
     if(playertextid==0xFFFF||playertextid==_:FUI_Close[playerid])
     {
+        if(FUI_Mode[playerid]==FUI_SKIN)
+            CallLocalFunction("FactionCore_OnSkinSelectorClosed","d",playerid);
         FactionUI_Reset(playerid);
         return 1;
     }
