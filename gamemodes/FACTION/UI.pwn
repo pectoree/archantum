@@ -123,7 +123,7 @@ stock FactionUI_Create(playerid, title[], description[])
     new Float:buttonWidth=82.0,Float:buttonHeight=29.0;
     if(FUI_Mode[playerid]!=FUI_WEAPON)
     {
-        panelX=133.0; panelY=48.0; panelRight=505.0; panelBottom=365.0;
+        panelX=133.0; panelY=48.0; panelRight=372.0; panelBottom=317.0;
         gridX=153.0; gridY=108.0; colStep=69.0; rowStep=42.0;
         previewWidth=58.0; previewHeight=27.0;
         hitWidth=64.0; hitHeight=37.0; labelOffset=28.0;
@@ -146,7 +146,7 @@ stock FactionUI_Create(playerid, title[], description[])
     FUI_Header[playerid]=CreatePlayerTextDraw(playerid,headerX,headerY,title);
     PlayerTextDrawFont(playerid,FUI_Header[playerid],1);
     PlayerTextDrawLetterSize(playerid,FUI_Header[playerid],0.29,1.25);
-    PlayerTextDrawTextSize(playerid,FUI_Header[playerid],378.0,20.0);
+    PlayerTextDrawTextSize(playerid,FUI_Header[playerid],340.0,20.0);
     PlayerTextDrawColor(playerid,FUI_Header[playerid],0xF5F7FAFF);
     PlayerTextDrawSetOutline(playerid,FUI_Header[playerid],1);
     PlayerTextDrawSetShadow(playerid,FUI_Header[playerid],0);
