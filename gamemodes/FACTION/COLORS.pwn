@@ -421,6 +421,7 @@ stock FC_ColorOpenGrid(playerid,mode,page)
     PlayerTextDrawSetOutline(playerid,FC_ColorPanel[playerid],0);
     PlayerTextDrawSetShadow(playerid,FC_ColorPanel[playerid],0);
     PlayerTextDrawSetSelectable(playerid,FC_ColorPanel[playerid],0);
+    PlayerTextDrawShow(playerid,FC_ColorPanel[playerid]);
 
     FC_ColorTitle[playerid]=CreatePlayerTextDraw(playerid,120.0,72.0,
         mode==0?"SERVER PALETTE":"GTA VEHICLE COLORS");
@@ -502,7 +503,6 @@ stock FC_ColorOpenGrid(playerid,mode,page)
     format(pageText,sizeof(pageText),"%d/%d",page+1,pages);
     PlayerTextDrawSetString(playerid,FC_ColorPageText[playerid],pageText);
     FC_ColorGridActive[playerid]=true;
-    PlayerTextDrawShow(playerid,FC_ColorPanel[playerid]);
     PlayerTextDrawShow(playerid,FC_ColorTitle[playerid]);
     PlayerTextDrawShow(playerid,FC_ColorHint[playerid]);
     PlayerTextDrawShow(playerid,FC_ColorPrev[playerid]);
