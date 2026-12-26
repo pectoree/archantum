@@ -233,7 +233,7 @@ jobs:
               sourceContent = sourceContent.replace(/\\bPlayerText\\s*:/g, 'Text:');
               const colorNormalizationReport = [];
               for (const setter of ['TextDrawColor', 'TextDrawBackgroundColor', 'TextDrawBoxColor']) {
-                const pattern = new RegExp('\\\\b' + setter + '\\\\s*\\\\(\\\\s*([^,]+),\\\\s*(-?\\\\d+)\\\\b', 'g');
+                const pattern = new RegExp('\\b' + setter + '\\s*\\(\s*([^,]+),\s*(-?\d+)\b', 'g');
                 let replacements = 0;
                 sourceContent = sourceContent.replace(pattern, (whole, name, value) => {
                   const unsigned = Number(value) >>> 0;
