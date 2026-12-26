@@ -1611,7 +1611,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==2) { FC_EditMode[playerid]=3; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Nama GPS","Masukkan nama GPS faction.","Simpan","Batal"); }
         if(listitem==3) return FactionCore_SaveGpsCheckpoint(playerid,id);
         if(listitem==4) { SetPVarInt(playerid,"FC_RANK_UI",1); return FactionCore_ShowRankEditor(playerid); }
-        if(listitem==5) return FactionPerm_ShowTiers(playerid);
+        if(listitem==5) return FactionPerm_ShowTiersForFaction(playerid,id);
         if(listitem==6) { FC_EditMode[playerid]=5; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Paycheck Faction","Masukkan format [interval menit] [nominal]. Contoh: 60 500","Simpan","Batal"); }
         if(listitem==7) { FC_EditMode[playerid]=6; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Locker Storage Capacity","Masukkan format [slot 1-30] [kapasitas kg 1-1000]. Contoh: 30 80","Simpan","Batal"); }
         if(listitem==8) return FactionCore_ShowLockerEditor(playerid,id);
