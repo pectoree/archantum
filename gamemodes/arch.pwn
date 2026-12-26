@@ -3867,6 +3867,11 @@ public OnPlayerEditAttachedObject(playerid, response, index, modelid, boneid, Fl
 
 public PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
+    if(clickedid==Text:INVALID_TEXT_DRAW)
+    {
+        if(FactionUI_Cancel(playerid)) return 1;
+        if(FactionColor_Cancel(playerid)) return 1;
+    }
 	if(pData[playerid][pVtoySelect] != -1 && pData[playerid][pGetVTOYID] != -1)
 	{
 		new vehicleid = pData[playerid][pGetVTOYID], slotid = pData[playerid][pVtoySelect];
