@@ -348,10 +348,12 @@ stock FactionUI_Open(playerid, mode, itemcount, title[], description[])
         else FUI_Values[playerid][i]=400+i;
     }
     FUI_Active[playerid]=true;
-    // Selection mode must be active before selectable player-textdraws are shown.
-    SelectTextDraw(playerid,0xEDBE66FF);
+    if(FUI_Mode[playerid]!=FUI_WEAPON)
+        SelectTextDraw(playerid,0xEDBE66FF);
     FactionUI_Create(playerid,title,description);
     FactionUI_Render(playerid);
+    if(FUI_Mode[playerid]==FUI_WEAPON)
+        SelectTextDraw(playerid,0xEDBE66FF);
     return 1;
 }
 
