@@ -498,22 +498,38 @@ ResetPlayerWeaponsEx(playerid)
     return 1;
 }
 
+forward SetWeapons(playerid);
+
 ResetWeapon(playerid, weaponid)
 {
-	ResetPlayerWeapons(playerid);
-	
-    for (new i = 0; i < 13; i ++) {
-        if(pData[playerid][pGuns][i] != weaponid) 
-		{
-            GivePlayerWeapon(playerid, pData[playerid][pGuns][i], pData[playerid][pAmmo][i]);
-        }
-        else 
-		{
-            pData[playerid][pGuns][i] = 0;
-            pData[playerid][pAmmo][i] = 0;
+    if(playerid<0||playerid>=MAX_PLAYERS||weaponid<1||weaponid>46) return 0;
+    new slot=g_aWeaponSlots[weaponid];
+    if(pData[playerid][pGuns][slot]!=weaponid) return 0;
+    pData[playerid][pGuns][slot]=0;
+    pData[playerid][pAmmo][slot]=0;
+    SetWeapons(playerid);
+    return 1;
+}
+
+stock EnforceCharacterWeaponPolicy(playerid)
+{
+    if(!IsPlayerConnected(playerid)) return 0;
+    if(pData[playerid][pLevel]>=3&&pData[playerid][pCharStory]>=1) return 0;
+    new activeWeapon=GetPlayerWeapon(playerid);
+    if(activeWeapon<=18||activeWeapon>=39) return 0;
+    new changed=0;
+    for(new slot;slot<13;slot++)
+    {
+        new weaponid=pData[playerid][pGuns][slot];
+        if(weaponid>18&&weaponid<39)
+        {
+            pData[playerid][pGuns][slot]=0;
+            pData[playerid][pAmmo][slot]=0;
+            changed++;
         }
     }
-    return 1;
+    if(changed) SetWeapons(playerid);
+    return changed;
 }
 
 UpdateWeapons(playerid)

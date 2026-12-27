@@ -182,7 +182,7 @@ stock FactionUI_Create(playerid, title[], description[])
         // A separate transparent font-1 hitbox makes taps reliable on touch screens.
         FUI_Cells[playerid][i]=CreatePlayerTextDraw(playerid,x,y,"_");
         PlayerTextDrawFont(playerid,FUI_Cells[playerid][i],1);
-        PlayerTextDrawLetterSize(playerid,FUI_Cells[playerid][i],0.0,0.0);
+        PlayerTextDrawLetterSize(playerid,FUI_Cells[playerid][i],0.01,0.86);
         PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],hitWidth,hitHeight);
         PlayerTextDrawColor(playerid,FUI_Cells[playerid][i],0x00000000);
         PlayerTextDrawBackgroundColor(playerid,FUI_Cells[playerid][i],0x00000000);

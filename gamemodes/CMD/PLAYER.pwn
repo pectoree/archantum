@@ -2932,35 +2932,35 @@ CMD:phone(playerid, params[])
 
 	if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] < 1)
 	{
-		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store");
+		Phone_ShowMenu(playerid, "MyTax\nContact\nMBanking\nApp Store");
 	}
 	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] > 0)
 	{
-		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds Of News Agency");
+		Phone_ShowMenu(playerid, "MyTax\nContact\nMBanking\nApp Store\nAds Of News Agency");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] < 1)
 	{
-		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps");
+		Phone_ShowMenu(playerid, "MyTax\nContact\nMBanking\nApp Store\nGps");
 	}
 	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] < 1)
 	{
-		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter");
+		Phone_ShowMenu(playerid, "MyTax\nContact\nMBanking\nApp Store\nTwitter");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] < 1)
 	{
-		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nGps\nTwitter");
+		Phone_ShowMenu(playerid, "MyTax\nContact\nMBanking\nApp Store\nGps\nTwitter");
 	}
 	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] > 0)
 	{
-		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nTwitter");
+		Phone_ShowMenu(playerid, "MyTax\nContact\nMBanking\nApp Store\nAds of News Agency\nTwitter");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] > 0)
 	{
-		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nAds of News Agency\nGps");
+		Phone_ShowMenu(playerid, "MyTax\nContact\nMBanking\nApp Store\nAds of News Agency\nGps");
 	}
 	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] > 0)
 	{
-		Phone_ShowMenu(playerid, "MyTax\nInvoice\nContact\nMBanking\nApp Store\nTwitter\nGps\nAds of New Agency");
+		Phone_ShowMenu(playerid, "MyTax\nContact\nMBanking\nApp Store\nTwitter\nGps\nAds of New Agency");
 	}
 	return 1;
 }

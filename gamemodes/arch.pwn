@@ -6457,51 +6457,7 @@ public EVF_OnPlayerUpdate(playerid)
 	    	ModifyVehicleSpeed(GetPlayerVehicleID(playerid), -newspeed);
 	    }
 	}
-	if(pData[playerid][pLevel] < 3)
-	{
-		if(GetPlayerWeapon(playerid) > 18 && GetPlayerWeapon(playerid) < 39)
-		{
-			ResetWeapon(playerid, 22);
-			ResetWeapon(playerid, 23);
-			ResetWeapon(playerid, 24);
-			ResetWeapon(playerid, 25);
-			ResetWeapon(playerid, 26);
-			ResetWeapon(playerid, 27);
-			ResetWeapon(playerid, 28);
-			ResetWeapon(playerid, 30);
-			ResetWeapon(playerid, 31);
-			ResetWeapon(playerid, 32);
-			ResetWeapon(playerid, 33);
-			ResetWeapon(playerid, 34);
-			ResetWeapon(playerid, 35);
-			ResetWeapon(playerid, 36);
-			ResetWeapon(playerid, 37);
-			ResetWeapon(playerid, 38);
-		}
-		return 1;
-	}
-	if(pData[playerid][pCharStory] < 1)
-	{
-		if(GetPlayerWeapon(playerid) > 18 && GetPlayerWeapon(playerid) < 39)
-		{
-			ResetWeapon(playerid, 22);
-			ResetWeapon(playerid, 23);
-			ResetWeapon(playerid, 24);
-			ResetWeapon(playerid, 25);
-			ResetWeapon(playerid, 26);
-			ResetWeapon(playerid, 27);
-			ResetWeapon(playerid, 28);
-			ResetWeapon(playerid, 30);
-			ResetWeapon(playerid, 31);
-			ResetWeapon(playerid, 32);
-			ResetWeapon(playerid, 33);
-			ResetWeapon(playerid, 34);
-			ResetWeapon(playerid, 35);
-			ResetWeapon(playerid, 36);
-			ResetWeapon(playerid, 37);
-			ResetWeapon(playerid, 38);
-		}
-	}
+	EnforceCharacterWeaponPolicy(playerid);
 	return 1;
 }
 

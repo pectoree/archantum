@@ -5,6 +5,7 @@
 #define SVC_NEWS_AD 30053
 #define SVC_NEWS_BROADCAST_TEXT 30054
 #define SVC_NEWS_LIVE_TEXT 30055
+#define SVC_PAY_CONFIRM 30056
 #define SVC_MAX_NEAR 20
 #define SVC_QUIZ_COUNT 10
 
@@ -51,6 +52,7 @@ new SVC_PendingPermTarget[MAX_PLAYERS],SVC_PendingPermTargetDb[MAX_PLAYERS];
 new bool:SVC_PayWaiting[MAX_PLAYERS];
 new SVC_PayActor[MAX_PLAYERS],SVC_PayActorDb[MAX_PLAYERS],SVC_PayTarget[MAX_PLAYERS],SVC_PayTargetDb[MAX_PLAYERS];
 new SVC_PayAction[MAX_PLAYERS],SVC_PayOverride[MAX_PLAYERS],SVC_PayFaction[MAX_PLAYERS],SVC_PayRank[MAX_PLAYERS];
+new SVC_ConfirmActor[MAX_PLAYERS],SVC_ConfirmActorDb[MAX_PLAYERS],SVC_ConfirmTargetDb[MAX_PLAYERS];
 new SVC_PayService[MAX_PLAYERS][40];
 new SVC_NewsText[MAX_PLAYERS][128],SVC_NewsTarget[MAX_PLAYERS],SVC_NewsTargetDb[MAX_PLAYERS],SVC_NewsMode[MAX_PLAYERS];
 new bool:SVC_InvoiceCreating[MAX_PLAYERS];
@@ -357,11 +359,32 @@ stock FactionServices_ShowQuiz(playerid)
     return 1;
 }
 
+stock FactionServices_ShowPayConfirmation(actorid,targetid)
+{
+    if(actorid<0||actorid>=MAX_PLAYERS||targetid<0||targetid>=MAX_PLAYERS||
+        !IsPlayerConnected(actorid)||!IsPlayerConnected(targetid)||
+        !pData[actorid][IsLoggedIn]||!pData[targetid][IsLoggedIn]) return 0;
+    SVC_ConfirmActor[targetid]=actorid;
+    SVC_ConfirmActorDb[targetid]=pData[actorid][pID];
+    SVC_ConfirmTargetDb[targetid]=pData[targetid][pID];
+    new message[256],title[72];
+    if(actorid==targetid)
+    {
+        format(title,sizeof(title),"Konfirmasi Public Service");
+        format(message,sizeof(message),"Layanan: %s\n\nPembayaran akan diproses dari uang cash kamu.\nPastikan layanan yang dipilih sudah benar.\n\nLanjutkan pembayaran?",SVC_PayService[actorid]);
+    }
+    else
+    {
+        format(title,sizeof(title),"Konfirmasi Layanan Faction");
+        format(message,sizeof(message),"Petugas: %s\nLayanan: %s\n\nPembayaran akan diproses dari uang cash kamu.\n\nSetujui transaksi ini?",ReturnName(actorid),SVC_PayService[actorid]);
+    }
+    ShowPlayerDialog(targetid,SVC_PAY_CONFIRM,DIALOG_STYLE_MSGBOX,title,message,"Setuju","Tidak");
+    return 1;
+}
 forward SVC_OnPayPermission(actorid,actordb,targetid,targetdb,action,overrideDb);
 public SVC_OnPayPermission(actorid,actordb,targetid,targetdb,action,overrideDb)
 {
     if(actorid<0||actorid>=MAX_PLAYERS) return 1;
-    SVC_PayWaiting[actorid]=false;
     if(!IsPlayerConnected(actorid)||!pData[actorid][IsLoggedIn]||
         pData[actorid][pID]!=actordb||
         !IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]||
@@ -372,14 +395,24 @@ public SVC_OnPayPermission(actorid,actordb,targetid,targetdb,action,overrideDb)
         pData[actorid][pFaction]!=SVC_PayFaction[actorid]||
         pData[actorid][pFactionRank]!=SVC_PayRank[actorid]||
         !pData[actorid][pOnDuty]||
-        (actorid!=targetid&&!FactionServices_TargetNear(actorid,targetid))) return 1;
+        (actorid!=targetid&&!FactionServices_TargetNear(actorid,targetid)))
+    {
+        SVC_PayWaiting[actorid]=false;
+        return 1;
+    }
     if(mysql_errno(g_SQL)||!cache_num_rows())
+    {
+        SVC_PayWaiting[actorid]=false;
         return Error(actorid,"Gagal memvalidasi permission pembayaran layanan.");
+    }
     new allowed;
     cache_get_value_name_int(0,"allowed",allowed);
     if(!allowed)
+    {
+        SVC_PayWaiting[actorid]=false;
         return Error(actorid,"Rank kamu tidak memiliki permission %s.",SVC_PendingPerm[actorid]);
-    return FactionServices_PayNow(actorid,targetid,SVC_PayService[actorid],action,overrideDb);
+    }
+    return FactionServices_ShowPayConfirmation(actorid,targetid);
 }
 stock FactionServices_Pay(actorid,targetid,service[],action,actorDbOverride=0)
 {
@@ -418,7 +451,17 @@ stock FactionServices_Pay(actorid,targetid,service[],action,actorDbOverride=0)
             actorid,pData[actorid][pID],targetid,pData[targetid][pID],action,actorDbOverride);
         return 1;
     }
-    return FactionServices_PayNow(actorid,targetid,service,action,actorDbOverride);
+    SVC_PayWaiting[actorid]=true;
+    SVC_PayActor[actorid]=actorid;
+    SVC_PayActorDb[actorid]=pData[actorid][pID];
+    SVC_PayTarget[actorid]=targetid;
+    SVC_PayTargetDb[actorid]=pData[targetid][pID];
+    SVC_PayAction[actorid]=action;
+    SVC_PayOverride[actorid]=actorDbOverride;
+    SVC_PayFaction[actorid]=pData[actorid][pFaction];
+    SVC_PayRank[actorid]=pData[actorid][pFactionRank];
+    format(SVC_PayService[actorid],40,"%s",service);
+    return FactionServices_ShowPayConfirmation(actorid,targetid);
 }
 stock FactionServices_PayNow(actorid,targetid,service[],action,actorDbOverride=0)
 {
@@ -819,6 +862,13 @@ stock FactionServices_OnDisconnect(playerid)
     SVC_NewsTargetDb[playerid]=0;
     SVC_NewsMode[playerid]=0;
     SVC_PayWaiting[playerid]=false;
+    if(SVC_ConfirmActorDb[playerid]>0)
+    {
+        new actorid=SVC_ConfirmActor[playerid];
+        if(actorid>=0&&actorid<MAX_PLAYERS) SVC_PayWaiting[actorid]=false;
+        SVC_ConfirmActorDb[playerid]=0;
+        SVC_ConfirmTargetDb[playerid]=0;
+    }
     SVC_PendingPermDbId[playerid]=0;
     SVC_TargetCount[playerid]=0;
     SVC_StaffMode[playerid]=0;
@@ -1430,6 +1480,39 @@ hook OnPlayerDisconnect(playerid,reason)
 
 stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    if(dialogid==SVC_PAY_CONFIRM)
+    {
+        new actorid=SVC_ConfirmActor[playerid];
+        new actordb=SVC_ConfirmActorDb[playerid],targetdb=SVC_ConfirmTargetDb[playerid];
+        SVC_ConfirmActorDb[playerid]=0;
+        SVC_ConfirmTargetDb[playerid]=0;
+        if(!response)
+        {
+            if(actorid>=0&&actorid<MAX_PLAYERS&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+            {
+                SVC_PayWaiting[actorid]=false;
+                Info(actorid,"Target menolak pembayaran layanan.");
+            }
+            return 1;
+        }
+        if(actorid<0||actorid>=MAX_PLAYERS||!IsPlayerConnected(actorid)||
+            !IsPlayerConnected(playerid)||pData[playerid][pID]!=targetdb||
+            pData[actorid][pID]!=actordb||!SVC_PayWaiting[actorid]||
+            SVC_PayActor[actorid]!=actorid||SVC_PayTarget[actorid]!=playerid||
+            SVC_PayTargetDb[actorid]!=targetdb||SVC_PayActorDb[actorid]!=actordb)
+            return Error(playerid,"Sesi pembayaran sudah kedaluwarsa. Buka kembali Public Service.");
+        if(actorid!=playerid&&(!pData[actorid][pOnDuty]||
+            pData[actorid][pFaction]!=SVC_PayFaction[actorid]||
+            pData[actorid][pFactionRank]!=SVC_PayRank[actorid]||
+            !FactionServices_TargetNear(actorid,playerid)))
+        {
+            SVC_PayWaiting[actorid]=false;
+            return Error(playerid,"Petugas atau target sudah berpindah. Transaksi dibatalkan.");
+        }
+        SVC_PayWaiting[actorid]=false;
+        return FactionServices_PayNow(actorid,playerid,SVC_PayService[actorid],
+            SVC_PayAction[actorid],SVC_PayOverride[actorid]);
+    }
     if(dialogid==SVC_NEARBY)
     {
         if(!response) return 1;
