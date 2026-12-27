@@ -10,6 +10,8 @@ forward FactionServicePoints_Award(playerid,const service[]);
 #define SVC_PAY_CONFIRM 30056
 #define SVC_MAX_NEAR 20
 #define SVC_QUIZ_COUNT 10
+#define SVC_QUIZ_POOL_COUNT 30
+#define SVC_QUIZ_CONFIRM 30057
 
 #define SVC_ACT_WEAPON 1
 #define SVC_ACT_DRIVER 2
@@ -42,6 +44,7 @@ new SVC_AdText[MAX_PLAYERS][128];
 new SVC_AdTarget[MAX_PLAYERS];
 new SVC_QuizActor[MAX_PLAYERS];
 new SVC_QuizActorDb[MAX_PLAYERS];
+new SVC_QuizActorFaction[MAX_PLAYERS];
 new SVC_QuizAction[MAX_PLAYERS];
 new SVC_TruckVehicle[MAX_PLAYERS];
 new SVC_DriverVehicle[MAX_PLAYERS];
@@ -228,137 +231,674 @@ stock FactionServices_TargetNear(actorid,targetid)
     return IsPlayerInRangeOfPoint(actorid,5.0,x,y,z);
 }
 
+stock FactionServices_ClearQuiz(playerid)
+{
+    SVC_QuizActor[playerid]=INVALID_PLAYER_ID;
+    SVC_QuizActorDb[playerid]=0;
+    SVC_QuizActorFaction[playerid]=0;
+    SVC_QuizAction[playerid]=0;
+    SVC_QuizStep[playerid]=0;
+    SVC_QuizScore[playerid]=0;
+    return 1;
+}
+
+stock FactionServices_QuizActorValid(targetid)
+{
+    if(targetid<0||targetid>=MAX_PLAYERS||!IsPlayerConnected(targetid)||
+        !pData[targetid][IsLoggedIn]) return 0;
+
+    new actorid=SVC_QuizActor[targetid];
+    if(actorid==targetid) return 1;
+    if(actorid<0||actorid>=MAX_PLAYERS||!IsPlayerConnected(actorid)||
+        !pData[actorid][IsLoggedIn]||pData[actorid][pID]!=SVC_QuizActorDb[targetid])
+        return 0;
+    if(!SVC_StaffMode[actorid]||!pData[actorid][pOnDuty]||
+        pData[actorid][pFaction]!=SVC_QuizActorFaction[targetid]||
+        SVC_TargetId[actorid]!=targetid||!FactionServices_TargetNear(actorid,targetid))
+        return 0;
+    return 1;
+}
+
 stock FactionServices_StartQuiz(actorid,targetid,action)
 {
-    if(!IsPlayerConnected(targetid)) return 0;
+    if(actorid<0||actorid>=MAX_PLAYERS||targetid<0||targetid>=MAX_PLAYERS||
+        !IsPlayerConnected(actorid)||!IsPlayerConnected(targetid)||
+        !pData[actorid][IsLoggedIn]||!pData[targetid][IsLoggedIn]||
+        (action!=SVC_ACT_DRIVER&&action!=SVC_ACT_TRUCK))
+        return 0;
+    if(SVC_QuizAction[targetid]!=0)
+        return Error(actorid,"Player tersebut sedang menjalani ujian teori.");
+    if(actorid!=targetid&&(!SVC_StaffMode[actorid]||!pData[actorid][pOnDuty]||
+        !FactionServices_TargetNear(actorid,targetid)))
+        return Error(actorid,"Petugas harus On Duty dan target berada di dekatnya.");
+
     SVC_QuizActor[targetid]=actorid;
-    SVC_QuizActorDb[targetid]=IsPlayerConnected(actorid)?pData[actorid][pID]:0;
+    SVC_QuizActorDb[targetid]=pData[actorid][pID];
+    SVC_QuizActorFaction[targetid]=(actorid==targetid)?0:pData[actorid][pFaction];
     SVC_QuizAction[targetid]=action;
     SVC_QuizStep[targetid]=0;
     SVC_QuizScore[targetid]=0;
+
+    new title[64],message[256];
+    if(action==SVC_ACT_TRUCK)
+    {
+        format(title,sizeof(title),"Commercial Driver Theory");
+        format(message,sizeof(message),"Kamu akan memulai ujian Commercial Driver License.\n\nSistem memilih 10 soal secara acak dari 30 soal Commercial.\nNilai minimal untuk lulus adalah 7 jawaban benar dari 10.\n\nSoal belum dimuat sebelum kamu menyetujui.\n\nApakah kamu bersedia memulai ujian?");
+    }
+    else
+    {
+        format(title,sizeof(title),"Basic Driving Theory");
+        format(message,sizeof(message),"Kamu akan memulai ujian Basic Driver License.\n\nSistem memilih 10 soal secara acak dari 30 soal Basic.\nNilai minimal untuk lulus adalah 7 jawaban benar dari 10.\n\nSoal belum dimuat sebelum kamu menyetujui.\n\nApakah kamu bersedia memulai ujian?");
+    }
+    if(actorid!=targetid)
+        Info(actorid,"Menunggu persetujuan target untuk memulai ujian teori.");
+    return ShowPlayerDialog(targetid,SVC_QUIZ_CONFIRM,DIALOG_STYLE_MSGBOX,
+        title,message,"Yes","No");
+}
+
+stock FactionServices_StartQuizQuestions(targetid)
+{
+    new pool[SVC_QUIZ_POOL_COUNT];
+    for(new i;i<SVC_QUIZ_POOL_COUNT;i++) pool[i]=i;
+
+    // Partial Fisher-Yates shuffle: select 10 unique questions from the relevant 30.
     for(new i;i<SVC_QUIZ_COUNT;i++)
     {
-        new pick,duplicate;
-        do
-        {
-            pick=random(15);
-            duplicate=0;
-            for(new j;j<i;j++) if(SVC_QuizIds[targetid][j]==pick) duplicate=1;
-        }
-        while(duplicate);
-        SVC_QuizIds[targetid][i]=pick;
+        new pick=i+random(SVC_QUIZ_POOL_COUNT-i);
+        new swap=pool[i];
+        pool[i]=pool[pick];
+        pool[pick]=swap;
+        SVC_QuizIds[targetid][i]=pool[i];
     }
-    Info(targetid,"Jawab 10 soal teori keselamatan berkendara. Minimal 7 jawaban benar untuk lanjut ke ujian praktik.");
+    SVC_QuizStep[targetid]=0;
+    SVC_QuizScore[targetid]=0;
+    Info(targetid,"Ujian dimulai. Jawab 10 soal; minimal 7 jawaban benar untuk lulus.");
     return FactionServices_ShowQuiz(targetid);
 }
 
-stock FactionServices_GetQuestion(questionid,question[],questionlen,options[][64],&correct)
+stock FactionServices_GetQuestion(action,questionid,question[],questionlen,options[][64],&correct)
 {
-    switch(questionid)
+    if(questionid<0||questionid>=SVC_QUIZ_POOL_COUNT) return 0;
+    if(action==SVC_ACT_TRUCK)
     {
+        switch(questionid)
+        {
         case 0:
         {
-            format(question,questionlen,"Apa yang harus dilakukan saat lampu lalu lintas merah?");
-            format(options[0],64,"Tetap jalan jika sepi"); format(options[1],64,"Berhenti sebelum garis"); format(options[2],64,"Mempercepat kendaraan"); format(options[3],64,"Membunyikan klakson");
+            format(question,questionlen,"Apa yang diperiksa sebelum mengoperasikan truck?");
+            format(options[0],64,"Radio dan stiker saja");
+            format(options[1],64,"Cat bodi saja");
+            format(options[2],64,"Rem, ban, lampu, dan kemudi");
+            format(options[3],64,"Klakson saja");
+            correct=2;
+        }
+        case 1:
+        {
+            format(question,questionlen,"Bagaimana muatan truck harus ditempatkan?");
+            format(options[0],64,"Dibiarkan bergerak bebas");
+            format(options[1],64,"Hanya di sisi belakang");
+            format(options[2],64,"Ditumpuk setinggi mungkin");
+            format(options[3],64,"Diikat dan diamankan dengan benar");
+            correct=3;
+        }
+        case 2:
+        {
+            format(question,questionlen,"Mengapa distribusi muatan harus seimbang?");
+            format(options[0],64,"Menjaga kestabilan kendaraan");
+            format(options[1],64,"Agar truck selalu miring");
+            format(options[2],64,"Agar pengereman lebih sulit");
+            format(options[3],64,"Supaya ban cepat aus");
+            correct=0;
+        }
+        case 3:
+        {
+            format(question,questionlen,"Saat truck berbelok, pengemudi perlu...");
+            format(options[0],64,"Memotong tikungan tajam");
+            format(options[1],64,"Memperhitungkan ruang belok lebih lebar");
+            format(options[2],64,"Mempercepat di tengah belokan");
+            format(options[3],64,"Mengabaikan sisi belakang");
             correct=1;
+        }
+        case 4:
+        {
+            format(question,questionlen,"Apa risiko utama titik buta truck?");
+            format(options[0],64,"Lampu menjadi redup");
+            format(options[1],64,"Konsumsi bahan bakar turun");
+            format(options[2],64,"Pengguna jalan tidak terlihat");
+            format(options[3],64,"Klakson tidak berfungsi");
+            correct=2;
+        }
+        case 5:
+        {
+            format(question,questionlen,"Mengapa truck memerlukan jarak berhenti lebih besar?");
+            format(options[0],64,"Karena kaca lebih tinggi");
+            format(options[1],64,"Karena kursi lebih berat");
+            format(options[2],64,"Karena warna kendaraan");
+            format(options[3],64,"Karena massa kendaraan dan muatan");
+            correct=3;
+        }
+        case 6:
+        {
+            format(question,questionlen,"Saat turunan panjang dengan muatan, gunakan...");
+            format(options[0],64,"Gigi sesuai dan kendali kecepatan");
+            format(options[1],64,"Gigi netral");
+            format(options[2],64,"Kecepatan maksimum");
+            format(options[3],64,"Mesin dimatikan");
+            correct=0;
+        }
+        case 7:
+        {
+            format(question,questionlen,"Lampu peringatan rem menunjukkan masalah. Kamu harus...");
+            format(options[0],64,"Melanjutkan perjalanan cepat");
+            format(options[1],64,"Berhenti di tempat aman dan periksa");
+            format(options[2],64,"Mengabaikan indikator");
+            format(options[3],64,"Menambah muatan");
+            correct=1;
+        }
+        case 8:
+        {
+            format(question,questionlen,"Jika ban truck pecah saat berjalan, lakukan...");
+            format(options[0],64,"Membanting setir");
+            format(options[1],64,"Mengerem mendadak");
+            format(options[2],64,"Pegang kendali dan kurangi laju bertahap");
+            format(options[3],64,"Mempercepat kendaraan");
+            correct=2;
+        }
+        case 9:
+        {
+            format(question,questionlen,"Sebelum melewati jembatan, periksa...");
+            format(options[0],64,"Warna jembatan");
+            format(options[1],64,"Jumlah kendaraan saja");
+            format(options[2],64,"Panjang kendaraan saja");
+            format(options[3],64,"Batas tinggi dan berat yang diizinkan");
+            correct=3;
+        }
+        case 10:
+        {
+            format(question,questionlen,"Mengapa batas berat jembatan wajib dipatuhi?");
+            format(options[0],64,"Mencegah beban berlebih pada struktur");
+            format(options[1],64,"Agar truck melaju lebih cepat");
+            format(options[2],64,"Supaya muatan berpindah");
+            format(options[3],64,"Agar tidak perlu pemeriksaan");
+            correct=0;
+        }
+        case 11:
+        {
+            format(question,questionlen,"Saat parkir di area bongkar muat, aktifkan...");
+            format(options[0],64,"Lampu kabin saja");
+            format(options[1],64,"Rem parkir dan amankan kendaraan");
+            format(options[2],64,"Pedal gas");
+            format(options[3],64,"Lampu jauh terus-menerus");
+            correct=1;
+        }
+        case 12:
+        {
+            format(question,questionlen,"Apa cara paling aman saat mundur di area sempit?");
+            format(options[0],64,"Mundur cepat tanpa berhenti");
+            format(options[1],64,"Mengandalkan klakson saja");
+            format(options[2],64,"Gunakan pemandu dan periksa sekitar");
+            format(options[3],64,"Menutup spion");
+            correct=2;
+        }
+        case 13:
+        {
+            format(question,questionlen,"Jika trailer mulai bergoyang, hindari...");
+            format(options[0],64,"Menjaga arah dengan tenang");
+            format(options[1],64,"Mengurangi kecepatan secara halus");
+            format(options[2],64,"Memperhatikan ruang sekitar");
+            format(options[3],64,"Gerakan setir atau pengereman mendadak");
+            correct=3;
+        }
+        case 14:
+        {
+            format(question,questionlen,"Mengapa truck bermuatan perlu pelan di tikungan?");
+            format(options[0],64,"Pusat gravitasi dan risiko terguling");
+            format(options[1],64,"Agar muatan bergeser");
+            format(options[2],64,"Agar rem menjadi dingin");
+            format(options[3],64,"Supaya lampu lebih terang");
+            correct=0;
+        }
+        case 15:
+        {
+            format(question,questionlen,"Apa yang dimaksud tail swing pada kendaraan panjang?");
+            format(options[0],64,"Ban depan terkunci");
+            format(options[1],64,"Bagian belakang melebar saat berbelok");
+            format(options[2],64,"Lampu belakang berkedip");
+            format(options[3],64,"Muatan menjadi lebih ringan");
+            correct=1;
+        }
+        case 16:
+        {
+            format(question,questionlen,"Sebelum memilih rute truck, periksa...");
+            format(options[0],64,"Tempat makan saja");
+            format(options[1],64,"Warna jalan");
+            format(options[2],64,"Batas tinggi, berat, dan larangan kendaraan");
+            format(options[3],64,"Jumlah lampu lalu lintas");
+            correct=2;
+        }
+        case 17:
+        {
+            format(question,questionlen,"Pemeriksaan lampu truck bertujuan untuk...");
+            format(options[0],64,"Mempercantik kendaraan");
+            format(options[1],64,"Menghemat klakson");
+            format(options[2],64,"Mengubah berat muatan");
+            format(options[3],64,"Memastikan terlihat dan memberi isyarat");
+            correct=3;
+        }
+        case 18:
+        {
+            format(question,questionlen,"Mengapa jarak aman truck harus lebih panjang?");
+            format(options[0],64,"Waktu dan jarak berhenti lebih besar");
+            format(options[1],64,"Agar kendaraan lain tidak lewat");
+            format(options[2],64,"Supaya muatan bergeser");
+            format(options[3],64,"Karena spion lebih kecil");
+            correct=0;
+        }
+        case 19:
+        {
+            format(question,questionlen,"Apa tindakan saat pengemudi truck kelelahan?");
+            format(options[0],64,"Memaksakan perjalanan");
+            format(options[1],64,"Berhenti aman dan beristirahat");
+            format(options[2],64,"Menambah kecepatan");
+            format(options[3],64,"Mengandalkan klakson");
+            correct=1;
+        }
+        case 20:
+        {
+            format(question,questionlen,"Ban truck terasa sangat panas. Pengemudi sebaiknya...");
+            format(options[0],64,"Menyiramnya saat melaju");
+            format(options[1],64,"Melanjutkan dengan kecepatan tinggi");
+            format(options[2],64,"Berhenti aman dan periksa kondisi");
+            format(options[3],64,"Menambah muatan");
+            correct=2;
+        }
+        case 21:
+        {
+            format(question,questionlen,"Saat hujan dengan muatan berat, pengemudi perlu...");
+            format(options[0],64,"Mengerem mendadak");
+            format(options[1],64,"Mengikuti kendaraan depan rapat");
+            format(options[2],64,"Mempercepat di tikungan");
+            format(options[3],64,"Kurangi kecepatan dan tambah jarak");
+            correct=3;
+        }
+        case 22:
+        {
+            format(question,questionlen,"Di area konstruksi dengan lajur sempit, truck harus...");
+            format(options[0],64,"Mengurangi kecepatan dan perhatikan ruang");
+            format(options[1],64,"Memaksa kendaraan lain menepi");
+            format(options[2],64,"Menyalip tanpa melihat");
+            format(options[3],64,"Mengabaikan petugas jalan");
+            correct=0;
+        }
+        case 23:
+        {
+            format(question,questionlen,"Setelah berhenti, muatan perlu diperiksa karena...");
+            format(options[0],64,"Warna muatan dapat berubah");
+            format(options[1],64,"Ikatannya bisa bergeser atau longgar");
+            format(options[2],64,"Truck menjadi lebih pendek");
+            format(options[3],64,"Lampu sein berubah");
+            correct=1;
+        }
+        case 24:
+        {
+            format(question,questionlen,"Jika truck harus berhenti darurat di jalan...");
+            format(options[0],64,"Berhenti di tikungan buta");
+            format(options[1],64,"Membiarkan kendaraan tanpa tanda");
+            format(options[2],64,"Pilih lokasi aman dan nyalakan tanda peringatan");
+            format(options[3],64,"Berdiri di lajur lalu lintas");
+            correct=2;
+        }
+        case 25:
+        {
+            format(question,questionlen,"Sebelum berpindah lajur, pengemudi truck harus...");
+            format(options[0],64,"Mengandalkan spion tengah saja");
+            format(options[1],64,"Langsung berpindah");
+            format(options[2],64,"Membunyikan klakson saja");
+            format(options[3],64,"Periksa spion, titik buta, dan beri isyarat");
+            correct=3;
+        }
+        case 26:
+        {
+            format(question,questionlen,"Saat angin samping kuat mengenai trailer...");
+            format(options[0],64,"Kurangi kecepatan dan jaga kendali");
+            format(options[1],64,"Melepas kemudi");
+            format(options[2],64,"Mempercepat mendadak");
+            format(options[3],64,"Berbelok tajam");
+            correct=0;
+        }
+        case 27:
+        {
+            format(question,questionlen,"Saat truck berbelok kanan, perhatikan...");
+            format(options[0],64,"Hanya kendaraan di depan");
+            format(options[1],64,"Ruang sisi dalam dan belakang kendaraan");
+            format(options[2],64,"Radio dan dashboard");
+            format(options[3],64,"Kendaraan jauh di belakang saja");
+            correct=1;
+        }
+        case 28:
+        {
+            format(question,questionlen,"Sebelum meninggalkan truck yang diparkir, pastikan...");
+            format(options[0],64,"Muatan tidak perlu diamankan");
+            format(options[1],64,"Mesin tetap digas");
+            format(options[2],64,"Rem parkir aktif dan kendaraan aman");
+            format(options[3],64,"Kunci ditinggal di kendaraan");
+            correct=2;
+        }
+        case 29:
+        {
+            format(question,questionlen,"Kecepatan truck bermuatan harus disesuaikan dengan...");
+            format(options[0],64,"Target waktu saja");
+            format(options[1],64,"Kecepatan kendaraan lain");
+            format(options[2],64,"Kondisi ban saja");
+            format(options[3],64,"Muatan, cuaca, dan kondisi jalan");
+            correct=3;
+        }
+        default: return 0;
+        }
+        return 1;
+    }
+    if(action==SVC_ACT_DRIVER)
+    {
+        switch(questionid)
+        {
+        case 0:
+        {
+            format(question,questionlen,"Apa tindakan saat lampu lalu lintas merah?");
+            format(options[0],64,"Berhenti sebelum garis");
+            format(options[1],64,"Tetap jalan jika sepi");
+            format(options[2],64,"Mempercepat kendaraan");
+            format(options[3],64,"Membunyikan klakson");
+            correct=0;
         }
         case 1:
         {
             format(question,questionlen,"Apa arti rambu STOP?");
-            format(options[0],64,"Wajib berhenti penuh"); format(options[1],64,"Dilarang parkir"); format(options[2],64,"Jalan satu arah"); format(options[3],64,"Kecepatan minimum");
-            correct=0;
+            format(options[0],64,"Dilarang parkir");
+            format(options[1],64,"Wajib berhenti penuh");
+            format(options[2],64,"Jalan satu arah");
+            format(options[3],64,"Batas kecepatan minimum");
+            correct=1;
         }
         case 2:
         {
-            format(question,questionlen,"Saat ambulans dengan sirene mendekat, pengemudi harus...");
-            format(options[0],64,"Menghalangi jalurnya"); format(options[1],64,"Mengikuti dari belakang"); format(options[2],64,"Memberi jalan dengan aman"); format(options[3],64,"Berhenti di tengah jalan");
+            format(question,questionlen,"Ambulans bersirene mendekat. Kamu harus...");
+            format(options[0],64,"Mengikuti dari belakang");
+            format(options[1],64,"Menutup persimpangan");
+            format(options[2],64,"Memberi jalan dengan aman");
+            format(options[3],64,"Mempercepat kendaraan");
             correct=2;
         }
         case 3:
         {
-            format(question,questionlen,"Kapan sabuk pengaman digunakan?");
-            format(options[0],64,"Hanya saat hujan"); format(options[1],64,"Hanya di jalan tol"); format(options[2],64,"Hanya pengemudi baru"); format(options[3],64,"Setiap kali berkendara");
+            format(question,questionlen,"Kapan sabuk pengaman wajib dipakai?");
+            format(options[0],64,"Hanya di jalan tol");
+            format(options[1],64,"Hanya saat hujan");
+            format(options[2],64,"Hanya pengemudi baru");
+            format(options[3],64,"Setiap kali berkendara");
             correct=3;
         }
         case 4:
         {
-            format(question,questionlen,"Jika marka jalan berupa garis utuh, pengemudi sebaiknya...");
-            format(options[0],64,"Tidak melintasi atau menyalip"); format(options[1],64,"Menyalip dengan cepat"); format(options[2],64,"Berputar balik"); format(options[3],64,"Berhenti di atas garis");
+            format(question,questionlen,"Apa arti garis tengah jalan utuh?");
+            format(options[0],64,"Jangan melintasi atau menyalip");
+            format(options[1],64,"Boleh menyalip kapan saja");
+            format(options[2],64,"Wajib berhenti di garis");
+            format(options[3],64,"Jalur khusus parkir");
             correct=0;
         }
         case 5:
         {
             format(question,questionlen,"Apa tindakan aman saat hujan deras?");
-            format(options[0],64,"Mempercepat kendaraan"); format(options[1],64,"Mengurangi kecepatan"); format(options[2],64,"Menutup lampu"); format(options[3],64,"Menjaga jarak lebih dekat");
+            format(options[0],64,"Menambah kecepatan");
+            format(options[1],64,"Kurangi kecepatan dan jaga jarak");
+            format(options[2],64,"Matikan lampu kendaraan");
+            format(options[3],64,"Mengikuti kendaraan depan dekat");
             correct=1;
         }
         case 6:
         {
             format(question,questionlen,"Sebelum berbelok, pengemudi harus...");
-            format(options[0],64,"Langsung memutar setir"); format(options[1],64,"Menutup kaca"); format(options[2],64,"Menyalakan lampu sein"); format(options[3],64,"Mengerem mendadak");
+            format(options[0],64,"Langsung memutar setir");
+            format(options[1],64,"Mengerem mendadak");
+            format(options[2],64,"Menyalakan lampu sein");
+            format(options[3],64,"Menutup kaca kendaraan");
             correct=2;
         }
         case 7:
         {
-            format(question,questionlen,"Mengapa jarak aman dengan kendaraan depan penting?");
-            format(options[0],64,"Agar bisa menyalip terus"); format(options[1],64,"Agar kendaraan cepat panas"); format(options[2],64,"Agar tidak perlu mengerem"); format(options[3],64,"Memberi ruang untuk berhenti");
+            format(question,questionlen,"Mengapa jarak dengan kendaraan depan penting?");
+            format(options[0],64,"Agar mudah menyalip");
+            format(options[1],64,"Agar tidak perlu mengerem");
+            format(options[2],64,"Agar bisa melaju lebih cepat");
+            format(options[3],64,"Memberi ruang untuk berhenti");
             correct=3;
         }
         case 8:
         {
-            format(question,questionlen,"Saat palang perlintasan kereta mulai turun, pengemudi harus...");
-            format(options[0],64,"Berhenti dan menunggu"); format(options[1],64,"Menerobos sebelum kereta"); format(options[2],64,"Berhenti di rel"); format(options[3],64,"Mendahului kendaraan lain");
+            format(question,questionlen,"Palang kereta mulai turun. Kamu harus...");
+            format(options[0],64,"Berhenti dan menunggu");
+            format(options[1],64,"Menerobos sebelum kereta");
+            format(options[2],64,"Berhenti di atas rel");
+            format(options[3],64,"Mendahului kendaraan lain");
             correct=0;
         }
         case 9:
         {
-            format(question,questionlen,"Apa yang harus dilakukan jika kendaraan mengalami gangguan?");
-            format(options[0],64,"Terus melaju secepatnya"); format(options[1],64,"Menepi di tempat aman"); format(options[2],64,"Berhenti di tikungan"); format(options[3],64,"Menutup semua lampu");
+            format(question,questionlen,"Kendaraan mengalami gangguan di jalan. Kamu harus...");
+            format(options[0],64,"Berhenti di tikungan");
+            format(options[1],64,"Menepi ke tempat aman");
+            format(options[2],64,"Tetap melaju cepat");
+            format(options[3],64,"Mematikan semua lampu");
             correct=1;
         }
         case 10:
         {
-            format(question,questionlen,"Penggunaan ponsel saat mengemudi dapat...");
-            format(options[0],64,"Meningkatkan fokus"); format(options[1],64,"Mengurangi jarak pengereman"); format(options[2],64,"Mengalihkan perhatian"); format(options[3],64,"Membuat kendaraan stabil");
+            format(question,questionlen,"Menggunakan ponsel saat mengemudi dapat...");
+            format(options[0],64,"Meningkatkan konsentrasi");
+            format(options[1],64,"Memperpendek jarak pengereman");
+            format(options[2],64,"Mengalihkan perhatian");
+            format(options[3],64,"Menstabilkan kendaraan");
             correct=2;
         }
         case 11:
         {
-            format(question,questionlen,"Di mana kendaraan sebaiknya tidak diparkir?");
-            format(options[0],64,"Di tempat parkir resmi"); format(options[1],64,"Di garasi sendiri"); format(options[2],64,"Di area parkir khusus"); format(options[3],64,"Di depan akses darurat");
+            format(question,questionlen,"Di mana kendaraan dilarang berhenti?");
+            format(options[0],64,"Di area parkir resmi");
+            format(options[1],64,"Di garasi pribadi");
+            format(options[2],64,"Di tempat yang diizinkan");
+            format(options[3],64,"Di depan akses darurat");
             correct=3;
         }
         case 12:
         {
-            format(question,questionlen,"Apa yang dilakukan sebelum berpindah jalur?");
-            format(options[0],64,"Periksa spion dan titik buta"); format(options[1],64,"Langsung berpindah"); format(options[2],64,"Matikan lampu"); format(options[3],64,"Berhenti mendadak");
+            format(question,questionlen,"Sebelum berpindah jalur, periksa...");
+            format(options[0],64,"Spion dan titik buta");
+            format(options[1],64,"Radio kendaraan");
+            format(options[2],64,"Klakson saja");
+            format(options[3],64,"Kecepatan kendaraan lain saja");
             correct=0;
         }
         case 13:
         {
-            format(question,questionlen,"Jika pejalan kaki sedang menyeberang di tempatnya, pengemudi harus...");
-            format(options[0],64,"Membunyikan klakson terus"); format(options[1],64,"Memberi kesempatan menyeberang"); format(options[2],64,"Mempercepat kendaraan"); format(options[3],64,"Menghalangi penyeberangan");
+            format(question,questionlen,"Pejalan kaki menyeberang di zebra cross. Kamu...");
+            format(options[0],64,"Membunyikan klakson terus");
+            format(options[1],64,"Memberi kesempatan menyeberang");
+            format(options[2],64,"Mempercepat kendaraan");
+            format(options[3],64,"Menghalangi penyeberangan");
             correct=1;
         }
-        default:
+        case 14:
         {
-            format(question,questionlen,"Apa yang harus dilakukan sebelum mulai berkendara?");
-            format(options[0],64,"Memeriksa kondisi kendaraan"); format(options[1],64,"Melepas sabuk pengaman"); format(options[2],64,"Mengabaikan lampu indikator"); format(options[3],64,"Menutup kaca depan");
+            format(question,questionlen,"Kapan posisi spion sebaiknya diatur?");
+            format(options[0],64,"Saat sedang menikung");
+            format(options[1],64,"Setelah perjalanan selesai");
+            format(options[2],64,"Sebelum mulai berkendara");
+            format(options[3],64,"Hanya saat hujan");
+            correct=2;
+        }
+        case 15:
+        {
+            format(question,questionlen,"Saat jarak pandang berkabut, kamu perlu...");
+            format(options[0],64,"Mempercepat kendaraan");
+            format(options[1],64,"Mengikuti lampu jauh mobil depan");
+            format(options[2],64,"Berhenti di tengah jalan");
+            format(options[3],64,"Mengurangi kecepatan dan menambah jarak");
+            correct=3;
+        }
+        case 16:
+        {
+            format(question,questionlen,"Pemeriksaan ban sebelum berkendara meliputi...");
+            format(options[0],64,"Tekanan dan kondisi tapak ban");
+            format(options[1],64,"Warna velg saja");
+            format(options[2],64,"Merek ban saja");
+            format(options[3],64,"Jumlah baut audio");
             correct=0;
         }
+        case 17:
+        {
+            format(question,questionlen,"Jika kendaraan mogok di lajur jalan, lakukan...");
+            format(options[0],64,"Tinggalkan kendaraan di lajur");
+            format(options[1],64,"Pindahkan ke tempat aman bila memungkinkan");
+            format(options[2],64,"Berdiri di belakang kendaraan");
+            format(options[3],64,"Mengabaikan pengemudi lain");
+            correct=1;
+        }
+        case 18:
+        {
+            format(question,questionlen,"Saat mendekati persimpangan tanpa lampu, kamu...");
+            format(options[0],64,"Langsung mempercepat");
+            format(options[1],64,"Mengikuti kendaraan depan");
+            format(options[2],64,"Kurangi kecepatan dan amati sekitar");
+            format(options[3],64,"Menutup pandangan dengan klakson");
+            correct=2;
+        }
+        case 19:
+        {
+            format(question,questionlen,"Kecepatan berkendara harus mengikuti...");
+            format(options[0],64,"Kecepatan kendaraan tercepat");
+            format(options[1],64,"Keinginan penumpang");
+            format(options[2],64,"Kecepatan maksimum kendaraan");
+            format(options[3],64,"Batas jalan dan kondisi sekitar");
+            correct=3;
+        }
+        case 20:
+        {
+            format(question,questionlen,"Saat jalan menurun panjang, gunakan...");
+            format(options[0],64,"Gigi rendah dan kendali kecepatan");
+            format(options[1],64,"Gigi netral sepanjang turunan");
+            format(options[2],64,"Akselerasi penuh");
+            format(options[3],64,"Mesin dimatikan");
+            correct=0;
+        }
+        case 21:
+        {
+            format(question,questionlen,"Saat parkir di tanjakan, kamu perlu...");
+            format(options[0],64,"Membiarkan kendaraan netral");
+            format(options[1],64,"Mengaktifkan rem parkir");
+            format(options[2],64,"Meninggalkan mesin menyala");
+            format(options[3],64,"Mengandalkan pedal gas");
+            correct=1;
+        }
+        case 22:
+        {
+            format(question,questionlen,"Jika mulai mengantuk saat mengemudi...");
+            format(options[0],64,"Menaikkan volume musik saja");
+            format(options[1],64,"Mempercepat agar cepat tiba");
+            format(options[2],64,"Berhenti di tempat aman untuk istirahat");
+            format(options[3],64,"Membuka ponsel");
+            correct=2;
+        }
+        case 23:
+        {
+            format(question,questionlen,"Ketika melewati kawasan sekolah, kamu harus...");
+            format(options[0],64,"Membunyikan klakson terus");
+            format(options[1],64,"Menyalip kendaraan lain");
+            format(options[2],64,"Menjaga kecepatan tinggi");
+            format(options[3],64,"Mengurangi kecepatan dan waspada");
+            correct=3;
+        }
+        case 24:
+        {
+            format(question,questionlen,"Saat berbagi jalan dengan sepeda motor...");
+            format(options[0],64,"Jaga jarak dan beri ruang aman");
+            format(options[1],64,"Memepet agar cepat lewat");
+            format(options[2],64,"Menutup jalurnya");
+            format(options[3],64,"Mengabaikan spion");
+            correct=0;
+        }
+        case 25:
+        {
+            format(question,questionlen,"Saat berkendara malam hari, pastikan...");
+            format(options[0],64,"Lampu kabin selalu terang");
+            format(options[1],64,"Lampu kendaraan berfungsi baik");
+            format(options[2],64,"Lampu depan dimatikan");
+            format(options[3],64,"Mengikuti kendaraan lain sangat dekat");
+            correct=1;
+        }
+        case 26:
+        {
+            format(question,questionlen,"Klakson sebaiknya digunakan untuk...");
+            format(options[0],64,"Menyuruh kendaraan lain ngebut");
+            format(options[1],64,"Menggantikan lampu sein");
+            format(options[2],64,"Memberi peringatan bila diperlukan");
+            format(options[3],64,"Memaksa pejalan kaki berhenti");
+            correct=2;
+        }
+        case 27:
+        {
+            format(question,questionlen,"Jika kendaraan mulai tergelincir di jalan licin...");
+            format(options[0],64,"Membanting setir mendadak");
+            format(options[1],64,"Menambah gas penuh");
+            format(options[2],64,"Mengerem sekeras mungkin");
+            format(options[3],64,"Kurangi laju secara halus dan kendalikan");
+            correct=3;
+        }
+        case 28:
+        {
+            format(question,questionlen,"Tekanan ban yang tidak sesuai dapat...");
+            format(options[0],64,"Mengurangi kendali dan keselamatan");
+            format(options[1],64,"Selalu menghemat bahan bakar");
+            format(options[2],64,"Membuat rem tidak diperlukan");
+            format(options[3],64,"Menambah daya pandang");
+            correct=0;
+        }
+        case 29:
+        {
+            format(question,questionlen,"Prinsip utama defensive driving adalah...");
+            format(options[0],64,"Menganggap pengemudi lain selalu salah");
+            format(options[1],64,"Antisipasi bahaya dan jaga ruang aman");
+            format(options[2],64,"Selalu mendahului kendaraan lain");
+            format(options[3],64,"Mengikuti kendaraan depan rapat");
+            correct=1;
+        }
+        default: return 0;
+        }
+        return 1;
     }
-    return 1;
+    return 0;
 }
 
 stock FactionServices_ShowQuiz(playerid)
 {
     if(SVC_QuizStep[playerid]>=SVC_QUIZ_COUNT) return 0;
-    new question[144],options[4][64],correct,list[320],title[64];
-    FactionServices_GetQuestion(SVC_QuizIds[playerid][SVC_QuizStep[playerid]],question,sizeof(question),options,correct);
-    format(list,sizeof(list),"%s\n%s\n%s\n%s",options[0],options[1],options[2],options[3]);
-    format(title,sizeof(title),"SIM Theory - %d/%d: %s",SVC_QuizStep[playerid]+1,SVC_QUIZ_COUNT,question);
-    ShowPlayerDialog(playerid,SVC_QUIZ,DIALOG_STYLE_LIST,title,list,"Jawab","Keluar");
-    return 1;
+    new question[96],options[4][64],correct,list[512],title[64],type[16];
+    if(!FactionServices_GetQuestion(SVC_QuizAction[playerid],
+        SVC_QuizIds[playerid][SVC_QuizStep[playerid]],question,sizeof(question),options,correct))
+        return Error(playerid,"Bank soal ujian tidak valid. Silakan hubungi administrator.");
+
+    if(SVC_QuizAction[playerid]==SVC_ACT_TRUCK)
+        format(type,sizeof(type),"COMMERCIAL");
+    else
+        format(type,sizeof(type),"BASIC");
+    format(title,sizeof(title),"PD THEORY | %s | %d/%d",
+        type,SVC_QuizStep[playerid]+1,SVC_QUIZ_COUNT);
+
+    // The question is in the dialog body/header row, not the 64-char dialog title.
+    format(list,sizeof(list),
+        "PERTANYAAN:\t%s\nA\t%s\nB\t%s\nC\t%s\nD\t%s",
+        question,options[0],options[1],options[2],options[3]);
+    return ShowPlayerDialog(playerid,SVC_QUIZ,DIALOG_STYLE_TABLIST_HEADERS,
+        title,list,"Jawab","Keluar");
 }
 
 stock SVC_ShowPayConfirm(actorid,targetid)
@@ -860,6 +1400,18 @@ stock FactionServices_OnVehicleExit(playerid,vehicleid)
 }
 stock FactionServices_OnDisconnect(playerid)
 {
+    for(new targetid;targetid<MAX_PLAYERS;targetid++)
+    {
+        if(targetid!=playerid&&SVC_QuizAction[targetid]!=0&&
+            SVC_QuizActor[targetid]==playerid)
+        {
+            FactionServices_ClearQuiz(targetid);
+            if(IsPlayerConnected(targetid))
+                Error(targetid,"Ujian teori dibatalkan karena sesi petugas terputus.");
+        }
+    }
+    FactionServices_ClearQuiz(playerid);
+
     FactionServices_CancelTruckExam(playerid,false);
     FS_CancelDriverExam(playerid,false);
     SVC_TruckVehicle[playerid]=INVALID_VEHICLE_ID;
@@ -1578,37 +2130,82 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         SVC_AdTarget[playerid]=INVALID_PLAYER_ID;
         return FactionServices_Pay(playerid,targetid,"news_advertisement",SVC_ACT_NEWS_AD);
     }
+    if(dialogid==SVC_QUIZ_CONFIRM)
+    {
+        if(!response)
+        {
+            new declinedActor=SVC_QuizActor[playerid];
+            if(declinedActor>=0&&declinedActor<MAX_PLAYERS&&declinedActor!=playerid&&
+                IsPlayerConnected(declinedActor)&&pData[declinedActor][pID]==SVC_QuizActorDb[playerid])
+                Info(declinedActor,"Target menolak memulai ujian teori.");
+            FactionServices_ClearQuiz(playerid);
+            Info(playerid,"Ujian teori dibatalkan. Tidak ada biaya yang diproses.");
+            return 1;
+        }
+        if(!FactionServices_QuizActorValid(playerid))
+        {
+            new invalidActor=SVC_QuizActor[playerid];
+            FactionServices_ClearQuiz(playerid);
+            if(invalidActor>=0&&invalidActor<MAX_PLAYERS&&IsPlayerConnected(invalidActor))
+                Error(invalidActor,"Sesi petugas atau jarak target berubah. Ujian dibatalkan.");
+            return Error(playerid,"Sesi petugas tidak valid atau target sudah berpindah. Ujian dibatalkan.");
+        }
+        if((SVC_QuizAction[playerid]==SVC_ACT_DRIVER&&pData[playerid][pDriveLic])||
+            (SVC_QuizAction[playerid]==SVC_ACT_TRUCK&&pData[playerid][pTruckLic]))
+        {
+            FactionServices_ClearQuiz(playerid);
+            return Error(playerid,"Lisensi terkait sudah dimiliki. Ujian dibatalkan.");
+        }
+        return FactionServices_StartQuizQuestions(playerid);
+    }
     if(dialogid==SVC_QUIZ)
     {
         if(!response)
         {
-            SVC_QuizStep[playerid]=0;
-            SVC_QuizScore[playerid]=0;
-            SVC_QuizActor[playerid]=INVALID_PLAYER_ID;
+            new cancelActor=SVC_QuizActor[playerid];
+            if(cancelActor>=0&&cancelActor<MAX_PLAYERS&&cancelActor!=playerid&&
+                IsPlayerConnected(cancelActor)&&pData[cancelActor][pID]==SVC_QuizActorDb[playerid])
+                Info(cancelActor,"Target menghentikan ujian teori sebelum selesai.");
+            FactionServices_ClearQuiz(playerid);
+            Info(playerid,"Ujian teori dihentikan. Tidak ada lisensi yang diterbitkan.");
             return 1;
         }
-        if(listitem<0||listitem>3) return Error(playerid,"Jawaban tidak valid.");
-        new question[144],options[4][64],correct;
-        FactionServices_GetQuestion(SVC_QuizIds[playerid][SVC_QuizStep[playerid]],question,sizeof(question),options,correct);
+        if(listitem<0||listitem>3||SVC_QuizAction[playerid]==0)
+            return Error(playerid,"Jawaban atau sesi ujian tidak valid.");
+
+        new question[96],options[4][64],correct;
+        if(!FactionServices_GetQuestion(SVC_QuizAction[playerid],
+            SVC_QuizIds[playerid][SVC_QuizStep[playerid]],question,sizeof(question),options,correct))
+            return Error(playerid,"Soal ujian tidak valid.");
         if(listitem==correct) SVC_QuizScore[playerid]++;
         SVC_QuizStep[playerid]++;
-        if(SVC_QuizStep[playerid]<SVC_QUIZ_COUNT) return FactionServices_ShowQuiz(playerid);
-        new actorid=SVC_QuizActor[playerid],actordb=SVC_QuizActorDb[playerid],quizAction=SVC_QuizAction[playerid];
-        SVC_QuizStep[playerid]=0;
-        if(SVC_QuizScore[playerid]<7)
+        if(SVC_QuizStep[playerid]<SVC_QUIZ_COUNT)
+            return FactionServices_ShowQuiz(playerid);
+
+        new completedActor=SVC_QuizActor[playerid];
+        new completedActorDb=SVC_QuizActorDb[playerid];
+        new completedAction=SVC_QuizAction[playerid];
+        new completedScore=SVC_QuizScore[playerid];
+
+        if(completedScore<7)
         {
-            Info(playerid,"Ujian teori belum lulus. Nilai kamu %d/10; minimal 7 jawaban benar.",SVC_QuizScore[playerid]);
-            SVC_QuizScore[playerid]=0;
-            SVC_QuizActor[playerid]=INVALID_PLAYER_ID;
-            SVC_QuizAction[playerid]=0;
+            FactionServices_ClearQuiz(playerid);
+            Info(playerid,"Ujian teori belum lulus. Nilai kamu %d/10; minimal 7 jawaban benar.",completedScore);
+            if(completedActor>=0&&completedActor<MAX_PLAYERS&&completedActor!=playerid&&
+                IsPlayerConnected(completedActor)&&pData[completedActor][pID]==completedActorDb)
+                Info(completedActor,"Target belum lulus ujian teori dengan nilai %d/10.",completedScore);
             return 1;
         }
-        SVC_QuizScore[playerid]=0;
-        SVC_QuizActor[playerid]=INVALID_PLAYER_ID;
-        SVC_QuizAction[playerid]=0;
-        if(quizAction==SVC_ACT_TRUCK)
-            return FactionServices_Pay(actorid,playerid,"truck_license",SVC_ACT_TRUCK,actordb);
-        return FactionServices_Pay(actorid,playerid,"driver_license",SVC_ACT_DRIVER,actordb);
+        if(!FactionServices_QuizActorValid(playerid))
+        {
+            FactionServices_ClearQuiz(playerid);
+            return Error(playerid,"Sesi petugas atau target berubah sebelum ujian selesai. Lisensi tidak diterbitkan.");
+        }
+
+        FactionServices_ClearQuiz(playerid);
+        if(completedAction==SVC_ACT_TRUCK)
+            return FactionServices_Pay(completedActor,playerid,"truck_license",SVC_ACT_TRUCK,completedActorDb);
+        return FactionServices_Pay(completedActor,playerid,"driver_license",SVC_ACT_DRIVER,completedActorDb);
     }
     return 0;
 }
