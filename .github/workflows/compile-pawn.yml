@@ -6,14 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - main
-      - codex/stress-system
-      - feature/help-description-mode
-      - codex/real-time-world-system
-      - fix/sickness-revive-and-hbe
-      - feature/fishing-fishcenter-system
-      - fix/fishing-radar-coordinate-water
-      - feature/mcp-bridge
+      - '**'
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
@@ -114,81 +107,3 @@ jobs:
             build/compile.log
           if-no-files-found: error
           retention-days: 14
-
-
-  deploy-sftp:
-    name: Deploy arch.amx to RP hosting
-    needs: compile
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/feature/mcp-bridge'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Download compiled AMX artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: archantum-pawn-build
-          path: build
-
-      - name: Install SFTP client library
-        run: |
-          python3 -m venv .venv
-          .venv/bin/python -m pip install --disable-pip-version-check paramiko
-
-      - name: Upload only /gamemodes/arch.amx over verified SFTP
-        env:
-          SFTP_USERNAME: ${{ secrets.RP_SFTP_USERNAME }}
-          SFTP_PASSWORD: ${{ secrets.RP_SFTP_PASSWORD }}
-          SFTP_KNOWN_HOSTS: ${{ secrets.RP_SFTP_KNOWN_HOSTS }}
-        run: |
-          set -euo pipefail
-          test -s "build/arch.amx" || { echo "::error::Build artifact arch.amx missing or empty."; exit 1; }
-          test -n "$SFTP_USERNAME" || { echo "::error::GitHub Secret RP_SFTP_USERNAME belum diatur."; exit 1; }
-          test -n "$SFTP_PASSWORD" || { echo "::error::GitHub Secret RP_SFTP_PASSWORD belum diatur."; exit 1; }
-          test -n "$SFTP_KNOWN_HOSTS" || { echo "::error::GitHub Secret RP_SFTP_KNOWN_HOSTS belum diatur."; exit 1; }
-
-          .venv/bin/python <<'PY'
-          import os
-          import pathlib
-          import paramiko
-
-          host = "node.viancloud.my.id"
-          port = 2022
-          remote_path = "/gamemodes/arch.amx"
-          local_path = pathlib.Path("build/arch.amx")
-
-          known_hosts = pathlib.Path.home() / ".ssh" / "known_hosts"
-          known_hosts.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-          known_hosts.write_text(os.environ["SFTP_KNOWN_HOSTS"].strip() + "\n", encoding="utf-8")
-          known_hosts.chmod(0o600)
-
-          client = paramiko.SSHClient()
-          client.load_host_keys(str(known_hosts))
-          client.set_missing_host_key_policy(paramiko.RejectPolicy())
-
-          try:
-              client.connect(
-                  hostname=host,
-                  port=port,
-                  username=os.environ["SFTP_USERNAME"],
-                  password=os.environ["SFTP_PASSWORD"],
-                  look_for_keys=False,
-                  allow_agent=False,
-                  timeout=20,
-                  banner_timeout=20,
-                  auth_timeout=20,
-              )
-              sftp = client.open_sftp()
-              try:
-                  sftp.put(str(local_path), remote_path, confirm=True)
-                  remote_size = sftp.stat(remote_path).st_size
-                  local_size = local_path.stat().st_size
-                  if remote_size != local_size:
-                      raise RuntimeError(
-                          f"Upload verification failed: local={local_size} bytes, remote={remote_size} bytes"
-                      )
-                  print(f"Upload verified: {remote_path} ({remote_size} bytes)")
-              finally:
-                  sftp.close()
-          finally:
-              client.close()
-          PY
