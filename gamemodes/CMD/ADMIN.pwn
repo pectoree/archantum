@@ -2842,12 +2842,12 @@ CMD:setcs(playerid, params[])
     {
         pData[otherid][pCharStory] = 1;
         SaveLunarSystem(otherid);
-        Info(otherid, "Admin %s telah menyetujui Character Story akunmu.", pData[playerid][pAdminname]);
+        SendClientMessageEx(otherid, "Admin %s telah menyetujui Character Story akunmu.", pData[playerid][pAdminname]);
     }
     else dini_IntSet(File, "CharacterStory", 1);
 
     StaffCommandLog("SETCS", playerid, otherid, "Approved");
-    Info(playerid, "Character Story %s berhasil disetujui dan disimpan ke Stats.", targetName);
+    SendClientMessageEx(playerid, "Character Story %s berhasil disetujui dan disimpan ke Stats.", targetName);
     SendStaffMessage(COLOR_RED, "Admin %s menyetujui Character Story untuk %s.",
         pData[playerid][pAdminname], targetName);
     return 1;
@@ -2873,7 +2873,7 @@ CMD:removecs(playerid, params[])
     {
         pData[otherid][pCharStory] = 0;
         SaveLunarSystem(otherid);
-        Info(otherid, "Admin %s telah mencabut persetujuan Character Story akunmu.",
+        SendClientMessageEx(otherid, "Admin %s telah mencabut persetujuan Character Story akunmu.",
             pData[playerid][pAdminname]);
     }
     else dini_IntSet(File, "CharacterStory", 0);
@@ -2885,7 +2885,7 @@ CMD:removecs(playerid, params[])
     }
     else StaffCommandLog("REMOVECS", playerid, otherid, "Removed");
 
-    Info(playerid, "Persetujuan Character Story %s berhasil dicabut dan disimpan.", targetName);
+    SendClientMessageEx(playerid, "Persetujuan Character Story %s berhasil dicabut dan disimpan.", targetName);
     SendStaffMessage(COLOR_RED, "Admin %s mencabut persetujuan Character Story %s.",
         pData[playerid][pAdminname], targetName);
     return 1;
