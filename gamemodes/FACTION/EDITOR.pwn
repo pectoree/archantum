@@ -16,6 +16,15 @@
 #define FE_WEAPON_LIST 31015
 #define FE_ARMOR_STOCK 31016
 #define FE_ARMOR_AMOUNT 31017
+#define FE_MANAGE_TABLE_LIST 31200
+#define FE_TABLE_ASSET_LIST 31201
+#define FE_TABLE_ASSET_ACTION 31202
+#define FE_ING_LIST 31203
+#define FE_ING_ACTION 31204
+#define FE_ING_EDIT 31205
+#define FE_OUTPUT_EDIT 31206
+#define FE_COOLDOWN_EDIT 31207
+#define FE_WEAPON_PUBLIC_MENU 31208
 #define FE_MAX_WEAPON_PICK 32
 new FE_WeaponConfigCount[MAX_PLAYERS];
 new FE_WeaponConfigIds[MAX_PLAYERS][FE_MAX_WEAPON_PICK];
@@ -58,6 +67,10 @@ new FE_StorageKey[MAX_PLAYERS][48];
 new FE_Permission[MAX_PLAYERS][48];
 new FE_StorageMenuActions[MAX_PLAYERS][5],FE_StorageMenuCount[MAX_PLAYERS];
 new FE_ArmorStock[MAX_PLAYERS];
+new FE_ManageTableCount[MAX_PLAYERS],FE_ManageTableIds[MAX_PLAYERS][FE_MAX_RECIPES];
+new FE_TableAssetCount[MAX_PLAYERS],FE_TableAssetIds[MAX_PLAYERS][FE_MAX_RECIPES];
+new FE_IngredientCount[MAX_PLAYERS],FE_IngredientIds[MAX_PLAYERS][64],FE_IngredientKeys[MAX_PLAYERS][64][48],FE_IngredientQty[MAX_PLAYERS][64];
+new FE_IngredientSelected[MAX_PLAYERS];
 
 stock FactionEditor_PointTypeName(index, type[], size)
 {
@@ -336,10 +349,6 @@ stock FactionEditor_ShowStorageMenu(playerid,factionid)
         strcat(list,"Add / Enable Item\n");
         FE_StorageMenuActions[playerid][FE_StorageMenuCount[playerid]++]=1;
         strcat(list,"View Configured Items\n");
-        FE_StorageMenuActions[playerid][FE_StorageMenuCount[playerid]++]=2;
-        strcat(list,"Weapon Models\n");
-        FE_StorageMenuActions[playerid][FE_StorageMenuCount[playerid]++]=3;
-        strcat(list,"Manage Weapon List\n");
         FE_StorageMenuActions[playerid][FE_StorageMenuCount[playerid]++]=4;
         strcat(list,"Locker Take Categories");
     }
@@ -351,12 +360,7 @@ stock FactionEditor_ShowStorageMenu(playerid,factionid)
         strcat(list,"View Configured Items");
     }
     else if(!strcmp(FE_Permission[playerid],"weapon.manage",true))
-    {
-        FE_StorageMenuActions[playerid][FE_StorageMenuCount[playerid]++]=2;
-        strcat(list,"Weapon Models\n");
-        FE_StorageMenuActions[playerid][FE_StorageMenuCount[playerid]++]=3;
-        strcat(list,"Manage Weapon List");
-    }
+        return Error(playerid,"Konfigurasi weapon sekarang melalui /weaponmodels.");
     else if(!strcmp(FE_Permission[playerid],"locker.category.manage",true))
     {
         FE_StorageMenuActions[playerid][FE_StorageMenuCount[playerid]++]=4;
@@ -364,6 +368,25 @@ stock FactionEditor_ShowStorageMenu(playerid,factionid)
     }
     else return PermissionError(playerid);
     return ShowPlayerDialog(playerid,FE_STORAGE_MENU,DIALOG_STYLE_LIST,"Faction Storage Settings",list,"Select","Back");
+}
+CMD:weaponmodels(playerid,params[])
+{
+    new factionid=pData[playerid][pFaction];
+    if(pData[playerid][pAdmin]>=5)
+    {
+        if(!isnull(params)&&sscanf(params,"d",factionid)) return Usage(playerid,"/weaponmodels [faction id]");
+        if(factionid<1) return Usage(playerid,"/weaponmodels [faction id]");
+        FE_Faction[playerid]=factionid;
+        FE_PlayerDbId[playerid]=pData[playerid][pID];
+    }
+    else
+    {
+        if(factionid<1) return Error(playerid,"Kamu bukan anggota faction.");
+        FactionEditor_SetPermission(playerid,"weapon.manage");
+    }
+    if(!FE_Authorized(playerid,"weapon.manage")) return PermissionError(playerid);
+    return ShowPlayerDialog(playerid,FE_WEAPON_PUBLIC_MENU,DIALOG_STYLE_LIST,
+        "Faction Weapon Models","Select Weapon Model\nManage Weapon List","Open","Close");
 }
 stock FE_LoadWeaponConfigs(playerid)
 {
@@ -598,7 +621,7 @@ stock FE_ShowTableActions(playerid)
     new title[64];
     format(title,sizeof(title),"%s Table - Recipe Settings",FE_TableType[playerid]);
     return ShowPlayerDialog(playerid,FE_TABLE_ACTIONS,DIALOG_STYLE_LIST,title,
-        "Add Output\nManage Recipes","Select","Back");
+        "Manage Recipes\nManage Table\nAdd Output","Select","Back");
 }
 stock FE_ShowRecipeInput(playerid)
 {
@@ -693,7 +716,7 @@ stock FE_ShowRecipeActions(playerid)
     new title[64];
     format(title,sizeof(title),"Recipe #%d",FE_RecipeSelected[playerid]);
     return ShowPlayerDialog(playerid,FE_RECIPE_ACTIONS,DIALOG_STYLE_LIST,title,
-        "Add Ingredient\nToggle Active\nDelete Recipe","Select","Back");
+        "Add Ingredient\nEdit Ingredient\nToggle Active\nDelete Recipe","Select","Back");
 }
 stock FE_ShowIngredientInput(playerid)
 {
@@ -730,9 +753,299 @@ public FE_OnRecipeSaved(playerid,playerdbid)
     return FE_LoadRecipes(playerid);
 }
 
+stock FE_ShowManageTable(playerid)
+{
+    if(!FE_Authorized(playerid,"table.manage")) return PermissionError(playerid);
+    new query[384];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT id,table_type,output_kind,output_key,output_quantity,enabled FROM faction_craft_recipes WHERE faction_id=%d ORDER BY table_type,id LIMIT %d",
+        FE_Faction[playerid],FE_MAX_RECIPES);
+    mysql_tquery(g_SQL,query,"FE_OnManageTableLoaded","dd",playerid,FE_PlayerDbId[playerid]);
+    return 1;
+}
+forward FE_OnManageTableLoaded(playerid,playerdbid);
+public FE_OnManageTableLoaded(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||!FE_Authorized(playerid,"table.manage")) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat Manage Table.");
+    new list[4096],line[160],kind[12],key[48],table[16],enabled,qty;
+    FE_ManageTableCount[playerid]=0;
+    format(list,sizeof(list),"TABLE\tOUTPUT\tAMOUNT\tSTATUS\n");
+    for(new i;i<cache_num_rows()&&i<FE_MAX_RECIPES;i++)
+    {
+        new id;
+        cache_get_value_name_int(i,"id",id);
+        cache_get_value_name(i,"table_type",table,sizeof(table));
+        cache_get_value_name(i,"output_kind",kind,sizeof(kind));
+        cache_get_value_name(i,"output_key",key,sizeof(key));
+        cache_get_value_name_int(i,"output_quantity",qty);
+        cache_get_value_name_int(i,"enabled",enabled);
+        FE_ManageTableIds[playerid][FE_ManageTableCount[playerid]]=id;
+        format(line,sizeof(line),"%s\t%s %s\t%d\t%s\n",table,kind,key,qty,enabled?"ON":"OFF");
+        strcat(list,line,sizeof(list));
+        FE_ManageTableCount[playerid]++;
+    }
+    if(!FE_ManageTableCount[playerid]) return Error(playerid,"Belum ada output table yang dibuat untuk faction ini.");
+    return ShowPlayerDialog(playerid,FE_MANAGE_TABLE_LIST,DIALOG_STYLE_TABLIST_HEADERS,
+        "Management - Manage Table",list,"Toggle","Close");
+}
+forward FE_OnManageTableToggled(playerid,playerdbid);
+public FE_OnManageTableToggled(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||!FE_Authorized(playerid,"table.manage")) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Status output table gagal diperbarui.");
+    Info(playerid,"Status output table berhasil diubah.");
+    return FE_ShowManageTable(playerid);
+}
+stock FE_LoadTableAssets(playerid)
+{
+    if(!FE_Authorized(playerid,"table.manage")) return PermissionError(playerid);
+    new query[512];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT id,output_kind,output_key,output_quantity,cooldown_seconds,enabled FROM faction_craft_recipes WHERE faction_id=%d AND table_type='%e' ORDER BY id LIMIT %d",
+        FE_Faction[playerid],FE_TableType[playerid],FE_MAX_RECIPES);
+    mysql_tquery(g_SQL,query,"FE_OnTableAssetsLoaded","dd",playerid,FE_PlayerDbId[playerid]);
+    return 1;
+}
+forward FE_OnTableAssetsLoaded(playerid,playerdbid);
+public FE_OnTableAssetsLoaded(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||!FE_Authorized(playerid,"table.manage")) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat daftar output Table.");
+    new list[4096],line[160],kind[12],key[48],qty,cd,enabled;
+    FE_TableAssetCount[playerid]=0;
+    format(list,sizeof(list),"TYPE\tITEM / WEAPON\tAMOUNT\tCD\tSTATUS\n");
+    for(new i;i<cache_num_rows()&&i<FE_MAX_RECIPES;i++)
+    {
+        new id;
+        cache_get_value_name_int(i,"id",id);
+        cache_get_value_name(i,"output_kind",kind,sizeof(kind));
+        cache_get_value_name(i,"output_key",key,sizeof(key));
+        cache_get_value_name_int(i,"output_quantity",qty);
+        cache_get_value_name_int(i,"cooldown_seconds",cd);
+        cache_get_value_name_int(i,"enabled",enabled);
+        FE_TableAssetIds[playerid][FE_TableAssetCount[playerid]]=id;
+        format(line,sizeof(line),"%s\t%s\t%d\t%ds\t%s\n",kind,key,qty,cd,enabled?"ON":"OFF");
+        strcat(list,line,sizeof(list));
+        FE_TableAssetCount[playerid]++;
+    }
+    if(!FE_TableAssetCount[playerid]) return Error(playerid,"Table belum memiliki output.");
+    return ShowPlayerDialog(playerid,FE_TABLE_ASSET_LIST,DIALOG_STYLE_TABLIST_HEADERS,
+        "Manage Table - Item / Weapon / Armor",list,"Edit","Back");
+}
+stock FE_ShowIngredientList(playerid)
+{
+    if(!FE_Authorized(playerid,"table.manage")) return PermissionError(playerid);
+    new query[384];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT i.id,i.item_key,i.quantity FROM faction_craft_ingredients i JOIN faction_craft_recipes r ON r.id=i.recipe_id WHERE i.recipe_id=%d AND r.faction_id=%d ORDER BY i.id LIMIT 64",
+        FE_RecipeSelected[playerid],FE_Faction[playerid]);
+    mysql_tquery(g_SQL,query,"FE_OnIngredientsLoaded","dd",playerid,FE_PlayerDbId[playerid]);
+    return 1;
+}
+forward FE_OnIngredientsLoaded(playerid,playerdbid);
+public FE_OnIngredientsLoaded(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||!FE_Authorized(playerid,"table.manage")) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat ingredient recipe.");
+    new list[4096],line[128],key[48],qty;
+    FE_IngredientCount[playerid]=0;
+    format(list,sizeof(list),"INGREDIENT\tAMOUNT\n");
+    for(new i;i<cache_num_rows()&&i<64;i++)
+    {
+        cache_get_value_name_int(i,"id",FE_IngredientIds[playerid][i]);
+        cache_get_value_name(i,"item_key",key,sizeof(key));
+        cache_get_value_name_int(i,"quantity",qty);
+        format(FE_IngredientKeys[playerid][i],48,"%s",key);
+        FE_IngredientQty[playerid][i]=qty;
+        format(line,sizeof(line),"%s\t%d\n",key,qty);
+        strcat(list,line,sizeof(list));
+        FE_IngredientCount[playerid]++;
+    }
+    if(!FE_IngredientCount[playerid]) return Error(playerid,"Recipe ini belum memiliki ingredient.");
+    return ShowPlayerDialog(playerid,FE_ING_LIST,DIALOG_STYLE_TABLIST_HEADERS,"Edit Recipe Ingredient",list,"Select","Back");
+}
+forward FE_OnOutputEditPrompt(playerid,playerdbid);
+public FE_OnOutputEditPrompt(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||!FE_Authorized(playerid,"table.manage")) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows()) return Error(playerid,"Output recipe tidak ditemukan.");
+    new kind[12],key[48],qty,prompt[256];
+    cache_get_value_name(0,"output_kind",kind,sizeof(kind));
+    cache_get_value_name(0,"output_key",key,sizeof(key));
+    cache_get_value_name_int(0,"output_quantity",qty);
+    format(prompt,sizeof(prompt),"Output sekarang: %s %s x%d\nMasukkan item dan amount, WEAPON [id], atau ARMOR [value]. Weapon selalu 1 unit.",kind,key,qty);
+    return ShowPlayerDialog(playerid,FE_OUTPUT_EDIT,DIALOG_STYLE_INPUT,"Edit Table Output",prompt,"Save","Cancel");
+}
+forward FE_OnCooldownEditPrompt(playerid,playerdbid);
+public FE_OnCooldownEditPrompt(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||!FE_Authorized(playerid,"table.manage")) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows()) return Error(playerid,"Cooldown recipe tidak ditemukan.");
+    new cd,prompt[128];
+    cache_get_value_name_int(0,"cooldown_seconds",cd);
+    format(prompt,sizeof(prompt),"Cooldown saat ini: %d detik. Masukkan 0-86400 detik.",cd);
+    return ShowPlayerDialog(playerid,FE_COOLDOWN_EDIT,DIALOG_STYLE_INPUT,"Edit Table Cooldown",prompt,"Save","Cancel");
+}
+forward FE_OnTableAssetSaved(playerid,playerdbid);
+public FE_OnTableAssetSaved(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||!FE_Authorized(playerid,"table.manage")) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Perubahan Table gagal disimpan.");
+    Info(playerid,"Data Table berhasil diperbarui.");
+    return FE_LoadTableAssets(playerid);
+}
 stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
 
+    if(dialogid==FE_WEAPON_PUBLIC_MENU)
+    {
+        if(!response) return 1;
+        if(!FE_Authorized(playerid,"weapon.manage")) return PermissionError(playerid);
+        if(listitem==0) return FE_ShowWeaponSelector(playerid);
+        if(listitem==1) return FE_LoadWeaponConfigs(playerid);
+        return 1;
+    }
+    if(dialogid==FE_MANAGE_TABLE_LIST)
+    {
+        if(!response) return 1;
+        if(!FE_Authorized(playerid,"table.manage")||listitem<0||listitem>=FE_ManageTableCount[playerid])
+            return Error(playerid,"Sesi Manage Table tidak valid.");
+        new query[320];
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_craft_recipes SET enabled=1-enabled WHERE id=%d AND faction_id=%d AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'table.manage')=1)",
+            FE_ManageTableIds[playerid][listitem],FE_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
+        mysql_tquery(g_SQL,query,"FE_OnManageTableToggled","dd",playerid,FE_PlayerDbId[playerid]);
+        return 1;
+    }
+    if(dialogid==FE_TABLE_ASSET_LIST)
+    {
+        if(!response) return FE_ShowTableActions(playerid);
+        if(!FE_Authorized(playerid,"table.manage")||listitem<0||listitem>=FE_TableAssetCount[playerid])
+            return Error(playerid,"Pilihan Table tidak valid.");
+        FE_RecipeSelected[playerid]=FE_TableAssetIds[playerid][listitem];
+        return ShowPlayerDialog(playerid,FE_TABLE_ASSET_ACTION,DIALOG_STYLE_LIST,"Manage Table Output",
+            "Edit Recipe / Ingredients\nEdit Output Item / Amount\nEdit Cooldown\nDelete Recipe","Select","Back");
+    }
+    if(dialogid==FE_TABLE_ASSET_ACTION)
+    {
+        if(!FE_Authorized(playerid,"table.manage")) return PermissionError(playerid);
+        if(!response) return FE_LoadTableAssets(playerid);
+        if(listitem==0) return FE_ShowRecipeActions(playerid);
+        if(listitem==1)
+        {
+            new query[256];
+            mysql_format(g_SQL,query,sizeof(query),"SELECT output_kind,output_key,output_quantity FROM faction_craft_recipes WHERE id=%d AND faction_id=%d LIMIT 1",FE_RecipeSelected[playerid],FE_Faction[playerid]);
+            mysql_tquery(g_SQL,query,"FE_OnOutputEditPrompt","dd",playerid,FE_PlayerDbId[playerid]);
+            return 1;
+        }
+        if(listitem==2)
+        {
+            new query[256];
+            mysql_format(g_SQL,query,sizeof(query),"SELECT cooldown_seconds FROM faction_craft_recipes WHERE id=%d AND faction_id=%d LIMIT 1",FE_RecipeSelected[playerid],FE_Faction[playerid]);
+            mysql_tquery(g_SQL,query,"FE_OnCooldownEditPrompt","dd",playerid,FE_PlayerDbId[playerid]);
+            return 1;
+        }
+        if(listitem==3)
+        {
+            new query[320];
+            mysql_format(g_SQL,query,sizeof(query),"DELETE FROM faction_craft_recipes WHERE id=%d AND faction_id=%d AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'table.manage')=1)",FE_RecipeSelected[playerid],FE_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
+            mysql_tquery(g_SQL,query,"FE_OnTableAssetSaved","dd",playerid,FE_PlayerDbId[playerid]);
+            return 1;
+        }
+        return 1;
+    }
+    if(dialogid==FE_ING_LIST)
+    {
+        if(!response) return FE_ShowRecipeActions(playerid);
+        if(listitem<0||listitem>=FE_IngredientCount[playerid]) return Error(playerid,"Ingredient tidak valid.");
+        FE_IngredientSelected[playerid]=FE_IngredientIds[playerid][listitem];
+        return ShowPlayerDialog(playerid,FE_ING_ACTION,DIALOG_STYLE_LIST,"Edit Recipe Ingredient",
+            "Edit Item / Amount\nDelete Ingredient","Select","Back");
+    }
+    if(dialogid==FE_ING_ACTION)
+    {
+        if(!response) return FE_ShowIngredientList(playerid);
+        if(listitem==0)
+        {
+            new prompt[160];
+            format(prompt,sizeof(prompt),"Masukkan item dan amount baru. Contoh: Medicine 5 atau 13 5. ID ingredient: %d",FE_IngredientSelected[playerid]);
+            return ShowPlayerDialog(playerid,FE_ING_EDIT,DIALOG_STYLE_INPUT,"Edit Ingredient",prompt,"Save","Cancel");
+        }
+        if(listitem==1)
+        {
+            new query[320];
+            mysql_format(g_SQL,query,sizeof(query),
+                "DELETE FROM faction_craft_ingredients WHERE id=%d AND recipe_id=%d AND EXISTS(SELECT 1 FROM faction_craft_recipes r WHERE r.id=%d AND r.faction_id=%d AND (%d>=5 OR Faction_HasPermission(r.faction_id,%d,'table.manage')=1))",
+                FE_IngredientSelected[playerid],FE_RecipeSelected[playerid],FE_RecipeSelected[playerid],FE_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
+            mysql_tquery(g_SQL,query,"FE_OnTableAssetSaved","dd",playerid,FE_PlayerDbId[playerid]);
+            return 1;
+        }
+        return 1;
+    }
+    if(dialogid==FE_ING_EDIT)
+    {
+        if(!response) return FE_ShowIngredientList(playerid);
+        if(!FE_Authorized(playerid,"table.manage")) return PermissionError(playerid);
+        new name[48],model,itemid,amount,query[640];
+        if(!FE_ParseRegistryItem(inputtext,name,sizeof(name),model,itemid,amount))
+            return Error(playerid,"Format item tidak valid. Gunakan ID/nama dari /itemlist dan jumlah 1-100000.");
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_craft_ingredients i JOIN faction_craft_recipes r ON r.id=i.recipe_id SET i.item_type='ITEM',i.item_key='%e',i.quantity=%d WHERE i.id=%d AND i.recipe_id=%d AND r.faction_id=%d AND (%d>=5 OR Faction_HasPermission(r.faction_id,%d,'table.manage')=1)",
+            name,amount,FE_IngredientSelected[playerid],FE_RecipeSelected[playerid],FE_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
+        mysql_tquery(g_SQL,query,"FE_OnTableAssetSaved","dd",playerid,FE_PlayerDbId[playerid]);
+        return 1;
+    }
+    if(dialogid==FE_OUTPUT_EDIT)
+    {
+        if(!response) return FE_LoadTableAssets(playerid);
+        if(!FE_Authorized(playerid,"table.manage")) return PermissionError(playerid);
+        new kind[12],storage[32],key[48],model=0,qty=1,weight=0,ammo=0,query[768],itemName[48],itemid=-1,weaponid;
+        if(!strcmp(inputtext,"ARMOR",true))
+        {
+            if(strcmp(FE_TableType[playerid],"GUN",true)) return Error(playerid,"Armor hanya tersedia pada Gun Table.");
+            format(kind,sizeof(kind),"ARMOR"); format(storage,sizeof(storage),"ARMOR"); format(key,sizeof(key),"ARMOR"); qty=80;
+        }
+        else if(!sscanf(inputtext,"s[12]d",kind,weaponid)&&!strcmp(kind,"ARMOR",true))
+        {
+            if(strcmp(FE_TableType[playerid],"GUN",true)||weaponid<80||weaponid>800000||weaponid%80)
+                return Error(playerid,"Format armor: ARMOR [value], kelipatan 80 hingga 800000.");
+            format(kind,sizeof(kind),"ARMOR"); format(storage,sizeof(storage),"ARMOR"); format(key,sizeof(key),"ARMOR"); qty=weaponid;
+        }
+        else if(!sscanf(inputtext,"s[12]d",kind,weaponid)&&!strcmp(kind,"WEAPON",true))
+        {
+            new allowedWeapon=0;
+            for(new i;i<sizeof(FE_WeaponIds);i++) if(FE_WeaponIds[i]==weaponid) allowedWeapon=1;
+            if(strcmp(FE_TableType[playerid],"GUN",true)||!allowedWeapon) return Error(playerid,"Format weapon tidak valid. Contoh: WEAPON 24.");
+            format(kind,sizeof(kind),"WEAPON"); format(storage,sizeof(storage),"WEAPON"); format(key,sizeof(key),"%d",weaponid);
+            model=FactionUI_WeaponModel(weaponid); weight=1000; ammo=100; qty=1;
+        }
+        else
+        {
+            if(!FE_ParseRegistryItem(inputtext,itemName,sizeof(itemName),model,itemid,qty))
+                return Error(playerid,"Format item tidak valid. Contoh: Medicine 5.");
+            format(kind,sizeof(kind),"ITEM");
+            format(storage,sizeof(storage),!strcmp(FE_TableType[playerid],"FOOD",true)?"FOOD_READY":(!strcmp(FE_TableType[playerid],"DRUG",true)?"MEDICINE":"ITEM"));
+            format(key,sizeof(key),"%s",itemName); weight=Inventory_GetItemWeight(itemName);
+        }
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_craft_recipes SET output_kind='%e',storage_type='%e',output_key='%e',output_quantity=%d,output_model=%d,output_weight=%d,ammo_quantity=%d WHERE id=%d AND faction_id=%d AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'table.manage')=1)",
+            kind,storage,key,qty,model,weight,ammo,FE_RecipeSelected[playerid],FE_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
+        mysql_tquery(g_SQL,query,"FE_OnTableAssetSaved","dd",playerid,FE_PlayerDbId[playerid]);
+        return 1;
+    }
+    if(dialogid==FE_COOLDOWN_EDIT)
+    {
+        if(!response) return FE_LoadTableAssets(playerid);
+        if(!FE_Authorized(playerid,"table.manage")||!IsNumeric(inputtext)) return Error(playerid,"Cooldown harus angka detik.");
+        new seconds=strval(inputtext),query[320];
+        if(seconds<0||seconds>86400) return Error(playerid,"Cooldown harus 0 sampai 86400 detik.");
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE faction_craft_recipes SET cooldown_seconds=%d WHERE id=%d AND faction_id=%d AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'table.manage')=1)",
+            seconds,FE_RecipeSelected[playerid],FE_Faction[playerid],pData[playerid][pAdmin],pData[playerid][pFactionRank]);
+        mysql_tquery(g_SQL,query,"FE_OnTableAssetSaved","dd",playerid,FE_PlayerDbId[playerid]);
+        return 1;
+    }
     if(dialogid==FE_TABLE_MENU)
     {
         if(!response) return FE_BackToConfig(playerid);
@@ -745,8 +1058,9 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     {
         if(!response) return FE_ShowRecipeMenu(playerid,FE_Faction[playerid]);
         if(!FE_Authorized(playerid,"table.manage")) return Error(playerid,"Permission table.manage diperlukan.");
-        if(listitem==0) return FE_ShowRecipeInput(playerid);
-        if(listitem==1) return FE_LoadRecipes(playerid);
+        if(listitem==0) return FE_LoadRecipes(playerid);
+        if(listitem==1) return FE_LoadTableAssets(playerid);
+        if(listitem==2) return FE_ShowRecipeInput(playerid);
         return 1;
     }
     if(dialogid==FE_RECIPE_INPUT)
@@ -832,7 +1146,8 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
         if(!FE_Authorized(playerid,"table.manage")) return Error(playerid,"Permission table.manage diperlukan.");
         new query[384];
         if(listitem==0) return FE_ShowIngredientInput(playerid);
-        if(listitem==1)
+        if(listitem==1) return FE_ShowIngredientList(playerid);
+        if(listitem==2)
         {
             mysql_format(g_SQL,query,sizeof(query),
                 "UPDATE faction_craft_recipes SET enabled=1-enabled WHERE id=%d AND faction_id=%d AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'table.manage')=1)",
@@ -840,7 +1155,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
             mysql_tquery(g_SQL,query,"FE_OnRecipeSaved","dd",playerid,FE_PlayerDbId[playerid]);
             return 1;
         }
-        if(listitem==2)
+        if(listitem==3)
         {
             mysql_format(g_SQL,query,sizeof(query),
                 "DELETE FROM faction_craft_recipes WHERE id=%d AND faction_id=%d AND (%d>=5 OR Faction_HasPermission(faction_id,%d,'table.manage')=1)",
