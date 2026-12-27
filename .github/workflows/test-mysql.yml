@@ -2,6 +2,11 @@ name: Test Hosting MySQL Connection
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/faction-bridge
+    paths:
+      - ".github/workflows/test-mysql.yml"
 
 permissions:
   contents: read
