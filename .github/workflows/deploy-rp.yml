@@ -1,0 +1,165 @@
+name: Deploy compiled AMX to RP hosting
+
+on:
+  workflow_run:
+    workflows:
+      - Compile SA-MP Pawn
+      - Compile SA-MP Pawn Gamemode
+    types:
+      - completed
+    branches:
+      - '**'
+  workflow_dispatch:
+
+concurrency:
+  group: rp-production-deploy
+  cancel-in-progress: false
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  deploy:
+    name: Backup, verify, and deploy arch.amx
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       (github.event.workflow_run.event == 'push' ||
+        github.event.workflow_run.event == 'workflow_dispatch'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download AMX from the completed compile run
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: archantum-pawn-build
+          path: build
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Download AMX from the manually selected run
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          echo "::error::Manual deployment is disabled until a specific successful build artifact is selected."
+          exit 1
+
+      - name: Validate artifact and prepare SFTP client
+        env:
+          SFTP_USERNAME: ${{ secrets.RP_SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.RP_SFTP_PASSWORD }}
+          SFTP_KNOWN_HOSTS: ${{ secrets.RP_SFTP_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SFTP_USERNAME" || { echo "::error::Missing secret RP_SFTP_USERNAME"; exit 1; }
+          test -n "$SFTP_PASSWORD" || { echo "::error::Missing secret RP_SFTP_PASSWORD"; exit 1; }
+          test -n "$SFTP_KNOWN_HOSTS" || { echo "::error::Missing secret RP_SFTP_KNOWN_HOSTS"; exit 1; }
+          mkdir -p "$HOME/.ssh"
+          printf '%s\n' "$SFTP_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check 'paramiko==3.5.1'
+          find build -type f -name arch.amx -size +0c -print -quit | grep -q .
+          count=$(find build -type f -name arch.amx -size +0c | wc -l)
+          test "$count" -eq 1 || { echo "::error::Expected exactly one non-empty arch.amx in artifact; found $count"; exit 1; }
+
+      - name: Backup and atomically replace production AMX
+        env:
+          SFTP_USERNAME: ${{ secrets.RP_SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.RP_SFTP_PASSWORD }}
+          SFTP_KNOWN_HOSTS: ${{ secrets.RP_SFTP_KNOWN_HOSTS }}
+          SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          .venv/bin/python <<'PY'
+          import hashlib
+          import os
+          import pathlib
+          import time
+          import paramiko
+
+          host = "node.viancloud.my.id"
+          port = 2022
+          remote = "/gamemodes/arch.amx"
+          files = list(pathlib.Path("build").rglob("arch.amx"))
+          if len(files) != 1 or not files[0].is_file() or files[0].stat().st_size == 0:
+              raise SystemExit("Expected exactly one non-empty arch.amx artifact")
+          local = files[0]
+          expected = hashlib.sha256(local.read_bytes()).hexdigest()
+          branch = os.environ.get("SOURCE_BRANCH") or "manual"
+          commit = (os.environ.get("SOURCE_SHA") or "manual")[:12]
+          stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
+          temp = f"/gamemodes/.arch.amx.{commit}.tmp"
+          backup = f"/gamemodes/arch.amx.backup.{stamp}.{commit}"
+
+          known_hosts = pathlib.Path.home() / ".ssh" / "known_hosts"
+          client = paramiko.SSHClient()
+          client.load_host_keys(str(known_hosts))
+          client.set_missing_host_key_policy(paramiko.RejectPolicy())
+
+          client.connect(
+              hostname=host, port=port,
+              username=os.environ["SFTP_USERNAME"],
+              password=os.environ["SFTP_PASSWORD"],
+              look_for_keys=False, allow_agent=False,
+              timeout=20, banner_timeout=20, auth_timeout=20,
+          )
+          sftp = client.open_sftp()
+          moved_old = False
+          installed_new = False
+          try:
+              # Upload to a temporary path; production remains untouched so far.
+              try:
+                  sftp.remove(temp)
+              except FileNotFoundError:
+                  pass
+              sftp.put(str(local), temp, confirm=True)
+
+              # Verify bytes by downloading the uploaded temporary file.
+              check = pathlib.Path("build") / "remote-temp-check.amx"
+              sftp.get(temp, str(check))
+              actual = hashlib.sha256(check.read_bytes()).hexdigest()
+              check.unlink(missing_ok=True)
+              if actual != expected:
+                  raise RuntimeError(f"Temporary upload SHA-256 mismatch: local={expected}, remote={actual}")
+
+              # Preserve the previous production file before replacing it.
+              try:
+                  sftp.stat(remote)
+                  sftp.rename(remote, backup)
+                  moved_old = True
+              except FileNotFoundError:
+                  pass
+
+              try:
+                  sftp.rename(temp, remote)
+                  installed_new = True
+                  final_check = pathlib.Path("build") / "remote-final-check.amx"
+                  sftp.get(remote, str(final_check))
+                  final_hash = hashlib.sha256(final_check.read_bytes()).hexdigest()
+                  final_check.unlink(missing_ok=True)
+                  if final_hash != expected:
+                      raise RuntimeError(f"Final production SHA-256 mismatch: expected={expected}, actual={final_hash}")
+              except Exception:
+                  # Roll back if the new production file could not be verified.
+                  if installed_new:
+                      try:
+                          sftp.remove(remote)
+                      except Exception:
+                          pass
+                  if moved_old:
+                      sftp.rename(backup, remote)
+                      moved_old = False
+                  raise
+
+              print(f"DEPLOY_OK branch={branch} commit={commit}")
+              print(f"TARGET={remote}")
+              print(f"SHA256={expected}")
+              print(f"BACKUP={backup if moved_old else 'none (no previous file)'}")
+          finally:
+              sftp.close()
+              client.close()
+          PY
