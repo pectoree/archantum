@@ -130,7 +130,9 @@ jobs:
           path: build
 
       - name: Install SFTP client library
-        run: python3 -m pip install --disable-pip-version-check paramiko
+        run: |
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check paramiko
 
       - name: Upload only /gamemodes/arch.amx over verified SFTP
         env:
@@ -144,7 +146,7 @@ jobs:
           test -n "$SFTP_PASSWORD" || { echo "::error::GitHub Secret RP_SFTP_PASSWORD belum diatur."; exit 1; }
           test -n "$SFTP_KNOWN_HOSTS" || { echo "::error::GitHub Secret RP_SFTP_KNOWN_HOSTS belum diatur."; exit 1; }
 
-          python3 <<'PY'
+          .venv/bin/python <<'PY'
           import os
           import pathlib
           import paramiko
