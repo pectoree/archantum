@@ -1515,7 +1515,7 @@ public FC_OnServicePointSaved(playerid,playerdbid,factionid)
     if(mysql_errno(g_SQL)||cache_affected_rows()<1)
         return Error(playerid,"Service Point gagal disimpan. Periksa permission atau database.");
     FactionCore_Log(factionid,playerdbid,"SERVICE_POINT_EDIT",FC_ServicePointCodes[playerid][FC_ServicePointSelected[playerid]]);
-    Info(playerid,"Reward %s diperbarui: %d point per layanan.",
+    SendClientMessageEx(playerid,COLOR_WHITE,"Reward %s diperbarui: %d point per layanan.",
         FC_ServicePointLabels[playerid][FC_ServicePointSelected[playerid]],
         FC_ServicePointAmounts[playerid][FC_ServicePointSelected[playerid]]);
     return FactionCore_ShowServicePoints(playerid);
@@ -1540,7 +1540,7 @@ public FC_OnServicePointsAwarded(playerid,playerdbid,factionid)
     cache_get_value_name_int(0,"total_points",total);
     if(success&&IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid&&
         pData[playerid][pFaction]==factionid)
-        Info(playerid,"Service Points +%d. Total faction points kamu: %d.",awarded,total);
+        SendClientMessageEx(playerid,COLOR_WHITE,"Service Points +%d. Total faction points kamu: %d.",awarded,total);
     return 1;
 }
 stock FactionCore_ShowManagementMenu(playerid)
@@ -2441,6 +2441,8 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             FC_ServicePointSelected[playerid]<0||
             FC_ServicePointSelected[playerid]>=FC_ServicePointCount[playerid])
             return Error(playerid,"Sesi Service Points sudah berubah.");
+        if(points==FC_ServicePointAmounts[playerid][FC_ServicePointSelected[playerid]])
+            return FactionCore_ShowServicePoints(playerid);
         FC_ServicePointAmounts[playerid][FC_ServicePointSelected[playerid]]=points;
         mysql_format(g_SQL,query,sizeof(query),
             "INSERT INTO faction_service_point_settings(faction_id,service_code,point_amount,enabled,updated_at) SELECT f.id,'%e',%d,1,NOW() FROM factions f WHERE f.id=%d AND f.is_active=1 AND (%d>=5 OR Faction_HasPermission(f.id,%d,'service.points.manage')=1) ON DUPLICATE KEY UPDATE point_amount=VALUES(point_amount),enabled=1,updated_at=NOW()",

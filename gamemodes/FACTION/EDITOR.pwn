@@ -908,23 +908,7 @@ stock FE_LoadStorageStock(playerid)
         return Error(playerid,"Manage Storage Stock hanya untuk Admin Level 5+.");
     new query[1800];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT stock_type,item_key,display_name,quantity FROM ("
-        "SELECT c.item_type AS stock_type,c.item_key,c.display_name,COALESCE(s.quantity,0) AS quantity "
-        "FROM faction_storage_catalog c LEFT JOIN faction_storage s ON s.faction_id=c.faction_id AND s.item_type=c.item_type AND s.item_key=c.item_key "
-        "WHERE c.faction_id=%d AND c.enabled=1 "
-        "UNION "
-        "SELECT r.storage_type AS stock_type,r.output_key AS item_key,r.output_key AS display_name,COALESCE(s.quantity,0) AS quantity "
-        "FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=r.storage_type AND s.item_key=r.output_key "
-        "WHERE r.faction_id=%d AND r.output_kind='ITEM' AND r.enabled=1 "
-        "UNION "
-        "SELECT 'WEAPON' AS stock_type,CAST(w.weapon_id AS CHAR) AS item_key,CONCAT('Weapon ',w.weapon_id) AS display_name,COALESCE(s.quantity,0) AS quantity "
-        "FROM faction_weapon_settings w LEFT JOIN faction_storage s ON s.faction_id=w.faction_id AND s.item_type='WEAPON' AND s.item_key=CAST(w.weapon_id AS CHAR) "
-        "WHERE w.faction_id=%d AND w.enabled=1 "
-        "UNION "
-        "SELECT 'ARMOR' AS stock_type,'ARMOR' AS item_key,'Faction Armor' AS display_name,COALESCE(s.quantity,0) AS quantity "
-        "FROM factions f LEFT JOIN faction_storage s ON s.faction_id=f.id AND s.item_type='ARMOR' AND s.item_key='ARMOR' "
-        "WHERE f.id=%d AND f.is_active=1 AND (s.id IS NOT NULL OR EXISTS(SELECT 1 FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.output_kind='ARMOR' AND r.enabled=1))"
-        ") AS configured_stock ORDER BY stock_type,display_name,item_key LIMIT 64",
+        "SELECT stock_type,item_key,display_name,quantity FROM (SELECT c.item_type AS stock_type,c.item_key,c.display_name,COALESCE(s.quantity,0) AS quantity FROM faction_storage_catalog c LEFT JOIN faction_storage s ON s.faction_id=c.faction_id AND s.item_type=c.item_type AND s.item_key=c.item_key WHERE c.faction_id=%d AND c.enabled=1 UNION SELECT r.storage_type AS stock_type,r.output_key AS item_key,r.output_key AS display_name,COALESCE(s.quantity,0) AS quantity FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=r.storage_type AND s.item_key=r.output_key WHERE r.faction_id=%d AND r.output_kind='ITEM' AND r.enabled=1 UNION SELECT 'WEAPON' AS stock_type,CAST(w.weapon_id AS CHAR) AS item_key,CONCAT('Weapon ',w.weapon_id) AS display_name,COALESCE(s.quantity,0) AS quantity FROM faction_weapon_settings w LEFT JOIN faction_storage s ON s.faction_id=w.faction_id AND s.item_type='WEAPON' AND s.item_key=CAST(w.weapon_id AS CHAR) WHERE w.faction_id=%d AND w.enabled=1 UNION SELECT 'ARMOR' AS stock_type,'ARMOR' AS item_key,'Faction Armor' AS display_name,COALESCE(s.quantity,0) AS quantity FROM factions f LEFT JOIN faction_storage s ON s.faction_id=f.id AND s.item_type='ARMOR' AND s.item_key='ARMOR' WHERE f.id=%d AND f.is_active=1 AND (s.id IS NOT NULL OR EXISTS(SELECT 1 FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.output_kind='ARMOR' AND r.enabled=1))) AS configured_stock ORDER BY stock_type,display_name,item_key LIMIT 64",
         FE_Faction[playerid],FE_Faction[playerid],FE_Faction[playerid],FE_Faction[playerid]);
     mysql_tquery(g_SQL,query,"FE_OnStorageStockLoaded","dd",playerid,FE_PlayerDbId[playerid]);
     return 1;
@@ -977,14 +961,7 @@ stock FE_SaveStorageStock(playerid,index,quantity)
     if(strcmp(type,"WEAPON",true)&&strcmp(type,"ARMOR",true))
         weight=Inventory_GetItemWeight(key);
     mysql_format(g_SQL,query,sizeof(query),
-        "INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at) "
-        "SELECT f.id,'%e','%e',%d,CASE WHEN '%e' IN ('WEAPON','ARMOR') THEN 0 "
-        "ELSE COALESCE(NULLIF((SELECT MAX(r.output_weight) FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.storage_type='%e' AND r.output_key='%e'),0),%d) END,NOW() "
-        "FROM factions f WHERE f.id=%d AND f.is_active=1 AND ("
-        "('%e'='WEAPON' AND EXISTS(SELECT 1 FROM faction_weapon_settings w WHERE w.faction_id=f.id AND CAST(w.weapon_id AS CHAR)='%e' AND w.enabled=1)) "
-        "OR ('%e'='ARMOR' AND (EXISTS(SELECT 1 FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.output_kind='ARMOR' AND r.enabled=1) OR EXISTS(SELECT 1 FROM faction_storage z WHERE z.faction_id=f.id AND z.item_type='ARMOR' AND z.item_key='ARMOR'))) "
-        "OR ('%e' NOT IN ('WEAPON','ARMOR') AND (EXISTS(SELECT 1 FROM faction_storage_catalog c WHERE c.faction_id=f.id AND c.item_type='%e' AND c.item_key='%e' AND c.enabled=1) OR EXISTS(SELECT 1 FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.storage_type='%e' AND r.output_key='%e' AND r.enabled=1)))"
-        ") ON DUPLICATE KEY UPDATE quantity=VALUES(quantity),unit_weight=VALUES(unit_weight),updated_at=NOW()",
+        "INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at) SELECT f.id,'%e','%e',%d,CASE WHEN '%e' IN ('WEAPON','ARMOR') THEN 0 ELSE COALESCE(NULLIF((SELECT MAX(r.output_weight) FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.storage_type='%e' AND r.output_key='%e'),0),%d) END,NOW() FROM factions f WHERE f.id=%d AND f.is_active=1 AND (('%e'='WEAPON' AND EXISTS(SELECT 1 FROM faction_weapon_settings w WHERE w.faction_id=f.id AND CAST(w.weapon_id AS CHAR)='%e' AND w.enabled=1)) OR ('%e'='ARMOR' AND (EXISTS(SELECT 1 FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.output_kind='ARMOR' AND r.enabled=1) OR EXISTS(SELECT 1 FROM faction_storage z WHERE z.faction_id=f.id AND z.item_type='ARMOR' AND z.item_key='ARMOR'))) OR ('%e' NOT IN ('WEAPON','ARMOR') AND (EXISTS(SELECT 1 FROM faction_storage_catalog c WHERE c.faction_id=f.id AND c.item_type='%e' AND c.item_key='%e' AND c.enabled=1) OR EXISTS(SELECT 1 FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.storage_type='%e' AND r.output_key='%e' AND r.enabled=1)))) ON DUPLICATE KEY UPDATE quantity=VALUES(quantity),unit_weight=VALUES(unit_weight),updated_at=NOW()",
         type,key,quantity,type,type,key,weight,FE_Faction[playerid],
         type,key,type,type,type,key,type,key);
     mysql_tquery(g_SQL,query,"FE_OnStorageStockSaved","dd",playerid,FE_PlayerDbId[playerid]);
