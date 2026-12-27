@@ -1,0 +1,8 @@
+{
+  "request_id": "tdlist-20261227-arch02",
+  "tool_name": "textdraw_list",
+  "confirm": true,
+  "arguments": {
+    "project": "archantum-test"
+  }
+}

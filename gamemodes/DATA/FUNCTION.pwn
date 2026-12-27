@@ -439,11 +439,13 @@ function BankRek(playerid, brek)
 	}
 	else
 	{
-		new query[128];
-	    mysql_format(g_SQL, query, sizeof(query), "UPDATE players SET brek='%d' WHERE reg_id=%d", brek, pData[playerid][pID]);
-		mysql_tquery(g_SQL, query);
+		new expiry=gettime()+2592000,query[192];
+	    mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET brek='%d',bankcard_expiry=%d WHERE reg_id=%d",brek,expiry,pData[playerid][pID]);
+		mysql_tquery(g_SQL,query);
 		Government_Credit(500,pData[playerid][pID],"BANK_ACCOUNT");
-		pData[playerid][pBankRek] = brek;
+		pData[playerid][pBankRek]=brek;
+        pData[playerid][pBankCardExpiry]=expiry;
+        Info(playerid,"Rekening bank berhasil dibuat. Arch Bank Card otomatis aktif selama 30 hari.");
 	}
     return true;
 }

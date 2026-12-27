@@ -138,11 +138,12 @@ public FT_OnGunPoint(playerid,dbid,factionid)
     cache_get_value_name_float(0,"posz",FT_PointZ[playerid]);
     cache_get_value_name_int(0,"world",FT_PointWorld[playerid]);
     cache_get_value_name_int(0,"interior",FT_PointInterior[playerid]);
-    new query[1024];
+    new query[2048];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT r.id,r.output_kind,r.storage_type,r.output_key,r.output_quantity,COALESCE(s.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until,COALESCE(GROUP_CONCAT(CONCAT(i.item_key,' x',i.quantity,' (stock ',COALESCE(ing.quantity,0),')') ORDER BY i.item_key SEPARATOR ', '),'No ingredients') AS ingredients FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=CASE r.output_kind WHEN 'ITEM' THEN r.storage_type WHEN 'WEAPON' THEN 'WEAPON' ELSE 'ARMOR' END AND s.item_key=CASE r.output_kind WHEN 'ITEM' THEN r.output_key WHEN 'WEAPON' THEN r.output_key ELSE 'ARMOR' END LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('CFG',r.id) LEFT JOIN faction_craft_ingredients i ON i.recipe_id=r.id LEFT JOIN faction_storage ing ON ing.faction_id=r.faction_id AND ing.item_type=i.item_type AND ing.item_key=i.item_key WHERE r.faction_id=%d AND r.table_type='GUN' AND r.enabled=1 GROUP BY r.id,r.output_kind,r.storage_type,r.output_key,r.output_quantity,s.quantity,c.cooldown_until ORDER BY r.id LIMIT %d",
         pData[playerid][pFaction],FT_MAX_CONFIG_RECIPES);
-    mysql_tquery(g_SQL,query,"FT_OnConfigList","ddd",playerid,dbid,factionid);
+    if(!mysql_tquery(g_SQL,query,"FT_OnConfigList","ddd",playerid,dbid,factionid))
+        return Error(playerid,"Query Gun Table gagal dimasukkan ke database.");
     return 1;
 }
 forward FT_OnConfigList(playerid,dbid,factionid);
@@ -160,7 +161,7 @@ public FT_OnConfigList(playerid,dbid,factionid)
     }
     FT_ConfigCount[playerid]=cache_num_rows();
     if(!FT_ConfigCount[playerid]) return Error(playerid,"Recipe Gun Table belum diatur melalui /editfaction.");
-    new list[8192],line[768],kind[12],key[48],storage[32],ingredients[512],output[96];
+    new list[24576],line[768],kind[12],key[48],storage[32],ingredients[512],output[96];
     format(list,sizeof(list),"OUTPUT\tSTOCK\tMATERIALS REQUIRED\tCOOLDOWN\n");
     for(new i;i<FT_ConfigCount[playerid]&&i<FT_MAX_CONFIG_RECIPES;i++)
     {

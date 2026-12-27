@@ -3462,15 +3462,94 @@ CMD:setleader(playerid, params[])
 
 new AD_CertCode[MAX_PLAYERS][24];
 
+stock AD_SaveBankCard(adminid,admindbid,targetid,targetdbid,days,rek,createaccount)
+{
+    if(!IsPlayerConnected(adminid)||pData[adminid][pID]!=admindbid||
+        pData[adminid][pAdmin]<5||!IsPlayerConnected(targetid)||
+        !pData[targetid][IsLoggedIn]||pData[targetid][pID]!=targetdbid)
+        return 0;
+    new expiry=gettime()+(days*86400),query[256];
+    if(createaccount)
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE players SET brek=%d,bankcard_expiry=%d WHERE reg_id=%d AND COALESCE(brek,0)=0",
+            rek,expiry,targetdbid);
+    else
+        mysql_format(g_SQL,query,sizeof(query),
+            "UPDATE players SET bankcard_expiry=%d WHERE reg_id=%d AND brek=%d",
+            expiry,targetdbid,rek);
+    if(!mysql_tquery(g_SQL,query,"AD_OnBankCardSaved","ddddddd",
+        adminid,admindbid,targetid,targetdbid,days,rek,createaccount))
+        return Error(adminid,"Query Arch Bank Card gagal dijalankan.");
+    return 1;
+}
+forward AD_OnBankRekCheck(adminid,admindbid,targetid,targetdbid,days,rek);
+public AD_OnBankRekCheck(adminid,admindbid,targetid,targetdbid,days,rek)
+{
+    if(!IsPlayerConnected(adminid)||pData[adminid][pID]!=admindbid||
+        pData[adminid][pAdmin]<5||!IsPlayerConnected(targetid)||
+        !pData[targetid][IsLoggedIn]||pData[targetid][pID]!=targetdbid||
+        pData[targetid][pBankRek]>0) return 1;
+    if(mysql_errno(g_SQL))
+        return Error(adminid,"Pemeriksaan nomor rekening gagal. Arch Bank Card belum dibuat.");
+    if(cache_num_rows())
+    {
+        new nextRek=RandomEx(111111,999999)+targetdbid,query[192];
+        mysql_format(g_SQL,query,sizeof(query),
+            "SELECT brek FROM players WHERE brek=%d LIMIT 1",nextRek);
+        if(!mysql_tquery(g_SQL,query,"AD_OnBankRekCheck","dddddd",
+            adminid,admindbid,targetid,targetdbid,days,nextRek))
+            return Error(adminid,"Pencarian nomor rekening pengganti gagal.");
+        return 1;
+    }
+    return AD_SaveBankCard(adminid,admindbid,targetid,targetdbid,days,rek,1);
+}
+forward AD_OnBankCardSaved(adminid,admindbid,targetid,targetdbid,days,rek,createaccount);
+public AD_OnBankCardSaved(adminid,admindbid,targetid,targetdbid,days,rek,createaccount)
+{
+    if(!IsPlayerConnected(adminid)||pData[adminid][pID]!=admindbid||
+        !IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn]||
+        pData[targetid][pID]!=targetdbid) return 1;
+    if(mysql_errno(g_SQL)||cache_affected_rows()<1)
+        return Error(adminid,"Penerbitan Arch Bank Card gagal. Periksa rekening target dan MySQL log.");
+    if(createaccount) pData[targetid][pBankRek]=rek;
+    pData[targetid][pBankCardExpiry]=gettime()+(days*86400);
+    new detail[96];
+    format(detail,sizeof(detail),"ARCH_BANK_CARD %d days | REK %d",days,rek);
+    StaffCommandLog("GIVEBANKCARD",adminid,targetid,detail);
+    Info(adminid,"Arch Bank Card diberikan kepada %s selama %d hari.%s",
+        pData[targetid][pName],days,createaccount?" Rekening bank baru juga dibuat.":"");
+    Info(targetid,"Admin %s memberikan Arch Bank Card selama %d hari.%s",
+        pData[adminid][pName],days,createaccount?" Rekening bank kamu dibuat otomatis.":"");
+    InfoTD_MSG(targetid,3500,"~g~ARCH BANK CARD ACTIVE");
+    return 1;
+}
+stock AD_GiveBankCard(adminid,targetid,days)
+{
+    if(pData[targetid][pBankRek]>0)
+        return AD_SaveBankCard(adminid,pData[adminid][pID],targetid,
+            pData[targetid][pID],days,pData[targetid][pBankRek],0);
+    new rek=RandomEx(111111,999999)+pData[targetid][pID],query[192];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT brek FROM players WHERE brek=%d LIMIT 1",rek);
+    if(!mysql_tquery(g_SQL,query,"AD_OnBankRekCheck","dddddd",
+        adminid,pData[adminid][pID],targetid,pData[targetid][pID],days,rek))
+        return Error(adminid,"Query pembuatan rekening Arch Bank gagal.");
+    Info(adminid,"Memproses rekening dan Arch Bank Card untuk %s...",pData[targetid][pName]);
+    return 1;
+}
 CMD:givecard(playerid,params[])
 {
-    new targetid,days;
+    new targetid,days,cardtype[8];
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
-    if(sscanf(params,"uD(30)",targetid,days))
-        return Usage(playerid,"/givecard [playerid/PartOfName] [days]");
+    if(sscanf(params,"uD(30)S[8](id)",targetid,days,cardtype))
+        return Usage(playerid,"/givecard [playerid/PartOfName] [days] [id|bank]");
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
         return Error(playerid,"Target harus online dan sudah login.");
     if(days<1||days>3650) return Error(playerid,"Masa berlaku harus 1 sampai 3650 hari.");
+    if(!strcmp(cardtype,"bank",true))
+        return AD_GiveBankCard(playerid,targetid,days);
+    if(strcmp(cardtype,"id",true))
+        return Usage(playerid,"/givecard [playerid/PartOfName] [days] [id|bank]");
     pData[targetid][pIDCard]=1;
     pData[targetid][pIDCardTime]=gettime()+(days*86400);
     UpdatePlayerData(targetid);

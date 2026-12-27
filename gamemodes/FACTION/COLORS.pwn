@@ -447,7 +447,7 @@ stock FC_ColorOpenGrid(playerid,mode,page)
     PlayerTextDrawSetSelectable(playerid,FC_ColorTitle[playerid],0);
 
     FC_ColorHint[playerid]=CreatePlayerTextDraw(playerid,154.0,80.0,
-        mode==0?"Tap a color to view its name and HEX value":"Tap a color to view its vehicle color ID and HEX");
+        mode==0?"Select a swatch to inspect its name, HEX and RGB":"Select a swatch to inspect vehicle color ID, HEX and RGB");
     PlayerTextDrawFont(playerid,FC_ColorHint[playerid],1);
     PlayerTextDrawLetterSize(playerid,FC_ColorHint[playerid],0.15,0.8);
     PlayerTextDrawTextSize(playerid,FC_ColorHint[playerid],340.0,15.0);
@@ -473,8 +473,8 @@ stock FC_ColorOpenGrid(playerid,mode,page)
         FC_ColorCells[playerid][i]=CreatePlayerTextDraw(playerid,
             181.0+(float(col)*69.0),108.0+(float(row)*42.0),label);
         PlayerTextDrawFont(playerid,FC_ColorCells[playerid][i],1);
-        PlayerTextDrawLetterSize(playerid,FC_ColorCells[playerid][i],0.16,0.78);
-        PlayerTextDrawTextSize(playerid,FC_ColorCells[playerid][i],64.0,35.0);
+        PlayerTextDrawLetterSize(playerid,FC_ColorCells[playerid][i],0.17,0.82);
+        PlayerTextDrawTextSize(playerid,FC_ColorCells[playerid][i],68.0,38.0);
         PlayerTextDrawAlignment(playerid,FC_ColorCells[playerid][i],2);
         PlayerTextDrawUseBox(playerid,FC_ColorCells[playerid][i],1);
         PlayerTextDrawBoxColor(playerid,FC_ColorCells[playerid][i],FC_ColorRgba(rgb));
@@ -495,13 +495,15 @@ stock FC_ColorOpenGrid(playerid,mode,page)
     for(new b;b<3;b++)
     {
         PlayerTextDrawFont(playerid,buttons[b],1);
-        PlayerTextDrawLetterSize(playerid,buttons[b],0.17,0.85);
-        PlayerTextDrawTextSize(playerid,buttons[b],70.0,24.0);
+        PlayerTextDrawLetterSize(playerid,buttons[b],0.19,0.95);
+        PlayerTextDrawTextSize(playerid,buttons[b],78.0,28.0);
+        PlayerTextDrawAlignment(playerid,buttons[b],2);
         PlayerTextDrawUseBox(playerid,buttons[b],1);
-        PlayerTextDrawBoxColor(playerid,buttons[b],0x36495DFF);
-        PlayerTextDrawBackgroundColor(playerid,buttons[b],0x000000FF);
-        PlayerTextDrawColor(playerid,buttons[b],0xFFFFFFFF);
+        PlayerTextDrawBoxColor(playerid,buttons[b],b==2?0x8E4148FF:0xA87B32FF);
+        PlayerTextDrawBackgroundColor(playerid,buttons[b],0x18283BFF);
+        PlayerTextDrawColor(playerid,buttons[b],0xF7F8FAFF);
         PlayerTextDrawSetOutline(playerid,buttons[b],0);
+        PlayerTextDrawSetShadow(playerid,buttons[b],1);
         PlayerTextDrawSetSelectable(playerid,buttons[b],1);
     }
     FC_ColorPageText[playerid]=CreatePlayerTextDraw(playerid,340.0,329.0,"1/1");

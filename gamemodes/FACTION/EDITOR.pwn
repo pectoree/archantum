@@ -635,11 +635,12 @@ stock FE_ParseRegistryItem(const input[],itemName[],itemSize,&modelid,&itemid,&q
 }
 stock FE_LoadRecipes(playerid)
 {
-    new query[384];
+    new query[1024];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT r.id,r.output_kind,r.storage_type,r.output_key,r.output_quantity,r.enabled,COALESCE(GROUP_CONCAT(CONCAT(i.item_key,' x',i.quantity) ORDER BY i.item_key SEPARATOR ', '),'None') AS ingredients FROM faction_craft_recipes r LEFT JOIN faction_craft_ingredients i ON i.recipe_id=r.id WHERE r.faction_id=%d AND r.table_type='%e' GROUP BY r.id,r.output_kind,r.storage_type,r.output_key,r.output_quantity,r.enabled ORDER BY r.id LIMIT %d",
         FE_Faction[playerid],FE_TableType[playerid],FE_MAX_RECIPES);
-    mysql_tquery(g_SQL,query,"FE_OnRecipesLoaded","dd",playerid,FE_PlayerDbId[playerid]);
+    if(!mysql_tquery(g_SQL,query,"FE_OnRecipesLoaded","dd",playerid,FE_PlayerDbId[playerid]))
+        return Error(playerid,"Query Manage Recipes gagal dimasukkan ke database.");
     return 1;
 }
 forward FE_OnRecipesLoaded(playerid,playerdbid);
@@ -647,7 +648,7 @@ public FE_OnRecipesLoaded(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid) return 1;
     if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat recipe Table faction.");
-    new list[4096],line[640],kind[12],storage[32],key[48],ingredients[400],output[80];
+    new list[24576],line[640],kind[12],storage[32],key[48],ingredients[400],output[80];
     FE_RecipeCount[playerid]=0;
     format(list,sizeof(list),"ID\tOUTPUT\tREQUIRED INGREDIENTS\tSTATUS\n");
     for(new i;i<cache_num_rows()&&i<FE_MAX_RECIPES;i++)
@@ -681,9 +682,8 @@ public FE_OnRecipesLoaded(playerid,playerdbid)
         strcat(list,line,sizeof(list));
     }
     if(!FE_RecipeCount[playerid])
-        return ShowPlayerDialog(playerid,FE_RECIPE_LIST,DIALOG_STYLE_MSGBOX,"Faction Table Recipes",
-            "Belum ada output untuk Table ini. Pilih Add Output untuk membuat output dan daftar bahan yang diperlukan.",
-            "Back","");
+        return ShowPlayerDialog(playerid,FE_RECIPE_LIST,DIALOG_STYLE_LIST,"Recipe Manage - Empty",
+            "Add First Output\nBack to Table Menu","Select","Back");
     return ShowPlayerDialog(playerid,FE_RECIPE_LIST,DIALOG_STYLE_TABLIST_HEADERS,
         "Faction Table Recipes",list,"Manage","Back");
 }
@@ -816,8 +816,12 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
     }
     if(dialogid==FE_RECIPE_LIST)
     {
-        if(!FE_RecipeCount[playerid]) return FE_ShowTableActions(playerid);
         if(!response) return FE_ShowTableActions(playerid);
+        if(!FE_RecipeCount[playerid])
+        {
+            if(listitem==0) return FE_ShowRecipeInput(playerid);
+            return FE_ShowTableActions(playerid);
+        }
         if(listitem<0||listitem>=FE_RecipeCount[playerid]) return Error(playerid,"Recipe tidak valid.");
         FE_RecipeSelected[playerid]=FE_RecipeIds[playerid][listitem];
         return FE_ShowRecipeActions(playerid);

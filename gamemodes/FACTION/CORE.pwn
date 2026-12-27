@@ -38,6 +38,8 @@ forward FactionServices_InvoicePaid(playerid,invoiceid);
 #define FC_LOG_CATEGORIES 31100
 #define FC_LOG_ENTRIES 31101
 #define FC_LOG_DETAIL 31102
+#define FC_LOG_ACTIONS 31103
+#define FC_LOG_CLEAR_CONFIRM 31104
 
 forward FactionTable_AdminEdit(playerid,factionid);
 forward FactionPerm_ShowTiersForFaction(playerid,factionid);
@@ -1104,7 +1106,7 @@ public FactionCore_OnCreate(playerid)
     mysql_tquery(g_SQL,query);
     format(query,sizeof(query),"INSERT IGNORE INTO faction_services(faction_id,service_code,service_name,price,enabled) SELECT %d,'import_marijuana','Import Marijuana',0,1 FROM factions WHERE id=%d AND type='MD'",factionid,factionid);
     mysql_tquery(g_SQL,query);
-    format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT %d,r.rank_level,p.permission_key,IF(p.permission_key IN ('service.staff','locker.access','locker.duty','locker.uniform','locker.weapon','locker.armor','locker.medical','locker.items','vehicle.access','vehicle.repair','arrest.use'),1,IF(r.rank_level=(SELECT MAX(rx.rank_level) FROM faction_ranks rx WHERE rx.faction_id=r.faction_id),1,0)) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'service.staff' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'locker.access' UNION ALL SELECT 'locker.duty' UNION ALL SELECT 'locker.uniform' UNION ALL SELECT 'locker.weapon' UNION ALL SELECT 'locker.armor' UNION ALL SELECT 'locker.medical' UNION ALL SELECT 'locker.items' UNION ALL SELECT 'vehicle.manage' UNION ALL SELECT 'vehicle.access' UNION ALL SELECT 'vehicle.repair' UNION ALL SELECT 'arrest.use') p WHERE r.faction_id=%d",factionid,factionid);
+    format(query,sizeof(query),"INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT %d,r.rank_level,p.permission_key,IF(p.permission_key IN ('service.staff','locker.access','locker.duty','locker.uniform','locker.weapon','locker.armor','locker.medical','locker.items','vehicle.access','vehicle.repair','arrest.use'),1,IF(r.rank_level=(SELECT MAX(rx.rank_level) FROM faction_ranks rx WHERE rx.faction_id=r.faction_id),1,0)) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'logs.clear' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'service.staff' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'locker.access' UNION ALL SELECT 'locker.duty' UNION ALL SELECT 'locker.uniform' UNION ALL SELECT 'locker.weapon' UNION ALL SELECT 'locker.armor' UNION ALL SELECT 'locker.medical' UNION ALL SELECT 'locker.items' UNION ALL SELECT 'vehicle.manage' UNION ALL SELECT 'vehicle.access' UNION ALL SELECT 'vehicle.repair' UNION ALL SELECT 'arrest.use') p WHERE r.faction_id=%d",factionid,factionid);
     mysql_tquery(g_SQL,query);
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_SyncRankTiers(%d,0)",factionid);
     mysql_tquery(g_SQL,query);
@@ -1424,9 +1426,9 @@ stock FactionCore_ShowManagementMenu(playerid)
     format(title,sizeof(title),"Management Locker - %s",FC_ManageFactionName[playerid]);
     if(FC_IsGovManage[playerid]||pData[playerid][pAdmin]>=5)
         return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
-            "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration\nPublic Service Prices","Select","Close");
+            "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nPublic Service Prices","Select","Close");
     return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
-        "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nFaction Configuration\nPublic Service Prices","Select","Close");
+        "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nPublic Service Prices","Select","Close");
 }
 forward FactionCore_OnManage(playerid,dbid);
 public FactionCore_OnManage(playerid,dbid)
@@ -2209,11 +2211,25 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return FactionCore_ShowManagementMenu(playerid);
         if(listitem<0||listitem>7) return Error(playerid,"Kategori log tidak valid.");
-        return FactionCore_LoadLogs(playerid,listitem);
+        FC_LogCategory[playerid]=listitem;
+        return FactionCore_ShowLogActions(playerid,listitem);
+    }
+    if(dialogid==FC_LOG_ACTIONS)
+    {
+        if(!response) return FactionCore_ShowLogs(playerid);
+        if(listitem==0) return FactionCore_LoadLogs(playerid,FC_LogCategory[playerid]);
+        if(listitem==1) return FactionCore_RequestLogClear(playerid,FC_LogCategory[playerid],0);
+        return Error(playerid,"Pilihan Faction Logs tidak valid.");
+    }
+    if(dialogid==FC_LOG_CLEAR_CONFIRM)
+    {
+        if(!response) return FactionCore_ShowLogActions(playerid,FC_LogCategory[playerid]);
+        return FactionCore_RequestLogClear(playerid,FC_LogCategory[playerid],1);
     }
     if(dialogid==FC_LOG_ENTRIES)
     {
-        if(!response) return FactionCore_ShowLogs(playerid);
+        if(!response) return FactionCore_ShowLogActions(playerid,FC_LogCategory[playerid]);
+        if(!FC_LogCount[playerid]) return FactionCore_ShowLogActions(playerid,FC_LogCategory[playerid]);
         if(listitem<0||listitem>=FC_LogCount[playerid]||listitem>=FC_MAX_LOGS)
             return Error(playerid,"Log yang dipilih tidak valid.");
         new detail[512];
@@ -2257,12 +2273,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         else if(listitem==3) FactionCore_ShowAccess(playerid);
         else if(listitem==4) FactionCore_ShowLogs(playerid);
         else if(listitem==5) FactionCore_ShowMoneyMenu(playerid);
-        else if(listitem==6)
-        {
-            SetPVarInt(playerid,"FC_CONFIG_RETURN_MANAGE",1);
-            return FactionCore_ShowConfigMenu(playerid);
-        }
-        else if(listitem==7) FactionCore_ShowGovPrices(playerid);
+        else if(listitem==6) FactionCore_ShowGovPrices(playerid);
         return 1;
     }
     if(dialogid==FC_CONFIG_MENU)
@@ -2664,6 +2675,150 @@ public FC_OnLogsAccess(playerid,playerdbid,factionid,ranklevel)
         "All Logs\nMembers & Ranks\nFaction & Points\nFinance\nServices & Tables\nVehicles & Garage\nPermission & Storage\nOther / Unclassified",
         "Open","Back");
 }
+stock FactionCore_LogFilter(filter[],filterSize,category)
+{
+    switch(category)
+    {
+        case 0: format(filter,filterSize,"(h.action NOT LIKE '%%DNA%%')");
+        case 1: format(filter,filterSize,"(h.action LIKE 'MEMBER_%%' OR h.action LIKE 'RANK_%%' OR h.action LIKE 'SETFACTION%%' OR h.action LIKE 'SETLEADER%%' OR h.action IN ('ON_DUTY','OFF_DUTY'))");
+        case 2: format(filter,filterSize,"(h.action LIKE 'FACTION_%%' OR h.action LIKE 'POINT_%%' OR h.action LIKE 'BANK_POINT_%%' OR h.action LIKE 'PAYCHECK_%%' OR h.action LIKE 'GPS_%%')");
+        case 3: format(filter,filterSize,"(h.action LIKE 'MONEY_%%' OR h.action LIKE 'INVOICE_%%' OR h.action LIKE 'TREASURY_%%' OR h.action IN ('BANK_DEPOSIT','BANK_WITHDRAW','DUTY_PAYCHECK'))");
+        case 4: format(filter,filterSize,"(h.action LIKE 'SERVICE_%%' OR h.action LIKE 'TABLE_%%' OR h.action LIKE 'GUN_%%' OR h.action LIKE 'DRUG_%%' OR h.action LIKE 'RESTO_%%' OR h.action LIKE 'PUBLIC_%%' OR h.action LIKE 'ARREST_%%' OR h.action='MARIJUANA_IMPORT' OR h.action IN ('WEAPON_TAKE','ARMOR_TAKE'))");
+        case 5: format(filter,filterSize,"(h.action LIKE 'VEHICLE_%%' OR h.action LIKE 'GARAGE_%%' OR h.action LIKE 'REPAIR_%%' OR h.action LIKE 'BROKE_%%' OR h.action='COMPONENT_DEPOSIT')");
+        case 6: format(filter,filterSize,"(h.action LIKE 'PERMISSION_%%' OR h.action LIKE 'TIER_%%' OR h.action LIKE 'STORAGE_%%' OR h.action LIKE 'LOCKER_%%' OR h.action LIKE 'UNIFORM_%%')");
+        case 7: format(filter,filterSize,"(h.action NOT LIKE 'MEMBER_%%' AND h.action NOT LIKE 'RANK_%%' AND h.action NOT LIKE 'SETFACTION%%' AND h.action NOT LIKE 'SETLEADER%%' AND h.action NOT IN ('ON_DUTY','OFF_DUTY','BANK_DEPOSIT','BANK_WITHDRAW','DUTY_PAYCHECK','WEAPON_TAKE','ARMOR_TAKE','MARIJUANA_IMPORT','COMPONENT_DEPOSIT') AND h.action NOT LIKE 'FACTION_%%' AND h.action NOT LIKE 'POINT_%%' AND h.action NOT LIKE 'BANK_POINT_%%' AND h.action NOT LIKE 'PAYCHECK_%%' AND h.action NOT LIKE 'GPS_%%' AND h.action NOT LIKE 'MONEY_%%' AND h.action NOT LIKE 'INVOICE_%%' AND h.action NOT LIKE 'TREASURY_%%' AND h.action NOT LIKE 'SERVICE_%%' AND h.action NOT LIKE 'TABLE_%%' AND h.action NOT LIKE 'GUN_%%' AND h.action NOT LIKE 'DRUG_%%' AND h.action NOT LIKE 'RESTO_%%' AND h.action NOT LIKE 'PUBLIC_%%' AND h.action NOT LIKE 'ARREST_%%' AND h.action NOT LIKE 'VEHICLE_%%' AND h.action NOT LIKE 'GARAGE_%%' AND h.action NOT LIKE 'REPAIR_%%' AND h.action NOT LIKE 'BROKE_%%' AND h.action NOT LIKE 'PERMISSION_%%' AND h.action NOT LIKE 'TIER_%%' AND h.action NOT LIKE 'STORAGE_%%' AND h.action NOT LIKE 'LOCKER_%%' AND h.action NOT LIKE 'UNIFORM_%%' AND h.action NOT LIKE '%%DNA%%')");
+    }
+    return 1;
+}
+stock FactionCore_LogCategoryName(category,name[],nameSize)
+{
+    switch(category)
+    {
+        case 0: format(name,nameSize,"All Logs");
+        case 1: format(name,nameSize,"Members & Ranks");
+        case 2: format(name,nameSize,"Faction & Points");
+        case 3: format(name,nameSize,"Finance");
+        case 4: format(name,nameSize,"Services & Tables");
+        case 5: format(name,nameSize,"Vehicles & Garage");
+        case 6: format(name,nameSize,"Permission & Storage");
+        case 7: format(name,nameSize,"Other / Unclassified");
+        default: format(name,nameSize,"Unknown");
+    }
+    return 1;
+}
+stock FactionCore_ShowLogActions(playerid,category)
+{
+    if(category<0||category>7) return Error(playerid,"Kategori log tidak valid.");
+    FC_LogCategory[playerid]=category;
+    new title[96];
+    FactionCore_LogCategoryName(category,title,sizeof(title));
+    return ShowPlayerDialog(playerid,FC_LOG_ACTIONS,DIALOG_STYLE_LIST,title,
+        "View Entries\nClear This Category","Select","Back");
+}
+stock FactionCore_RequestLogClear(playerid,category,execute)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pFaction]<1||category<0||category>7)
+        return Error(playerid,"Permintaan clear faction log tidak valid.");
+    FC_LogCategory[playerid]=category;
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT Faction_HasPermission(%d,%d,'logs.clear') AS allowed",
+        pData[playerid][pFaction],pData[playerid][pFactionRank]);
+    if(!mysql_tquery(g_SQL,query,"FC_OnLogClearAccess","dddddd",
+        playerid,pData[playerid][pID],pData[playerid][pFaction],
+        pData[playerid][pFactionRank],category,execute))
+        return Error(playerid,"Query permission logs.clear gagal dijalankan.");
+    return 1;
+}
+forward FC_OnLogClearAccess(playerid,playerdbid,factionid,ranklevel,category,execute);
+public FC_OnLogClearAccess(playerid,playerdbid,factionid,ranklevel,category,execute)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid||
+        pData[playerid][pFactionRank]!=ranklevel||category<0||category>7) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(playerid,"Gagal memvalidasi permission clear logs.");
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission logs.clear.");
+    if(!execute)
+    {
+        new name[48],message[256];
+        FactionCore_LogCategoryName(category,name,sizeof(name));
+        format(message,sizeof(message),
+            "Hapus semua riwayat kategori %s untuk faction ini?\nTindakan ini tidak dapat dibatalkan. Aksi penghapusan tetap dicatat.",
+            name);
+        return ShowPlayerDialog(playerid,FC_LOG_CLEAR_CONFIRM,DIALOG_STYLE_MSGBOX,
+            "Confirm Clear Faction Logs",message,"Clear","Cancel");
+    }
+    new filter[1536],query[3072];
+    if(category==0)
+        mysql_format(g_SQL,query,sizeof(query),
+            "DELETE FROM faction_logs WHERE faction_id=%d",factionid);
+    else
+    {
+        FactionCore_LogFilter(filter,sizeof(filter),category);
+        mysql_format(g_SQL,query,sizeof(query),
+            "DELETE h FROM faction_logs AS h WHERE h.faction_id=%d AND %s",
+            factionid,filter);
+    }
+    if(!mysql_tquery(g_SQL,query,"FC_OnFactionLogsCleared","dddd",
+        playerid,playerdbid,factionid,category))
+        return Error(playerid,"Query penghapusan faction logs gagal dijalankan.");
+    return 1;
+}
+forward FC_OnFactionLogsCleared(playerid,playerdbid,factionid,category);
+public FC_OnFactionLogsCleared(playerid,playerdbid,factionid,category)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        pData[playerid][pFaction]!=factionid) return 1;
+    if(mysql_errno(g_SQL))
+        return Error(playerid,"Faction logs gagal dihapus. Periksa MySQL log.");
+    if(category==0||category==3)
+    {
+        new query[256];
+        mysql_format(g_SQL,query,sizeof(query),
+            "DELETE FROM faction_finance WHERE faction_id=%d",factionid);
+        if(!mysql_tquery(g_SQL,query,"FC_OnFinanceLogsCleared","dddd",
+            playerid,playerdbid,factionid,category))
+            return Error(playerid,"Query penghapusan finance log gagal dijalankan.");
+        return 1;
+    }
+    return FactionCore_SaveLogClearAudit(playerid,playerdbid,factionid,category);
+}
+forward FC_OnFinanceLogsCleared(playerid,playerdbid,factionid,category);
+public FC_OnFinanceLogsCleared(playerid,playerdbid,factionid,category)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        pData[playerid][pFaction]!=factionid) return 1;
+    if(mysql_errno(g_SQL))
+        return Error(playerid,"Riwayat finance faction belum berhasil dibersihkan.");
+    return FactionCore_SaveLogClearAudit(playerid,playerdbid,factionid,category);
+}
+stock FactionCore_SaveLogClearAudit(playerid,playerdbid,factionid,category)
+{
+    new name[48],query[256];
+    FactionCore_LogCategoryName(category,name,sizeof(name));
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO faction_logs (faction_id,actor_id,action,detail,created_at) VALUES (%d,%d,'LOG_CLEAR','%e',NOW())",
+        factionid,playerdbid,name);
+    if(!mysql_tquery(g_SQL,query,"FC_OnLogClearAuditSaved","dddd",
+        playerid,playerdbid,factionid,category))
+        return Error(playerid,"Gagal menyimpan audit clear logs.");
+    return 1;
+}
+forward FC_OnLogClearAuditSaved(playerid,playerdbid,factionid,category);
+public FC_OnLogClearAuditSaved(playerid,playerdbid,factionid,category)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        pData[playerid][pFaction]!=factionid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Log clear selesai, tetapi audit record gagal disimpan.");
+    new name[48];
+    FactionCore_LogCategoryName(category,name,sizeof(name));
+    Info(playerid,"Log kategori %s berhasil dibersihkan. Riwayat tindakan clear tetap disimpan.",name);
+    return FactionCore_LoadLogs(playerid,category);
+}
 stock FactionCore_LoadLogs(playerid,category)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
@@ -2671,17 +2826,7 @@ stock FactionCore_LoadLogs(playerid,category)
         return Error(playerid,"Kategori Faction Logs tidak valid.");
     FC_LogCategory[playerid]=category;
     new filter[1536],query[3072];
-    switch(category)
-    {
-        case 0: format(filter,sizeof(filter),"(h.action NOT LIKE '%%DNA%%')");
-        case 1: format(filter,sizeof(filter),"(h.action LIKE 'MEMBER_%%' OR h.action LIKE 'RANK_%%' OR h.action LIKE 'SETFACTION%%' OR h.action LIKE 'SETLEADER%%' OR h.action IN ('ON_DUTY','OFF_DUTY'))");
-        case 2: format(filter,sizeof(filter),"(h.action LIKE 'FACTION_%%' OR h.action LIKE 'POINT_%%' OR h.action LIKE 'BANK_POINT_%%' OR h.action LIKE 'PAYCHECK_%%' OR h.action LIKE 'GPS_%%')");
-        case 3: format(filter,sizeof(filter),"(h.action LIKE 'MONEY_%%' OR h.action LIKE 'INVOICE_%%' OR h.action LIKE 'TREASURY_%%' OR h.action IN ('BANK_DEPOSIT','BANK_WITHDRAW','DUTY_PAYCHECK'))");
-        case 4: format(filter,sizeof(filter),"(h.action LIKE 'SERVICE_%%' OR h.action LIKE 'TABLE_%%' OR h.action LIKE 'GUN_%%' OR h.action LIKE 'DRUG_%%' OR h.action LIKE 'RESTO_%%' OR h.action LIKE 'PUBLIC_%%' OR h.action LIKE 'ARREST_%%' OR h.action='MARIJUANA_IMPORT' OR h.action IN ('WEAPON_TAKE','ARMOR_TAKE'))");
-        case 5: format(filter,sizeof(filter),"(h.action LIKE 'VEHICLE_%%' OR h.action LIKE 'GARAGE_%%' OR h.action LIKE 'REPAIR_%%' OR h.action LIKE 'BROKE_%%' OR h.action='COMPONENT_DEPOSIT')");
-        case 6: format(filter,sizeof(filter),"(h.action LIKE 'PERMISSION_%%' OR h.action LIKE 'TIER_%%' OR h.action LIKE 'STORAGE_%%' OR h.action LIKE 'LOCKER_%%' OR h.action LIKE 'UNIFORM_%%')");
-        case 7: format(filter,sizeof(filter),"(h.action NOT LIKE 'MEMBER_%%' AND h.action NOT LIKE 'RANK_%%' AND h.action NOT LIKE 'SETFACTION%%' AND h.action NOT LIKE 'SETLEADER%%' AND h.action NOT IN ('ON_DUTY','OFF_DUTY','BANK_DEPOSIT','BANK_WITHDRAW','DUTY_PAYCHECK','WEAPON_TAKE','ARMOR_TAKE','MARIJUANA_IMPORT','COMPONENT_DEPOSIT') AND h.action NOT LIKE 'FACTION_%%' AND h.action NOT LIKE 'POINT_%%' AND h.action NOT LIKE 'BANK_POINT_%%' AND h.action NOT LIKE 'PAYCHECK_%%' AND h.action NOT LIKE 'GPS_%%' AND h.action NOT LIKE 'MONEY_%%' AND h.action NOT LIKE 'INVOICE_%%' AND h.action NOT LIKE 'TREASURY_%%' AND h.action NOT LIKE 'SERVICE_%%' AND h.action NOT LIKE 'TABLE_%%' AND h.action NOT LIKE 'GUN_%%' AND h.action NOT LIKE 'DRUG_%%' AND h.action NOT LIKE 'RESTO_%%' AND h.action NOT LIKE 'PUBLIC_%%' AND h.action NOT LIKE 'ARREST_%%' AND h.action NOT LIKE 'VEHICLE_%%' AND h.action NOT LIKE 'GARAGE_%%' AND h.action NOT LIKE 'REPAIR_%%' AND h.action NOT LIKE 'BROKE_%%' AND h.action NOT LIKE 'PERMISSION_%%' AND h.action NOT LIKE 'TIER_%%' AND h.action NOT LIKE 'STORAGE_%%' AND h.action NOT LIKE 'LOCKER_%%' AND h.action NOT LIKE 'UNIFORM_%%' AND h.action NOT LIKE '%%DNA%%')");
-    }
+    FactionCore_LogFilter(filter,sizeof(filter),category);
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT h.actor_id,COALESCE(p.username,CONCAT('ID ',h.actor_id)) AS actor_name,h.action,h.detail,h.created_at,h.sort_id FROM (SELECT actor_id,action,detail,created_at,id AS sort_id FROM faction_logs WHERE faction_id=%d UNION ALL SELECT actor_id,CONCAT('MONEY_',direction) AS action,CONCAT(source,':',CAST(amount AS CHAR)) AS detail,created_at,id AS sort_id FROM faction_finance WHERE faction_id=%d) AS h LEFT JOIN players p ON p.reg_id=h.actor_id WHERE %s ORDER BY h.created_at DESC,h.sort_id DESC LIMIT %d",
         pData[playerid][pFaction],pData[playerid][pFaction],filter,FC_MAX_LOGS);
@@ -3128,7 +3273,7 @@ public FC_OnRankSaved(playerid,playerdbid)
     {
         new query[1024],factionid=GetPVarInt(playerid,"FC_EDIT_FACTION");
         mysql_format(g_SQL,query,sizeof(query),
-            "INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT r.faction_id,r.rank_level,p.permission_key,IF(p.permission_key IN ('service.staff','locker.access','locker.duty','locker.uniform','locker.weapon','locker.armor','locker.medical','locker.items','vehicle.access','vehicle.repair','arrest.use'),1,IF(r.rank_level=(SELECT MAX(rx.rank_level) FROM faction_ranks rx WHERE rx.faction_id=r.faction_id),1,0)) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'service.staff' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'locker.access' UNION ALL SELECT 'locker.duty' UNION ALL SELECT 'locker.uniform' UNION ALL SELECT 'locker.weapon' UNION ALL SELECT 'locker.armor' UNION ALL SELECT 'locker.medical' UNION ALL SELECT 'locker.items' UNION ALL SELECT 'vehicle.manage' UNION ALL SELECT 'vehicle.access' UNION ALL SELECT 'vehicle.repair' UNION ALL SELECT 'arrest.use') p WHERE r.faction_id=%d AND r.rank_level=%d",
+            "INSERT IGNORE INTO faction_permissions(faction_id,rank_level,permission_key,allowed) SELECT r.faction_id,r.rank_level,p.permission_key,IF(p.permission_key IN ('service.staff','locker.access','locker.duty','locker.uniform','locker.weapon','locker.armor','locker.medical','locker.items','vehicle.access','vehicle.repair','arrest.use'),1,IF(r.rank_level=(SELECT MAX(rx.rank_level) FROM faction_ranks rx WHERE rx.faction_id=r.faction_id),1,0)) FROM faction_ranks r CROSS JOIN (SELECT 'management.access' AS permission_key UNION ALL SELECT 'member.manage' UNION ALL SELECT 'finance.manage' UNION ALL SELECT 'rank.manage' UNION ALL SELECT 'logs.view' UNION ALL SELECT 'logs.clear' UNION ALL SELECT 'service.manage' UNION ALL SELECT 'service.staff' UNION ALL SELECT 'locker.manage' UNION ALL SELECT 'locker.access' UNION ALL SELECT 'locker.duty' UNION ALL SELECT 'locker.uniform' UNION ALL SELECT 'locker.weapon' UNION ALL SELECT 'locker.armor' UNION ALL SELECT 'locker.medical' UNION ALL SELECT 'locker.items' UNION ALL SELECT 'vehicle.manage' UNION ALL SELECT 'vehicle.access' UNION ALL SELECT 'vehicle.repair' UNION ALL SELECT 'arrest.use') p WHERE r.faction_id=%d AND r.rank_level=%d",
             factionid,added);
         mysql_tquery(g_SQL,query,"FC_OnRankPermSeed","dd",playerid,playerdbid);
         return 1;

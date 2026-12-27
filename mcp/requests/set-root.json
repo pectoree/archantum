@@ -1,0 +1,8 @@
+{
+  "request_id": "tdroot-20261227-lock01",
+  "tool_name": "set_server_root",
+  "confirm": true,
+  "arguments": {
+    "path": "/home/container/samp"
+  }
+}

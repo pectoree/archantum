@@ -1,0 +1,10 @@
+{
+  "request_id": "tdexport-20261227-arch03",
+  "tool_name": "textdraw_export",
+  "confirm": true,
+  "arguments": {
+    "project": "archantum-test",
+    "mode": "json",
+    "target": "all"
+  }
+}

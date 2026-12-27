@@ -1,0 +1,8 @@
+{
+  "request_id": "tdstage-test4-20261227-write01",
+  "tool_name": "file_write",
+  "arguments": {
+    "path": "samp/TEXTDRAW.pwn"
+  },
+  "confirm": true
+}
