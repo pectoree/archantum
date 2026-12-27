@@ -102,7 +102,7 @@ jobs:
               deadline = time.monotonic() + 25 * 60
               while not lock_acquired:
                   try:
-                      with sftp.open(lock_path, "x") as lock_file:
+                      with sftp.open(lock_path, "wx") as lock_file:
                           lock_file.write(f"{branch} {commit}\\n")
                       lock_acquired = True
                   except OSError:
