@@ -3516,9 +3516,9 @@ public AD_OnBankCardSaved(adminid,admindbid,targetid,targetdbid,days,rek,createa
     new detail[96];
     format(detail,sizeof(detail),"ARCH_BANK_CARD %d days | REK %d",days,rek);
     StaffCommandLog("GIVEBANKCARD",adminid,targetid,detail);
-    Info(adminid,"Arch Bank Card diberikan kepada %s selama %d hari.%s",
+    SendClientMessageEx(adminid,COLOR_WHITE,"Arch Bank Card diberikan kepada %s selama %d hari.%s",
         pData[targetid][pName],days,createaccount?" Rekening bank baru juga dibuat.":"");
-    Info(targetid,"Admin %s memberikan Arch Bank Card selama %d hari.%s",
+    SendClientMessageEx(targetid,COLOR_WHITE,"Admin %s memberikan Arch Bank Card selama %d hari.%s",
         pData[adminid][pName],days,createaccount?" Rekening bank kamu dibuat otomatis.":"");
     InfoTD_MSG(targetid,3500,"~g~ARCH BANK CARD ACTIVE");
     return 1;
