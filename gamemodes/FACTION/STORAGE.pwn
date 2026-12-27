@@ -2,6 +2,8 @@
 // Weapons and armor remain separate locker categories; general items cannot be withdrawn here.
 #define FS_ITEM_LIST 31040
 #define FS_ITEM_AMOUNT 31041
+#define FS_MAIN_MENU 31042
+#define FS_WEAPON_LIST 31043
 #define FS_MAX_ITEMS 64
 
 new FS_Faction[MAX_PLAYERS];
@@ -84,7 +86,43 @@ public FactionStorage_OnOpenPermission(playerid,playerdbid,factionid,ranklevel)
     if(!allowed) return Error(playerid,"Rank kamu tidak memiliki permission locker.items.");
     if(!pData[playerid][pOnDuty]||!FactionStorage_IsAtPoint(playerid))
         return Error(playerid,"Kamu harus tetap On Duty di Faction Storage Point.");
-    return FactionStorage_LoadCatalog(playerid);
+    return ShowPlayerDialog(playerid,FS_MAIN_MENU,DIALOG_STYLE_LIST,"Faction Storage","Weapons / Armor\nItems","Open","Close");
+}
+
+stock FactionStorage_ShowWeapons(playerid)
+{
+    if(!FactionStorage_IsAtPoint(playerid)||!pData[playerid][pOnDuty]||
+        pData[playerid][pFaction]!=FS_Faction[playerid]||pData[playerid][pID]!=FS_PlayerDbId[playerid])
+        return Error(playerid,"Sesi atau lokasi Faction Storage tidak valid.");
+    mysql_format(g_SQL,FS_Query,sizeof(FS_Query),
+        "SELECT s.item_type,s.item_key,s.quantity,COALESCE(w.ammo_per_take,0) AS ammo FROM faction_storage s LEFT JOIN faction_weapon_settings w ON w.faction_id=s.faction_id AND w.weapon_id=CAST(s.item_key AS UNSIGNED) WHERE s.faction_id=%d AND s.item_type IN ('WEAPON','ARMOR') AND s.quantity>0 ORDER BY s.item_type,s.item_key LIMIT 64",
+        FS_Faction[playerid]);
+    mysql_tquery(g_SQL,FS_Query,"FactionStorage_OnWeapons","dd",playerid,FS_PlayerDbId[playerid]);
+    return 1;
+}
+forward FactionStorage_OnWeapons(playerid,playerdbid);
+public FactionStorage_OnWeapons(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        FS_PlayerDbId[playerid]!=playerdbid||pData[playerid][pFaction]!=FS_Faction[playerid]||
+        !pData[playerid][pOnDuty]||!FactionStorage_IsAtPoint(playerid)) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat stok weapon dan armor.");
+    new list[4096],line[144],type[32],key[48],qty,ammo,rows=cache_num_rows();
+    format(list,sizeof(list),"TYPE\tITEM\tSTOCK\tAMMO / TAKE\n");
+    for(new i;i<rows&&i<64;i++)
+    {
+        cache_get_value_name(i,"item_type",type,sizeof(type));
+        cache_get_value_name(i,"item_key",key,sizeof(key));
+        cache_get_value_name_int(i,"quantity",qty);
+        cache_get_value_name_int(i,"ammo",ammo);
+        format(line,sizeof(line),"%s\t%s\t%d\t%d\n",type,key,qty,ammo);
+        strcat(list,line,sizeof(list));
+    }
+    if(!rows) return ShowPlayerDialog(playerid,FS_WEAPON_LIST,DIALOG_STYLE_MSGBOX,
+        "Faction Storage - Weapons / Armor","Belum ada weapon atau armor di storage.","Back","");
+    strcat(list,"\nPengambilan weapon/armor melalui /locker sesuai permission.");
+    return ShowPlayerDialog(playerid,FS_WEAPON_LIST,DIALOG_STYLE_MSGBOX,
+        "Faction Storage - Weapons / Armor",list,"Back","");
 }
 
 stock FactionStorage_LoadCatalog(playerid)
@@ -141,7 +179,8 @@ public FactionStorage_OnCatalog(playerid,playerdbid)
         FS_ItemCount[playerid]++;
     }
     if(!FS_ItemCount[playerid])
-        return Error(playerid,"Kamu tidak membawa item yang ada di katalog Faction Storage.");
+        return ShowPlayerDialog(playerid,FS_WEAPON_LIST,DIALOG_STYLE_MSGBOX,"Faction Storage - Items",
+            "Tidak ada item katalog yang sedang kamu bawa untuk disetor.","Back","");
     new title[96];
     format(title,sizeof(title),"Faction Storage - Deposit Only (%d.%03d / %d.%03d kg)",
         FS_StorageWeight[playerid]/1000,FS_StorageWeight[playerid]%1000,
@@ -304,9 +343,21 @@ CMD:fstorage(playerid,params[])
 
 stock FactionStorage_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
-    if(dialogid==FS_ITEM_LIST)
+    if(dialogid==FS_MAIN_MENU)
     {
         if(!response) return 1;
+        if(listitem==0) return FactionStorage_ShowWeapons(playerid);
+        if(listitem==1) return FactionStorage_LoadCatalog(playerid);
+        return 1;
+    }
+    if(dialogid==FS_WEAPON_LIST)
+    {
+        if(response) return ShowPlayerDialog(playerid,FS_MAIN_MENU,DIALOG_STYLE_LIST,"Faction Storage","Weapons / Armor\nItems","Open","Close");
+        return 1;
+    }
+    if(dialogid==FS_ITEM_LIST)
+    {
+        if(!response) return ShowPlayerDialog(playerid,FS_MAIN_MENU,DIALOG_STYLE_LIST,"Faction Storage","Weapons / Armor\nItems","Open","Close");
         if(listitem<0||listitem>=FS_ItemCount[playerid]) return Error(playerid,"Pilihan item Storage tidak valid.");
         return FactionStorage_ShowAmount(playerid,listitem);
     }
