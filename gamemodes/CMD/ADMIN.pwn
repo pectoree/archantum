@@ -49,7 +49,7 @@ CMD:acmds(playerid)
 	/sethelperlevel /setadminname /setmoney /givemoney\n\
 	/setbankmoney /givebankmoney /setjob1 /setjob2 /setjobtime\n\
 	/setmaterial /setcomponent /createpv /destroypv /explode\n\
-	/makequiz /agive /mappinghelp /setlevel /setgender\n\
+	/makequiz /agive /mappinghelp /setlevel /setgender /setcs\n\
 	/mappinghelp /resetrobbank /createsignal /editsignal\n\
 	/editspeedcam /createspeedcam /editven /fcreate /ainv\n\
 	/fedit /fdelete /afkick /awskick /setstock /createnpcfam\n\
@@ -2786,6 +2786,69 @@ CMD:setlevel(playerid, params[])
 	SendStaffMessage(COLOR_RED, "%s telah men set jumlah level player %s", pData[playerid][pAdminname], pData[otherid][pName]);
 	Servers(otherid, "Admin %s telah men set level anda", pData[playerid][pAdminname]);
 	return 1;
+}
+
+CMD:setcs(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 5)
+        return PermissionError(playerid);
+
+    new targetName[MAX_PLAYER_NAME], otherid = INVALID_PLAYER_ID, logDetail[64];
+
+    if(sscanf(params, "s[24]", targetName))
+        return Usage(playerid, "/setcs [playerid/player name]");
+
+    if(IsNumeric(targetName))
+    {
+        otherid = strval(targetName);
+        if(!IsPlayerConnected(otherid))
+            return Error(playerid, "Player ID tidak ditemukan atau belum online.");
+
+        if(pData[otherid][IsLoggedIn] == false)
+            return Error(playerid, "Player belum menyelesaikan login.");
+
+        format(targetName, sizeof(targetName), "%s", pData[otherid][pName]);
+    }
+    else
+    {
+        if(!IsValidRoleplayName(targetName))
+            return Error(playerid, "Format nama karakter tidak valid.");
+
+        foreach(new i : Player)
+        {
+            if(IsPlayerConnected(i) && pData[i][IsLoggedIn] && !strcmp(pData[i][pName], targetName, true))
+            {
+                otherid = i;
+                format(targetName, sizeof(targetName), "%s", pData[i][pName]);
+                break;
+            }
+        }
+    }
+
+    format(File, sizeof(File), "[AkunPlayer]/Stats/%s.ini", targetName);
+    if(!dini_Exists(File))
+        return Error(playerid, "Data Stats untuk akun %s tidak ditemukan.", targetName);
+
+    if(dini_Int(File, "CharacterStory") != 0 || (otherid != INVALID_PLAYER_ID && pData[otherid][pCharStory] != 0))
+        return Error(playerid, "%s sudah memiliki Character Story Approved.", targetName);
+
+    dini_IntSet(File, "CharacterStory", 1);
+
+    if(otherid != INVALID_PLAYER_ID)
+    {
+        pData[otherid][pCharStory] = 1;
+        Servers(otherid, "Admin %s telah menyetujui Character Story akunmu.", pData[playerid][pAdminname]);
+        StaffCommandLog("SETCS", playerid, otherid, "Approved");
+    }
+    else
+    {
+        format(logDetail, sizeof(logDetail), "%s: Approved", targetName);
+        StaffCommandLog("SETCS", playerid, INVALID_PLAYER_ID, logDetail);
+    }
+
+    Servers(playerid, "Character Story %s berhasil disetujui dan disimpan ke Stats.", targetName);
+    SendStaffMessage(COLOR_RED, "Admin %s menyetujui Character Story untuk %s.", pData[playerid][pAdminname], targetName);
+    return 1;
 }
 
 CMD:setgender(playerid, params[])
