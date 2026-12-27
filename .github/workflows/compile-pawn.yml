@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - update/faction-system
+      - '**'
     paths:
       - "gamemodes/**/*.pwn"
       - "gamemodes/**/*.inc"
@@ -140,5 +140,13 @@ jobs:
           path: |
             ARCH_SAMP_BUILD.zip
             build/gamemodes/arch.log
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload AMX for RP deployment
+        uses: actions/upload-artifact@v4
+        with:
+          name: archantum-pawn-build
+          path: build/gamemodes/arch.amx
           if-no-files-found: error
           retention-days: 14
