@@ -9,7 +9,6 @@ on:
       - completed
     branches:
       - '**'
-  workflow_dispatch:
 
 concurrency:
   group: rp-production-deploy
@@ -22,11 +21,7 @@ permissions:
 jobs:
   deploy:
     name: Backup, verify, and deploy arch.amx
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       (github.event.workflow_run.event == 'push' ||
-        github.event.workflow_run.event == 'workflow_dispatch'))
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,12 +34,6 @@ jobs:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
-
-      - name: Download AMX from the manually selected run
-        if: github.event_name == 'workflow_dispatch'
-        run: |
-          echo "::error::Manual deployment is disabled until a specific successful build artifact is selected."
-          exit 1
 
       - name: Validate artifact and prepare SFTP client
         env:
