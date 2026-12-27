@@ -124,7 +124,7 @@ stock FactionUI_Create(playerid, title[], description[])
     if(FUI_Mode[playerid]!=FUI_WEAPON)
     {
         // 5x5 selector: keep every card and navigation button inside the panel.
-        panelX=48.0; panelY=30.0; panelRight=592.0; panelBottom=370.0;
+        panelX=48.0; panelY=30.0; panelRight=544.0; panelBottom=340.0;
         gridX=78.0; gridY=97.0; colStep=101.0; rowStep=47.0;
         previewWidth=78.0; previewHeight=30.0;
         hitWidth=90.0; hitHeight=40.0; labelOffset=32.0;
@@ -324,9 +324,10 @@ stock FactionUI_OpenList(playerid, mode, const values[], count, title[], descrip
     FUI_Page[playerid]=0;
     for(new i;i<count;i++) FUI_Values[playerid][i]=values[i];
     FUI_Active[playerid]=true;
+    // Selection mode must be active before selectable player-textdraws are shown.
+    SelectTextDraw(playerid,0xEDBE66FF);
     FactionUI_Create(playerid,title,description);
     FactionUI_Render(playerid);
-    SelectTextDraw(playerid,0xEDBE66FF);
     return 1;
 }
 
@@ -347,9 +348,10 @@ stock FactionUI_Open(playerid, mode, itemcount, title[], description[])
         else FUI_Values[playerid][i]=400+i;
     }
     FUI_Active[playerid]=true;
+    // Selection mode must be active before selectable player-textdraws are shown.
+    SelectTextDraw(playerid,0xEDBE66FF);
     FactionUI_Create(playerid,title,description);
     FactionUI_Render(playerid);
-    SelectTextDraw(playerid,0xEDBE66FF);
     return 1;
 }
 
