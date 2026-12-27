@@ -10,10 +10,6 @@ on:
     branches:
       - '**'
 
-concurrency:
-  group: rp-production-deploy
-  cancel-in-progress: false
-
 permissions:
   actions: read
   contents: read
@@ -23,7 +19,7 @@ jobs:
     name: Backup, verify, and deploy arch.amx
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - name: Download AMX from the completed compile run
         if: github.event_name == 'workflow_run'
@@ -99,7 +95,28 @@ jobs:
           sftp = client.open_sftp()
           moved_old = False
           installed_new = False
+          lock_path = "/gamemodes/.arch-deploy.lock"
+          lock_acquired = False
           try:
+              # Serialize all branch deployments using an exclusive SFTP lock.
+              deadline = time.monotonic() + 25 * 60
+              while not lock_acquired:
+                  try:
+                      with sftp.open(lock_path, "x") as lock_file:
+                          lock_file.write(f"{branch} {commit}\\n")
+                      lock_acquired = True
+                  except OSError:
+                      try:
+                          lock_stat = sftp.stat(lock_path)
+                          if time.time() - lock_stat.st_mtime > 35 * 60:
+                              sftp.remove(lock_path)
+                              continue
+                      except FileNotFoundError:
+                          continue
+                      if time.monotonic() >= deadline:
+                          raise TimeoutError("Timed out waiting for the production deployment lock")
+                      time.sleep(10)
+
               # Upload to a temporary path; production remains untouched so far.
               try:
                   sftp.remove(temp)
@@ -149,6 +166,11 @@ jobs:
               print(f"SHA256={expected}")
               print(f"BACKUP={backup if moved_old else 'none (no previous file)'}")
           finally:
+              if lock_acquired:
+                  try:
+                      sftp.remove(lock_path)
+                  except Exception as lock_error:
+                      print(f"WARNING: could not remove deployment lock: {lock_error}")
               sftp.close()
               client.close()
           PY
