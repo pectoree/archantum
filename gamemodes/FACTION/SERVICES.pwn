@@ -370,7 +370,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 5:
         {
-            format(question,questionlen,"Mengapa truck memerlukan jarak berhenti lebih besar?");
+            format(question,questionlen,"Mengapa truck butuh jarak berhenti lebih jauh?");
             format(options[0],64,"Karena kaca lebih tinggi");
             format(options[1],64,"Karena kursi lebih berat");
             format(options[2],64,"Karena warna kendaraan");
@@ -388,7 +388,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 7:
         {
-            format(question,questionlen,"Lampu peringatan rem menunjukkan masalah. Kamu harus...");
+            format(question,questionlen,"Lampu indikator rem menyala. Kamu harus...");
             format(options[0],64,"Melanjutkan perjalanan cepat");
             format(options[1],64,"Berhenti di tempat aman dan periksa");
             format(options[2],64,"Mengabaikan indikator");
@@ -460,7 +460,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 15:
         {
-            format(question,questionlen,"Apa yang dimaksud tail swing pada kendaraan panjang?");
+            format(question,questionlen,"Apa arti tail swing pada truck panjang?");
             format(options[0],64,"Ban depan terkunci");
             format(options[1],64,"Bagian belakang melebar saat berbelok");
             format(options[2],64,"Lampu belakang berkedip");
@@ -505,7 +505,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 20:
         {
-            format(question,questionlen,"Ban truck terasa sangat panas. Pengemudi sebaiknya...");
+            format(question,questionlen,"Ban truck terlalu panas. Tindakan aman adalah...");
             format(options[0],64,"Menyiramnya saat melaju");
             format(options[1],64,"Melanjutkan dengan kecepatan tinggi");
             format(options[2],64,"Berhenti aman dan periksa kondisi");
@@ -514,7 +514,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 21:
         {
-            format(question,questionlen,"Saat hujan dengan muatan berat, pengemudi perlu...");
+            format(question,questionlen,"Saat hujan membawa muatan berat, lakukan...");
             format(options[0],64,"Mengerem mendadak");
             format(options[1],64,"Mengikuti kendaraan depan rapat");
             format(options[2],64,"Mempercepat di tikungan");
@@ -523,7 +523,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 22:
         {
-            format(question,questionlen,"Di area konstruksi dengan lajur sempit, truck harus...");
+            format(question,questionlen,"Di area konstruksi, truck harus...");
             format(options[0],64,"Mengurangi kecepatan dan perhatikan ruang");
             format(options[1],64,"Memaksa kendaraan lain menepi");
             format(options[2],64,"Menyalip tanpa melihat");
@@ -532,7 +532,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 23:
         {
-            format(question,questionlen,"Setelah berhenti, muatan perlu diperiksa karena...");
+            format(question,questionlen,"Mengapa muatan dicek kembali setelah berhenti?");
             format(options[0],64,"Warna muatan dapat berubah");
             format(options[1],64,"Ikatannya bisa bergeser atau longgar");
             format(options[2],64,"Truck menjadi lebih pendek");
@@ -550,7 +550,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 25:
         {
-            format(question,questionlen,"Sebelum berpindah lajur, pengemudi truck harus...");
+            format(question,questionlen,"Sebelum berpindah lajur dengan truck, periksa...");
             format(options[0],64,"Mengandalkan spion tengah saja");
             format(options[1],64,"Langsung berpindah");
             format(options[2],64,"Membunyikan klakson saja");
@@ -577,7 +577,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 28:
         {
-            format(question,questionlen,"Sebelum meninggalkan truck yang diparkir, pastikan...");
+            format(question,questionlen,"Sebelum meninggalkan truck, pastikan...");
             format(options[0],64,"Muatan tidak perlu diamankan");
             format(options[1],64,"Mesin tetap digas");
             format(options[2],64,"Rem parkir aktif dan kendaraan aman");
@@ -586,7 +586,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 29:
         {
-            format(question,questionlen,"Kecepatan truck bermuatan harus disesuaikan dengan...");
+            format(question,questionlen,"Kecepatan truck bermuatan mengikuti...");
             format(options[0],64,"Target waktu saja");
             format(options[1],64,"Kecepatan kendaraan lain");
             format(options[2],64,"Kondisi ban saja");
@@ -684,7 +684,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 9:
         {
-            format(question,questionlen,"Kendaraan mengalami gangguan di jalan. Kamu harus...");
+            format(question,questionlen,"Kendaraan bermasalah di jalan. Kamu harus...");
             format(options[0],64,"Berhenti di tikungan");
             format(options[1],64,"Menepi ke tempat aman");
             format(options[2],64,"Tetap melaju cepat");
@@ -846,7 +846,7 @@ stock FactionServices_GetQuestion(action,questionid,question[],questionlen,optio
         }
         case 27:
         {
-            format(question,questionlen,"Jika kendaraan mulai tergelincir di jalan licin...");
+            format(question,questionlen,"Jika kendaraan selip di jalan licin...");
             format(options[0],64,"Membanting setir mendadak");
             format(options[1],64,"Menambah gas penuh");
             format(options[2],64,"Mengerem sekeras mungkin");
@@ -895,7 +895,7 @@ stock FactionServices_ShowQuiz(playerid)
 
     // The question is in the dialog body/header row, not the 64-char dialog title.
     format(list,sizeof(list),
-        "PERTANYAAN:\t%s\nA\t%s\nB\t%s\nC\t%s\nD\t%s",
+        "PERTANYAAN: %s\nA. %s\nB. %s\nC. %s\nD. %s",
         question,options[0],options[1],options[2],options[3]);
     return ShowPlayerDialog(playerid,SVC_QUIZ,DIALOG_STYLE_TABLIST_HEADERS,
         title,list,"Jawab","Keluar");
