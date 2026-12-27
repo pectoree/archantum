@@ -25,6 +25,8 @@
 #define FE_OUTPUT_EDIT 31206
 #define FE_COOLDOWN_EDIT 31207
 #define FE_WEAPON_PUBLIC_MENU 31208
+#define FE_STOCK_LIST 31230
+#define FE_STOCK_AMOUNT 31231
 #define FE_MAX_WEAPON_PICK 32
 new FE_WeaponConfigCount[MAX_PLAYERS];
 new FE_WeaponConfigIds[MAX_PLAYERS][FE_MAX_WEAPON_PICK];
@@ -65,12 +67,15 @@ new FE_StorageCount[MAX_PLAYERS];
 new FE_StorageType[MAX_PLAYERS][40];
 new FE_StorageKey[MAX_PLAYERS][48];
 new FE_Permission[MAX_PLAYERS][48];
-new FE_StorageMenuActions[MAX_PLAYERS][5],FE_StorageMenuCount[MAX_PLAYERS];
+new FE_StorageMenuActions[MAX_PLAYERS][6],FE_StorageMenuCount[MAX_PLAYERS];
 new FE_ArmorStock[MAX_PLAYERS];
 new FE_ManageTableCount[MAX_PLAYERS],FE_ManageTableIds[MAX_PLAYERS][FE_MAX_RECIPES];
 new FE_TableAssetCount[MAX_PLAYERS],FE_TableAssetIds[MAX_PLAYERS][FE_MAX_RECIPES];
 new FE_IngredientCount[MAX_PLAYERS],FE_IngredientIds[MAX_PLAYERS][64],FE_IngredientKeys[MAX_PLAYERS][64][48],FE_IngredientQty[MAX_PLAYERS][64];
 new FE_IngredientSelected[MAX_PLAYERS];
+new FE_StockCount[MAX_PLAYERS],FE_StockSelected[MAX_PLAYERS];
+new FE_StockType[MAX_PLAYERS][64][32],FE_StockKey[MAX_PLAYERS][64][48],FE_StockName[MAX_PLAYERS][64][48];
+new FE_StockQuantity[MAX_PLAYERS][64];
 
 stock FactionEditor_PointTypeName(index, type[], size)
 {
@@ -350,7 +355,9 @@ stock FactionEditor_ShowStorageMenu(playerid,factionid)
         FE_StorageMenuActions[playerid][FE_StorageMenuCount[playerid]++]=1;
         strcat(list,"View Configured Items\n");
         FE_StorageMenuActions[playerid][FE_StorageMenuCount[playerid]++]=4;
-        strcat(list,"Locker Take Categories");
+        strcat(list,"Locker Take Categories\n");
+        FE_StorageMenuActions[playerid][FE_StorageMenuCount[playerid]++]=5;
+        strcat(list,"Manage Storage Stock");
     }
     else if(!strcmp(FE_Permission[playerid],"storage.manage",true))
     {
@@ -895,6 +902,112 @@ public FE_OnTableAssetSaved(playerid,playerdbid)
     Info(playerid,"Data Table berhasil diperbarui.");
     return FE_LoadTableAssets(playerid);
 }
+stock FE_LoadStorageStock(playerid)
+{
+    if(pData[playerid][pAdmin]<5||FE_Faction[playerid]<1)
+        return Error(playerid,"Manage Storage Stock hanya untuk Admin Level 5+.");
+    new query[1800];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT stock_type,item_key,display_name,quantity FROM ("
+        "SELECT c.item_type AS stock_type,c.item_key,c.display_name,COALESCE(s.quantity,0) AS quantity "
+        "FROM faction_storage_catalog c LEFT JOIN faction_storage s ON s.faction_id=c.faction_id AND s.item_type=c.item_type AND s.item_key=c.item_key "
+        "WHERE c.faction_id=%d AND c.enabled=1 "
+        "UNION "
+        "SELECT r.storage_type AS stock_type,r.output_key AS item_key,r.output_key AS display_name,COALESCE(s.quantity,0) AS quantity "
+        "FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=r.storage_type AND s.item_key=r.output_key "
+        "WHERE r.faction_id=%d AND r.output_kind='ITEM' AND r.enabled=1 "
+        "UNION "
+        "SELECT 'WEAPON' AS stock_type,CAST(w.weapon_id AS CHAR) AS item_key,CONCAT('Weapon ',w.weapon_id) AS display_name,COALESCE(s.quantity,0) AS quantity "
+        "FROM faction_weapon_settings w LEFT JOIN faction_storage s ON s.faction_id=w.faction_id AND s.item_type='WEAPON' AND s.item_key=CAST(w.weapon_id AS CHAR) "
+        "WHERE w.faction_id=%d AND w.enabled=1 "
+        "UNION "
+        "SELECT 'ARMOR' AS stock_type,'ARMOR' AS item_key,'Faction Armor' AS display_name,COALESCE(s.quantity,0) AS quantity "
+        "FROM factions f LEFT JOIN faction_storage s ON s.faction_id=f.id AND s.item_type='ARMOR' AND s.item_key='ARMOR' "
+        "WHERE f.id=%d AND f.is_active=1 AND (s.id IS NOT NULL OR EXISTS(SELECT 1 FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.output_kind='ARMOR' AND r.enabled=1))"
+        ") AS configured_stock ORDER BY stock_type,display_name,item_key LIMIT 64",
+        FE_Faction[playerid],FE_Faction[playerid],FE_Faction[playerid],FE_Faction[playerid]);
+    mysql_tquery(g_SQL,query,"FE_OnStorageStockLoaded","dd",playerid,FE_PlayerDbId[playerid]);
+    return 1;
+}
+forward FE_OnStorageStockLoaded(playerid,playerdbid);
+public FE_OnStorageStockLoaded(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid||
+        pData[playerid][pAdmin]<5) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal memuat daftar stock faction.");
+    new list[8192],line[160],type[32],key[48],name[48],quantity;
+    FE_StockCount[playerid]=0;
+    format(list,sizeof(list),"TYPE\tSTOCK ITEM\tQUANTITY\n");
+    for(new i;i<cache_num_rows()&&i<64;i++)
+    {
+        cache_get_value_name(i,"stock_type",type,sizeof(type));
+        cache_get_value_name(i,"item_key",key,sizeof(key));
+        cache_get_value_name(i,"display_name",name,sizeof(name));
+        cache_get_value_name_int(i,"quantity",quantity);
+        if(isnull(name)) format(name,sizeof(name),"%s",key);
+        format(FE_StockType[playerid][i],32,"%s",type);
+        format(FE_StockKey[playerid][i],48,"%s",key);
+        format(FE_StockName[playerid][i],48,"%s",name);
+        FE_StockQuantity[playerid][i]=quantity;
+        format(line,sizeof(line),"%s\t%s\t%d\n",type,name,quantity);
+        strcat(list,line,sizeof(list));
+        FE_StockCount[playerid]++;
+    }
+    if(!FE_StockCount[playerid])
+        return Error(playerid,"Belum ada item, weapon, atau armor yang dikonfigurasi untuk storage faction.");
+    return ShowPlayerDialog(playerid,FE_STOCK_LIST,DIALOG_STYLE_TABLIST_HEADERS,
+        "Faction Storage Stock - Admin",list,"Edit Stock","Close");
+}
+stock FE_SaveStorageStock(playerid,index,quantity)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pAdmin]<5||
+        pData[playerid][pID]!=FE_PlayerDbId[playerid]||index<0||index>=FE_StockCount[playerid]||
+        quantity<0||quantity>1000000)
+        return Error(playerid,"Data stock atau sesi admin tidak valid.");
+    if(quantity==FE_StockQuantity[playerid][index])
+        return Info(playerid,"Jumlah stock tidak berubah.");
+    new type[32],key[48],weight=0,query[1400];
+    format(type,sizeof(type),"%s",FE_StockType[playerid][index]);
+    format(key,sizeof(key),"%s",FE_StockKey[playerid][index]);
+    if(!strcmp(type,"ARMOR",true)&&(quantity%80))
+        return Error(playerid,"Stok armor harus kelipatan 80 (0-1000000).");
+    if(!strcmp(type,"WEAPON",true)&&quantity>100000)
+        return Error(playerid,"Stok weapon maksimal 100000 unit.");
+    if(strcmp(type,"WEAPON",true)&&strcmp(type,"ARMOR",true))
+        weight=Inventory_GetItemWeight(key);
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO faction_storage(faction_id,item_type,item_key,quantity,unit_weight,updated_at) "
+        "SELECT f.id,'%e','%e',%d,CASE WHEN '%e' IN ('WEAPON','ARMOR') THEN 0 "
+        "ELSE COALESCE(NULLIF((SELECT MAX(r.output_weight) FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.storage_type='%e' AND r.output_key='%e'),0),%d) END,NOW() "
+        "FROM factions f WHERE f.id=%d AND f.is_active=1 AND ("
+        "('%e'='WEAPON' AND EXISTS(SELECT 1 FROM faction_weapon_settings w WHERE w.faction_id=f.id AND CAST(w.weapon_id AS CHAR)='%e' AND w.enabled=1)) "
+        "OR ('%e'='ARMOR' AND (EXISTS(SELECT 1 FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.output_kind='ARMOR' AND r.enabled=1) OR EXISTS(SELECT 1 FROM faction_storage z WHERE z.faction_id=f.id AND z.item_type='ARMOR' AND z.item_key='ARMOR'))) "
+        "OR ('%e' NOT IN ('WEAPON','ARMOR') AND (EXISTS(SELECT 1 FROM faction_storage_catalog c WHERE c.faction_id=f.id AND c.item_type='%e' AND c.item_key='%e' AND c.enabled=1) OR EXISTS(SELECT 1 FROM faction_craft_recipes r WHERE r.faction_id=f.id AND r.storage_type='%e' AND r.output_key='%e' AND r.enabled=1)))"
+        ") ON DUPLICATE KEY UPDATE quantity=VALUES(quantity),unit_weight=VALUES(unit_weight),updated_at=NOW()",
+        type,key,quantity,type,type,key,weight,FE_Faction[playerid],
+        type,key,type,type,type,key,type,key);
+    mysql_tquery(g_SQL,query,"FE_OnStorageStockSaved","dd",playerid,FE_PlayerDbId[playerid]);
+    return 1;
+}
+forward FE_OnStorageStockSaved(playerid,playerdbid);
+public FE_OnStorageStockSaved(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||FE_PlayerDbId[playerid]!=playerdbid||
+        pData[playerid][pAdmin]<5) return 1;
+    if(mysql_errno(g_SQL)||cache_affected_rows()<1)
+        return Error(playerid,"Stock tidak tersimpan. Item harus tetap terdaftar pada katalog atau konfigurasi asal.");
+    new idx=FE_StockSelected[playerid],detail[96];
+    if(idx>=0&&idx<FE_StockCount[playerid])
+    {
+        format(detail,sizeof(detail),"%s %s = %d",
+            FE_StockType[playerid][idx],FE_StockKey[playerid][idx],FE_StockQuantity[playerid][idx]);
+        FactionCore_Log(FE_Faction[playerid],playerdbid,"STORAGE_STOCK_EDIT",detail);
+    }
+    Info(playerid,"Stock storage berhasil diperbarui. Inventory admin tidak berubah.");
+    return FE_LoadStorageStock(playerid);
+}
 stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
 
@@ -1204,6 +1317,24 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
         mysql_tquery(g_SQL,query,"FE_OnLockerCatSaved","dd",playerid,FE_PlayerDbId[playerid]);
         return 1;
     }
+    if(dialogid==FE_STOCK_LIST)
+    {
+        if(!response) return FactionEditor_ShowStorageMenu(playerid,FE_Faction[playerid]);
+        if(pData[playerid][pAdmin]<5||listitem<0||listitem>=FE_StockCount[playerid])
+            return Error(playerid,"Pilihan stock storage tidak valid.");
+        FE_StockSelected[playerid]=listitem;
+        new prompt[224];
+        format(prompt,sizeof(prompt),"Jenis: %s\nItem: %s\nStock saat ini: %d\n\nMasukkan stock baru (0 untuk mengosongkan).\nArmor harus kelipatan 80.",
+            FE_StockType[playerid][listitem],FE_StockName[playerid][listitem],FE_StockQuantity[playerid][listitem]);
+        return ShowPlayerDialog(playerid,FE_STOCK_AMOUNT,DIALOG_STYLE_INPUT,
+            "Edit Faction Storage Stock",prompt,"Save","Cancel");
+    }
+    if(dialogid==FE_STOCK_AMOUNT)
+    {
+        if(!response) return FE_LoadStorageStock(playerid);
+        if(!IsNumeric(inputtext)) return Error(playerid,"Jumlah stock harus angka.");
+        return FE_SaveStorageStock(playerid,FE_StockSelected[playerid],strval(inputtext));
+    }
     if(dialogid==FE_STORAGE_MENU)
     {
         if(!response)
@@ -1221,6 +1352,7 @@ stock FactionEditor_HandleDialog(playerid,dialogid,response,listitem,inputtext[]
             case 2: return FE_ShowWeaponSelector(playerid);
             case 3: return FE_LoadWeaponConfigs(playerid);
             case 4: return FE_ShowLockerCats(playerid,FE_Faction[playerid]);
+            case 5: return FE_LoadStorageStock(playerid);
         }
         return 1;
     }
