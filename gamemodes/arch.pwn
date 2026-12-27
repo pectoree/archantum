@@ -31,7 +31,6 @@
 #include <yom_buttons.inc>
 #include <geoiplite.inc>
 #include <garageblock.inc>
-#include <timerfix.inc>
 #include <dini.inc>
 #include <compat.inc>
 #include <PreviewModelDialog>
