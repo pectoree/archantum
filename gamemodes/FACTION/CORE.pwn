@@ -1435,7 +1435,7 @@ stock FC_ServicePointAddCategory(playerid,const code[],const label[])
     format(FC_ServicePointCodes[playerid][i],32,"%s",code);
     format(FC_ServicePointLabels[playerid][i],40,"%s",label);
     FC_ServicePointAmounts[playerid][i]=0;
-    FC_ServicePointEnabled[playerid][i]=1;
+    FC_ServicePointEnabled[playerid][i]=0;
     return 1;
 }
 stock FactionCore_ShowServicePoints(playerid)
@@ -1463,7 +1463,7 @@ public FC_OnServicePointsLoaded(playerid,playerdbid,factionid,adminlevel)
     FC_ServicePointCount[playerid]=0;
     if(!strcmp(type,"PD",true))
     {
-        FC_ServicePointAddCategory(playerid,"impound","Impound");
+        FC_ServicePointAddCategory(playerid,"impound","Impound (belum terhubung)");
         FC_ServicePointAddCategory(playerid,"arrest","Arrest");
         FC_ServicePointAddCategory(playerid,"faction_service","Faction Service");
     }
@@ -2441,12 +2441,15 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             FC_ServicePointSelected[playerid]<0||
             FC_ServicePointSelected[playerid]>=FC_ServicePointCount[playerid])
             return Error(playerid,"Sesi Service Points sudah berubah.");
-        if(points==FC_ServicePointAmounts[playerid][FC_ServicePointSelected[playerid]])
+        new enabled=(points>0);
+        if(points==FC_ServicePointAmounts[playerid][FC_ServicePointSelected[playerid]]&&
+            enabled==FC_ServicePointEnabled[playerid][FC_ServicePointSelected[playerid]])
             return FactionCore_ShowServicePoints(playerid);
         FC_ServicePointAmounts[playerid][FC_ServicePointSelected[playerid]]=points;
+        FC_ServicePointEnabled[playerid][FC_ServicePointSelected[playerid]]=enabled;
         mysql_format(g_SQL,query,sizeof(query),
-            "INSERT INTO faction_service_point_settings(faction_id,service_code,point_amount,enabled,updated_at) SELECT f.id,'%e',%d,1,NOW() FROM factions f WHERE f.id=%d AND f.is_active=1 AND (%d>=5 OR Faction_HasPermission(f.id,%d,'service.points.manage')=1) ON DUPLICATE KEY UPDATE point_amount=VALUES(point_amount),enabled=1,updated_at=NOW()",
-            FC_ServicePointCodes[playerid][FC_ServicePointSelected[playerid]],points,
+            "INSERT INTO faction_service_point_settings(faction_id,service_code,point_amount,enabled,updated_at) SELECT f.id,'%e',%d,%d,NOW() FROM factions f WHERE f.id=%d AND f.is_active=1 AND (%d>=5 OR Faction_HasPermission(f.id,%d,'service.points.manage')=1) ON DUPLICATE KEY UPDATE point_amount=VALUES(point_amount),enabled=VALUES(enabled),updated_at=NOW()",
+            FC_ServicePointCodes[playerid][FC_ServicePointSelected[playerid]],points,enabled,
             FC_ServicePointFaction[playerid],pData[playerid][pAdmin],
             pData[playerid][pFactionRank]);
         mysql_tquery(g_SQL,query,"FC_OnServicePointSaved","ddd",

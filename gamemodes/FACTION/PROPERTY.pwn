@@ -277,8 +277,10 @@ public FactionProperty_OnBuyback(playerid,buyerdbid,actorid,actordb,type,assetid
         SendClientMessageEx(playerid,COLOR_WHITEP,
             "Properti berhasil dijual ke Government. Buyback 50%%: %s.",FormatMoney(payout));
     }
-    if(actorid!=playerid&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+    if(FP_Staff[playerid]&&actorid!=playerid&&IsPlayerConnected(actorid)&&
+        pData[actorid][pID]==actordb&&pData[actorid][pOnDuty]&&Faction_IsType(actorid,"GOV"))
     {
+        FactionServicePoints_Award(actorid,"faction_service");
         new buyerName[MAX_PLAYER_NAME];
         if(IsPlayerConnected(playerid)&&pData[playerid][pID]==buyerdbid)
             format(buyerName,sizeof(buyerName),"%s",pData[playerid][pName]);

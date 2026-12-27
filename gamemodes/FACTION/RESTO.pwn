@@ -10,6 +10,7 @@
 #define FR_DLG_STOCK 30118
 #define FR_DLG_COST_LIST 30119
 #define FR_DLG_COST_INPUT 30120
+#define FR_DLG_BUY_CONFIRM 30121
 #define FR_MAX_RECIPES 16
 
 new FR_Faction[MAX_PLAYERS], FR_Target[MAX_PLAYERS], FR_TargetDbId[MAX_PLAYERS];
@@ -25,6 +26,8 @@ new FR_DepositItem[MAX_PLAYERS][32];
 new FR_EditFaction[MAX_PLAYERS], FR_SelectedRecipe[MAX_PLAYERS][32];
 new bool:FR_BuyPending[MAX_PLAYERS];
 new bool:FR_PermPending[MAX_PLAYERS];
+new bool:FR_ConfirmedPurchase[MAX_PLAYERS],FR_ConfirmActor[MAX_PLAYERS],FR_ConfirmActorDb[MAX_PLAYERS];
+new FR_ConfirmBuyerDb[MAX_PLAYERS],FR_ConfirmFaction[MAX_PLAYERS],FR_ConfirmRank[MAX_PLAYERS],FR_ConfirmIndex[MAX_PLAYERS];
 new FR_PermDbId[MAX_PLAYERS],FR_PermFaction[MAX_PLAYERS],FR_PermRank[MAX_PLAYERS],FR_PermTarget[MAX_PLAYERS],FR_PermListItem[MAX_PLAYERS];
 
 stock FactionResto_IsMember(playerid)
@@ -368,6 +371,23 @@ stock FactionResto_BuySelectedAllowed(playerid,listitem)
        (Inventory_Count(buyer,item)<1&&Inventory_GetFreeID(buyer)<0))
         return Error(playerid,"Inventory pembeli tidak memiliki ruang atau kapasitas berat.");
     format(FR_SelectedRecipe[playerid],32,"%s",key);
+    if(SVC_StaffMode[playerid]&&!FR_ConfirmedPurchase[playerid])
+    {
+        if(FR_ConfirmBuyerDb[buyer]>0)
+            return Error(playerid,"Pembeli masih memiliki konfirmasi transaksi RESTO yang aktif.");
+        FR_ConfirmActor[buyer]=playerid;
+        FR_ConfirmActorDb[buyer]=pData[playerid][pID];
+        FR_ConfirmBuyerDb[buyer]=pData[buyer][pID];
+        FR_ConfirmFaction[buyer]=FR_Faction[playerid];
+        FR_ConfirmRank[buyer]=pData[playerid][pFactionRank];
+        FR_ConfirmIndex[buyer]=listitem;
+        new prompt[256];
+        format(prompt,sizeof(prompt),"Petugas: %s\nMenu: %s\nJumlah: %d\nHarga: %s\n\nSetujui pembayaran layanan RESTO ini?",
+            pData[playerid][pName],item,quantity,FormatMoney(FR_RecipePrice[playerid][listitem]));
+        return ShowPlayerDialog(buyer,FR_DLG_BUY_CONFIRM,DIALOG_STYLE_MSGBOX,
+            "Konfirmasi Pembelian RESTO",prompt,"Setuju","Tidak");
+    }
+    if(FR_ConfirmedPurchase[playerid]) FR_ConfirmedPurchase[playerid]=false;
     if(!SVC_StaffMode[playerid])
     {
         if(FR_Faction[playerid]!=SVC_Faction[playerid])
@@ -416,6 +436,9 @@ public FactionResto_OnBought(playerid,actorDbId,buyer,buyerDbId,factionid,staff,
         return FactionResto_StartRefund(playerid,actorDbId,buyer,buyerDbId,factionid,recipe,price,quantity);
     if(Inventory_Add(buyer,item,model,quantity)==-1)
         return FactionResto_StartRefund(playerid,actorDbId,buyer,buyerDbId,factionid,recipe,price,quantity);
+    if(staff&&IsPlayerConnected(playerid)&&pData[playerid][pID]==actorDbId&&
+        pData[playerid][pOnDuty]&&pData[playerid][pFaction]==factionid)
+        FactionServicePoints_Award(playerid,"faction_service");
     pData[buyer][pMoney]=money;
     UpdatePlayerData(buyer);
     SendClientMessageEx(buyer,COLOR_WHITEP,"Pembelian %s berhasil. Total: %s.",item,FormatMoney(price));
@@ -696,6 +719,29 @@ stock FactionResto_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return 1;
         return FactionResto_BuySelected(playerid,listitem);
+    }
+    if(dialogid==FR_DLG_BUY_CONFIRM)
+    {
+        new actorid=FR_ConfirmActor[playerid];
+        new actordb=FR_ConfirmActorDb[playerid],buyerdb=FR_ConfirmBuyerDb[playerid];
+        new factionid=FR_ConfirmFaction[playerid],rank=FR_ConfirmRank[playerid],index=FR_ConfirmIndex[playerid];
+        FR_ConfirmBuyerDb[playerid]=0;
+        if(!response)
+        {
+            if(actorid>=0&&actorid<MAX_PLAYERS&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+                Info(actorid,"Pembeli menolak transaksi RESTO.");
+            return 1;
+        }
+        if(actorid<0||actorid>=MAX_PLAYERS||!IsPlayerConnected(actorid)||
+            !IsPlayerConnected(playerid)||pData[playerid][pID]!=buyerdb||
+            pData[actorid][pID]!=actordb||pData[actorid][pFaction]!=factionid||
+            pData[actorid][pFactionRank]!=rank||!pData[actorid][pOnDuty]||
+            !Faction_IsType(actorid,"RESTO")||FR_Faction[actorid]!=factionid||
+            FR_Target[actorid]!=playerid||FR_TargetDbId[actorid]!=buyerdb||
+            !FactionServices_TargetNear(actorid,playerid)||index<0||index>=FR_RecipeCount[actorid])
+            return Error(playerid,"Sesi pembelian RESTO sudah berubah. Buka ulang /service.");
+        FR_ConfirmedPurchase[actorid]=true;
+        return FactionResto_BuySelectedAllowed(actorid,index);
     }
     if(dialogid==FR_DLG_EDIT)
     {

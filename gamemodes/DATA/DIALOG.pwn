@@ -16449,7 +16449,6 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					return Error(playerid, "Kendaraan ini sudah memiliki ticket tilang");
 
 				pvData[ii][cTicket] = 1;
-                FactionServicePoints_Award(playerid,"impound");
 				Info(playerid, "Anda telah berhasil memberi tilang kendaraan %s (ID: %d)", GetVehicleModelName(pvData[ii][cModel]), pvData[ii][cVeh]);
 
 				DeletePVar(playerid, "GiveTicketVehicle");
