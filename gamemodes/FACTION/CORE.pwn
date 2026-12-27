@@ -40,6 +40,9 @@ forward FactionServices_InvoicePaid(playerid,invoiceid);
 #define FC_LOG_DETAIL 31102
 #define FC_LOG_ACTIONS 31103
 #define FC_LOG_CLEAR_CONFIRM 31104
+#define FC_SERVICE_POINTS_MENU 31220
+#define FC_SERVICE_POINTS_EDIT 31221
+#define FC_MAX_SERVICE_POINTS 3
 
 forward FactionTable_AdminEdit(playerid,factionid);
 forward FactionPerm_ShowTiersForFaction(playerid,factionid);
@@ -92,6 +95,11 @@ new FC_ConfigMenuActions[MAX_PLAYERS][9],FC_ConfigMenuCount[MAX_PLAYERS];
 new FC_ConfigMenuDbId[MAX_PLAYERS],FC_ConfigMenuFaction[MAX_PLAYERS],FC_ConfigMenuRank[MAX_PLAYERS];
 new FC_RankReturnSource[MAX_PLAYERS];
 new FC_ManageFactionName[MAX_PLAYERS][48];
+new FC_ServicePointCount[MAX_PLAYERS],FC_ServicePointFaction[MAX_PLAYERS];
+new FC_ServicePointCodes[MAX_PLAYERS][FC_MAX_SERVICE_POINTS][32];
+new FC_ServicePointLabels[MAX_PLAYERS][FC_MAX_SERVICE_POINTS][40];
+new FC_ServicePointAmounts[MAX_PLAYERS][FC_MAX_SERVICE_POINTS],FC_ServicePointEnabled[MAX_PLAYERS][FC_MAX_SERVICE_POINTS];
+new FC_ServicePointSelected[MAX_PLAYERS];
 #define FC_MAX_LOGS 30
 new FC_LogCount[MAX_PLAYERS],FC_LogCategory[MAX_PLAYERS];
 new FC_LogActor[MAX_PLAYERS][FC_MAX_LOGS],FC_LogAction[MAX_PLAYERS][FC_MAX_LOGS][32];
@@ -1421,15 +1429,129 @@ public FC_OnManageAdmin(playerid,dbid)
         playerid,pData[playerid][pFaction],factiontype);
     return FactionCore_ShowManagementMenu(playerid);
 }
+stock FC_ServicePointAddCategory(playerid,const code[],const label[])
+{
+    new i=FC_ServicePointCount[playerid]++;
+    format(FC_ServicePointCodes[playerid][i],32,"%s",code);
+    format(FC_ServicePointLabels[playerid][i],40,"%s",label);
+    FC_ServicePointAmounts[playerid][i]=0;
+    FC_ServicePointEnabled[playerid][i]=1;
+    return 1;
+}
+stock FactionCore_ShowServicePoints(playerid)
+{
+    if(pData[playerid][pFaction]<1) return Error(playerid,"Kamu bukan anggota faction.");
+    FC_ServicePointFaction[playerid]=pData[playerid][pFaction];
+    new query[384];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT f.type,Faction_HasPermission(f.id,%d,'service.points.manage') AS allowed,s.service_code,s.point_amount,s.enabled FROM factions f LEFT JOIN faction_service_point_settings s ON s.faction_id=f.id WHERE f.id=%d AND f.is_active=1 ORDER BY s.service_code",
+        pData[playerid][pFactionRank],pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FC_OnServicePointsLoaded","dddd",
+        playerid,pData[playerid][pID],pData[playerid][pFaction],pData[playerid][pAdmin]);
+    return 1;
+}
+forward FC_OnServicePointsLoaded(playerid,playerdbid,factionid,adminlevel);
+public FC_OnServicePointsLoaded(playerid,playerdbid,factionid,adminlevel)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||pData[playerid][pFaction]!=factionid) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows()) return Error(playerid,"Gagal memuat pengaturan Service Points.");
+    new allowed,type[12],code[32],amount,enabled;
+    cache_get_value_name_int(0,"allowed",allowed);
+    cache_get_value_name(0,"type",type,sizeof(type));
+    if(adminlevel<5&&!allowed) return PermissionError(playerid);
+    FC_ServicePointCount[playerid]=0;
+    if(!strcmp(type,"PD",true))
+    {
+        FC_ServicePointAddCategory(playerid,"impound","Impound");
+        FC_ServicePointAddCategory(playerid,"arrest","Arrest");
+        FC_ServicePointAddCategory(playerid,"faction_service","Faction Service");
+    }
+    else if(!strcmp(type,"MD",true))
+    {
+        FC_ServicePointAddCategory(playerid,"revive","Revive");
+        FC_ServicePointAddCategory(playerid,"salve","Public Salve");
+        FC_ServicePointAddCategory(playerid,"faction_service","Faction Service");
+    }
+    else if(!strcmp(type,"NEWS",true))
+    {
+        FC_ServicePointAddCategory(playerid,"advertisement","Advertisement");
+        FC_ServicePointAddCategory(playerid,"faction_service","Faction Service");
+    }
+    else if(!strcmp(type,"GOV",true)||!strcmp(type,"RESTO",true))
+        FC_ServicePointAddCategory(playerid,"faction_service","Faction Service");
+    else return Error(playerid,"Tipe faction belum memiliki kategori Service Points.");
+    for(new row;row<cache_num_rows();row++)
+    {
+        cache_get_value_name(row,"service_code",code,sizeof(code));
+        cache_get_value_name_int(row,"point_amount",amount);
+        cache_get_value_name_int(row,"enabled",enabled);
+        for(new i;i<FC_ServicePointCount[playerid];i++)
+        {
+            if(!strcmp(code,FC_ServicePointCodes[playerid][i],true))
+            {
+                FC_ServicePointAmounts[playerid][i]=amount;
+                FC_ServicePointEnabled[playerid][i]=enabled;
+            }
+        }
+    }
+    new list[1024],line[112];
+    format(list,sizeof(list),"SERVICE\tPOINTS\tSTATUS\n");
+    for(new i;i<FC_ServicePointCount[playerid];i++)
+    {
+        format(line,sizeof(line),"%s\t%d\t%s\n",
+            FC_ServicePointLabels[playerid][i],FC_ServicePointAmounts[playerid][i],
+            FC_ServicePointEnabled[playerid][i]?"ON":"OFF");
+        strcat(list,line,sizeof(list));
+    }
+    return ShowPlayerDialog(playerid,FC_SERVICE_POINTS_MENU,DIALOG_STYLE_TABLIST_HEADERS,
+        "Management - Service Points",list,"Edit","Back");
+}
+forward FC_OnServicePointSaved(playerid,playerdbid,factionid);
+public FC_OnServicePointSaved(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid||
+        pData[playerid][pFaction]!=factionid) return 1;
+    if(mysql_errno(g_SQL)||cache_affected_rows()<1)
+        return Error(playerid,"Service Point gagal disimpan. Periksa permission atau database.");
+    FactionCore_Log(factionid,playerdbid,"SERVICE_POINT_EDIT",FC_ServicePointCodes[playerid][FC_ServicePointSelected[playerid]]);
+    Info(playerid,"Reward %s diperbarui: %d point per layanan.",
+        FC_ServicePointLabels[playerid][FC_ServicePointSelected[playerid]],
+        FC_ServicePointAmounts[playerid][FC_ServicePointSelected[playerid]]);
+    return FactionCore_ShowServicePoints(playerid);
+}
+stock FactionServicePoints_Award(playerid,const service[])
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)||
+        !pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1||!pData[playerid][pOnDuty]) return 0;
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),"CALL Faction_AwardServicePoints(%d,%d,'%e')",
+        pData[playerid][pFaction],pData[playerid][pID],service);
+    return mysql_tquery(g_SQL,query,"FC_OnServicePointsAwarded","ddd",
+        playerid,pData[playerid][pID],pData[playerid][pFaction]);
+}
+forward FC_OnServicePointsAwarded(playerid,playerdbid,factionid);
+public FC_OnServicePointsAwarded(playerid,playerdbid,factionid)
+{
+    if(!cache_num_rows()) return 1;
+    new success,awarded,total;
+    cache_get_value_name_int(0,"success",success);
+    cache_get_value_name_int(0,"awarded",awarded);
+    cache_get_value_name_int(0,"total_points",total);
+    if(success&&IsPlayerConnected(playerid)&&pData[playerid][pID]==playerdbid&&
+        pData[playerid][pFaction]==factionid)
+        Info(playerid,"Service Points +%d. Total faction points kamu: %d.",awarded,total);
+    return 1;
+}
 stock FactionCore_ShowManagementMenu(playerid)
 {
     new title[96];
     format(title,sizeof(title),"Management Locker - %s",FC_ManageFactionName[playerid]);
     if(FC_IsGovManage[playerid]||pData[playerid][pAdmin]>=5)
         return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
-            "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nPublic Service Prices\nManage Table","Select","Close");
+            "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nPublic Service Prices\nManage Table\nManage Points","Select","Close");
     return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
-        "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nPublic Service Prices","Select","Close");
+        "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nPublic Service Prices\nManage Table\nManage Points","Select","Close");
 }
 forward FactionCore_OnManage(playerid,dbid);
 public FactionCore_OnManage(playerid,dbid)
@@ -2293,6 +2415,40 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             FactionEditor_SetPermission(playerid,"table.manage");
             return FE_ShowManageTable(playerid);
         }
+        else if(listitem==8) return FactionCore_ShowServicePoints(playerid);
+        return 1;
+    }
+    if(dialogid==FC_SERVICE_POINTS_MENU)
+    {
+        if(!response) return FactionCore_ShowManagementMenu(playerid);
+        if(pData[playerid][pFaction]!=FC_ServicePointFaction[playerid]||
+            listitem<0||listitem>=FC_ServicePointCount[playerid])
+            return Error(playerid,"Sesi Service Points sudah berubah.");
+        FC_ServicePointSelected[playerid]=listitem;
+        new prompt[192];
+        format(prompt,sizeof(prompt),"Layanan: %s\nPoint saat ini: %d\n\nMasukkan reward point (0-100000). Isi 0 untuk menonaktifkan reward.",
+            FC_ServicePointLabels[playerid][listitem],FC_ServicePointAmounts[playerid][listitem]);
+        return ShowPlayerDialog(playerid,FC_SERVICE_POINTS_EDIT,DIALOG_STYLE_INPUT,
+            "Edit Service Point",prompt,"Save","Back");
+    }
+    if(dialogid==FC_SERVICE_POINTS_EDIT)
+    {
+        if(!response) return FactionCore_ShowServicePoints(playerid);
+        if(!IsNumeric(inputtext)) return Error(playerid,"Jumlah point harus berupa angka.");
+        new points=strval(inputtext),query[512];
+        if(points<0||points>100000) return Error(playerid,"Reward point harus 0 sampai 100000.");
+        if(pData[playerid][pFaction]!=FC_ServicePointFaction[playerid]||
+            FC_ServicePointSelected[playerid]<0||
+            FC_ServicePointSelected[playerid]>=FC_ServicePointCount[playerid])
+            return Error(playerid,"Sesi Service Points sudah berubah.");
+        FC_ServicePointAmounts[playerid][FC_ServicePointSelected[playerid]]=points;
+        mysql_format(g_SQL,query,sizeof(query),
+            "INSERT INTO faction_service_point_settings(faction_id,service_code,point_amount,enabled,updated_at) SELECT f.id,'%e',%d,1,NOW() FROM factions f WHERE f.id=%d AND f.is_active=1 AND (%d>=5 OR Faction_HasPermission(f.id,%d,'service.points.manage')=1) ON DUPLICATE KEY UPDATE point_amount=VALUES(point_amount),enabled=1,updated_at=NOW()",
+            FC_ServicePointCodes[playerid][FC_ServicePointSelected[playerid]],points,
+            FC_ServicePointFaction[playerid],pData[playerid][pAdmin],
+            pData[playerid][pFactionRank]);
+        mysql_tquery(g_SQL,query,"FC_OnServicePointSaved","ddd",
+            playerid,pData[playerid][pID],FC_ServicePointFaction[playerid]);
         return 1;
     }
     if(dialogid==FC_CONFIG_MENU)

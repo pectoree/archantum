@@ -186,6 +186,7 @@ new const FP_DefaultPermKeys[][48] =
     "logs.view",
     "logs.clear",
     "service.manage",
+    "service.points.manage",
     "service.staff",
     "locker.manage",
     "locker.access",
@@ -278,6 +279,7 @@ stock FP_PermissionDescription(const key[],description[],size)
     else if(!strcmp(key,"logs.view",true)) format(description,size,"Melihat riwayat aktivitas dan keuangan faction.");
     else if(!strcmp(key,"logs.clear",true)) format(description,size,"Menghapus riwayat faction berdasarkan kategori dan mencatat audit penghapusan.");
     else if(!strcmp(key,"service.manage",true)) format(description,size,"Mengatur harga layanan publik faction GOV.");
+    else if(!strcmp(key,"service.points.manage",true)) format(description,size,"Mengatur reward service points untuk setiap layanan faction.");
     else if(!strcmp(key,"service.staff",true)) format(description,size,"Membuka menu petugas layanan saat On Duty.");
     else if(!strcmp(key,"locker.manage",true)) format(description,size,"Mengatur uniform locker dan skin berdasarkan rank.");
     else if(!strcmp(key,"locker.access",true)) format(description,size,"Membuka dan menggunakan faction locker.");
