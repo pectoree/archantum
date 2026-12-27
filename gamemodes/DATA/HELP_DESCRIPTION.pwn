@@ -158,7 +158,7 @@ static const HelpAdminCommands[][32] =
     "/setfish", "/createfishing", "/editfishing", "/deletefishing",
     "/createfc", "/editfc", "/deletefc", "/checkfc",
     "/createboxitem", "/editboxitem", "/deleteboxitem", "/restart",
-    "/deletefguntable", "/deletefdrugtable", "/setmdc", "/editmdc", "/deletemdc", "/setcs"
+    "/deletefguntable", "/deletefdrugtable", "/setmdc", "/editmdc", "/deletemdc", "/setcs", "/removecs"
 
 };
 
@@ -177,7 +177,7 @@ static const HelpAdminLevels[] =
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
     6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 3,
     5, 5, 5, 5, 5,
-    5
+    4, 4
 };
 
 static const HelpAdminDescriptions[][128] =
@@ -374,7 +374,8 @@ static const HelpAdminDescriptions[][128] =
     "Mengacak ulang seluruh Fishing Point; gunakan /restart fishing. Jadwal acak berikutnya dimulai ulang selama dua jam.",
     "Menghapus titik PD Gun Table berdasarkan ID faction.", "Menghapus titik MD Drug Table berdasarkan ID faction.", "Membuat titik MDC dinamis untuk faction PD atau MD.", "Memindahkan titik MDC aktif berdasarkan ID titik.", "Menonaktifkan titik MDC berdasarkan ID titik."
 ,
-    "Menyetujui Character Story pemain dan menyimpan statusnya ke file Stats."
+    "Menyetujui Character Story pemain dan menyimpan statusnya ke file Stats. Admin Level 4+.",
+    "Mencabut persetujuan Character Story pemain dan menyimpan perubahan ke file Stats. Admin Level 4+."
 };
 
 

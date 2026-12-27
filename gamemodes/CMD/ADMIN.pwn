@@ -2788,66 +2788,106 @@ CMD:setlevel(playerid, params[])
 	return 1;
 }
 
-CMD:setcs(playerid, params[])
+stock Admin_ResolveCharacterStoryTarget(playerid, const input[], targetName[], targetNameSize, &targetid)
 {
-    if(pData[playerid][pAdmin] < 5)
-        return PermissionError(playerid);
-
-    new targetName[MAX_PLAYER_NAME], otherid = INVALID_PLAYER_ID, logDetail[64];
-
-    if(sscanf(params, "s[24]", targetName))
-        return Usage(playerid, "/setcs [playerid/player name]");
-
-    if(IsNumeric(targetName))
+    targetid = INVALID_PLAYER_ID;
+    if(IsNumeric(input))
     {
-        otherid = strval(targetName);
-        if(!IsPlayerConnected(otherid))
+        targetid = strval(input);
+        if(targetid < 0 || targetid >= MAX_PLAYERS || !IsPlayerConnected(targetid))
             return Error(playerid, "Player ID tidak ditemukan atau belum online.");
-
-        if(pData[otherid][IsLoggedIn] == false)
+        if(!pData[targetid][IsLoggedIn])
             return Error(playerid, "Player belum menyelesaikan login.");
-
-        format(targetName, sizeof(targetName), "%s", pData[otherid][pName]);
+        format(targetName, targetNameSize, "%s", pData[targetid][pName]);
     }
     else
     {
-        if(!IsValidRoleplayName(targetName))
-            return Error(playerid, "Format nama karakter tidak valid.");
-
+        if(!IsValidRoleplayName(input))
+            return Error(playerid, "Format nama karakter tidak valid. Gunakan Firstname_Lastname.");
+        format(targetName, targetNameSize, "%s", input);
         foreach(new i : Player)
         {
-            if(IsPlayerConnected(i) && pData[i][IsLoggedIn] && !strcmp(pData[i][pName], targetName, true))
+            if(IsPlayerConnected(i) && pData[i][IsLoggedIn] &&
+                !strcmp(pData[i][pName], input, true))
             {
-                otherid = i;
-                format(targetName, sizeof(targetName), "%s", pData[i][pName]);
+                targetid = i;
+                format(targetName, targetNameSize, "%s", pData[i][pName]);
                 break;
             }
         }
     }
-
     format(File, sizeof(File), "[AkunPlayer]/Stats/%s.ini", targetName);
     if(!dini_Exists(File))
         return Error(playerid, "Data Stats untuk akun %s tidak ditemukan.", targetName);
+    return 1;
+}
 
-    if(dini_Int(File, "CharacterStory") != 0 || (otherid != INVALID_PLAYER_ID && pData[otherid][pCharStory] != 0))
+CMD:setcs(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 4)
+        return PermissionError(playerid);
+
+    new input[MAX_PLAYER_NAME], targetName[MAX_PLAYER_NAME];
+    new otherid = INVALID_PLAYER_ID;
+    if(sscanf(params, "s[24]", input))
+        return Usage(playerid, "/setcs [playerid/player name]");
+    if(!Admin_ResolveCharacterStoryTarget(playerid, input, targetName, sizeof(targetName), otherid))
+        return 1;
+
+    if(dini_Int(File, "CharacterStory") != 0 ||
+        (otherid != INVALID_PLAYER_ID && pData[otherid][pCharStory] != 0))
         return Error(playerid, "%s sudah memiliki Character Story Approved.", targetName);
-
-    dini_IntSet(File, "CharacterStory", 1);
 
     if(otherid != INVALID_PLAYER_ID)
     {
         pData[otherid][pCharStory] = 1;
+        SaveLunarSystem(otherid);
         Servers(otherid, "Admin %s telah menyetujui Character Story akunmu.", pData[playerid][pAdminname]);
-        StaffCommandLog("SETCS", playerid, otherid, "Approved");
     }
-    else
-    {
-        format(logDetail, sizeof(logDetail), "%s: Approved", targetName);
-        StaffCommandLog("SETCS", playerid, INVALID_PLAYER_ID, logDetail);
-    }
+    else dini_IntSet(File, "CharacterStory", 1);
 
+    StaffCommandLog("SETCS", playerid, otherid, "Approved");
     Servers(playerid, "Character Story %s berhasil disetujui dan disimpan ke Stats.", targetName);
-    SendStaffMessage(COLOR_RED, "Admin %s menyetujui Character Story untuk %s.", pData[playerid][pAdminname], targetName);
+    SendStaffMessage(COLOR_RED, "Admin %s menyetujui Character Story untuk %s.",
+        pData[playerid][pAdminname], targetName);
+    return 1;
+}
+
+CMD:removecs(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 4)
+        return PermissionError(playerid);
+
+    new input[MAX_PLAYER_NAME], targetName[MAX_PLAYER_NAME], logDetail[64];
+    new otherid = INVALID_PLAYER_ID;
+    if(sscanf(params, "s[24]", input))
+        return Usage(playerid, "/removecs [playerid/player name]");
+    if(!Admin_ResolveCharacterStoryTarget(playerid, input, targetName, sizeof(targetName), otherid))
+        return 1;
+
+    if(dini_Int(File, "CharacterStory") == 0 &&
+        (otherid == INVALID_PLAYER_ID || pData[otherid][pCharStory] == 0))
+        return Error(playerid, "%s belum memiliki Character Story Approved.", targetName);
+
+    if(otherid != INVALID_PLAYER_ID)
+    {
+        pData[otherid][pCharStory] = 0;
+        SaveLunarSystem(otherid);
+        Servers(otherid, "Admin %s telah mencabut persetujuan Character Story akunmu.",
+            pData[playerid][pAdminname]);
+    }
+    else dini_IntSet(File, "CharacterStory", 0);
+
+    if(otherid == INVALID_PLAYER_ID)
+    {
+        format(logDetail, sizeof(logDetail), "%s: Removed", targetName);
+        StaffCommandLog("REMOVECS", playerid, INVALID_PLAYER_ID, logDetail);
+    }
+    else StaffCommandLog("REMOVECS", playerid, otherid, "Removed");
+
+    Servers(playerid, "Persetujuan Character Story %s berhasil dicabut dan disimpan.", targetName);
+    SendStaffMessage(COLOR_RED, "Admin %s mencabut persetujuan Character Story %s.",
+        pData[playerid][pAdminname], targetName);
     return 1;
 }
 

@@ -123,13 +123,14 @@ stock FactionUI_Create(playerid, title[], description[])
     new Float:buttonWidth=82.0,Float:buttonHeight=29.0;
     if(FUI_Mode[playerid]!=FUI_WEAPON)
     {
-        panelX=133.0; panelY=48.0; panelRight=372.0; panelBottom=317.0;
-        gridX=153.0; gridY=108.0; colStep=69.0; rowStep=42.0;
-        previewWidth=58.0; previewHeight=27.0;
-        hitWidth=64.0; hitHeight=37.0; labelOffset=28.0;
-        headerX=154.0; headerY=58.0; descX=154.0; descY=80.0;
-        prevX=164.0; nextX=253.0; pageX=340.0; closeX=421.0; buttonY=326.0;
-        buttonWidth=70.0; buttonHeight=24.0;
+        // 5x5 selector: keep every card and navigation button inside the panel.
+        panelX=48.0; panelY=30.0; panelRight=592.0; panelBottom=370.0;
+        gridX=78.0; gridY=97.0; colStep=101.0; rowStep=47.0;
+        previewWidth=78.0; previewHeight=30.0;
+        hitWidth=90.0; hitHeight=40.0; labelOffset=32.0;
+        headerX=80.0; headerY=46.0; descX=80.0; descY=72.0;
+        prevX=155.0; nextX=280.0; pageX=390.0; closeX=525.0; buttonY=336.0;
+        buttonWidth=76.0; buttonHeight=26.0;
     }
     FUI_Background[playerid]=CreatePlayerTextDraw(playerid,panelX,panelY,"_");
     PlayerTextDrawFont(playerid,FUI_Background[playerid],1);
