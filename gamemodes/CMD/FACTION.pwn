@@ -124,6 +124,54 @@ public News_OnFaction(playerid,dbid)
     return 1;
 }
 
+forward FactionAnnouncement_OnName(playerid,playerdbid,factionid,mode);
+stock FactionAnnouncement_Request(playerid,mode,const message[],color=COLOR_WHITE)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1) return 0;
+    SetPVarString(playerid,"FC_ANNOUNCEMENT_TEXT",message);
+    SetPVarInt(playerid,"FC_ANNOUNCEMENT_COLOR",color);
+    SetPVarInt(playerid,"FC_ANNOUNCEMENT_MODE",mode);
+    new query[256];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT COALESCE(NULLIF(shortname,''),type) AS shortname FROM factions WHERE id=%d AND is_active=1 LIMIT 1",
+        pData[playerid][pFaction]);
+    mysql_tquery(g_SQL,query,"FactionAnnouncement_OnName","dddd",playerid,pData[playerid][pID],pData[playerid][pFaction],mode);
+    return 1;
+}
+public FactionAnnouncement_OnName(playerid,playerdbid,factionid,mode)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pID]!=playerdbid||
+        pData[playerid][pFaction]!=factionid||GetPVarInt(playerid,"FC_ANNOUNCEMENT_MODE")!=mode) return 1;
+    if(mysql_errno(g_SQL)||!cache_num_rows()) return Error(playerid,"Short Name faction gagal dimuat dari database.");
+    new shortname[20],message[256],color=GetPVarInt(playerid,"FC_ANNOUNCEMENT_COLOR");
+    cache_get_value_name(0,"shortname",shortname,sizeof(shortname));
+    GetPVarString(playerid,"FC_ANNOUNCEMENT_TEXT",message,sizeof(message));
+    if(mode==1)
+    {
+        new out[512];
+        format(out,sizeof(out),"** %s: %s(%d) %s: %s **",shortname,GetFactionRank(playerid),pData[playerid][pFactionRank],pData[playerid][pName],message);
+        SendClientMessageToAll(COLOR_WHITE,"|___________ Faction Announcement ___________|");
+        SendClientMessageToAll(color,out);
+    }
+    else if(mode==2)
+    {
+        foreach(new i:Player)
+        {
+            if(pData[i][pFaction]<=0||Faction_IsType(i,"RESTO")) continue;
+            SendClientMessageEx(i,0xFFD7004A,"** [%s Department] %s(%d) %s: %s",shortname,GetFactionRank(playerid),pData[playerid][pFactionRank],pData[playerid][pName],message);
+        }
+        new bubble[192];
+        format(bubble,sizeof(bubble),"[<DEPARTMENT>]\n* %s *",message);
+        SetPlayerChatBubble(playerid,bubble,0xFFD7004A,10.0,3000);
+    }
+    else if(mode==3)
+        SendNearbyMessage(playerid,60.0,COLOR_YELLOW,"[%s Megaphone] %s says: %s",shortname,ReturnName(playerid),message);
+    DeletePVar(playerid,"FC_ANNOUNCEMENT_TEXT");
+    DeletePVar(playerid,"FC_ANNOUNCEMENT_COLOR");
+    DeletePVar(playerid,"FC_ANNOUNCEMENT_MODE");
+    return 1;
+}
+
 //-----------[ Faction Commands ]------------
 CMD:factionhelp(playerid)
 {
@@ -482,53 +530,36 @@ CMD:od(playerid,params[])
 
 CMD:d(playerid,params[])
 {
-    new text[128],mstr[512],facname[24];
+    new text[128];
     if(pData[playerid][pFaction]<=0) return Error(playerid,"Kamu bukan anggota faction.");
     if(pData[playerid][pInjured]) return Error(playerid,"Kamu tidak bisa melakukan ini ketika sedang injured.");
     if(sscanf(params,"s[128]",text)) return Usage(playerid,"/d [text]");
     if(strlen(text)>128) return Error(playerid,"Text maksimal 128 karakter.");
-    format(facname,sizeof(facname),"%s",pData[playerid][pFactionType]);
-    if(!facname[0]) format(facname,sizeof(facname),"Faction");
-    foreach(new i:Player)
-    {
-        if(pData[i][pFaction]<=0||Faction_IsType(i,"RESTO")) continue;
-        SendClientMessageEx(i,0xFFD7004A,"** [%s Department] %s(%d) %s: %s",facname,GetFactionRank(playerid),pData[playerid][pFactionRank],pData[playerid][pName],text);
-    }
-    format(mstr,sizeof(mstr),"[<DEPARTMENT>]\n* %s *",text);
-    SetPlayerChatBubble(playerid,mstr,0xFFD7004A,10.0,3000);
-    return 1;
+    return FactionAnnouncement_Request(playerid,2,text);
 }
 
 CMD:m(playerid,params[])
 {
-    new facname[24];
     if(pData[playerid][pFaction]<=0) return Error(playerid,"Kamu bukan anggota faction.");
     if(isnull(params)) return Usage(playerid,"/m [text]");
     if(strlen(params)>64) return Error(playerid,"Text maksimal 64 karakter.");
-    format(facname,sizeof(facname),"%s",pData[playerid][pFactionType]);
-    if(!facname[0]) format(facname,sizeof(facname),"Faction");
-    SendNearbyMessage(playerid,60.0,COLOR_YELLOW,"[%s Megaphone] %s says: %s",facname,ReturnName(playerid),params);
-    return 1;
+    return FactionAnnouncement_Request(playerid,3,params,COLOR_YELLOW);
 }
 
 CMD:gov(playerid,params[])
 {
-    new color=COLOR_WHITE,lstr[1024],facname[24];
+    new color=COLOR_WHITE;
     if(pData[playerid][pFaction]<=0) return Error(playerid,"Kamu bukan anggota faction.");
     if(pData[playerid][pFactionRank]<5) return Error(playerid,"Minimal rank 5 untuk pengumuman faction.");
     if(isnull(params)) return Usage(playerid,"/gov [announcement]");
     if(strlen(params)>240) return Error(playerid,"Pengumuman maksimal 240 karakter.");
-    format(facname,sizeof(facname),"%s",pData[playerid][pFactionType]);
     if(Faction_IsType(playerid,"PD")) color=COLOR_BLUE;
     else if(Faction_IsType(playerid,"GOV")) color=COLOR_LBLUE;
     else if(Faction_IsType(playerid,"MD")) color=COLOR_PINK2;
     else if(Faction_IsType(playerid,"NEWS")) color=COLOR_ORANGE2;
     else if(Faction_IsType(playerid,"RESTO")) color=COLOR_GREEN;
     else return Error(playerid,"Tipe faction tidak valid.");
-    format(lstr,sizeof(lstr),"** %s: %s(%d) %s: %s **",facname,GetFactionRank(playerid),pData[playerid][pFactionRank],pData[playerid][pName],params);
-    SendClientMessageToAll(COLOR_WHITE,"|___________ Faction Announcement ___________|");
-    SendClientMessageToAll(color,lstr);
-    return 1;
+    return FactionAnnouncement_Request(playerid,1,params,color);
 }
 
 CMD:setrank(playerid, params[])

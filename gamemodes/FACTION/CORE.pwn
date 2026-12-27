@@ -50,6 +50,7 @@ forward FactionCore_ShowMemberActions(playerid);
 forward FactionEditor_SetPermission(playerid,const permission[]);
 forward FactionEditor_SetReturnToEdit(playerid,bool:enabled);
 forward FE_ShowArmorStock(playerid);
+forward FE_ShowManageTable(playerid);
 forward FactionGarage_ShowFactionFleet(playerid);
 #define FC_MAX_GPS 64
 #define FC_LACT_OPEN 0
@@ -691,7 +692,7 @@ stock FactionCore_ShowEditMenu(playerid,factionid)
     FC_EditFactionDbId[playerid]=pData[playerid][pID];
     SetPVarInt(playerid,"FC_EDIT_FACTION",factionid);
     return ShowPlayerDialog(playerid,FC_EDIT_MENU,DIALOG_STYLE_LIST,"Edit Faction",
-        "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nRank Management\nPaycheck Configuration\nFaction Storage Capacity\nFaction Locker Settings\nFaction Point Management\nFaction Storage Settings\nTable Recipe Settings",
+        "Nama Faction\nWarna Faction\nNama GPS\nLokasi GPS\nRank Management\nPaycheck Configuration\nFaction Storage Capacity\nFaction Locker Settings\nFaction Point Management\nFaction Storage Settings\nTable Recipe Settings\nFaction Short Name",
         "Pilih","Tutup");
 }
 stock FactionCore_ShowConfigMenu(playerid)
@@ -1426,7 +1427,7 @@ stock FactionCore_ShowManagementMenu(playerid)
     format(title,sizeof(title),"Management Locker - %s",FC_ManageFactionName[playerid]);
     if(FC_IsGovManage[playerid]||pData[playerid][pAdmin]>=5)
         return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
-            "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nPublic Service Prices","Select","Close");
+            "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nPublic Service Prices\nManage Table","Select","Close");
     return ShowPlayerDialog(playerid,FC_MANAGE,DIALOG_STYLE_LIST,title,
         "Data Player\nPaycheck Configuration\nFaction Rank\nAccess Permission\nFaction Logs\nMoney Management\nPublic Service Prices","Select","Close");
 }
@@ -1981,6 +1982,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==8) return FactionEditor_ShowPointTypes(playerid,id);
         if(listitem==9) return FactionEditor_ShowStorageMenu(playerid,id);
         if(listitem==10) return FE_ShowRecipeMenu(playerid,id);
+        if(listitem==11) { FC_EditMode[playerid]=7; return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Faction Short Name","Masukkan singkatan unik faction (2-12 karakter: A-Z, 0-9, _ atau -). Contoh: SAPD, SAGS, SAMD.","Simpan","Batal"); }
         return 1;
     }
     if(dialogid==FC_EDIT_INPUT)
@@ -2027,6 +2029,18 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
                 if(sscanf(inputtext,"dd",slots,kg)||slots<1||slots>30||kg<1||kg>1000)
                     return Error(playerid,"Format harus [slot 1-30] [kapasitas 1-1000 kg].");
                 mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET storage_slots=%d,storage_max=%d WHERE id=%d AND is_active=1",slots,kg*1000,id);
+            }
+            case 7:
+            {
+                new len=strlen(inputtext),valid=1;
+                if(len<2||len>12) return Error(playerid,"Short Name harus 2 sampai 12 karakter.");
+                for(new i;i<len;i++)
+                {
+                    new ch=inputtext[i];
+                    if(!((ch>='A'&&ch<='Z')||(ch>='a'&&ch<='z')||(ch>='0'&&ch<='9')||ch=='_'||ch=='-')) valid=0;
+                }
+                if(!valid) return Error(playerid,"Short Name hanya boleh huruf, angka, underscore, atau tanda minus.");
+                mysql_format(g_SQL,query,sizeof(query),"UPDATE factions SET shortname=UPPER('%e') WHERE id=%d AND is_active=1",inputtext,id);
             }
             default: return 1;
         }
@@ -2274,6 +2288,11 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         else if(listitem==4) FactionCore_ShowLogs(playerid);
         else if(listitem==5) FactionCore_ShowMoneyMenu(playerid);
         else if(listitem==6) FactionCore_ShowGovPrices(playerid);
+        else if(listitem==7)
+        {
+            FactionEditor_SetPermission(playerid,"table.manage");
+            return FE_ShowManageTable(playerid);
+        }
         return 1;
     }
     if(dialogid==FC_CONFIG_MENU)
