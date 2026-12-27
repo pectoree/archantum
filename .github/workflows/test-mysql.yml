@@ -1,0 +1,65 @@
+name: Test Hosting MySQL Connection
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mysql-readonly-check:
+    name: Verify MySQL connectivity (read-only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Install MySQL client library
+        run: python -m pip install --disable-pip-version-check PyMySQL
+
+      - name: Test connection and read server metadata
+        env:
+          DB_HOST: ${{ secrets.RP_DB_HOST }}
+          DB_PORT: ${{ secrets.RP_DB_PORT }}
+          DB_NAME: ${{ secrets.RP_DB_NAME }}
+          DB_USER: ${{ secrets.RP_DB_USER }}
+          DB_PASSWORD: ${{ secrets.RP_DB_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for key in DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD; do
+            if [ -z "${!key:-}" ]; then
+              echo "::error::GitHub Secret RP_DB_${key#DB_} belum diatur."
+              exit 1
+            fi
+          done
+          python <<'PY'
+          import os
+          import pymysql
+
+          connection = pymysql.connect(
+              host=os.environ["DB_HOST"],
+              port=int(os.environ["DB_PORT"]),
+              user=os.environ["DB_USER"],
+              password=os.environ["DB_PASSWORD"],
+              database=os.environ["DB_NAME"],
+              connect_timeout=15,
+              read_timeout=15,
+              write_timeout=15,
+              charset="utf8mb4",
+              autocommit=False,
+          )
+          try:
+              with connection.cursor() as cursor:
+                  cursor.execute(
+                      "SELECT VERSION(), DATABASE(), CURRENT_USER(), @@hostname, @@port"
+                  )
+                  version, database, account, server, port = cursor.fetchone()
+                  print("MySQL connection: SUCCESS")
+                  print(f"Server version: {version}")
+                  print(f"Selected database: {database}")
+                  print(f"Authenticated account: {account}")
+                  print(f"MySQL server host: {server}")
+                  print(f"MySQL server port: {port}")
+                  cursor.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()")
+                  print(f"Visible tables in selected database: {cursor.fetchone()[0]}")
+          finally:
+              connection.close()
+          PY
