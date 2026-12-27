@@ -11,3 +11,6 @@
 
 // Check if player is under compatibility mode
 native IsPlayerCompat(playerid);
+
+// Native provided by open.mp 1.1.0.2612 and newer.
+native IsValidTimer(timerid);
