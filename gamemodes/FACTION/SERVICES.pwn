@@ -296,7 +296,7 @@ stock FactionServices_StartQuiz(actorid,targetid,action)
         title,message,"Yes","No");
 }
 
-stock FactionServices_StartQuizQuestions(targetid)
+stock FactionServices_LoadQuiz(targetid)
 {
     new pool[SVC_QUIZ_POOL_COUNT];
     for(new i;i<SVC_QUIZ_POOL_COUNT;i++) pool[i]=i;
@@ -2156,7 +2156,7 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
             FactionServices_ClearQuiz(playerid);
             return Error(playerid,"Lisensi terkait sudah dimiliki. Ujian dibatalkan.");
         }
-        return FactionServices_StartQuizQuestions(playerid);
+        return FactionServices_LoadQuiz(playerid);
     }
     if(dialogid==SVC_QUIZ)
     {
