@@ -15499,7 +15499,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
-            new myInvoiceItem = 5 + (pData[playerid][pGpsIns] > 0 ? 1 : 0) +
+            new myInvoiceItem = 4 + (pData[playerid][pGpsIns] > 0 ? 1 : 0) +
                 (pData[playerid][pTwtIns] > 0 ? 1 : 0) + (pData[playerid][pAonaIns] > 0 ? 1 : 0);
             if(listitem == myInvoiceItem) return FactionCore_ShowInvoices(playerid);
             new radarItem=myInvoiceItem+1;
@@ -15523,56 +15523,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 1:
 				{
-					new header[1400], count = 0;
-				    new bool:status = false;
-				    format(header, sizeof(header), "Faction\tFrom\tBill Name\tAmount\n");
-				    foreach(new i: tagihan)
-				    {
-				    	new fac[24];
-						if(bilData[i][bilType] == 1)
-						{
-							fac = "Police";
-						}
-						else if(bilData[i][bilType] == 2)
-						{
-							fac = "Goverment";
-						}
-						else if(bilData[i][bilType] == 3)
-						{
-							fac = "Medic";
-						}
-						else if(bilData[i][bilType] == 4)
-						{
-							fac = "News";
-						}
-						else if(bilData[i][bilType] == 5)
-						{
-							fac = "Food Vendor";
-						}
-				        if(i != -1)
-				        {
-				            if(bilData[i][bilTarget] == pData[playerid][pID])
-				            {
-				                format(header, sizeof(header), "%s\t%s\t%s\t%s\t{00ff00}%s\n", header, fac, bilData[i][billoName], bilData[i][bilName], FormatMoney(bilData[i][bilammount]));
-				                count++;
-				                status = true;
-				            }
-				        }
-				    }
-				    if(status)
-				    {
-				        ShowPlayerDialog(playerid, DIALOG_PAYBILL, DIALOG_STYLE_TABLIST_HEADERS, "My invoice", header, "Pay", "back");
-				    }
-				    else
-				    {
-				        Error(playerid, "You have no bills");
-				    }
-				}
-				case 2:
-				{
 					DisplayContact(playerid);
 				}
-				case 3:
+				case 2:
 				{
 					new bankMenu[96];
                     if(pData[playerid][pBankRek]>0)
@@ -15581,7 +15534,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         format(bankMenu,sizeof(bankMenu),"Check Balance\nTransfer Money");
                     ShowPlayerDialog(playerid,DIALOG_MBANK,DIALOG_STYLE_LIST,"{bab8a2}MBanking",bankMenu,"Select","Back");
 				}
-				case 4:
+				case 3:
 				{
 					new string[512], twitter[64], gps[64], ads[64];
 					if(pData[playerid][pTwtIns] < 1)
@@ -15614,7 +15567,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					format(string, sizeof(string),"Aplikasi\tStatus\n{7fffd4}Twitter ( 6Mb )\t%s\n{bab8a2}Gps ( 8Mb )\t%s\n{fcba03}Ads Of News Agency ( 3Mb )\t%s\n{ff4444}Fishing APK ( 5Mb )\t%s", twitter, gps, ads, radar);
 					ShowPlayerDialog(playerid, DIALOG_APPSTORE, DIALOG_STYLE_TABLIST_HEADERS, "App Store",string,"Download","Back");
 				}
-				case 5:
+				case 4:
 				{
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 0 && pData[playerid][pAonaIns] == 0)
 					{
@@ -15649,7 +15602,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 						ShowPlayerDialog(playerid, TWITTER_MENU, DIALOG_STYLE_LIST, "Twitter Application", str, "Select", "No");
 					}
 				}
-				case 6:
+				case 5:
 				{
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 0)
 					{
@@ -15672,7 +15625,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 						ShowPlayerDialog(playerid, DIALOG_GPS, DIALOG_STYLE_LIST, "GPS Menu", "Disable GPS\nPublic GPS\nFaction GPS\nPersonal GPS\nNearest GPS\nCity Hall\nDriving School\nBank Central\nValet Apartement\nJobs Location\nCmd Job", "Select", "Close");
 					}
 				}
-				case 7:
+				case 6:
 				{
 					ShowAdsLog(playerid);
 				}

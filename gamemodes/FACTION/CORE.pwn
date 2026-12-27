@@ -1470,7 +1470,7 @@ public FC_OnServicePointsLoaded(playerid,playerdbid,factionid,adminlevel)
     else if(!strcmp(type,"MD",true))
     {
         FC_ServicePointAddCategory(playerid,"revive","Revive");
-        FC_ServicePointAddCategory(playerid,"salve","Public Salve");
+        FC_ServicePointAddCategory(playerid,"salve","Public Salve (self-service)");
         FC_ServicePointAddCategory(playerid,"faction_service","Faction Service");
     }
     else if(!strcmp(type,"NEWS",true))
