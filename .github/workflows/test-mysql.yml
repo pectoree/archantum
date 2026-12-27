@@ -13,14 +13,17 @@ permissions:
 
 jobs:
   mysql-readonly-check:
-    name: Verify MySQL connectivity (read-only)
+    name: Verify MySQL and faction migration state (read-only)
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
+      - name: Checkout migration
+        uses: actions/checkout@v4
+        with:
+          ref: feature/faction-bridge
       - name: Install MySQL client library
         run: python -m pip install --disable-pip-version-check PyMySQL
-
-      - name: Test connection and read server metadata
+      - name: Test connection and audit pending migration
         env:
           DB_HOST: ${{ secrets.RP_DB_HOST }}
           DB_PORT: ${{ secrets.RP_DB_PORT }}
@@ -36,35 +39,46 @@ jobs:
             fi
           done
           python <<'PY'
-          import os
-          import pymysql
-
-          connection = pymysql.connect(
-              host=os.environ["DB_HOST"],
-              port=int(os.environ["DB_PORT"]),
-              user=os.environ["DB_USER"],
-              password=os.environ["DB_PASSWORD"],
-              database=os.environ["DB_NAME"],
-              connect_timeout=15,
-              read_timeout=15,
-              write_timeout=15,
-              charset="utf8mb4",
-              autocommit=False,
-          )
+          import os, pymysql
+          c = pymysql.connect(host=os.environ["DB_HOST"], port=int(os.environ["DB_PORT"]),
+              user=os.environ["DB_USER"], password=os.environ["DB_PASSWORD"],
+              database=os.environ["DB_NAME"], connect_timeout=15, charset="utf8mb4")
           try:
-              with connection.cursor() as cursor:
-                  cursor.execute(
-                      "SELECT VERSION(), DATABASE(), CURRENT_USER(), @@hostname, @@port"
-                  )
-                  version, database, account, server, port = cursor.fetchone()
+              with c.cursor() as q:
+                  q.execute("SELECT VERSION(), DATABASE(), CURRENT_USER(), @@hostname, @@port")
+                  version, database, account, host, port = q.fetchone()
                   print("MySQL connection: SUCCESS")
                   print(f"Server version: {version}")
                   print(f"Selected database: {database}")
                   print(f"Authenticated account: {account}")
-                  print(f"MySQL server host: {server}")
+                  print(f"MySQL server host: {host}")
                   print(f"MySQL server port: {port}")
-                  cursor.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()")
-                  print(f"Visible tables in selected database: {cursor.fetchone()[0]}")
+                  q.execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()")
+                  print(f"Visible tables: {q.fetchone()[0]}")
+                  required = {
+                      "factions": {"id", "is_active"},
+                      "faction_ranks": {"faction_id", "rank_level"},
+                      "faction_permissions": {"faction_id", "rank_level", "permission_key", "allowed"},
+                  }
+                  for table, cols in required.items():
+                      q.execute("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s", (table,))
+                      found = {row[0] for row in q.fetchall()}
+                      missing = cols - found
+                      print(f"{table} schema: " + ("OK" if not missing else "MISSING " + ",".join(sorted(missing))))
+                      if missing: raise SystemExit("Schema mismatch; do not apply migration.")
+                  q.execute("SELECT COUNT(*) FROM faction_ranks r JOIN factions f ON f.id=r.faction_id AND f.is_active=1")
+                  total = q.fetchone()[0]
+                  q.execute("""SELECT COUNT(*) FROM faction_ranks r JOIN factions f ON f.id=r.faction_id AND f.is_active=1
+                      JOIN faction_permissions p ON p.faction_id=r.faction_id AND p.rank_level=r.rank_level
+                      AND p.permission_key='logs.clear' """)
+                  existing = q.fetchone()[0]
+                  q.execute("""SELECT COUNT(*) FROM faction_ranks r JOIN factions f ON f.id=r.faction_id AND f.is_active=1
+                      LEFT JOIN faction_permissions p ON p.faction_id=r.faction_id AND p.rank_level=r.rank_level
+                      AND p.permission_key='logs.clear' WHERE p.faction_id IS NULL""")
+                  missing = q.fetchone()[0]
+                  print(f"Active faction-rank rows: {total}")
+                  print(f"Existing logs.clear rows: {existing}")
+                  print(f"Missing logs.clear rows: {missing}")
           finally:
-              connection.close()
+              c.close()
           PY
