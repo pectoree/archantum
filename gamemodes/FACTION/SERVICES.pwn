@@ -1183,7 +1183,7 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
         case SVC_ACT_IDCARD:
         {
             pData[targetid][pIDCard]=1;
-            pData[targetid][pIDCardTime]=gettime()+(86400*15);
+            pData[targetid][pIDCardTime]=gettime()+(86400*14);
             Info(targetid,"Arch ID Card berhasil diterbitkan.");
         }
     }
@@ -1375,7 +1375,7 @@ stock FS_HandleTruckCP(playerid)
     if(step>=12)
     {
         pData[playerid][pTruckLic]=1;
-        pData[playerid][pTruckLicTime]=gettime()+(86400*15);
+        pData[playerid][pTruckLicTime]=gettime()+(86400*14);
         UpdatePlayerData(playerid);
         DeletePVar(playerid,"SVC_TRUCK_TEST");
         DeletePVar(playerid,"SVC_TRUCK_STEP");
@@ -1736,9 +1736,6 @@ stock FactionServices_SelectAllowed(playerid,listitem)
     {
         if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");
     }
-    else if(action==SVC_ACT_IDCARD)
-    {
-    }
     return FactionServices_Pay(playerid,targetid,service,action);
 }
 
@@ -1899,7 +1896,7 @@ public FS_OnInvoiceOrder(playerid,playerdbid,invoiceid)
         {
             {
                 pData[playerid][pWeapLic]=1;
-                pData[playerid][pWeapLicTime]=gettime()+(86400*8);
+                pData[playerid][pWeapLicTime]=gettime()+(86400*14);
                 format(detail,sizeof(detail),"Weapon License berhasil diterbitkan.");
             }
         }
@@ -1923,7 +1920,7 @@ public FS_OnInvoiceOrder(playerid,playerdbid,invoiceid)
         {
             {
                 pData[playerid][pLumberLic]=1;
-                pData[playerid][pLumberLicTime]=gettime()+(86400*15);
+                pData[playerid][pLumberLicTime]=gettime()+(86400*14);
                 format(detail,sizeof(detail),"Lumber License berhasil diterbitkan.");
             }
         }
@@ -1931,7 +1928,7 @@ public FS_OnInvoiceOrder(playerid,playerdbid,invoiceid)
         {
             {
                 pData[playerid][pIDCard]=1;
-                pData[playerid][pIDCardTime]=gettime()+(86400*15);
+                pData[playerid][pIDCardTime]=gettime()+(86400*14);
                 format(detail,sizeof(detail),"Arch ID Card berhasil diterbitkan.");
             }
         }
