@@ -995,6 +995,7 @@ public FA_OnArrestPoint(playerid,playerdbid)
     pData[otherid][pArrest]=cellid;
     pData[otherid][pArrestTime]=times*60;
     SetPlayerArrest(otherid,cellid);
+    FactionServicePoints_Award(playerid,"arrest");
     SendClientMessageToAllEx(COLOR_BLUE,"[PRISON]"WHITE_E" %s telah ditangkap dan dipenjarakan oleh polisi selama %d menit dengan denda "GREEN_E"%s.",ReturnName(otherid),times,FormatMoney(denda));
     return 1;
 }
@@ -1440,6 +1441,7 @@ CMD:revive(playerid, params[])
 
     SetPlayerHealthEx(otherid, 100.0);
     SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s menyembuhkan segala luka %s.", ReturnName(playerid), ReturnName(otherid));
+    FactionServicePoints_Award(playerid,"revive");
     Info(otherid, "%s has revived you.", ReturnName(playerid));
     return 1;
 }

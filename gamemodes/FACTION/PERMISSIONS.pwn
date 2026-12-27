@@ -231,6 +231,7 @@ new const FP_DefaultPermKeys[][48] =
 
 stock FP_IsServicePerm(playerid,const key[])
 {
+    if(!strcmp(key,"service.points.manage",true)) return 1;
     if(!strcmp(key,"service.manage",true))
         return !strcmp(FP_FactionType[playerid],"GOV",true);
     if(!strcmp(key,"service.staff",true))

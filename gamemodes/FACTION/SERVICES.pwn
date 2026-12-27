@@ -1,3 +1,5 @@
+forward FactionServicePoints_Award(playerid,const service[]);
+
 // Dynamic faction public services. All fees are routed to the primary GOV treasury.
 #define SVC_MENU 30050
 #define SVC_NEARBY 30051
@@ -646,9 +648,16 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
         }
     }
     UpdatePlayerData(targetid);
-    SVC_PendingAction[targetid]=0;
-    if(actorid!=targetid&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+    if(actorid!=targetid&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb&&
+        pData[actorid][pFaction]==SVC_Faction[actorid]&&pData[actorid][pOnDuty])
+    {
+        if(SVC_PendingAction[targetid]==SVC_ACT_NEWS_AD)
+            FactionServicePoints_Award(actorid,"advertisement");
+        else
+            FactionServicePoints_Award(actorid,"faction_service");
         Info(actorid,"Layanan berhasil diberikan kepada %s.",pData[targetid][pName]);
+    }
+    SVC_PendingAction[targetid]=0;
     return 1;
 }
 
