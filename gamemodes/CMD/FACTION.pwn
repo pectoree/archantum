@@ -124,11 +124,12 @@ public News_OnFaction(playerid,dbid)
     return 1;
 }
 
+new FC_AnnouncementText[MAX_PLAYERS][256];
 forward FactionAnnouncement_OnName(playerid,playerdbid,factionid,mode);
 stock FactionAnnouncement_Request(playerid,mode,const message[],color=COLOR_WHITE)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1) return 0;
-    SetPVarString(playerid,"FC_ANNOUNCEMENT_TEXT",message);
+    format(FC_AnnouncementText[playerid],256,"%s",message);
     SetPVarInt(playerid,"FC_ANNOUNCEMENT_COLOR",color);
     SetPVarInt(playerid,"FC_ANNOUNCEMENT_MODE",mode);
     new query[256];
@@ -145,7 +146,7 @@ public FactionAnnouncement_OnName(playerid,playerdbid,factionid,mode)
     if(mysql_errno(g_SQL)||!cache_num_rows()) return Error(playerid,"Short Name faction gagal dimuat dari database.");
     new shortname[20],message[256],color=GetPVarInt(playerid,"FC_ANNOUNCEMENT_COLOR");
     cache_get_value_name(0,"shortname",shortname,sizeof(shortname));
-    GetPVarString(playerid,"FC_ANNOUNCEMENT_TEXT",message,sizeof(message));
+    format(message,sizeof(message),"%s",FC_AnnouncementText[playerid]);
     if(mode==1)
     {
         new out[512];
@@ -166,7 +167,7 @@ public FactionAnnouncement_OnName(playerid,playerdbid,factionid,mode)
     }
     else if(mode==3)
         SendNearbyMessage(playerid,60.0,COLOR_YELLOW,"[%s Megaphone] %s says: %s",shortname,ReturnName(playerid),message);
-    DeletePVar(playerid,"FC_ANNOUNCEMENT_TEXT");
+    FC_AnnouncementText[playerid][0]=EOS;
     DeletePVar(playerid,"FC_ANNOUNCEMENT_COLOR");
     DeletePVar(playerid,"FC_ANNOUNCEMENT_MODE");
     return 1;

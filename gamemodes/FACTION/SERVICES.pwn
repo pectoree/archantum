@@ -359,7 +359,7 @@ stock FactionServices_ShowQuiz(playerid)
     return 1;
 }
 
-stock FactionServices_ShowPayConfirmation(actorid,targetid)
+stock SVC_ShowPayConfirm(actorid,targetid)
 {
     if(actorid<0||actorid>=MAX_PLAYERS||targetid<0||targetid>=MAX_PLAYERS||
         !IsPlayerConnected(actorid)||!IsPlayerConnected(targetid)||
@@ -412,7 +412,7 @@ public SVC_OnPayPermission(actorid,actordb,targetid,targetdb,action,overrideDb)
         SVC_PayWaiting[actorid]=false;
         return Error(actorid,"Rank kamu tidak memiliki permission %s.",SVC_PendingPerm[actorid]);
     }
-    return FactionServices_ShowPayConfirmation(actorid,targetid);
+    return SVC_ShowPayConfirm(actorid,targetid);
 }
 stock FactionServices_Pay(actorid,targetid,service[],action,actorDbOverride=0)
 {
@@ -461,7 +461,7 @@ stock FactionServices_Pay(actorid,targetid,service[],action,actorDbOverride=0)
     SVC_PayFaction[actorid]=pData[actorid][pFaction];
     SVC_PayRank[actorid]=pData[actorid][pFactionRank];
     format(SVC_PayService[actorid],40,"%s",service);
-    return FactionServices_ShowPayConfirmation(actorid,targetid);
+    return SVC_ShowPayConfirm(actorid,targetid);
 }
 stock FactionServices_PayNow(actorid,targetid,service[],action,actorDbOverride=0)
 {
