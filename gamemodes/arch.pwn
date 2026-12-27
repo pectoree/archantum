@@ -4989,7 +4989,7 @@ public OnPlayerEnterCheckpoint(playerid)
                 ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Driving License", mstr, "Tutup", "");
                 Info(playerid,"Selamat! kamu berhasil menyelesaikan sekolah tes mengemudi.");
                 pData[playerid][pDriveLic] = 1;
-                pData[playerid][pDriveLicTime] = gettime() + (15 * 86400);
+                pData[playerid][pDriveLicTime] = gettime() + (14 * 86400);
                 UpdatePlayerData(playerid);
                 FS_FinishDriverExam(playerid,vehicleid);
             }

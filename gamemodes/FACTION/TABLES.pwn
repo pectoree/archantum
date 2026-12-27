@@ -363,7 +363,7 @@ public FT_OnWeaponTaken(playerid,dbid,factionid,weaponid)
     new ok,ammo;
     if(cache_num_rows()){cache_get_value_name_int(0,"success",ok);cache_get_value_name_int(0,"ammo",ammo);}
     if(!ok) return Error(playerid,"Stok senjata atau peluru faction tidak mencukupi.");
-    GivePlayerWeapon(playerid,weaponid,ammo);
+    GivePlayerWeaponEx(playerid,weaponid,ammo);
     new name[24]; FT_WeaponName(weaponid,name,sizeof(name));
     Info(playerid,"%s berhasil diambil dari locker.",name);
     FactionCore_Log(factionid,dbid,"WEAPON_TAKE",name);

@@ -3644,11 +3644,11 @@ CMD:givecard(playerid,params[])
 {
     new targetid,days,cardtype[8];
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
-    if(sscanf(params,"uD(30)S[8](id)",targetid,days,cardtype))
+    if(sscanf(params,"uD(14)S[8](id)",targetid,days,cardtype))
         return Usage(playerid,"/givecard [playerid/PartOfName] [days] [id|bank]");
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
         return Error(playerid,"Target harus online dan sudah login.");
-    if(days<1||days>3650) return Error(playerid,"Masa berlaku harus 1 sampai 3650 hari.");
+    if(days<1||days>14) return Error(playerid,"Masa berlaku harus 1 sampai 14 hari.");
     if(!strcmp(cardtype,"bank",true))
         return AD_GiveBankCard(playerid,targetid,days);
     if(strcmp(cardtype,"id",true))
@@ -3669,7 +3669,7 @@ CMD:givelic(playerid,params[])
     new targetid,days;
     new license[20];
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
-    if(sscanf(params,"us[20]D(30)",targetid,license,days))
+    if(sscanf(params,"us[20]D(14)",targetid,license,days))
         return Usage(playerid,"/givelic [playerid/PartOfName] [driver/truck/lumber/weapon] [days]");
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
         return Error(playerid,"Target harus online dan sudah login.");
@@ -3710,7 +3710,7 @@ CMD:givecert(playerid,params[])
     new targetid,days;
     new certificate[24],query[512];
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
-    if(sscanf(params,"us[24]D(30)",targetid,certificate,days))
+    if(sscanf(params,"us[24]D(14)",targetid,certificate,days))
         return Usage(playerid,"/givecert [playerid/PartOfName] [health/criminal] [days]");
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
         return Error(playerid,"Target harus online dan sudah login.");

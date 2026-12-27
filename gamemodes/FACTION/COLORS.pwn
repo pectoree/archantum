@@ -418,6 +418,7 @@ stock FC_ColorOpenGrid(playerid,mode,page)
     FC_ColorDestroyGrid(playerid);
     mS_DestroySelectionMenu(playerid);
     CancelSelectTextDraw(playerid);
+    FactionUI_ClearChat(playerid);
     new total=FC_ColorTotal(mode);
     new pages=(total+FC_COLOR_CELLS-1)/FC_COLOR_CELLS;
     if(page<0) page=0;
@@ -471,10 +472,10 @@ stock FC_ColorOpenGrid(playerid,mode,page)
             format(label,sizeof(label),"%d",index);
         }
         FC_ColorCells[playerid][i]=CreatePlayerTextDraw(playerid,
-            181.0+(float(col)*69.0),108.0+(float(row)*42.0),label);
+            177.0+(float(col)*58.0),108.0+(float(row)*35.0),label);
         PlayerTextDrawFont(playerid,FC_ColorCells[playerid][i],1);
-        PlayerTextDrawLetterSize(playerid,FC_ColorCells[playerid][i],0.17,0.82);
-        PlayerTextDrawTextSize(playerid,FC_ColorCells[playerid][i],68.0,38.0);
+        PlayerTextDrawLetterSize(playerid,FC_ColorCells[playerid][i],0.16,0.76);
+        PlayerTextDrawTextSize(playerid,FC_ColorCells[playerid][i],56.0,31.0);
         PlayerTextDrawAlignment(playerid,FC_ColorCells[playerid][i],2);
         PlayerTextDrawUseBox(playerid,FC_ColorCells[playerid][i],1);
         PlayerTextDrawBoxColor(playerid,FC_ColorCells[playerid][i],FC_ColorRgba(rgb));
@@ -555,6 +556,7 @@ stock FC_ColorShowDetail(playerid,index)
 }
 stock FactionColor_ShowMain(playerid)
 {
+    FactionUI_ClearChat(playerid);
     if(FC_ColorGridActive[playerid]) FC_ColorDestroyGrid(playerid);
     return ShowPlayerDialog(playerid,FC_COLOR_MAIN,DIALOG_STYLE_LIST,"Color Reference",
         "Server Color Palette (36 colors)\nVehicle Color Palette (256 colors)","Open","Close");

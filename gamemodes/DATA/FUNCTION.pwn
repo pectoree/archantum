@@ -215,6 +215,12 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "health_cert_time", pData[playerid][pHealthCertTime]);
 	cache_get_value_name_int(0, "testdrug", pData[playerid][pTdrug]);
 	cache_get_value_name_int(0, "criminal_cert_time", pData[playerid][pCriminalCertTime]);
+	// Older builds stored certificate issue timestamps. Convert only recent legacy records once.
+	new certNow=gettime(), certWindow=14*86400;
+	if(pData[playerid][pHealthCertTime]>0&&pData[playerid][pHealthCertTime]<=certNow&&pData[playerid][pHealthCertTime]>certNow-certWindow)
+		pData[playerid][pHealthCertTime]+=certWindow;
+	if(pData[playerid][pCriminalCertTime]>0&&pData[playerid][pCriminalCertTime]<=certNow&&pData[playerid][pCriminalCertTime]>certNow-certWindow)
+		pData[playerid][pCriminalCertTime]+=certWindow;
 	cache_get_value_name_int(0, "robbing", pData[playerid][pRobbing]);
 	cache_get_value_name_int(0, "robbing_time", pData[playerid][pRobbingTime]);
 	cache_get_value_name_int(0, "arrest", pData[playerid][pArrest]);
@@ -1395,6 +1401,18 @@ function onlineTimer()
 				pData[ii][pDriveLic] = 0;
 				pData[ii][pDriveLicTime] = 0;
 			}
+		}
+		if(pData[ii][pHealthCertTime]>0&&pData[ii][pHealthCertTime]<=gettime())
+		{
+			pData[ii][pHealthCertTime]=0;
+			Info(ii,"Masa berlaku Health Certificate telah habis.");
+			UpdatePlayerData(ii);
+		}
+		if(pData[ii][pCriminalCertTime]>0&&pData[ii][pCriminalCertTime]<=gettime())
+		{
+			pData[ii][pCriminalCertTime]=0;
+			Info(ii,"Masa berlaku Criminal Clearance Certificate telah habis.");
+			UpdatePlayerData(ii);
 		}
 		//Player JobTime Delay
 		if(pData[ii][pJobTime] > 0)

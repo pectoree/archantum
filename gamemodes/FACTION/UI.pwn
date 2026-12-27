@@ -8,6 +8,13 @@
 
 forward FactionUI_OnClick(playerid, playertextid);
 
+stock FactionUI_ClearChat(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 0;
+    for(new line;line<18;line++) SendClientMessage(playerid,0xFFFFFFFF," ");
+    return 1;
+}
+
 new bool:FUI_Created[MAX_PLAYERS];
 new bool:FUI_Active[MAX_PLAYERS];
 new FUI_Mode[MAX_PLAYERS];
@@ -319,15 +326,16 @@ stock FactionUI_OpenList(playerid, mode, const values[], count, title[], descrip
     if(FUI_Created[playerid]) FactionUI_Reset(playerid);
     mS_DestroySelectionMenu(playerid);
     CancelSelectTextDraw(playerid);
+    FactionUI_ClearChat(playerid);
     FUI_Mode[playerid]=mode;
     FUI_Count[playerid]=count;
     FUI_Page[playerid]=0;
     for(new i;i<count;i++) FUI_Values[playerid][i]=values[i];
     FUI_Active[playerid]=true;
-    // Selection mode must be active before selectable player-textdraws are shown.
-    SelectTextDraw(playerid,0xEDBE66FF);
     FactionUI_Create(playerid,title,description);
     FactionUI_Render(playerid);
+    // Enable touch selection only after every hitbox is created and shown.
+    SelectTextDraw(playerid,0xEDBE66FF);
     return 1;
 }
 
@@ -348,12 +356,9 @@ stock FactionUI_Open(playerid, mode, itemcount, title[], description[])
         else FUI_Values[playerid][i]=400+i;
     }
     FUI_Active[playerid]=true;
-    if(FUI_Mode[playerid]!=FUI_WEAPON)
-        SelectTextDraw(playerid,0xEDBE66FF);
     FactionUI_Create(playerid,title,description);
     FactionUI_Render(playerid);
-    if(FUI_Mode[playerid]==FUI_WEAPON)
-        SelectTextDraw(playerid,0xEDBE66FF);
+    SelectTextDraw(playerid,0xEDBE66FF);
     return 1;
 }
 

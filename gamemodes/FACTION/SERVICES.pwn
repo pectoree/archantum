@@ -9,7 +9,7 @@ forward FactionServicePoints_Award(playerid,const service[]);
 #define SVC_NEWS_LIVE_TEXT 30055
 #define SVC_PAY_CONFIRM 30056
 #define SVC_MAX_NEAR 20
-#define SVC_QUIZ_COUNT 10
+#define SVC_QUIZ_COUNT 30
 #define SVC_QUIZ_POOL_COUNT 30
 #define SVC_QUIZ_CONFIRM 30057
 
@@ -283,12 +283,12 @@ stock FactionServices_StartQuiz(actorid,targetid,action)
     if(action==SVC_ACT_TRUCK)
     {
         format(title,sizeof(title),"Commercial Driver Theory");
-        format(message,sizeof(message),"Kamu akan memulai ujian Commercial Driver License.\n\nSistem memilih 10 soal secara acak dari 30 soal Commercial.\nNilai minimal untuk lulus adalah 7 jawaban benar dari 10.\n\nSoal belum dimuat sebelum kamu menyetujui.\n\nApakah kamu bersedia memulai ujian?");
+        format(message,sizeof(message),"Kamu akan memulai ujian Commercial Driver License.\n\nSistem akan mengujikan seluruh 30 soal Commercial dengan urutan acak.\nNilai minimal untuk lulus adalah 21 jawaban benar dari 30.\n\nSoal belum dimuat sebelum kamu menyetujui.\n\nApakah kamu bersedia memulai ujian?");
     }
     else
     {
         format(title,sizeof(title),"Basic Driving Theory");
-        format(message,sizeof(message),"Kamu akan memulai ujian Basic Driver License.\n\nSistem memilih 10 soal secara acak dari 30 soal Basic.\nNilai minimal untuk lulus adalah 7 jawaban benar dari 10.\n\nSoal belum dimuat sebelum kamu menyetujui.\n\nApakah kamu bersedia memulai ujian?");
+        format(message,sizeof(message),"Kamu akan memulai ujian Basic Driver License.\n\nSistem akan mengujikan seluruh 30 soal Basic dengan urutan acak.\nNilai minimal untuk lulus adalah 21 jawaban benar dari 30.\n\nSoal belum dimuat sebelum kamu menyetujui.\n\nApakah kamu bersedia memulai ujian?");
     }
     if(actorid!=targetid)
         Info(actorid,"Menunggu persetujuan target untuk memulai ujian teori.");
@@ -301,7 +301,7 @@ stock FactionServices_LoadQuiz(targetid)
     new pool[SVC_QUIZ_POOL_COUNT];
     for(new i;i<SVC_QUIZ_POOL_COUNT;i++) pool[i]=i;
 
-    // Partial Fisher-Yates shuffle: select 10 unique questions from the relevant 30.
+    // Fisher-Yates shuffle: use every question once in a randomized order.
     for(new i;i<SVC_QUIZ_COUNT;i++)
     {
         new pick=i+random(SVC_QUIZ_POOL_COUNT-i);
@@ -312,7 +312,7 @@ stock FactionServices_LoadQuiz(targetid)
     }
     SVC_QuizStep[targetid]=0;
     SVC_QuizScore[targetid]=0;
-    Info(targetid,"Ujian dimulai. Jawab 10 soal; minimal 7 jawaban benar untuk lulus.");
+    Info(targetid,"Ujian dimulai. Jawab 30 soal; minimal 21 jawaban benar untuk lulus.");
     return FactionServices_ShowQuiz(targetid);
 }
 
@@ -1142,7 +1142,7 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
         case SVC_ACT_WEAPON:
         {
             pData[targetid][pWeapLic]=1;
-            pData[targetid][pWeapLicTime]=gettime()+(86400*8);
+            pData[targetid][pWeapLicTime]=gettime()+(86400*14);
             Info(targetid,"Weapon License berhasil diterbitkan.");
         }
         case SVC_ACT_DRIVER:
@@ -1167,17 +1167,17 @@ public FactionServices_OnPaid(targetid,targetdbid,actorid,actordb)
         case SVC_ACT_LUMBER:
         {
             pData[targetid][pLumberLic]=1;
-            pData[targetid][pLumberLicTime]=gettime()+(86400*15);
+            pData[targetid][pLumberLicTime]=gettime()+(86400*14);
             Info(targetid,"Lumber License berhasil diterbitkan.");
         }
         case SVC_ACT_HEALTH_CERT:
         {
-            pData[targetid][pHealthCertTime]=gettime();
+            pData[targetid][pHealthCertTime]=gettime()+(86400*14);
             Info(targetid,"Health Certificate berhasil diterbitkan oleh petugas MD.");
         }
         case SVC_ACT_CRIMINAL_CERT:
         {
-            pData[targetid][pCriminalCertTime]=gettime();
+            pData[targetid][pCriminalCertTime]=gettime()+(86400*14);
             Info(targetid,"Criminal Clearance Certificate berhasil diterbitkan petugas PD berdasarkan status kriminal aktif.");
         }
         case SVC_ACT_IDCARD:
@@ -1705,8 +1705,6 @@ stock FactionServices_SelectAllowed(playerid,listitem)
             return Error(playerid,"Target harus menjalani urine drug test terlebih dahulu, lalu tidak boleh menggunakan drugs lagi sebelum sertifikat.");
         if(pData[targetid][pUseDrug]>0)
             return Error(playerid,"Hasil urine drug test positif. Health Certificate tidak dapat diterbitkan.");
-        if(pData[targetid][pHealthCertTime]>0)
-            return Error(playerid,"Target sudah memiliki Health Certificate aktif.");
     }
     if(action==SVC_ACT_PLATE)
     {
@@ -1721,30 +1719,25 @@ stock FactionServices_SelectAllowed(playerid,listitem)
     {
         if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");
         if(pData[targetid][pLevel]<=5) return Error(playerid,"Weapon License hanya tersedia untuk player di atas level 5.");
-        if(pData[targetid][pWeapLic]) return Error(playerid,"Player sudah memiliki Weapon License.");
     }
     else if(action==SVC_ACT_DRIVER)
     {
         if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");
-        if(pData[targetid][pDriveLic]) return Error(playerid,"Player sudah memiliki Basic Driver License.");
         if(pData[targetid][pGetSIM]||GetPVarInt(targetid,"SVC_TRUCK_TEST")) return Error(playerid,"Player sedang menjalani ujian berkendara.");
         return FactionServices_StartQuiz(playerid,targetid,SVC_ACT_DRIVER);
     }
     else if(action==SVC_ACT_TRUCK)
     {
         if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");
-        if(pData[targetid][pTruckLic]) return Error(playerid,"Player sudah memiliki Commercial Driver License.");
         if(pData[targetid][pGetSIM]||GetPVarInt(targetid,"SVC_TRUCK_TEST")) return Error(playerid,"Player sedang menjalani ujian berkendara.");
         return FactionServices_StartQuiz(playerid,targetid,SVC_ACT_TRUCK);
     }
     else if(action==SVC_ACT_LUMBER)
     {
         if(!FactionServices_HasIDCard(targetid)) return Error(playerid,"Player harus memiliki Arch ID Card yang masih berlaku.");
-        if(pData[targetid][pLumberLic]) return Error(playerid,"Player sudah memiliki Lumber License.");
     }
     else if(action==SVC_ACT_IDCARD)
     {
-        if(pData[targetid][pIDCard]) return Error(playerid,"Player sudah memiliki Arch ID Card.");
     }
     return FactionServices_Pay(playerid,targetid,service,action);
 }
@@ -1904,8 +1897,6 @@ public FS_OnInvoiceOrder(playerid,playerdbid,invoiceid)
     {
         case SVC_ACT_WEAPON:
         {
-            if(pData[playerid][pWeapLic]) success=0;
-            else
             {
                 pData[playerid][pWeapLic]=1;
                 pData[playerid][pWeapLicTime]=gettime()+(86400*8);
@@ -1914,12 +1905,12 @@ public FS_OnInvoiceOrder(playerid,playerdbid,invoiceid)
         }
         case SVC_ACT_DRIVER:
         {
-            if(pData[playerid][pDriveLic]||!FactionServices_StartDriverExam(playerid)) success=0;
+            if(!FactionServices_StartDriverExam(playerid)) success=0;
             else format(detail,sizeof(detail),"Invoice Basic Driver License telah dibayar. Selesaikan ujian mengemudi.");
         }
         case SVC_ACT_TRUCK:
         {
-            if(pData[playerid][pTruckLic]||!FactionServices_CreateTruckExam(playerid)) success=0;
+            if(!FactionServices_CreateTruckExam(playerid)) success=0;
             else
             {
                 SetPVarInt(playerid,"SVC_TRUCK_TEST",1);
@@ -1930,8 +1921,6 @@ public FS_OnInvoiceOrder(playerid,playerdbid,invoiceid)
         }
         case SVC_ACT_LUMBER:
         {
-            if(pData[playerid][pLumberLic]) success=0;
-            else
             {
                 pData[playerid][pLumberLic]=1;
                 pData[playerid][pLumberLicTime]=gettime()+(86400*15);
@@ -1940,8 +1929,6 @@ public FS_OnInvoiceOrder(playerid,playerdbid,invoiceid)
         }
         case SVC_ACT_IDCARD:
         {
-            if(pData[playerid][pIDCard]&&pData[playerid][pIDCardTime]>gettime()) success=0;
-            else
             {
                 pData[playerid][pIDCard]=1;
                 pData[playerid][pIDCardTime]=gettime()+(86400*15);
@@ -2187,13 +2174,13 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         new completedAction=SVC_QuizAction[playerid];
         new completedScore=SVC_QuizScore[playerid];
 
-        if(completedScore<7)
+        if(completedScore<21)
         {
             FactionServices_ClearQuiz(playerid);
-            Info(playerid,"Ujian teori belum lulus. Nilai kamu %d/10; minimal 7 jawaban benar.",completedScore);
+            Info(playerid,"Ujian teori belum lulus. Nilai kamu %d/30; minimal 21 jawaban benar.",completedScore);
             if(completedActor>=0&&completedActor<MAX_PLAYERS&&completedActor!=playerid&&
                 IsPlayerConnected(completedActor)&&pData[completedActor][pID]==completedActorDb)
-                Info(completedActor,"Target belum lulus ujian teori dengan nilai %d/10.",completedScore);
+                Info(completedActor,"Target belum lulus ujian teori dengan nilai %d/30.",completedScore);
             return 1;
         }
         if(!FactionServices_QuizActorValid(playerid))
