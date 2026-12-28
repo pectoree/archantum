@@ -4622,7 +4622,7 @@ CMD:setpassword(playerid, params[])
 	if(pData[playerid][pAdmin] < 6)
 		return PermissionError(playerid);
 
-	new cname[21], query[128], pass[65], tmp[64];
+	new cname[21], query[128], pass[65];
 	if(sscanf(params, "s[21]s[20]", cname, pass))
 	{
 	    Usage(playerid, "/setpassword <ucpname> <new password>");
