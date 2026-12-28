@@ -8,21 +8,30 @@ on:
     types:
       - completed
     branches:
-      - '**'
+      - main
 
 permissions:
   actions: read
   contents: read
 
+# Never cancel an active production deployment; serialize all deploy attempts.
+concurrency:
+  group: archantum-production-amx
+  cancel-in-progress: false
+
 jobs:
   deploy:
     name: Backup, verify, and deploy arch.amx
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      contains(fromJSON('["Compile SA-MP Pawn","Compile SA-MP Pawn Gamemode"]'), github.event.workflow_run.name)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Download AMX from the completed compile run
-        if: github.event_name == 'workflow_run'
+      - name: Download AMX from the completed main compile run
         uses: actions/download-artifact@v4
         with:
           name: archantum-pawn-build
@@ -31,7 +40,7 @@ jobs:
           repository: ${{ github.repository }}
           run-id: ${{ github.event.workflow_run.id }}
 
-      - name: Validate artifact and prepare SFTP client
+      - name: Validate artifact and prepare pinned SFTP client
         env:
           SFTP_USERNAME: ${{ secrets.RP_SFTP_USERNAME }}
           SFTP_PASSWORD: ${{ secrets.RP_SFTP_PASSWORD }}
@@ -42,13 +51,23 @@ jobs:
           test -n "$SFTP_PASSWORD" || { echo "::error::Missing secret RP_SFTP_PASSWORD"; exit 1; }
           test -n "$SFTP_KNOWN_HOSTS" || { echo "::error::Missing secret RP_SFTP_KNOWN_HOSTS"; exit 1; }
           mkdir -p "$HOME/.ssh"
-          printf '%s\n' "$SFTP_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          printf '%s\\n' "$SFTP_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
           python3 -m venv .venv
           .venv/bin/python -m pip install --disable-pip-version-check 'paramiko==3.5.1'
-          find build -type f -name arch.amx -size +0c -print -quit | grep -q .
-          count=$(find build -type f -name arch.amx -size +0c | wc -l)
-          test "$count" -eq 1 || { echo "::error::Expected exactly one non-empty arch.amx in artifact; found $count"; exit 1; }
+          mapfile -t amx_files < <(find build -type f -name arch.amx -size +0c -print)
+          test "${#amx_files[@]}" -eq 1 || {
+            echo "::error::Expected exactly one non-empty arch.amx; found ${#amx_files[@]}"
+            exit 1
+          }
+          test -s build/compile.log || {
+            echo "::error::Missing compiler log in build artifact"
+            exit 1
+          }
+          if grep -Eiq 'error[[:space:]]+[0-9]{3}' build/compile.log; then
+            echo "::error::Compiler log contains Pawn errors"
+            exit 1
+          fi
 
       - name: Backup and atomically replace production AMX
         env:
@@ -57,6 +76,7 @@ jobs:
           SFTP_KNOWN_HOSTS: ${{ secrets.RP_SFTP_KNOWN_HOSTS }}
           SOURCE_BRANCH: ${{ github.event.workflow_run.head_branch }}
           SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+          SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
           .venv/bin/python <<'PY'
@@ -74,17 +94,19 @@ jobs:
               raise SystemExit("Expected exactly one non-empty arch.amx artifact")
           local = files[0]
           expected = hashlib.sha256(local.read_bytes()).hexdigest()
-          branch = os.environ.get("SOURCE_BRANCH") or "manual"
-          commit = (os.environ.get("SOURCE_SHA") or "manual")[:12]
+          branch = os.environ["SOURCE_BRANCH"]
+          if branch != "main":
+              raise SystemExit(f"Production deploy blocked for branch={branch!r}")
+          commit = os.environ["SOURCE_SHA"][:12]
+          run_id = os.environ["SOURCE_RUN_ID"]
           stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
-          temp = f"/gamemodes/.arch.amx.{commit}.tmp"
-          backup = f"/gamemodes/arch.amx.backup.{stamp}.{commit}"
+          temp = f"/gamemodes/.arch.amx.{run_id}.uploading"
+          backup = f"/gamemodes/arch.amx.backup.{stamp}.{run_id}.{commit}"
 
           known_hosts = pathlib.Path.home() / ".ssh" / "known_hosts"
           client = paramiko.SSHClient()
           client.load_host_keys(str(known_hosts))
           client.set_missing_host_key_policy(paramiko.RejectPolicy())
-
           client.connect(
               hostname=host, port=port,
               username=os.environ["SFTP_USERNAME"],
@@ -98,12 +120,11 @@ jobs:
           lock_path = "/gamemodes/.arch-deploy.lock"
           lock_acquired = False
           try:
-              # Serialize all branch deployments using an exclusive SFTP lock.
               deadline = time.monotonic() + 25 * 60
               while not lock_acquired:
                   try:
                       with sftp.open(lock_path, "wx") as lock_file:
-                          lock_file.write(f"{branch} {commit}\n")
+                          lock_file.write(f"{branch} {commit} run={run_id}\\n")
                       lock_acquired = True
                   except OSError:
                       try:
@@ -114,25 +135,34 @@ jobs:
                       except FileNotFoundError:
                           continue
                       if time.monotonic() >= deadline:
-                          raise TimeoutError("Timed out waiting for the production deployment lock")
+                          raise TimeoutError("Timed out waiting for production deployment lock")
                       time.sleep(10)
 
-              # Upload to a temporary path; production remains untouched so far.
+              # If this exact build is already installed, avoid needless replacement.
+              try:
+                  current_check = pathlib.Path("build") / "remote-current-check.amx"
+                  sftp.get(remote, str(current_check))
+                  current_hash = hashlib.sha256(current_check.read_bytes()).hexdigest()
+                  current_check.unlink(missing_ok=True)
+                  if current_hash == expected:
+                      print(f"DEPLOY_NOOP branch={branch} commit={commit} sha256={expected}")
+                      raise SystemExit(0)
+              except FileNotFoundError:
+                  pass
+
               try:
                   sftp.remove(temp)
               except FileNotFoundError:
                   pass
               sftp.put(str(local), temp, confirm=True)
 
-              # Verify bytes by downloading the uploaded temporary file.
               check = pathlib.Path("build") / "remote-temp-check.amx"
               sftp.get(temp, str(check))
               actual = hashlib.sha256(check.read_bytes()).hexdigest()
               check.unlink(missing_ok=True)
               if actual != expected:
-                  raise RuntimeError(f"Temporary upload SHA-256 mismatch: local={expected}, remote={actual}")
+                  raise RuntimeError(f"Temporary upload SHA-256 mismatch: expected={expected}, actual={actual}")
 
-              # Preserve the previous production file before replacing it.
               try:
                   sftp.stat(remote)
                   sftp.rename(remote, backup)
@@ -150,7 +180,6 @@ jobs:
                   if final_hash != expected:
                       raise RuntimeError(f"Final production SHA-256 mismatch: expected={expected}, actual={final_hash}")
               except Exception:
-                  # Roll back if the new production file could not be verified.
                   if installed_new:
                       try:
                           sftp.remove(remote)
@@ -171,6 +200,10 @@ jobs:
                       sftp.remove(lock_path)
                   except Exception as lock_error:
                       print(f"WARNING: could not remove deployment lock: {lock_error}")
+              try:
+                  sftp.remove(temp)
+              except Exception:
+                  pass
               sftp.close()
               client.close()
           PY
