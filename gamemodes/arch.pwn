@@ -1602,7 +1602,6 @@ public OnGameModeInit()
 
 	mysql_set_option(option_id, AUTO_RECONNECT, true);
 	mysql_set_option(option_id, MULTI_STATEMENTS, true);
-	mysql_set_option(option_id, SERVER_PORT, mysqlPort);
 
 	new mysqlHost[128], mysqlUser[64], mysqlPassword[256], mysqlDatabase[64], mysqlPortText[16];
 	GetServerVarAsString("rp_mysql_host", mysqlHost, sizeof(mysqlHost));
@@ -1637,6 +1636,8 @@ public OnGameModeInit()
 		SendRconCommand("exit");
 		return 1;
 	}
+
+	mysql_set_option(option_id, SERVER_PORT, mysqlPort);
 
 	if (!mysqlHost[0] || !mysqlUser[0] || !mysqlPassword[0] || !mysqlDatabase[0])
 	{
