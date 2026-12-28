@@ -13,7 +13,10 @@ rp_mysql_host CHANGE_ME
 rp_mysql_user CHANGE_ME
 rp_mysql_password CHANGE_ME
 rp_mysql_database CHANGE_ME
+rp_mysql_port 3306
 ```
+
+The `rp_mysql_port` key is optional. When omitted or empty, the gamemode uses port `3306`; set another numeric port only when the database provider specifies one. The port is validated in the range 1–65535 and applied to both MySQL connections through the plugin's `SERVER_PORT` option.
 
 At startup, `OnGameModeInit` reads these values using `GetServerVarAsString`. If any value is missing, the gamemode requests a server shutdown instead of attempting a connection with empty credentials.
 
