@@ -1,0 +1,138 @@
+name: SFTP staging rollback test
+
+on:
+  workflow_dispatch:
+    inputs:
+      staging_root:
+        description: "Existing isolated SFTP staging directory (not production)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: archantum-sftp-staging-test
+  cancel-in-progress: false
+
+jobs:
+  staging-test:
+    name: Verify SFTP upload, checksum, and rollback in staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate staging configuration
+        env:
+          STAGING_ROOT: ${{ inputs.staging_root }}
+          SFTP_HOST: ${{ secrets.RP_STAGING_SFTP_HOST }}
+          SFTP_PORT: ${{ secrets.RP_STAGING_SFTP_PORT }}
+          SFTP_USERNAME: ${{ secrets.RP_STAGING_SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.RP_STAGING_SFTP_PASSWORD }}
+          SFTP_KNOWN_HOSTS: ${{ secrets.RP_STAGING_SFTP_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SFTP_HOST" || { echo "::error::Missing RP_STAGING_SFTP_HOST"; exit 1; }
+          test -n "$SFTP_USERNAME" || { echo "::error::Missing RP_STAGING_SFTP_USERNAME"; exit 1; }
+          test -n "$SFTP_PASSWORD" || { echo "::error::Missing RP_STAGING_SFTP_PASSWORD"; exit 1; }
+          test -n "$SFTP_KNOWN_HOSTS" || { echo "::error::Missing RP_STAGING_SFTP_KNOWN_HOSTS"; exit 1; }
+          python3 - "$STAGING_ROOT" "${SFTP_PORT:-2022}" <<'PY'
+          import posixpath, sys
+          root, port = sys.argv[1], int(sys.argv[2])
+          if not root.startswith("/") or root == "/" or ".." in root.split("/"):
+              raise SystemExit("STAGING_ROOT must be an absolute, non-root directory without '..'")
+          if root == "/gamemodes" or root.startswith("/gamemodes/"):
+              raise SystemExit("Production gamemodes path is forbidden")
+          if not 1 <= port <= 65535:
+              raise SystemExit("Invalid SFTP port")
+          print("Staging path and port validated.")
+          PY
+          mkdir -p "$HOME/.ssh"
+          printf '%s\\n' "$SFTP_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$HOME/.ssh/known_hosts"
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check 'paramiko==3.5.1'
+
+      - name: Run isolated SFTP rollback test
+        env:
+          STAGING_ROOT: ${{ inputs.staging_root }}
+          SFTP_HOST: ${{ secrets.RP_STAGING_SFTP_HOST }}
+          SFTP_PORT: ${{ secrets.RP_STAGING_SFTP_PORT }}
+          SFTP_USERNAME: ${{ secrets.RP_STAGING_SFTP_USERNAME }}
+          SFTP_PASSWORD: ${{ secrets.RP_STAGING_SFTP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          .venv/bin/python <<'PY'
+          import hashlib, os, pathlib, time, uuid
+          import paramiko
+
+          root = os.environ["STAGING_ROOT"].rstrip("/")
+          port = int(os.environ.get("SFTP_PORT") or "2022")
+          run_id = os.environ["GITHUB_RUN_ID"]
+          test_dir = f"{root}/rollback-check-{run_id}-{uuid.uuid4().hex[:8]}"
+          target = f"{test_dir}/probe.amx"
+          temp = f"{test_dir}/probe.uploading"
+          backup = f"{test_dir}/probe.backup"
+          old_data = b"ARCHANTUM-STAGING-OLD\\x00"
+          new_data = b"ARCHANTUM-STAGING-NEW\\x00"
+          bad_data = b"ARCHANTUM-STAGING-BAD\\x00"
+          digest = lambda data: hashlib.sha256(data).hexdigest()
+
+          client = paramiko.SSHClient()
+          client.load_host_keys(str(pathlib.Path.home() / ".ssh" / "known_hosts"))
+          client.set_missing_host_key_policy(paramiko.RejectPolicy())
+          client.connect(
+              hostname=os.environ["SFTP_HOST"], port=port,
+              username=os.environ["SFTP_USERNAME"],
+              password=os.environ["SFTP_PASSWORD"],
+              look_for_keys=False, allow_agent=False,
+              timeout=20, banner_timeout=20, auth_timeout=20,
+          )
+          sftp = client.open_sftp()
+          try:
+              sftp.stat(root)
+              sftp.mkdir(test_dir)
+              with sftp.open(target, "wb") as f:
+                  f.write(old_data)
+              with sftp.open(temp, "wb") as f:
+                  f.write(new_data)
+              with sftp.open(temp, "rb") as f:
+                  uploaded = f.read()
+              if digest(uploaded) != digest(new_data):
+                  raise RuntimeError("Temporary upload checksum mismatch")
+              sftp.rename(target, backup)
+              sftp.rename(temp, target)
+              with sftp.open(target, "rb") as f:
+                  installed = f.read()
+              if digest(installed) != digest(new_data):
+                  raise RuntimeError("Installed staging checksum mismatch")
+              print("STAGING_UPLOAD_AND_HASH=PASS")
+
+              # Force a verification failure, then execute the same recovery order
+              # used by production: remove invalid target and restore the backup.
+              with sftp.open(target, "wb") as f:
+                  f.write(bad_data)
+              with sftp.open(target, "rb") as f:
+                  failed_result = f.read()
+              if digest(failed_result) == digest(new_data):
+                  raise RuntimeError("Failure injection did not trigger")
+              sftp.remove(target)
+              sftp.rename(backup, target)
+              with sftp.open(target, "rb") as f:
+                  restored = f.read()
+              if digest(restored) != digest(old_data):
+                  raise RuntimeError("Rollback did not restore original bytes")
+              print("STAGING_ROLLBACK=PASS")
+              print("RESTORED_SHA256=" + digest(restored))
+          finally:
+              for path in (temp, target, backup):
+                  try:
+                      sftp.remove(path)
+                  except FileNotFoundError:
+                      pass
+              try:
+                  sftp.rmdir(test_dir)
+              except Exception as exc:
+                  print("WARNING: staging test directory cleanup needs review: " + str(exc))
+              sftp.close()
+              client.close()
+          PY
