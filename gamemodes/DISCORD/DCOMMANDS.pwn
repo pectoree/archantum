@@ -242,7 +242,10 @@ DCMD:mt(user, channel, playerid, params[])
 
 	if(channel != servermt) return DCC_SendChannelMessage(channel, "`[ARCHANTUM]: Error you are not part of the admin team`");
 	SendRconCommand("hostname ARCHANTUM ROLEPLAY | [MAINTANANCE]");
-	SendRconCommand("password glorypeacerp2023");
+	new maintenancePassword[32], maintenanceCommand[64];
+	format(maintenancePassword, sizeof(maintenancePassword), "maintenance-%09d", random(1000000000));
+	format(maintenanceCommand, sizeof(maintenanceCommand), "password %s", maintenancePassword);
+	SendRconCommand(maintenanceCommand);
 	SetTimer("PlayerKickALL", 100000, true);
 	DCC_SendChannelMessage(channel, "Successfully kicked all the players in Server");
 
