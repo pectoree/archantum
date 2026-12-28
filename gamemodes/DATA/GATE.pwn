@@ -286,7 +286,7 @@ CMD:gedit(playerid, params[])
             format(gData[id][gPass], 36, password);
         }
         Gate_Save(id);
-        Servers(playerid, "You has adjusted the password of gate ID: %d to %s", id, password);
+        Servers(playerid, "You have updated the password of gate ID: %d.", id);
 	}
 	else if(!strcmp(type, "delete", true))
     {
@@ -435,7 +435,7 @@ CMD:gedit(playerid, params[])
 	    if(sscanf(params, "s[128]is[256]", params, id, password)) return Usage(playerid, "/gedit password [gateid] [password]");
 
 		format(gData[id][gPass], 36, "%s", password);
-	    Servers(playerid, "You have set gate ID %d's password to {FF6347}%s", id, password);
+	    Servers(playerid, "You have updated gate ID %d's password.", id);
 	    Gate_Save(id);
 	}
 	else if(!strcmp(params, "delete", true))
