@@ -316,7 +316,7 @@ CMD:editdoor(playerid, params[])
         }
         Doors_Save(did);
 		Doors_Updatelabel(did);
-        SendAdminMessage(COLOR_RED, "%s has adjusted the password of entrance ID: %d to %s", pData[playerid][pAdminname], did, password);
+        SendAdminMessage(COLOR_RED, "%s has updated the password of entrance ID: %d.", pData[playerid][pAdminname], did);
     }
     else if(!strcmp(type, "locked", true))
     {

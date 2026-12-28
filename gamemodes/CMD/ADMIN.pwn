@@ -4622,7 +4622,7 @@ CMD:setpassword(playerid, params[])
 	if(pData[playerid][pAdmin] < 6)
 		return PermissionError(playerid);
 
-	new cname[21], query[128], pass[65], tmp[64];
+	new cname[21], query[128], pass[65];
 	if(sscanf(params, "s[21]s[20]", cname, pass))
 	{
 	    Usage(playerid, "/setpassword <ucpname> <new password>");
@@ -4633,8 +4633,7 @@ CMD:setpassword(playerid, params[])
 	mysql_format(g_SQL, query, sizeof(query), "SELECT password FROM ucp WHERE ucp_name = '%s'", cname);
 	mysql_tquery(g_SQL, query, "ChangeUcpPassword", "iss", playerid, cname, pass);
 	
-	format(tmp, sizeof(tmp), "%s", pass);
-	StaffCommandLog("SETPASSWORD", playerid, INVALID_PLAYER_ID, tmp);
+	StaffCommandLog("SETPASSWORD", playerid, INVALID_PLAYER_ID, "password changed");
 	return 1;
 }
 
@@ -4644,7 +4643,7 @@ function ChangeUcpPassword(admin, cPlayer[], newpass[])
 	if(cache_num_rows() > 0)
 	{
 		new query[512], pass[65], salt[16];
-		Servers(admin, "Password for ucp %s has been set to \"%s\"", cPlayer, newpass);
+		Servers(admin, "Password for ucp %s has been updated.", cPlayer);
 		
 		for (new i = 0; i < 16; i++) salt[i] = random(94) + 33;
 		SHA256_PassHash(newpass, salt, pass, 65);
