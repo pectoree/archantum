@@ -51,7 +51,7 @@ jobs:
           test -n "$SFTP_PASSWORD" || { echo "::error::Missing secret RP_SFTP_PASSWORD"; exit 1; }
           test -n "$SFTP_KNOWN_HOSTS" || { echo "::error::Missing secret RP_SFTP_KNOWN_HOSTS"; exit 1; }
           mkdir -p "$HOME/.ssh"
-          printf '%s\\n' "$SFTP_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$SFTP_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
           python3 -m venv .venv
           .venv/bin/python -m pip install --disable-pip-version-check 'paramiko==3.5.1'
@@ -124,7 +124,7 @@ jobs:
               while not lock_acquired:
                   try:
                       with sftp.open(lock_path, "wx") as lock_file:
-                          lock_file.write(f"{branch} {commit} run={run_id}\\n")
+                          lock_file.write(f"{branch} {commit} run={run_id}\n")
                       lock_acquired = True
                   except OSError:
                       try:
