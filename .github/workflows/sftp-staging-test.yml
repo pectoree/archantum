@@ -38,8 +38,8 @@ jobs:
           python3 - "$STAGING_ROOT" "${SFTP_PORT:-2022}" <<'PY'
           import sys
           root, port = sys.argv[1], int(sys.argv[2])
-          if not root.startswith("/") or root == "/" or ".." in root.split("/"):
-              raise SystemExit("STAGING_ROOT must be an absolute, non-root directory without '..'")
+          if (root != "/staging" and not root.startswith("/staging/")) or ".." in root.split("/") or "//" in root:
+              raise SystemExit("STAGING_ROOT must be /staging or a child of /staging, without '..'")
           if root == "/gamemodes" or root.startswith("/gamemodes/"):
               raise SystemExit("Production gamemodes path is forbidden")
           if not 1 <= port <= 65535:
