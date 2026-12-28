@@ -1602,12 +1602,42 @@ public OnGameModeInit()
 
 	mysql_set_option(option_id, AUTO_RECONNECT, true);
 	mysql_set_option(option_id, MULTI_STATEMENTS, true);
+	mysql_set_option(option_id, SERVER_PORT, mysqlPort);
 
-	new mysqlHost[128], mysqlUser[64], mysqlPassword[256], mysqlDatabase[64];
+	new mysqlHost[128], mysqlUser[64], mysqlPassword[256], mysqlDatabase[64], mysqlPortText[16];
 	GetServerVarAsString("rp_mysql_host", mysqlHost, sizeof(mysqlHost));
 	GetServerVarAsString("rp_mysql_user", mysqlUser, sizeof(mysqlUser));
 	GetServerVarAsString("rp_mysql_password", mysqlPassword, sizeof(mysqlPassword));
 	GetServerVarAsString("rp_mysql_database", mysqlDatabase, sizeof(mysqlDatabase));
+	GetServerVarAsString("rp_mysql_port", mysqlPortText, sizeof(mysqlPortText));
+
+	new mysqlPort = 3306;
+	if (mysqlPortText[0])
+	{
+		new bool:validMysqlPort = true;
+		for (new portIndex = 0; mysqlPortText[portIndex] != '\0'; portIndex++)
+		{
+			if (mysqlPortText[portIndex] < '0' || mysqlPortText[portIndex] > '9')
+			{
+				validMysqlPort = false;
+				break;
+			}
+		}
+		if (!validMysqlPort)
+		{
+			print("[MySQL] Invalid rp_mysql_port. Use a numeric port from 1 to 65535.");
+			SendRconCommand("exit");
+			return 1;
+		}
+		mysqlPort = strval(mysqlPortText);
+	}
+	if (mysqlPort < 1 || mysqlPort > 65535)
+	{
+		print("[MySQL] Invalid rp_mysql_port. Use a numeric port from 1 to 65535.");
+		SendRconCommand("exit");
+		return 1;
+	}
+
 	if (!mysqlHost[0] || !mysqlUser[0] || !mysqlPassword[0] || !mysqlDatabase[0])
 	{
 		print("[MySQL] Missing required rp_mysql_* variables in server.cfg. Server is shutting down.");
@@ -1630,6 +1660,7 @@ public OnGameModeInit()
 	new MySQLOpt: fish_option_id = mysql_init_options();
 	mysql_set_option(fish_option_id, AUTO_RECONNECT, true);
 	mysql_set_option(fish_option_id, POOL_SIZE, 0);
+	mysql_set_option(fish_option_id, SERVER_PORT, mysqlPort);
 	g_FishSQL = mysql_connect(mysqlHost, mysqlUser, mysqlPassword, mysqlDatabase, fish_option_id);
 	mysql_global_options(DUPLICATE_CONNECTIONS, false);
 	if(g_FishSQL == MYSQL_INVALID_HANDLE || mysql_errno(g_FishSQL) != 0)
