@@ -6,11 +6,8 @@
 #define SERVER_BOT      "ARCHANTUM:RP"
 #define SERVER_NAME     "ARCHANTUM"
 
-// MySQL configuration
-#define		MYSQL_HOST 	        "43.157.223.246"
-#define		MYSQL_USER 			"u9_oAi0VWYk2I"
-#define		MYSQL_PASSWORD 		"dB.q6zW6io.aP2Alg^z+Sqnm"
-#define		MYSQL_DATABASE 		"s9_vedusa"
+// MySQL credentials are loaded at runtime from server.cfg.
+// Required keys: rp_mysql_host, rp_mysql_user, rp_mysql_password, rp_mysql_database.
 
 // how many seconds until it kicks the player for taking too long to login
 #define		SECONDS_TO_LOGIN  60
