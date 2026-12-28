@@ -1603,7 +1603,19 @@ public OnGameModeInit()
 	mysql_set_option(option_id, AUTO_RECONNECT, true);
 	mysql_set_option(option_id, MULTI_STATEMENTS, true);
 
-	g_SQL = mysql_connect(MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE, option_id);
+	new mysqlHost[128], mysqlUser[64], mysqlPassword[256], mysqlDatabase[64];
+	GetServerVarAsString("rp_mysql_host", mysqlHost, sizeof(mysqlHost));
+	GetServerVarAsString("rp_mysql_user", mysqlUser, sizeof(mysqlUser));
+	GetServerVarAsString("rp_mysql_password", mysqlPassword, sizeof(mysqlPassword));
+	GetServerVarAsString("rp_mysql_database", mysqlDatabase, sizeof(mysqlDatabase));
+	if (!mysqlHost[0] || !mysqlUser[0] || !mysqlPassword[0] || !mysqlDatabase[0])
+	{
+		print("[MySQL] Missing required rp_mysql_* variables in server.cfg. Server is shutting down.");
+		SendRconCommand("exit");
+		return 1;
+	}
+
+	g_SQL = mysql_connect(mysqlHost, mysqlUser, mysqlPassword, mysqlDatabase, option_id);
 	if (g_SQL == MYSQL_INVALID_HANDLE || mysql_errno(g_SQL) != 0)
 	{
 		print("MySQL connection failed. Server is shutting down.");
@@ -1618,7 +1630,7 @@ public OnGameModeInit()
 	new MySQLOpt: fish_option_id = mysql_init_options();
 	mysql_set_option(fish_option_id, AUTO_RECONNECT, true);
 	mysql_set_option(fish_option_id, POOL_SIZE, 0);
-	g_FishSQL = mysql_connect(MYSQL_HOST, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE, fish_option_id);
+	g_FishSQL = mysql_connect(mysqlHost, mysqlUser, mysqlPassword, mysqlDatabase, fish_option_id);
 	mysql_global_options(DUPLICATE_CONNECTIONS, false);
 	if(g_FishSQL == MYSQL_INVALID_HANDLE || mysql_errno(g_FishSQL) != 0)
 	{
