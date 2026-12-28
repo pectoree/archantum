@@ -30,6 +30,6 @@ The login flow must never print or persist a submitted password. Successful logi
 UPDATE `loglogin` SET `password` = 'REDACTED' WHERE `password` <> 'REDACTED';
 ```
 
-Also rotate affected UCP passwords. The update above cleans the live log table only; review and securely remove old database exports and backups that may contain the prior values.
+Also rotate affected UCP passwords. The same one-time statement is provided in `database/cleanup-loglogin.sql` for phpMyAdmin or another SQL client. This cleans the live log table only; review and securely remove old database exports and backups that may contain the prior values.
 
 Do not merge or deploy this branch until the password has been rotated and all four keys are present in the live `server.cfg`.
