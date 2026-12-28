@@ -2797,7 +2797,14 @@ public OnPlayerCommandPerformed(playerid, cmd[], params[], result, flags)
         ShowNotifError(playerid, "Unknown Command! Gunakan /help untuk info lanjut.", 5000);
         return 0;
     }
-	printf("[CMD]: %s(%d) menggunakan CMD '%s' (%s)", pData[playerid][pName], playerid, cmd, params);
+	if (!strcmp(cmd, "setpassword", true) || !strcmp(cmd, "changepass", true) || !strcmp(cmd, "enter", true))
+	{
+		printf("[CMD]: %s(%d) menggunakan CMD '%s' ([REDACTED])", pData[playerid][pName], playerid, cmd);
+	}
+	else
+	{
+		printf("[CMD]: %s(%d) menggunakan CMD '%s' (%s)", pData[playerid][pName], playerid, cmd, params);
+	}
     return 1;
 }
 
