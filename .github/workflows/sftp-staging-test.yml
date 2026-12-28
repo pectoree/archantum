@@ -47,7 +47,7 @@ jobs:
           print("Staging path and port validated.")
           PY
           mkdir -p "$HOME/.ssh"
-          printf '%s\\n' "$SFTP_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          printf '%s\n' "$SFTP_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
           chmod 600 "$HOME/.ssh/known_hosts"
           python3 -m venv .venv
           .venv/bin/python -m pip install --disable-pip-version-check 'paramiko==3.5.1'
