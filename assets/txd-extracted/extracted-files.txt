@@ -1,4 +1,11 @@
+SHA256SUMS	801 bytes
+TOTAL.txt	26 bytes
+extracted-files.txt	1714 bytes
+file-info.txt	88 bytes
 gta3/gta3.etc.dat	185311596 bytes
+gta3/gta3.etc.dat.part01	83886080 bytes
+gta3/gta3.etc.dat.part02	83886080 bytes
+gta3/gta3.etc.dat.part03	17539436 bytes
 gta3/gta3.etc.tmb	525340 bytes
 gta3/gta3.etc.toc	49784 bytes
 gta3/gta3.txt	792665 bytes
@@ -53,3 +60,4 @@ txd/txd.etc.tmb	31028 bytes
 txd/txd.etc.toc	2376 bytes
 txd/txd.txt	43193 bytes
 txd/txd.unc.tmb	59636 bytes
+zip-test.txt	2684 bytes
