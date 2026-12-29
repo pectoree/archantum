@@ -130,14 +130,15 @@ stock FactionUI_Create(playerid, title[], description[])
     new Float:buttonWidth=82.0,Float:buttonHeight=29.0;
     if(FUI_Mode[playerid]!=FUI_WEAPON)
     {
-        // 5x5 selector: keep every card and navigation button inside the panel.
-        panelX=48.0; panelY=30.0; panelRight=544.0; panelBottom=340.0;
-        gridX=78.0; gridY=97.0; colStep=101.0; rowStep=47.0;
-        previewWidth=78.0; previewHeight=30.0;
-        hitWidth=90.0; hitHeight=40.0; labelOffset=32.0;
-        headerX=80.0; headerY=46.0; descX=80.0; descY=72.0;
-        prevX=155.0; nextX=280.0; pageX=390.0; closeX=525.0; buttonY=336.0;
-        buttonWidth=76.0; buttonHeight=26.0;
+        // Skin and vehicle selector: larger panel, visible per-card buttons,
+        // and a separate navigation row with enough room on mobile screens.
+        panelX=42.0; panelY=24.0; panelRight=552.0; panelBottom=416.0;
+        gridX=72.0; gridY=86.0; colStep=102.0; rowStep=56.0;
+        previewWidth=78.0; previewHeight=25.0;
+        hitWidth=78.0; hitHeight=16.0; labelOffset=28.0;
+        headerX=76.0; headerY=40.0; descX=76.0; descY=67.0;
+        prevX=145.0; nextX=292.0; pageX=405.0; closeX=530.0; buttonY=390.0;
+        buttonWidth=84.0; buttonHeight=25.0;
     }
     FUI_Background[playerid]=CreatePlayerTextDraw(playerid,panelX,panelY,"_");
     PlayerTextDrawFont(playerid,FUI_Background[playerid],1);
@@ -187,18 +188,37 @@ stock FactionUI_Create(playerid, title[], description[])
         PlayerTextDrawSetShadow(playerid,FUI_Previews[playerid][i],0);
         PlayerTextDrawSetSelectable(playerid,FUI_Previews[playerid][i],0);
 
-        // A separate transparent font-1 hitbox makes taps reliable on touch screens.
-        FUI_Cells[playerid][i]=CreatePlayerTextDraw(playerid,x,y,"_");
-        PlayerTextDrawFont(playerid,FUI_Cells[playerid][i],1);
-        PlayerTextDrawLetterSize(playerid,FUI_Cells[playerid][i],0.01,0.86);
-        PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],hitWidth,hitHeight);
-        PlayerTextDrawColor(playerid,FUI_Cells[playerid][i],0x00000000);
-        PlayerTextDrawBackgroundColor(playerid,FUI_Cells[playerid][i],0x00000000);
-        PlayerTextDrawUseBox(playerid,FUI_Cells[playerid][i],1);
-        PlayerTextDrawBoxColor(playerid,FUI_Cells[playerid][i],0x00000008);
-        PlayerTextDrawSetOutline(playerid,FUI_Cells[playerid][i],0);
-        PlayerTextDrawSetShadow(playerid,FUI_Cells[playerid][i],0);
-        PlayerTextDrawSetSelectable(playerid,FUI_Cells[playerid][i],1);
+        // Skin/garage cards get a visible PILIH button; weapon cards keep a
+        // transparent hitbox because their compact layout uses model previews.
+        if(FUI_Mode[playerid]!=FUI_WEAPON)
+        {
+            FUI_Cells[playerid][i]=CreatePlayerTextDraw(playerid,x+43.0,y+39.0,"PILIH");
+            PlayerTextDrawFont(playerid,FUI_Cells[playerid][i],1);
+            PlayerTextDrawLetterSize(playerid,FUI_Cells[playerid][i],0.13,0.68);
+            PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],hitWidth,hitHeight);
+            PlayerTextDrawAlignment(playerid,FUI_Cells[playerid][i],2);
+            PlayerTextDrawColor(playerid,FUI_Cells[playerid][i],0xF7F8FAFF);
+            PlayerTextDrawBackgroundColor(playerid,FUI_Cells[playerid][i],0x17283AFF);
+            PlayerTextDrawUseBox(playerid,FUI_Cells[playerid][i],1);
+            PlayerTextDrawBoxColor(playerid,FUI_Cells[playerid][i],0x287A58FF);
+            PlayerTextDrawSetOutline(playerid,FUI_Cells[playerid][i],0);
+            PlayerTextDrawSetShadow(playerid,FUI_Cells[playerid][i],1);
+            PlayerTextDrawSetSelectable(playerid,FUI_Cells[playerid][i],1);
+        }
+        else
+        {
+            FUI_Cells[playerid][i]=CreatePlayerTextDraw(playerid,x,y,"_");
+            PlayerTextDrawFont(playerid,FUI_Cells[playerid][i],1);
+            PlayerTextDrawLetterSize(playerid,FUI_Cells[playerid][i],0.01,0.86);
+            PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],hitWidth,hitHeight);
+            PlayerTextDrawColor(playerid,FUI_Cells[playerid][i],0x00000000);
+            PlayerTextDrawBackgroundColor(playerid,FUI_Cells[playerid][i],0x00000000);
+            PlayerTextDrawUseBox(playerid,FUI_Cells[playerid][i],1);
+            PlayerTextDrawBoxColor(playerid,FUI_Cells[playerid][i],0x00000008);
+            PlayerTextDrawSetOutline(playerid,FUI_Cells[playerid][i],0);
+            PlayerTextDrawSetShadow(playerid,FUI_Cells[playerid][i],0);
+            PlayerTextDrawSetSelectable(playerid,FUI_Cells[playerid][i],1);
+        }
 
         FUI_CardLabels[playerid][i]=CreatePlayerTextDraw(playerid,x+4.0,y+labelOffset,"");
         PlayerTextDrawFont(playerid,FUI_CardLabels[playerid][i],1);
@@ -346,6 +366,7 @@ stock FactionUI_Open(playerid, mode, itemcount, title[], description[])
     if(FUI_Created[playerid]) FactionUI_Reset(playerid);
     mS_DestroySelectionMenu(playerid);
     CancelSelectTextDraw(playerid);
+    FactionUI_ClearChat(playerid);
     FUI_Mode[playerid]=mode;
     FUI_Count[playerid]=itemcount;
     FUI_Page[playerid]=0;
