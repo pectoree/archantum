@@ -52,6 +52,30 @@ jobs:
           find assets/txd-extracted -type f -printf '%P\t%s bytes\n' | sort > work/extracted-files.txt
           test -s work/extracted-files.txt
 
+      - name: Split files above GitHub's 100 MB limit
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("assets/txd-extracted")
+          limit = 90 * 1024 * 1024
+          for path in sorted(root.rglob("*")):
+              if not path.is_file() or path.stat().st_size <= limit:
+                  continue
+              size = path.stat().st_size
+              part_size = 80 * 1024 * 1024
+              print(f"Splitting {path} ({size} bytes)")
+              with path.open("rb") as src:
+                  index = 1
+                  while True:
+                      chunk = src.read(part_size)
+                      if not chunk:
+                          break
+                      part = path.with_name(path.name + f".part{index:02d}")
+                      part.write_bytes(chunk)
+                      index += 1
+              path.unlink()
+          PY
+
       - name: Save extraction report
         run: |
           mkdir -p assets/txd-extracted
