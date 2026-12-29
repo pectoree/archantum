@@ -8,6 +8,7 @@
 #include <map>
 #include <memory>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -127,8 +128,8 @@ int main(int argc, char** argv) {
                       << " (" << mipCount << " mip levels)\n";
         }
 
-        if (entriesRead != 11 || dictionaries.size() != 5) {
-            throw std::runtime_error("expected 11 texture entries across 5 dictionaries; got " +
+        if (entriesRead != 12 || dictionaries.size() != 5) {
+            throw std::runtime_error("expected 12 texture entries across 5 dictionaries; got " +
                                      std::to_string(entriesRead) + " / " +
                                      std::to_string(dictionaries.size()));
         }
