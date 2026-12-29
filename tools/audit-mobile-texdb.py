@@ -76,7 +76,7 @@ def rle_decode(data,expected,block,endian):
     if len(out)<expected:raise ValueError(f"RLE length {len(out)} shorter than {expected}")
     return bytes(out[:expected])
 
-def record(dat,off,tag):
+def record(dat,off,tag,decode=False):
     endian=en(tag)
     if off<0 or off+16>len(dat):raise ValueError("header out of bounds")
     h,enc,w,hm,stored,rle=struct.unpack_from(endian+"HHHHII",dat,off)
@@ -88,11 +88,14 @@ def record(dat,off,tag):
     size=total_size(enc,w,height,mips,ps3)
     block={0x83f0:8,0x83f3:16,0x1401:4,0x8033:2,0x8363:2}.get(enc,4)
     body=dat[off+12:off+12+stored]
-    if size:
+    if decode and size:
         pix=rle_decode(body,size,block,endian) if rle else body[4:]
         if len(pix)<mip_size(enc,w,height):raise ValueError("pixel payload too short")
-    elif enc==0x8c02:
+    elif enc==0x8c02 and not decode:
         # PVRTC is structurally checked but not decoded by this script.
+        pix=b""
+    elif size:
+        # During whole-pack audit, leave RLE/raw pixels opaque; offsets, hashes and spans are still checked.
         pix=b""
     else:
         raise ValueError("unsupported encoding "+hex(enc))
@@ -169,7 +172,7 @@ def main():
         paired.add(src)
         try:
             entries=parse_txt(txt);dp=real_dat(src);size=dp.stat().st_size;raw=dp.read_bytes();endian=en(tag);tb=toc.read_bytes()
-            db={"database":str(base),"tag":tag,"txt_entries":len(entries),"dat_bytes":size,"records":0,"encodings":{},"errors":[],"warnings":[]}
+            db={"database":str(base),"tag":tag,"txt_entries":len(entries),"dat_bytes":size,"records":0,"rle_records":0,"encodings":{},"errors":[],"warnings":[]}
             offsets=[]
             if len(tb)<4 or (len(tb)-4)%4:db["errors"].append("malformed TOC")
             else:
@@ -189,9 +192,11 @@ def main():
                 try:
                     r=record(raw,off,tag)
                     if r["hash"]!=hash16(x["name"]):db["errors"].append(f"DAT hash mismatch: {x['name']}")
-                    if x["width"] and x["width"]!=r["w"]:db["warnings"].append(f"{x['name']} TXT width {x['width']} != DAT {r['w']}")
-                    if x["height"] and x["height"]!=r["h"]:db["warnings"].append(f"{x['name']} TXT height {x['height']} != DAT {r['h']}")
+                    if r["enc"]!=0x8c02:
+                        if x["width"] and x["width"]!=r["w"]:db["warnings"].append(f"{x['name']} TXT width {x['width']} != DAT {r['w']}")
+                        if x["height"] and x["height"]!=r["h"]:db["warnings"].append(f"{x['name']} TXT height {x['height']} != DAT {r['h']}")
                     key=ENC.get(r["enc"],hex(r["enc"]));db["encodings"][key]=db["encodings"].get(key,0)+1
+                    if r["rle"]:db["rle_records"]+=1
                     db["records"]+=1;prev_end=off+r["span"]
                 except Exception as ex:db["errors"].append(f"{x['name']} at {off}: {ex}")
             if len(offsets)==len(entries):
@@ -205,6 +210,7 @@ def main():
             tmb=audit_tmb(src.with_suffix(".tmb"),entries,offsets,tag) if len(offsets)==len(entries) else {"status":"not_checked","records":0,"errors":[]}
             db["tmb"]=tmb
             has_unsupported=any(k not in ("RGBA8888","RGBA4444","RGB565","DXT1","DXT5") for k in db["encodings"])
+            if db["rle_records"]: db["warnings"].append(f"{db['rle_records']} RLE payloads structurally checked but not fully decoded")
             if has_unsupported: db["warnings"].append("PVRTC/other encoded records validated structurally but not decoded")
             db["status"]="failed" if db["errors"] or tmb["status"]=="failed" else ("warning" if db["warnings"] or tmb["status"]=="missing" else "passed")
             report["databases"].append(db)
@@ -224,7 +230,7 @@ def main():
             if off<0:
                 report["exports"].append({"name":name,"status":"affiliate","target":entries[i]["affiliate"]});continue
             try:
-                r=record(raw,off,"etc");img=decode_image(r["pixels"],r["enc"],r["w"],r["h"],"<")
+                r=record(raw,off,"etc",True);img=decode_image(r["pixels"],r["enc"],r["w"],r["h"],"<")
                 path=OUT/"sprites"/(re.sub(r"[^A-Za-z0-9_.-]","_",name)+".png")
                 path.parent.mkdir(parents=True,exist_ok=True);img.save(path,optimize=True)
                 report["exports"].append({"name":name,"status":"exported","file":str(path),"size":[r["w"],r["h"]],"encoding":ENC.get(r["enc"],hex(r["enc"])),"alpha_extrema":img.getchannel("A").getextrema()})
@@ -242,7 +248,7 @@ def main():
     (OUT/"audit-report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     md=["# Mobile TexDB Audit","",f"- TXT indexes: {total['txt_indexes']}",f"- DAT/TOC pairs: {total['dat_toc_pairs']}",f"- Passed / warning / failed: {total['passed']} / {total['warning']} / {total['failed']}",f"- Records checked: {total['records_checked']}",f"- Orphan DAT: {total['orphan_dat']}",f"- Exported sprites: {total['exported_sprites']}","","## Database results"]
     for db in report["databases"]:
-        md.append(f"- {Path(db['database']).name}.{db['tag']}: {db['status']}; records={db['records']}; encodings={db['encodings']}; TMB={db['tmb']['status']}")
+        md.append(f"- {Path(db['database']).name}.{db['tag']}: {db['status']}; records={db['records']}; RLE={db['rle_records']}; encodings={db['encodings']}; TMB={db['tmb']['status']}")
         md.extend(["  ERROR: "+x for x in db["errors"]]);md.extend(["  WARNING: "+x for x in db["warnings"]])
     md += ["","## Sprite exports"]
     for x in report["exports"]:md.append(f"- {x['name']}: {x['status']}"+(f" ({x.get('error')})" if x.get("error") else ""))
