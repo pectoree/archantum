@@ -56,9 +56,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 		if (strcmp(hashed_pass, pData[playerid][pPassword]) == 0)
 		{
 			new query1[512];
-			printf("[LOGIN] %s(%d) berhasil login dengan password(%s)", pData[playerid][pName], playerid, inputtext);
-			
-			mysql_format(g_SQL, query1, sizeof(query1), "INSERT INTO loglogin (username,reg_id,password,time) VALUES('%s','%d','%s',CURRENT_TIMESTAMP())", pData[playerid][pName], pData[playerid][pUcpID], inputtext);
+			mysql_format(g_SQL, query1, sizeof(query1), "INSERT INTO loglogin (username,reg_id,time) VALUES('%e','%d',CURRENT_TIMESTAMP())", pData[playerid][pName], pData[playerid][pUcpID]);
 			mysql_tquery(g_SQL, query1);
 			MySQL_LoadUcpCharacter(playerid);
 		}

@@ -1,0 +1,50 @@
+name: Sanitize login audit dump
+
+on:
+  push:
+    branches:
+      - security/login-audit
+    paths:
+      - database/s9_vedusa.sql
+      - scripts/sanitize-login-audit.mjs
+      - scripts/sanitize-login-audit.test.mjs
+      - .github/workflows/sanitize-login-audit.yml
+
+permissions:
+  contents: write
+
+jobs:
+  sanitize:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout review branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Test sanitization
+        run: node --test scripts/sanitize-login-audit.test.mjs
+
+      - name: Sanitize checked-in database dump
+        run: node scripts/sanitize-login-audit.mjs database/s9_vedusa.sql
+
+      - name: Verify and commit sanitized dump
+        shell: bash
+        run: |
+          git diff --check
+          if git diff --quiet -- database/s9_vedusa.sql; then
+            echo "Database dump already has no plaintext login passwords."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add database/s9_vedusa.sql
+          git commit -m "security: remove plaintext login passwords from SQL dump [skip ci]"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
