@@ -133,9 +133,9 @@ stock FactionUI_Create(playerid, title[], description[])
         // Skin and vehicle selector: larger panel, visible per-card buttons,
         // and a separate navigation row with enough room on mobile screens.
         panelX=42.0; panelY=24.0; panelRight=552.0; panelBottom=416.0;
-        gridX=72.0; gridY=86.0; colStep=102.0; rowStep=56.0;
-        previewWidth=78.0; previewHeight=25.0;
-        hitWidth=78.0; hitHeight=16.0; labelOffset=28.0;
+        gridX=64.0; gridY=86.0; colStep=96.0; rowStep=56.0;
+        previewWidth=72.0; previewHeight=25.0;
+        hitWidth=84.0; hitHeight=16.0; labelOffset=28.0;
         headerX=76.0; headerY=40.0; descX=76.0; descY=67.0;
         prevX=145.0; nextX=292.0; pageX=405.0; closeX=530.0; buttonY=390.0;
         buttonWidth=84.0; buttonHeight=25.0;
@@ -192,11 +192,13 @@ stock FactionUI_Create(playerid, title[], description[])
         // transparent hitbox because their compact layout uses model previews.
         if(FUI_Mode[playerid]!=FUI_WEAPON)
         {
-            FUI_Cells[playerid][i]=CreatePlayerTextDraw(playerid,x+43.0,y+39.0,"PILIH");
+            // Left-aligned selectable button: TextSize uses absolute right/bottom
+            // coordinates. The box spans the preview card's lower action row.
+            FUI_Cells[playerid][i]=CreatePlayerTextDraw(playerid,x+9.0,y+49.0,"PILIH");
             PlayerTextDrawFont(playerid,FUI_Cells[playerid][i],1);
             PlayerTextDrawLetterSize(playerid,FUI_Cells[playerid][i],0.13,0.68);
-            PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],hitWidth,hitHeight);
-            PlayerTextDrawAlignment(playerid,FUI_Cells[playerid][i],2);
+            PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],x+82.0,y+55.0);
+            PlayerTextDrawAlignment(playerid,FUI_Cells[playerid][i],1);
             PlayerTextDrawColor(playerid,FUI_Cells[playerid][i],0xF7F8FAFF);
             PlayerTextDrawBackgroundColor(playerid,FUI_Cells[playerid][i],0x17283AFF);
             PlayerTextDrawUseBox(playerid,FUI_Cells[playerid][i],1);
