@@ -81,8 +81,9 @@ def record(dat,off,tag,decode=False):
     if off<0 or off+16>len(dat):raise ValueError("header out of bounds")
     h,enc,w,hm,stored,rle=struct.unpack_from(endian+"HHHHII",dat,off)
     ps3=tag.lower()=="ps3"
-    height=((hm&0x7fff)//2) if ps3 else (hm&0x7fff)
-    mips=bool(hm&1) if ps3 else bool(hm&0x8000)
+    console_style=tag.lower() in ("ps3","360")
+    height=((hm&0x7fff)//2) if console_style else (hm&0x7fff)
+    mips=bool(hm&1) if console_style else bool(hm&0x8000)
     if not w or not height:raise ValueError("zero dimensions")
     if stored<4 or off+12+stored>len(dat):raise ValueError("payload out of bounds")
     size=total_size(enc,w,height,mips,ps3)
