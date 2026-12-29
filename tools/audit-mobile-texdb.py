@@ -41,7 +41,7 @@ def real_dat(path):
             with part.open("rb") as src: shutil.copyfileobj(src,out,8*1024*1024)
     return dest
 
-def en(tag): return ">" if tag.lower()=="ps3" else "<"
+def en(tag): return ">" if tag.lower() in ("ps3","360") else "<"
 def mip_size(enc,w,h):
     if enc==0x1401:return w*h*4
     if enc in (0x8033,0x8363):return w*h*2
@@ -66,8 +66,9 @@ def rle_decode(data,expected,block,endian):
     block=max(4,block); pos=4; out=bytearray()
     while pos<len(data) and len(out)<expected:
         if data[pos]!=control:
-            if pos+block>len(data):raise ValueError("RLE literal truncated")
-            out.extend(data[pos:pos+block]);pos+=block
+            copy=min(block,expected-len(out))
+            if pos+copy>len(data):raise ValueError("RLE literal truncated")
+            out.extend(data[pos:pos+copy]);pos+=block
         else:
             if pos+2+block>len(data):raise ValueError("RLE repeat truncated")
             count=data[pos+1];pos+=2
@@ -85,11 +86,16 @@ def record(dat,off,tag):
     if not w or not height:raise ValueError("zero dimensions")
     if stored<4 or off+12+stored>len(dat):raise ValueError("payload out of bounds")
     size=total_size(enc,w,height,mips,ps3)
-    if not size:raise ValueError("unsupported encoding "+hex(enc))
     block={0x83f0:8,0x83f3:16,0x1401:4,0x8033:2,0x8363:2}.get(enc,4)
     body=dat[off+12:off+12+stored]
-    pix=rle_decode(body,size,block,endian) if rle else body[4:]
-    if len(pix)<mip_size(enc,w,height):raise ValueError("pixel payload too short")
+    if size:
+        pix=rle_decode(body,size,block,endian) if rle else body[4:]
+        if len(pix)<mip_size(enc,w,height):raise ValueError("pixel payload too short")
+    elif enc==0x8c02:
+        # PVRTC is structurally checked but not decoded by this script.
+        pix=b""
+    else:
+        raise ValueError("unsupported encoding "+hex(enc))
     return {"hash":h,"enc":enc,"w":w,"h":height,"stored":stored,"rle":rle,"span":12+stored,"pixels":pix[:mip_size(enc,w,height)]}
 
 def audit_tmb(path,entries,offsets,tag):
@@ -198,6 +204,8 @@ def main():
                     except:pass
             tmb=audit_tmb(src.with_suffix(".tmb"),entries,offsets,tag) if len(offsets)==len(entries) else {"status":"not_checked","records":0,"errors":[]}
             db["tmb"]=tmb
+            has_unsupported=any(k not in ("RGBA8888","RGBA4444","RGB565","DXT1","DXT5") for k in db["encodings"])
+            if has_unsupported: db["warnings"].append("PVRTC/other encoded records validated structurally but not decoded")
             db["status"]="failed" if db["errors"] or tmb["status"]=="failed" else ("warning" if db["warnings"] or tmb["status"]=="missing" else "passed")
             report["databases"].append(db)
             report["errors"] += [f"{base.name}.{tag}: {e}" for e in db["errors"]]
