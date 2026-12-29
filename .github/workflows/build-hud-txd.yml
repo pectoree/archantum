@@ -1,0 +1,115 @@
+name: Build HUD TXD
+
+on:
+  push:
+    branches:
+      - tools/txd-assets-audit
+    paths:
+      - "tools/txd-build/**"
+      - ".github/workflows/build-hud-txd.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build:
+    name: Build GTA SA HUD dictionaries
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout audit branch
+        uses: actions/checkout@v4
+
+      - name: Download verified mobile TexDB audit artifact
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          gh run download 52459663063 \
+            --repo pectoree/archantum \
+            --name mobile-texdb-audit \
+            --dir "$RUNNER_TEMP/audit"
+          test -f "$RUNNER_TEMP/audit/sprites/blkdot.png"
+          test -f "$RUNNER_TEMP/audit/sprites/radar_hostpital.png"
+          test -f "$RUNNER_TEMP/audit/sprites/left.png"
+          test -f "$RUNNER_TEMP/audit/sprites/right.png"
+          find "$RUNNER_TEMP/audit" -maxdepth 2 -type f -printf '%P %s bytes\n' | sort
+
+      - name: Install PNG preparation dependency
+        run: python3 -m pip install --disable-pip-version-check --no-cache-dir Pillow
+
+      - name: Checkout TXD writer library
+        uses: actions/checkout@v4
+        with:
+          repository: vaibhavpandeyvpz/txdedit
+          ref: main
+          path: _txdedit
+
+      - name: Prepare lossless BGRA mip chains
+        run: |
+          python3 tools/txd-build/prepare.py \
+            "$RUNNER_TEMP/audit/sprites" \
+            "$RUNNER_TEMP/txd-work"
+
+      - name: Compile TXD writer
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra \
+            -I _txdedit \
+            tools/txd-build/build_txd.cpp \
+            _txdedit/libtxd/txd_types.cpp \
+            _txdedit/libtxd/txd_texture.cpp \
+            _txdedit/libtxd/txd_dictionary.cpp \
+            -o "$RUNNER_TEMP/build_txd"
+
+      - name: Build dictionaries and verify read-back
+        run: |
+          "$RUNNER_TEMP/build_txd" \
+            "$RUNNER_TEMP/txd-work/manifest.tsv" \
+            "$RUNNER_TEMP/txd-output"
+          test "$(find "$RUNNER_TEMP/txd-output" -maxdepth 1 -name '*.txd' | wc -l)" -eq 5
+          cat "$RUNNER_TEMP/txd-output/TXD-REPORT.txt"
+
+      - name: Assemble download package
+        run: |
+          mkdir -p package/txd
+          cp "$RUNNER_TEMP/txd-output/"*.txd package/txd/
+          cp "$RUNNER_TEMP/txd-output/TXD-REPORT.txt" package/
+          cp "$RUNNER_TEMP/txd-work/sources.json" package/
+          cat > package/README.txt <<'EOF'
+          ARCH HUD TXD PACK
+          =================
+
+          GTA San Andreas RenderWare TXD dictionaries:
+          - HUD.txd      : radar_LocoSyndicate, radar_centre, radar_diner,
+                           radar_girlfriend, radar_hospital, radar_pizza,
+                           radar_tshirt
+          - LD_BEAT.txd  : left, right
+          - LD_SPAC.txd  : white
+          - ld_bum.txd   : blkdOt
+          - ld_drv.txd   : blkdOt
+
+          Format: SA version 0x1803FFFF, D3D8, 32-bit BGRA, uncompressed,
+          full mipmap chain to 1x1.
+
+          Source PNGs came from the structurally audited mobile TexDB export.
+          samp.unc was excluded because it failed structural validation.
+          Every output TXD was reopened with libtxd and its header, names,
+          raster format, dimensions and mipmaps were checked.
+
+          Install these dictionaries in the compatible GTA SA client assets
+          location and test the HUD in-client before production use.
+          The files have NOT been installed on the RP host and no Pawn/AMX
+          or production TextDraw source was modified.
+          EOF
+          sha256sum package/txd/*.txd > package/SHA256SUMS
+          zip -r hud-txd-pc.zip package
+          sha256sum hud-txd-pc.zip
+
+      - name: Upload verified TXD package
+        uses: actions/upload-artifact@v4
+        with:
+          name: hud-txd-pc
+          path: hud-txd-pc.zip
+          if-no-files-found: error
+          retention-days: 30
