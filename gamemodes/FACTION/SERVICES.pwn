@@ -9,7 +9,7 @@ forward FactionServicePoints_Award(playerid,const service[]);
 #define SVC_NEWS_LIVE_TEXT 30055
 #define SVC_PAY_CONFIRM 30056
 #define SVC_MAX_NEAR 20
-#define SVC_QUIZ_COUNT 30
+#define SVC_QUIZ_COUNT 10
 #define SVC_QUIZ_POOL_COUNT 30
 #define SVC_QUIZ_CONFIRM 30057
 
@@ -283,12 +283,12 @@ stock FactionServices_StartQuiz(actorid,targetid,action)
     if(action==SVC_ACT_TRUCK)
     {
         format(title,sizeof(title),"Commercial Driver Theory");
-        format(message,sizeof(message),"Kamu akan memulai ujian Commercial Driver License.\n\nSistem akan mengujikan seluruh 30 soal Commercial dengan urutan acak.\nNilai minimal untuk lulus adalah 21 jawaban benar dari 30.\n\nSoal belum dimuat sebelum kamu menyetujui.\n\nApakah kamu bersedia memulai ujian?");
+        format(message,sizeof(message),"Kamu akan memulai ujian Commercial Driver License.\n\nBank berisi 30 soal Commercial. Sistem memilih 10 soal secara acak untuk ujian ini.\nNilai minimal untuk lulus adalah 7 jawaban benar dari 10.\n\nSoal belum dimuat sebelum kamu menyetujui.\n\nApakah kamu bersedia memulai ujian?");
     }
     else
     {
         format(title,sizeof(title),"Basic Driving Theory");
-        format(message,sizeof(message),"Kamu akan memulai ujian Basic Driver License.\n\nSistem akan mengujikan seluruh 30 soal Basic dengan urutan acak.\nNilai minimal untuk lulus adalah 21 jawaban benar dari 30.\n\nSoal belum dimuat sebelum kamu menyetujui.\n\nApakah kamu bersedia memulai ujian?");
+        format(message,sizeof(message),"Kamu akan memulai ujian Basic Driver License.\n\nBank berisi 30 soal Basic. Sistem memilih 10 soal secara acak untuk ujian ini.\nNilai minimal untuk lulus adalah 7 jawaban benar dari 10.\n\nSoal belum dimuat sebelum kamu menyetujui.\n\nApakah kamu bersedia memulai ujian?");
     }
     if(actorid!=targetid)
         Info(actorid,"Menunggu persetujuan target untuk memulai ujian teori.");
@@ -301,7 +301,7 @@ stock FactionServices_LoadQuiz(targetid)
     new pool[SVC_QUIZ_POOL_COUNT];
     for(new i;i<SVC_QUIZ_POOL_COUNT;i++) pool[i]=i;
 
-    // Fisher-Yates shuffle: use every question once in a randomized order.
+    // Partial Fisher-Yates: pick 10 unique questions from the 30-question bank.
     for(new i;i<SVC_QUIZ_COUNT;i++)
     {
         new pick=i+random(SVC_QUIZ_POOL_COUNT-i);
@@ -312,7 +312,7 @@ stock FactionServices_LoadQuiz(targetid)
     }
     SVC_QuizStep[targetid]=0;
     SVC_QuizScore[targetid]=0;
-    Info(targetid,"Ujian dimulai. Jawab 30 soal; minimal 21 jawaban benar untuk lulus.");
+    Info(targetid,"Ujian dimulai. Jawab 10 soal acak dari bank 30 soal; minimal 7 jawaban benar untuk lulus.");
     return FactionServices_ShowQuiz(targetid);
 }
 
@@ -2171,13 +2171,13 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         new completedAction=SVC_QuizAction[playerid];
         new completedScore=SVC_QuizScore[playerid];
 
-        if(completedScore<21)
+        if(completedScore<7)
         {
             FactionServices_ClearQuiz(playerid);
-            Info(playerid,"Ujian teori belum lulus. Nilai kamu %d/30; minimal 21 jawaban benar.",completedScore);
+            Info(playerid,"Ujian teori belum lulus. Nilai kamu %d/10; minimal 7 jawaban benar.",completedScore);
             if(completedActor>=0&&completedActor<MAX_PLAYERS&&completedActor!=playerid&&
                 IsPlayerConnected(completedActor)&&pData[completedActor][pID]==completedActorDb)
-                Info(completedActor,"Target belum lulus ujian teori dengan nilai %d/30.",completedScore);
+                Info(completedActor,"Target belum lulus ujian teori dengan nilai %d/10.",completedScore);
             return 1;
         }
         if(!FactionServices_QuizActorValid(playerid))
