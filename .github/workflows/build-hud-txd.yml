@@ -86,8 +86,8 @@ jobs:
                            radar_tshirt
           - LD_BEAT.txd  : left, right
           - LD_SPAC.txd  : white
-          - ld_bum.txd   : blkdOt
-          - ld_drv.txd   : blkdOt
+          - ld_bum.txd   : blkdot
+          - ld_drv.txd   : blkdot
 
           Format: SA version 0x1803FFFF, D3D8, 32-bit BGRA, uncompressed,
           full mipmap chain to 1x1.
