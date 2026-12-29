@@ -89,7 +89,7 @@ int main(int argc, char** argv) {
             texture.setPlatform(LibTXD::Platform::D3D8);
             texture.setName(entry.name);
             texture.setMaskName("");
-            texture.setFilterFlags(0);
+            texture.setFilterFlags(0x1102);
             texture.setRasterFormat(LibTXD::RasterFormat::B8G8R8A8);
             texture.setDepth(32);
             texture.setHasAlpha(entry.alpha);
