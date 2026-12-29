@@ -162,7 +162,12 @@ def main():
     report={"databases":[],"orphans":[],"exports":[],"errors":[],"warnings":[]}
     txts=sorted(ROOT.rglob("*.txt"))
     txtmap={p.parent/p.stem:p for p in txts}
-    dats=sorted(ROOT.rglob("*.dat"));paired=set()
+    dats=sorted(ROOT.rglob("*.dat"))
+    # The extraction workflow splits files above GitHub's per-file limit.
+    # Reconstruct each split DAT during audit so large packs are not silently skipped.
+    split_bases={Path(str(p).rsplit(".part",1)[0]) for p in ROOT.rglob("*.dat.part*")}
+    dats=sorted(set(dats)|split_bases)
+    paired=set()
     for src in dats:
         bits=src.name.split(".")
         if len(bits)<3:continue
