@@ -116,7 +116,7 @@ def main() -> int:
             )
             texture_count += 1
 
-    if texture_count != 11:
+    if texture_count != 12:
         raise RuntimeError(f"Expected 11 dictionary entries, prepared {texture_count}")
 
     (output_dir / "manifest.tsv").write_text(
