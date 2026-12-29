@@ -598,20 +598,13 @@ GetPlayerAmmoEx(playerid)
 
 GivePlayerWeaponEx(playerid, weaponid, ammo)
 {
-    if(playerid<0||playerid>=MAX_PLAYERS||weaponid<1||weaponid>46||ammo<1)
+    if(weaponid < 0 || weaponid > 46)
         return 0;
 
-    new slot=g_aWeaponSlots[weaponid];
-    new result=GivePlayerWeapon(playerid,weaponid,ammo);
-    if(!result) return 0;
+    pData[playerid][pGuns][g_aWeaponSlots[weaponid]] = weaponid;
+    pData[playerid][pAmmo][g_aWeaponSlots[weaponid]] += ammo;
 
-    // Re-read the engine slot after the native grant. This keeps the
-    // server inventory identical to SA-MP's actual weapon/ammo state,
-    // including when another weapon previously occupied the same slot.
-    pData[playerid][pGuns][slot]=weaponid;
-    pData[playerid][pAmmo][slot]=ammo;
-    UpdateWeapons(playerid);
-    return 1;
+    return GivePlayerWeapon(playerid, weaponid, ammo);
 }
 
 ReturnWeaponName(weaponid)
