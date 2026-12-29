@@ -24,7 +24,7 @@ jobs:
 
       - name: Download verified mobile TexDB audit artifact
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh run download 52459663063 \
             --repo pectoree/archantum \
