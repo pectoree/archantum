@@ -34,7 +34,7 @@ def real_dat(path):
     if path.exists(): return path
     parts=sorted(path.parent.glob(path.name+".part*"))
     if not parts: return path
-    dest=OUT/"reassembled"/path.parent.name/path.name
+    dest=Path("/tmp/txd-audit-reassembled")/path.parent.name/path.name
     dest.parent.mkdir(parents=True,exist_ok=True)
     with dest.open("wb") as out:
         for part in parts:
@@ -249,10 +249,12 @@ def main():
       "warning":sum(x["status"]=="warning" for x in report["databases"]),
       "failed":sum(x["status"]=="failed" for x in report["databases"]),
       "records_checked":sum(x["records"] for x in report["databases"]),
-      "orphan_dat":len(report["orphans"]),"exported_sprites":sum(x["status"]=="exported" for x in report["exports"])}
+      "orphan_dat":len(report["orphans"]),"exported_sprites":sum(x["status"]=="exported" for x in report["exports"]),
+      "structurally_consistent":sum(x["status"]!="failed" for x in report["databases"]),
+      "structural_failures":sum(x["status"]=="failed" for x in report["databases"])}
     report["totals"]=total
     (OUT/"audit-report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
-    md=["# Mobile TexDB Audit","",f"- TXT indexes: {total['txt_indexes']}",f"- DAT/TOC pairs: {total['dat_toc_pairs']}",f"- Passed / warning / failed: {total['passed']} / {total['warning']} / {total['failed']}",f"- Records checked: {total['records_checked']}",f"- Orphan DAT: {total['orphan_dat']}",f"- Exported sprites: {total['exported_sprites']}","","## Database results"]
+    md=["# Mobile TexDB Audit","",f"- TXT indexes: {total['txt_indexes']}",f"- DAT/TOC pairs: {total['dat_toc_pairs']}",f"- Structurally consistent / failed: {total['structurally_consistent']} / {total['structural_failures']}",f"- Passed / warning / failed: {total['passed']} / {total['warning']} / {total['failed']}",f"- Records checked: {total['records_checked']}",f"- Orphan DAT: {total['orphan_dat']}",f"- Exported sprites: {total['exported_sprites']}","","## Database results"]
     for db in report["databases"]:
         md.append(f"- {Path(db['database']).name}.{db['tag']}: {db['status']}; records={db['records']}; RLE={db['rle_records']}; encodings={db['encodings']}; TMB={db['tmb']['status']}")
         md.extend(["  ERROR: "+x for x in db["errors"]]);md.extend(["  WARNING: "+x for x in db["warnings"]])
