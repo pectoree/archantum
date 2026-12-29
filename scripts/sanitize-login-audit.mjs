@@ -50,7 +50,7 @@ function parseSqlTuples(values) {
   const tuples = [];
   let cursor = 0;
   while (cursor < values.length) {
-    while (cursor < values.length && /[\\s,]/.test(values[cursor])) cursor++;
+    while (cursor < values.length && /[\s,]/.test(values[cursor])) cursor++;
     if (cursor >= values.length) break;
     if (values[cursor] !== '(') throw new Error('Unexpected token while reading loglogin rows.');
 
