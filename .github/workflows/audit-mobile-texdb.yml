@@ -1,0 +1,52 @@
+name: Audit Mobile TexDB
+
+on:
+  push:
+    branches:
+      - tools/txd-assets-audit
+    paths:
+      - tools/audit-mobile-texdb.py
+      - .github/workflows/audit-mobile-texdb.yml
+
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout audit branch
+        uses: actions/checkout@v4
+        with:
+          ref: tools/txd-assets-audit
+          fetch-depth: 0
+
+      - name: Install image decoder
+        run: python3 -m pip install --user Pillow
+
+      - name: Validate DAT, TOC, TMB and export HUD sprites
+        id: audit
+        continue-on-error: true
+        run: python3 tools/audit-mobile-texdb.py
+
+      - name: Commit audit report and exported sprites
+        if: always()
+        run: |
+          if [ -d assets/txd-audit ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/txd-audit
+            if ! git diff --cached --quiet; then
+              git commit -m "Add Mobile TexDB audit results"
+              git push origin HEAD:tools/txd-assets-audit
+            fi
+          fi
+
+      - name: Upload audit report and PNG exports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-texdb-audit
+          path: assets/txd-audit/
+          if-no-files-found: error
+          retention-days: 14
