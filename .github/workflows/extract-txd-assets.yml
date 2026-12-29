@@ -75,3 +75,5 @@ jobs:
           path: work/
           if-no-files-found: ignore
           retention-days: 7
+
+# Trigger extraction workflow after setup.
