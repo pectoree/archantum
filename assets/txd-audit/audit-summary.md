@@ -1,13 +1,16 @@
 # Mobile TexDB Audit
 
 - TXT indexes: 12
-- DAT/TOC pairs: 13
-- Passed / warning / failed: 0 / 12 / 1
-- Records checked: 8313
+- DAT/TOC pairs: 14
+- Structurally consistent / failed: 13 / 1
+- Passed / warning / failed: 0 / 13 / 1
+- Records checked: 18473
 - Orphan DAT: 0
 - Exported sprites: 11
 
 ## Database results
+- gta3.etc: warning; records=10160; RLE=6842; encodings={'DXT1': 9185, 'DXT5': 830, 'RGB565': 145}; TMB=ok
+  WARNING: 6842 RLE payloads structurally checked but not fully decoded
 - gta_int.etc: warning; records=2439; RLE=1090; encodings={'DXT5': 2439}; TMB=ok
   WARNING: 1090 RLE payloads structurally checked but not fully decoded
 - menu.dxt: warning; records=37; RLE=37; encodings={'DXT1': 3, 'DXT5': 33, 'RGB565': 1}; TMB=ok
@@ -74,6 +77,7 @@
 - samp.unc: DAT hash mismatch: gtexture
 
 ## Global warnings
+- gta3.etc: 6842 RLE payloads structurally checked but not fully decoded
 - gta_int.etc: 1090 RLE payloads structurally checked but not fully decoded
 - menu.dxt: 37 RLE payloads structurally checked but not fully decoded
 - menu.etc: 37 RLE payloads structurally checked but not fully decoded

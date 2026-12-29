@@ -1,6 +1,29 @@
 {
   "databases": [
     {
+      "database": "assets/txd-extracted/gta3/gta3",
+      "tag": "etc",
+      "txt_entries": 12445,
+      "dat_bytes": 185311596,
+      "records": 10160,
+      "rle_records": 6842,
+      "encodings": {
+        "DXT1": 9185,
+        "DXT5": 830,
+        "RGB565": 145
+      },
+      "errors": [],
+      "warnings": [
+        "6842 RLE payloads structurally checked but not fully decoded"
+      ],
+      "tmb": {
+        "status": "ok",
+        "records": 10160,
+        "errors": []
+      },
+      "status": "warning"
+    },
+    {
       "database": "assets/txd-extracted/gta_int/gta_int",
       "tag": "etc",
       "txt_entries": 2532,
@@ -471,6 +494,7 @@
     "samp.unc: DAT hash mismatch: gtexture"
   ],
   "warnings": [
+    "gta3.etc: 6842 RLE payloads structurally checked but not fully decoded",
     "gta_int.etc: 1090 RLE payloads structurally checked but not fully decoded",
     "menu.dxt: 37 RLE payloads structurally checked but not fully decoded",
     "menu.etc: 37 RLE payloads structurally checked but not fully decoded",
@@ -491,12 +515,14 @@
   ],
   "totals": {
     "txt_indexes": 12,
-    "dat_toc_pairs": 13,
+    "dat_toc_pairs": 14,
     "passed": 0,
-    "warning": 12,
+    "warning": 13,
     "failed": 1,
-    "records_checked": 8313,
+    "records_checked": 18473,
     "orphan_dat": 0,
-    "exported_sprites": 11
+    "exported_sprites": 11,
+    "structurally_consistent": 13,
+    "structural_failures": 1
   }
 }
