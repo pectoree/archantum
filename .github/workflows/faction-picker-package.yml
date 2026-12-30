@@ -1,47 +1,64 @@
 name: Package Faction Picker Update
 
 on:
-  push:
+  workflow_run:
+    workflows:
+      - Compile SA-MP Pawn
+    types:
+      - completed
     branches:
       - system/faction
-    paths:
-      - "gamemodes/arch.amx"
-  workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
   package:
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout branch
+      - name: Checkout exact source commit
         uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.workflow_run.head_sha }}
           lfs: true
 
-      - name: Prepare upload package
+      - name: Download matching compiled AMX
+        uses: actions/download-artifact@v4
+        with:
+          name: archantum-pawn-build
+          path: build
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Prepare hosting package
         shell: bash
         run: |
           set -euo pipefail
           test -s gamemodes/FACTION/CORE.pwn
           test -s gamemodes/FACTION/UI.pwn
-          test -s gamemodes/arch.amx
+          test -s build/compile.log
+          mapfile -t amx_files < <(find build -type f -name arch.amx -size +0c -print)
+          test "${#amx_files[@]}" -eq 1 || {
+            echo "::error::Expected exactly one non-empty arch.amx; found ${#amx_files[@]}"
+            exit 1
+          }
           mkdir -p package/gamemodes/FACTION package/gamemodes
           cp gamemodes/FACTION/CORE.pwn package/gamemodes/FACTION/CORE.pwn
           cp gamemodes/FACTION/UI.pwn package/gamemodes/FACTION/UI.pwn
-          cp gamemodes/arch.amx package/gamemodes/arch.amx
-          cat > package/logs.txt <<EOF
-          Archantum Faction Picker Build
-          Branch: ${GITHUB_REF_NAME}
-          Package commit: ${GITHUB_SHA}
-          AMX source commit: $(git log -1 --format=%H -- gamemodes/arch.amx)
-          Compile workflow: Compile SA-MP Pawn (system/faction)
-          Compile status: success
-          Compiler: Pawn Community 3.10.10
-          Files: gamemodes/FACTION/CORE.pwn, gamemodes/FACTION/UI.pwn, gamemodes/arch.amx
-          Note: This package contains the compiled AMX and its matching changed Pawn source files.
-          EOF
+          cp "${amx_files[0]}" package/gamemodes/arch.amx
+          {
+            echo "Archantum Faction Picker Build"
+            echo "Branch: system/faction"
+            echo "Source commit: ${{ github.event.workflow_run.head_sha }}"
+            echo "Compile run: ${{ github.event.workflow_run.id }}"
+            echo "Compiler: Pawn Community 3.10.10"
+            echo "Files: gamemodes/FACTION/CORE.pwn, gamemodes/FACTION/UI.pwn, gamemodes/arch.amx"
+            echo
+            cat build/compile.log
+          } > package/logs.txt
           (cd package && zip -r ../ARCHANTUM_FACTION_UI.zip gamemodes logs.txt)
           test -s ARCHANTUM_FACTION_UI.zip
 
