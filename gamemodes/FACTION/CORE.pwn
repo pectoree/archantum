@@ -1,4 +1,5 @@
 // Dynamic faction and invoice core. Apply database/migrations before enabling.
+// Consolidated faction branch: includes faction-bridge and faction-system updates.
 forward FactionServices_InvoicePaid(playerid,invoiceid);
 #define FC_MANAGE 30000
 #define FC_MEMBERS 30001
