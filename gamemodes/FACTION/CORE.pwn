@@ -58,7 +58,7 @@ forward FactionGarage_ShowFactionFleet(playerid);
 #define FC_LACT_MEDICAL 5
 #define FC_LACT_ITEMS 6
 #define FC_MAX_RANKS 20
-#define FC_MAX_UNIFORM_OPTIONS 48
+#define FC_MAX_UNIFORM_OPTIONS 312
 #define FC_MAX_LIST 20
 #define FC_MAX_MEMBERS 50
 new FC_Target[MAX_PLAYERS], FC_Amount[MAX_PLAYERS], FC_Service[MAX_PLAYERS][64];
@@ -269,7 +269,7 @@ public FC_OnLockerPermission(playerid,playerdbid,factionid,ranklevel,action)
         {
             new query[512];
             mysql_format(g_SQL,query,sizeof(query),
-                "SELECT skin_id FROM faction_uniform_options WHERE faction_id=%d AND rank_level=%d UNION SELECT skin_id FROM faction_uniforms WHERE faction_id=%d AND rank_level=%d ORDER BY skin_id LIMIT %d",
+                "SELECT skin_id FROM faction_uniform_options WHERE faction_id=%d AND rank_level<=%d UNION SELECT skin_id FROM faction_uniforms WHERE faction_id=%d AND rank_level<=%d ORDER BY skin_id LIMIT %d",
                 factionid,ranklevel,factionid,ranklevel,FC_MAX_UNIFORM_OPTIONS);
             mysql_tquery(g_SQL,query,"FC_OnUniformLoaded","dddd",playerid,playerdbid,factionid,ranklevel);
         }
@@ -2080,6 +2080,12 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             FC_PendingUniformRank[playerid]=0;
             return Error(playerid,"Sesi konfirmasi uniform berubah. Buka kembali Faction Locker.");
         }
+        new bool:allowed=false;
+        for(new i;i<FC_UniformOptionCount[playerid];i++)
+            if(FC_UniformOptions[playerid][i]==FC_PendingUniformSkin[playerid]) allowed=true;
+        if(!allowed)
+            return Error(playerid,"Skin ini tidak lagi tersedia untuk rank kamu.");
+
         new skin=FC_PendingUniformSkin[playerid],detail[32];
         pData[playerid][pFacSkin]=skin;
         if(pData[playerid][pOnDuty]) SetPlayerSkin(playerid,skin);

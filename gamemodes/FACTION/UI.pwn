@@ -123,13 +123,13 @@ stock FactionUI_Create(playerid, title[], description[])
     new Float:buttonWidth=82.0,Float:buttonHeight=29.0;
     if(FUI_Mode[playerid]!=FUI_WEAPON)
     {
-        panelX=133.0; panelY=48.0; panelRight=372.0; panelBottom=317.0;
-        gridX=153.0; gridY=108.0; colStep=69.0; rowStep=42.0;
-        previewWidth=58.0; previewHeight=27.0;
-        hitWidth=64.0; hitHeight=37.0; labelOffset=28.0;
-        headerX=154.0; headerY=58.0; descX=154.0; descY=80.0;
-        prevX=164.0; nextX=253.0; pageX=340.0; closeX=421.0; buttonY=326.0;
-        buttonWidth=70.0; buttonHeight=24.0;
+        panelX=48.0; panelY=32.0; panelRight=544.0; panelBottom=398.0;
+        gridX=66.0; gridY=108.0; colStep=101.0; rowStep=54.0;
+        previewWidth=82.0; previewHeight=36.0;
+        hitWidth=93.0; hitHeight=47.0; labelOffset=38.0;
+        headerX=73.0; headerY=47.0; descX=73.0; descY=76.0;
+        prevX=126.0; nextX=225.0; pageX=320.0; closeX=443.0; buttonY=390.0;
+        buttonWidth=78.0; buttonHeight=28.0;
     }
     FUI_Background[playerid]=CreatePlayerTextDraw(playerid,panelX,panelY,"_");
     PlayerTextDrawFont(playerid,FUI_Background[playerid],1);
@@ -195,7 +195,7 @@ stock FactionUI_Create(playerid, title[], description[])
         FUI_CardLabels[playerid][i]=CreatePlayerTextDraw(playerid,x+4.0,y+labelOffset,"");
         PlayerTextDrawFont(playerid,FUI_CardLabels[playerid][i],1);
         PlayerTextDrawLetterSize(playerid,FUI_CardLabels[playerid][i],0.11,0.60);
-        PlayerTextDrawTextSize(playerid,FUI_CardLabels[playerid][i],58.0,9.0);
+        PlayerTextDrawTextSize(playerid,FUI_CardLabels[playerid][i],previewWidth-4.0,9.0);
         PlayerTextDrawColor(playerid,FUI_CardLabels[playerid][i],0xF4F6FAFF);
         PlayerTextDrawBackgroundColor(playerid,FUI_CardLabels[playerid][i],0x101820DD);
         PlayerTextDrawSetOutline(playerid,FUI_CardLabels[playerid][i],1);
