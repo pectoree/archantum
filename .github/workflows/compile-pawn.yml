@@ -12,6 +12,8 @@ on:
       - "pawno/include/**/*.inc"
       - "database/**/*.sql"
       - ".github/workflows/compile-pawn.yml"
+      - ".github/workflows/deploy-rp.yml"
+      - "pawno/pawncc.exe"
 
 concurrency:
   group: samp-compile-${{ github.ref }}
@@ -29,6 +31,30 @@ jobs:
         with:
           lfs: true
 
+      - name: Verify production deployment safeguards
+        shell: pwsh
+        run: |
+          $policy = Get-Content ".github/workflows/deploy-rp.yml" -Raw
+          $checks = @(
+            "      - main",
+            "github.event.workflow_run.head_branch == 'main'",
+            "github.event.workflow_run.head_repository.full_name == github.repository",
+            "github.event.workflow_run.conclusion == 'success'",
+            "cancel-in-progress: false",
+            "client.set_missing_host_key_policy(paramiko.RejectPolicy())",
+            "Temporary upload SHA-256 mismatch",
+            "Final production SHA-256 mismatch",
+            "sftp.rename(backup, remote)"
+          )
+          foreach ($check in $checks) {
+            if (-not $policy.Contains($check)) {
+              throw "Production deployment safeguard missing: $check"
+            }
+          }
+          if ($policy.Contains("      - '**'")) {
+            throw "Production deploy must not listen to every branch."
+          }
+          Write-Host "Production deployment policy checks passed ($($checks.Count) checks)."
       - name: Download SA-MP Pawn compiler
         shell: pwsh
         run: |
@@ -144,10 +170,19 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Prepare deployment diagnostics
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          if (-not (Test-Path "build/gamemodes/arch.log")) { throw "Compiler log is missing." }
+          Copy-Item "build/gamemodes/arch.log" "build/compile.log" -Force
+
       - name: Upload arch.amx for RP hosting deployment
         uses: actions/upload-artifact@v4
         with:
           name: archantum-pawn-build
-          path: build/gamemodes/arch.amx
+          path: |
+            build/gamemodes/arch.amx
+            build/compile.log
           if-no-files-found: error
           retention-days: 14
