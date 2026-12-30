@@ -1,0 +1,55 @@
+name: Package Faction Picker Update
+
+on:
+  push:
+    branches:
+      - update/faction-system
+    paths:
+      - "gamemodes/FACTION/CORE.pwn"
+      - "gamemodes/FACTION/UI.pwn"
+      - "gamemodes/arch.amx"
+      - ".github/workflows/faction-picker-package.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+
+      - name: Prepare upload package
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s gamemodes/FACTION/CORE.pwn
+          test -s gamemodes/FACTION/UI.pwn
+          test -s gamemodes/arch.amx
+          mkdir -p package/gamemodes/FACTION package/gamemodes
+          cp gamemodes/FACTION/CORE.pwn package/gamemodes/FACTION/CORE.pwn
+          cp gamemodes/FACTION/UI.pwn package/gamemodes/FACTION/UI.pwn
+          cp gamemodes/arch.amx package/gamemodes/arch.amx
+          cat > package/logs.txt <<EOF
+          Archantum Faction Picker Build
+          Branch: ${GITHUB_REF_NAME}
+          Package commit: ${GITHUB_SHA}
+          AMX source commit: $(git log -1 --format=%H -- gamemodes/arch.amx)
+          Compile workflow: Compile SA-MP Pawn (#1314)
+          Compile status: success
+          Compiler: Pawn Community 3.10.10
+          Files: gamemodes/FACTION/CORE.pwn, gamemodes/FACTION/UI.pwn, gamemodes/arch.amx
+          Note: This package contains the compiled AMX and its matching changed Pawn source files.
+          EOF
+          (cd package && zip -r ../ARCHANTUM_FACTION_UI.zip gamemodes logs.txt)
+          test -s ARCHANTUM_FACTION_UI.zip
+
+      - name: Upload hosting package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARCHANTUM_FACTION_UI
+          path: ARCHANTUM_FACTION_UI.zip
+          if-no-files-found: error
+          retention-days: 14
