@@ -130,15 +130,13 @@ stock FactionUI_Create(playerid, title[], description[])
     new Float:buttonWidth=82.0,Float:buttonHeight=29.0;
     if(FUI_Mode[playerid]!=FUI_WEAPON)
     {
-        // Skin and vehicle selector: larger panel, visible per-card buttons,
-        // and a separate navigation row with enough room on mobile screens.
-        panelX=42.0; panelY=24.0; panelRight=552.0; panelBottom=416.0;
-        gridX=64.0; gridY=86.0; colStep=96.0; rowStep=56.0;
-        previewWidth=72.0; previewHeight=25.0;
-        hitWidth=84.0; hitHeight=16.0; labelOffset=28.0;
-        headerX=76.0; headerY=40.0; descX=76.0; descY=67.0;
-        prevX=145.0; nextX=292.0; pageX=405.0; closeX=530.0; buttonY=390.0;
-        buttonWidth=84.0; buttonHeight=25.0;
+        panelX=48.0; panelY=32.0; panelRight=544.0; panelBottom=398.0;
+        gridX=66.0; gridY=108.0; colStep=101.0; rowStep=54.0;
+        previewWidth=82.0; previewHeight=36.0;
+        hitWidth=93.0; hitHeight=47.0; labelOffset=38.0;
+        headerX=73.0; headerY=47.0; descX=73.0; descY=76.0;
+        prevX=126.0; nextX=225.0; pageX=320.0; closeX=443.0; buttonY=390.0;
+        buttonWidth=78.0; buttonHeight=28.0;
     }
     FUI_Background[playerid]=CreatePlayerTextDraw(playerid,panelX,panelY,"_");
     PlayerTextDrawFont(playerid,FUI_Background[playerid],1);
@@ -188,44 +186,23 @@ stock FactionUI_Create(playerid, title[], description[])
         PlayerTextDrawSetShadow(playerid,FUI_Previews[playerid][i],0);
         PlayerTextDrawSetSelectable(playerid,FUI_Previews[playerid][i],0);
 
-        // Skin/garage cards get a visible PILIH button; weapon cards keep a
-        // transparent hitbox because their compact layout uses model previews.
-        if(FUI_Mode[playerid]!=FUI_WEAPON)
-        {
-            // Left-aligned selectable button: TextSize uses absolute right/bottom
-            // coordinates. The box spans the preview card's lower action row.
-            FUI_Cells[playerid][i]=CreatePlayerTextDraw(playerid,x+9.0,y+49.0,"PILIH");
-            PlayerTextDrawFont(playerid,FUI_Cells[playerid][i],1);
-            PlayerTextDrawLetterSize(playerid,FUI_Cells[playerid][i],0.13,0.68);
-            PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],x+82.0,y+55.0);
-            PlayerTextDrawAlignment(playerid,FUI_Cells[playerid][i],1);
-            PlayerTextDrawColor(playerid,FUI_Cells[playerid][i],0xF7F8FAFF);
-            PlayerTextDrawBackgroundColor(playerid,FUI_Cells[playerid][i],0x17283AFF);
-            PlayerTextDrawUseBox(playerid,FUI_Cells[playerid][i],1);
-            PlayerTextDrawBoxColor(playerid,FUI_Cells[playerid][i],0x287A58FF);
-            PlayerTextDrawSetOutline(playerid,FUI_Cells[playerid][i],0);
-            PlayerTextDrawSetShadow(playerid,FUI_Cells[playerid][i],1);
-            PlayerTextDrawSetSelectable(playerid,FUI_Cells[playerid][i],1);
-        }
-        else
-        {
-            FUI_Cells[playerid][i]=CreatePlayerTextDraw(playerid,x,y,"_");
-            PlayerTextDrawFont(playerid,FUI_Cells[playerid][i],1);
-            PlayerTextDrawLetterSize(playerid,FUI_Cells[playerid][i],0.01,0.86);
-            PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],hitWidth,hitHeight);
-            PlayerTextDrawColor(playerid,FUI_Cells[playerid][i],0x00000000);
-            PlayerTextDrawBackgroundColor(playerid,FUI_Cells[playerid][i],0x00000000);
-            PlayerTextDrawUseBox(playerid,FUI_Cells[playerid][i],1);
-            PlayerTextDrawBoxColor(playerid,FUI_Cells[playerid][i],0x00000008);
-            PlayerTextDrawSetOutline(playerid,FUI_Cells[playerid][i],0);
-            PlayerTextDrawSetShadow(playerid,FUI_Cells[playerid][i],0);
-            PlayerTextDrawSetSelectable(playerid,FUI_Cells[playerid][i],1);
-        }
+        // A separate transparent font-1 hitbox makes taps reliable on touch screens.
+        FUI_Cells[playerid][i]=CreatePlayerTextDraw(playerid,x,y,"_");
+        PlayerTextDrawFont(playerid,FUI_Cells[playerid][i],1);
+        PlayerTextDrawLetterSize(playerid,FUI_Cells[playerid][i],0.0,0.0);
+        PlayerTextDrawTextSize(playerid,FUI_Cells[playerid][i],hitWidth,hitHeight);
+        PlayerTextDrawColor(playerid,FUI_Cells[playerid][i],0x00000000);
+        PlayerTextDrawBackgroundColor(playerid,FUI_Cells[playerid][i],0x00000000);
+        PlayerTextDrawUseBox(playerid,FUI_Cells[playerid][i],1);
+        PlayerTextDrawBoxColor(playerid,FUI_Cells[playerid][i],0x00000001);
+        PlayerTextDrawSetOutline(playerid,FUI_Cells[playerid][i],0);
+        PlayerTextDrawSetShadow(playerid,FUI_Cells[playerid][i],0);
+        PlayerTextDrawSetSelectable(playerid,FUI_Cells[playerid][i],1);
 
         FUI_CardLabels[playerid][i]=CreatePlayerTextDraw(playerid,x+4.0,y+labelOffset,"");
         PlayerTextDrawFont(playerid,FUI_CardLabels[playerid][i],1);
         PlayerTextDrawLetterSize(playerid,FUI_CardLabels[playerid][i],0.11,0.60);
-        PlayerTextDrawTextSize(playerid,FUI_CardLabels[playerid][i],58.0,9.0);
+        PlayerTextDrawTextSize(playerid,FUI_CardLabels[playerid][i],previewWidth-4.0,9.0);
         PlayerTextDrawColor(playerid,FUI_CardLabels[playerid][i],0xF4F6FAFF);
         PlayerTextDrawBackgroundColor(playerid,FUI_CardLabels[playerid][i],0x101820DD);
         PlayerTextDrawSetOutline(playerid,FUI_CardLabels[playerid][i],1);
@@ -244,12 +221,11 @@ stock FactionUI_Create(playerid, title[], description[])
     for(new i;i<3;i++)
     {
         PlayerTextDrawFont(playerid,buttons[i],1);
-        PlayerTextDrawLetterSize(playerid,buttons[i],0.19,0.95);
-        PlayerTextDrawTextSize(playerid,buttons[i],buttonWidth+8.0,buttonHeight+4.0);
-        PlayerTextDrawAlignment(playerid,buttons[i],2);
-        PlayerTextDrawColor(playerid,buttons[i],0xF7F8FAFF);
-        PlayerTextDrawBackgroundColor(playerid,buttons[i],0x18283BFF);
-        PlayerTextDrawBoxColor(playerid,buttons[i],i==2?0x8E4148FF:0xA87B32FF);
+        PlayerTextDrawLetterSize(playerid,buttons[i],0.17,0.85);
+        PlayerTextDrawTextSize(playerid,buttons[i],buttonWidth,buttonHeight);
+        PlayerTextDrawColor(playerid,buttons[i],0xFFFFFFFF);
+        PlayerTextDrawBackgroundColor(playerid,buttons[i],0x17283AFF);
+        PlayerTextDrawBoxColor(playerid,buttons[i],0x35516EFF);
         PlayerTextDrawUseBox(playerid,buttons[i],1);
         PlayerTextDrawSetOutline(playerid,buttons[i],0);
         PlayerTextDrawSetShadow(playerid,buttons[i],1);
