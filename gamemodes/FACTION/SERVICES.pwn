@@ -346,7 +346,8 @@ stock FactionServices_ClearPhase2(playerid)
     SVC_Phase2Action[playerid]=0;
     return 1;
 }
-stock FactionServices_OnExamVehicleEntered(playerid,vehicleid)
+forward FactionServices_OnExamVehicleEntered(playerid,vehicleid);
+public FactionServices_OnExamVehicleEntered(playerid,vehicleid)
 {
     if(FS_IsDriverExamCar(playerid,vehicleid))
     {
@@ -364,7 +365,8 @@ stock FactionServices_OnExamVehicleEntered(playerid,vehicleid)
     }
     return 0;
 }
-stock FactionServices_OnEngineStarted(playerid,vehicleid)
+forward FactionServices_OnEngineStarted(playerid,vehicleid);
+public FactionServices_OnEngineStarted(playerid,vehicleid)
 {
     if(!IsPlayerConnected(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_DRIVER||
         GetPlayerVehicleID(playerid)!=vehicleid||!GetEngineStatus(vehicleid)) return 0;
