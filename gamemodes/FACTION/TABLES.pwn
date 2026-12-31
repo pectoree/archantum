@@ -207,6 +207,22 @@ stock FT_CraftConfigured(playerid,recipeid)
     if(GetPlayerVirtualWorld(playerid)!=FT_PointWorld[playerid]||GetPlayerInterior(playerid)!=FT_PointInterior[playerid]||
         !IsPlayerInRangeOfPoint(playerid,8.0,FT_PointX[playerid],FT_PointY[playerid],FT_PointZ[playerid]))
         return Error(playerid,"Kamu harus tetap berada di Gun Table faction.");
+    if(!FactionActivity_Start(playerid,"Creating Proccess","FT_CraftConfiguredAfter",recipeid))
+        return Error(playerid,"Animasi proses Gun Table gagal dimulai. Coba kembali.");
+    Info(playerid,"Proses pembuatan dimulai. Tunggu 10 detik.");
+    return 1;
+}
+forward FT_CraftConfiguredAfter(playerid,recipeid);
+public FT_CraftConfiguredAfter(playerid,recipeid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        !Faction_IsType(playerid,"PD")||!pData[playerid][pOnDuty]||
+        pData[playerid][pFaction]!=FT_ConfigFaction[playerid]||
+        pData[playerid][pID]!=FT_ConfigDbId[playerid])
+        return Error(playerid,"Proses Gun Table dibatalkan karena status faction berubah.");
+    if(GetPlayerVirtualWorld(playerid)!=FT_PointWorld[playerid]||GetPlayerInterior(playerid)!=FT_PointInterior[playerid]||
+        !IsPlayerInRangeOfPoint(playerid,8.0,FT_PointX[playerid],FT_PointY[playerid],FT_PointZ[playerid]))
+        return Error(playerid,"Proses Gun Table dibatalkan karena kamu meninggalkan lokasi.");
     new query[256],factionid=FT_ConfigFaction[playerid],dbid=FT_ConfigDbId[playerid];
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CraftConfigured(%d,%d,%d)",
         factionid,recipeid,dbid);
