@@ -73,6 +73,59 @@ new SVC_InvoicePayload[MAX_PLAYERS][128];
 new SVC_DriveMode[MAX_PLAYERS],SVC_DriveAction[MAX_PLAYERS];
 new SVC_DriveActorDb[MAX_PLAYERS],SVC_DriveFaction[MAX_PLAYERS],SVC_DriveRank[MAX_PLAYERS],SVC_DriveTargetDb[MAX_PLAYERS];
 new SVC_Phase2Actor[MAX_PLAYERS],SVC_Phase2ActorDb[MAX_PLAYERS],SVC_Phase2Faction[MAX_PLAYERS],SVC_Phase2Action[MAX_PLAYERS];
+new SVC_ExamActor[MAX_PLAYERS],SVC_ExamActorDb[MAX_PLAYERS],SVC_ExamSavedDbId[MAX_PLAYERS];
+new Float:SVC_ExamOriginX[MAX_PLAYERS],Float:SVC_ExamOriginY[MAX_PLAYERS],Float:SVC_ExamOriginZ[MAX_PLAYERS],Float:SVC_ExamOriginA[MAX_PLAYERS];
+new SVC_ExamOriginWorld[MAX_PLAYERS],SVC_ExamOriginInterior[MAX_PLAYERS];
+new SVC_ExamHitCount[MAX_PLAYERS];
+new Float:SVC_ExamLastHealth[MAX_PLAYERS];
+new SVC_ExamExitTimer[MAX_PLAYERS],SVC_ExamExitLeft[MAX_PLAYERS];
+new PlayerText:SVC_ExamExitText[MAX_PLAYERS];
+new bool:SVC_ExamExitCreated[MAX_PLAYERS],bool:SVC_ExamPublic[MAX_PLAYERS];
+new SVC_TruckTrailer[MAX_PLAYERS];
+new SVC_PracticalOwnerDb,SVC_PracticalReserved,SVC_PracticalQueueCount;
+new SVC_PracticalQueuePlayer[MAX_PLAYERS],SVC_PracticalQueueDb[MAX_PLAYERS];
+
+static const Float:FS_BasicRoute[15][3] =
+{
+    {1531.49,-1673.53,13.38},
+    {1540.77,-1595.42,13.38},
+    {1659.71,-1580.77,13.38},
+    {1644.85,-1437.77,13.38},
+    {1422.43,-1434.22,13.38},
+    {1368.86,-1392.56,13.47},
+    {1338.91,-1433.76,13.38},
+    {1294.85,-1583.85,13.38},
+    {1285.80,-1710.30,13.38},
+    {1173.50,-1724.50,13.60},
+    {1198.92,-1854.69,13.38},
+    {1571.49,-1860.69,13.38},
+    {1559.97,-1729.90,13.38},
+    {1531.87,-1720.45,13.38},
+    {1536.50,-1675.36,13.38}
+};
+static const Float:FS_CommercialRoute[19][3] =
+{
+    {584.76,1655.77,6.99},
+    {478.63,1650.83,14.82},
+    {391.37,1565.69,17.24},
+    {341.47,1398.31,6.65},
+    {262.10,1226.18,15.60},
+    {178.00,1152.14,14.30},
+    {102.70,1200.93,18.80},
+    {-67.83,1187.90,19.59},
+    {-77.69,1101.57,19.58},
+    {-199.52,1088.18,19.58},
+    {-169.33,1015.90,19.74},
+    {-187.16,995.75,19.57},
+    {-289.16,800.93,14.95},
+    {-110.98,824.61,19.98},
+    {74.01,883.37,23.49},
+    {204.31,957.55,27.96},
+    {235.53,970.09,28.19},
+    {360.54,998.46,29.99},
+    {320.00,868.44,20.40}
+};
+
 new SVC_PrintTarget[MAX_PLAYERS],SVC_PrintTargetDb[MAX_PLAYERS];
 forward FactionResto_InvoiceDeliver(playerid,factionid,invoiceid,const recipe[]);
 
@@ -375,8 +428,10 @@ public FactionServices_OnEngineStarted(playerid,vehicleid)
         if(!GetPVarInt(playerid,"SVC_DRIVER_READY"))
         {
             SetPVarInt(playerid,"SVC_DRIVER_READY",1);
-            SetPlayerCheckpoint(playerid,getsimpoint1,3.0);
-            Info(playerid,"Mesin aktif. Checkpoint Basic Driver pertama telah muncul.");
+            new step=GetPVarInt(playerid,"SVC_DRIVER_STEP");
+            if(step<1) { step=1; SetPVarInt(playerid,"SVC_DRIVER_STEP",step); }
+            FS_SetDriverCP(playerid,step);
+            Info(playerid,"Mesin aktif. Rute Basic Driver dimulai dari titik 2; titik 1 adalah lokasi spawn.");
         }
         return 1;
     }
@@ -385,8 +440,10 @@ public FactionServices_OnEngineStarted(playerid,vehicleid)
         if(!GetPVarInt(playerid,"SVC_TRUCK_READY"))
         {
             SetPVarInt(playerid,"SVC_TRUCK_READY",1);
-            FS_SetTruckCP(playerid,0);
-            Info(playerid,"Mesin Hauling aktif. Checkpoint Commercial Driver pertama telah muncul.");
+            new step=GetPVarInt(playerid,"SVC_TRUCK_STEP");
+            if(step<1) { step=1; SetPVarInt(playerid,"SVC_TRUCK_STEP",step); }
+            FS_SetTruckCP(playerid,step);
+            Info(playerid,"Mesin Hauling aktif. Titik 1 adalah lokasi spawn; titik muatan berada di titik 11.");
         }
         return 1;
     }
@@ -1435,27 +1492,220 @@ stock FactionServices_ApplyPlate(playerid)
     return 0;
 }
 
-stock FactionServices_StartDriverExam(playerid)
+stock FS_PracticalQueueRemove(playerid)
 {
-    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
-       pData[playerid][pGetSIM]||GetPVarInt(playerid,"SVC_TRUCK_TEST"))
+    for(new i;i<SVC_PracticalQueueCount;i++)
+    {
+        if(SVC_PracticalQueuePlayer[i]!=playerid) continue;
+        for(new j=i;j<SVC_PracticalQueueCount-1;j++)
+        {
+            SVC_PracticalQueuePlayer[j]=SVC_PracticalQueuePlayer[j+1];
+            SVC_PracticalQueueDb[j]=SVC_PracticalQueueDb[j+1];
+        }
+        SVC_PracticalQueueCount--;
+        return 1;
+    }
+    return 0;
+}
+stock FS_Phase2ActorValid(playerid)
+{
+    new actorid=SVC_Phase2Actor[playerid],actordb=SVC_Phase2ActorDb[playerid];
+    if(actorid==playerid)
+        return IsPlayerConnected(playerid)&&pData[playerid][IsLoggedIn]&&pData[playerid][pID]==actordb;
+    if(actorid<0||actorid>=MAX_PLAYERS||!IsPlayerConnected(actorid)||
+        !pData[actorid][IsLoggedIn]||pData[actorid][pID]!=actordb)
         return 0;
-    new Float:spawnX=1548.0+(float(playerid%4)*4.0),Float:spawnY=-1676.0;
-    new vehicleid=CreateVehicle(445,spawnX,spawnY,13.35,90.0,1,1,-1);
-    if(vehicleid==INVALID_VEHICLE_ID) return 0;
-    SetPlayerVirtualWorld(playerid,0);
-    SetPlayerInterior(playerid,0);
-    SetVehicleVirtualWorld(vehicleid,0);
-    LinkVehicleToInterior(vehicleid,0);
-    SetVehicleHealth(vehicleid,1000.0);
-    SetVehicleFuel(vehicleid,DEFAULT_VEHICLE_FUEL);
-    SwitchVehicleEngine(vehicleid,false);
-    SetPlayerPos(playerid,spawnX,spawnY,13.35);
-    SVC_DriverVehicle[playerid]=vehicleid;
-    pData[playerid][pGetSIM]=1;
-    SetPVarInt(playerid,"SVC_DRIVER_READY",0);
-    PutPlayerInVehicle(playerid,vehicleid,0);
-    Info(playerid,"Basic Driver: kendaraan ujian tersedia di depan PD. Nyalakan mesin dengan /v engine untuk memunculkan checkpoint.");
+    if(!pData[actorid][pOnDuty]||pData[actorid][pFaction]!=SVC_Phase2Faction[playerid]||
+        SVC_TargetId[actorid]!=playerid||!FactionServices_TargetNear(actorid,playerid))
+        return 0;
+    return 1;
+}
+stock FS_PracticalQueueAdd(playerid)
+{
+    for(new i;i<SVC_PracticalQueueCount;i++)
+        if(SVC_PracticalQueuePlayer[i]==playerid&&SVC_PracticalQueueDb[i]==pData[playerid][pID])
+            return 1;
+    if(SVC_PracticalQueueCount>=MAX_PLAYERS)
+        return Error(playerid,"Antrean ujian praktik penuh. Coba kembali beberapa saat lagi.");
+    SVC_PracticalQueuePlayer[SVC_PracticalQueueCount]=playerid;
+    SVC_PracticalQueueDb[SVC_PracticalQueueCount]=pData[playerid][pID];
+    SVC_PracticalQueueCount++;
+    Info(playerid,"Slot ujian praktik sedang dipakai. Kamu masuk antrean dan akan diberi pemberitahuan saat giliran tersedia.");
+    return 1;
+}
+stock FS_ShowPhase2Prompt(playerid,action)
+{
+    if(action==SVC_ACT_TRUCK)
+        return ShowPlayerDialog(playerid,SVC_PHASE2_CONFIRM,DIALOG_STYLE_MSGBOX,
+            "Commercial Driver - Phase 2",
+            "Teori lulus. Mulai ujian praktik 19 titik menggunakan Hauling? Kendaraan dan muatan disiapkan otomatis.",
+            "Mulai","Nanti");
+    return ShowPlayerDialog(playerid,SVC_PHASE2_CONFIRM,DIALOG_STYLE_MSGBOX,
+        "Basic Driver - Phase 2",
+        "Teori lulus. Mulai ujian praktik 15 titik menggunakan kendaraan di Police Department?",
+        "Mulai","Nanti");
+}
+stock FS_PracticalNotifyNext()
+{
+    if(SVC_PracticalOwnerDb!=0) return 0;
+    while(SVC_PracticalQueueCount>0)
+    {
+        new playerid=SVC_PracticalQueuePlayer[0],dbid=SVC_PracticalQueueDb[0];
+        for(new i;i<SVC_PracticalQueueCount-1;i++)
+        {
+            SVC_PracticalQueuePlayer[i]=SVC_PracticalQueuePlayer[i+1];
+            SVC_PracticalQueueDb[i]=SVC_PracticalQueueDb[i+1];
+        }
+        SVC_PracticalQueueCount--;
+        if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)||
+            !pData[playerid][IsLoggedIn]||pData[playerid][pID]!=dbid||
+            !SVC_Phase2Action[playerid])
+            continue;
+        if(!FS_Phase2ActorValid(playerid))
+        {
+            Error(playerid,"Antrean Phase 2 dibatalkan karena sesi petugas atau lokasi sudah tidak valid.");
+            FactionServices_ClearPhase2(playerid);
+            continue;
+        }
+        SVC_PracticalOwnerDb=dbid;
+        SVC_PracticalReserved=1;
+        Info(playerid,"Giliran ujian praktik tersedia. Konfirmasi untuk memulai Phase 2.");
+        FS_ShowPhase2Prompt(playerid,SVC_Phase2Action[playerid]);
+        return 1;
+    }
+    return 1;
+}
+stock FS_PracticalAcquire(playerid,actorid,actordb)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return 0;
+    new dbid=pData[playerid][pID];
+    if(SVC_PracticalOwnerDb!=0&&SVC_PracticalOwnerDb!=dbid) return 0;
+    if(SVC_PracticalOwnerDb==0)
+    {
+        SVC_PracticalOwnerDb=dbid;
+        SVC_PracticalReserved=0;
+    }
+    else SVC_PracticalReserved=0;
+    if(SVC_ExamSavedDbId[playerid]!=dbid)
+    {
+        GetPlayerPos(playerid,SVC_ExamOriginX[playerid],SVC_ExamOriginY[playerid],SVC_ExamOriginZ[playerid]);
+        GetPlayerFacingAngle(playerid,SVC_ExamOriginA[playerid]);
+        SVC_ExamOriginWorld[playerid]=GetPlayerVirtualWorld(playerid);
+        SVC_ExamOriginInterior[playerid]=GetPlayerInterior(playerid);
+        SVC_ExamSavedDbId[playerid]=dbid;
+    }
+    SVC_ExamActor[playerid]=actorid;
+    SVC_ExamActorDb[playerid]=actordb;
+    SVC_ExamPublic[playerid]=(actorid==playerid);
+    SVC_ExamHitCount[playerid]=0;
+    SVC_ExamLastHealth[playerid]=1000.0;
+    return 1;
+}
+stock FS_PracticalRelease(playerid)
+{
+    FS_PracticalQueueRemove(playerid);
+    if(SVC_PracticalOwnerDb!=0&&SVC_PracticalOwnerDb==SVC_ExamSavedDbId[playerid])
+    {
+        SVC_PracticalOwnerDb=0;
+        SVC_PracticalReserved=0;
+    }
+    SVC_ExamSavedDbId[playerid]=0;
+    SVC_ExamActor[playerid]=INVALID_PLAYER_ID;
+    SVC_ExamActorDb[playerid]=0;
+    SVC_ExamPublic[playerid]=false;
+    SVC_ExamHitCount[playerid]=0;
+    SVC_ExamLastHealth[playerid]=0.0;
+    FS_PracticalNotifyNext();
+    return 1;
+}
+stock FS_ExamReturnToOrigin(playerid)
+{
+    if(!IsPlayerConnected(playerid)||SVC_ExamSavedDbId[playerid]!=pData[playerid][pID]) return 0;
+    SetPlayerVirtualWorld(playerid,SVC_ExamOriginWorld[playerid]);
+    SetPlayerInterior(playerid,SVC_ExamOriginInterior[playerid]);
+    SetPlayerPos(playerid,SVC_ExamOriginX[playerid],SVC_ExamOriginY[playerid],SVC_ExamOriginZ[playerid]);
+    SetPlayerFacingAngle(playerid,SVC_ExamOriginA[playerid]);
+    return 1;
+}
+stock FS_ExamExitStop(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS) return 0;
+    if(SVC_ExamExitTimer[playerid])
+        KillTimer(SVC_ExamExitTimer[playerid]);
+    SVC_ExamExitTimer[playerid]=0;
+    SVC_ExamExitLeft[playerid]=0;
+    if(SVC_ExamExitCreated[playerid]&&IsPlayerConnected(playerid))
+        PlayerTextDrawDestroy(playerid,SVC_ExamExitText[playerid]);
+    SVC_ExamExitCreated[playerid]=false;
+    return 1;
+}
+stock FS_ExamExitStart(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 0;
+    if(SVC_ExamExitTimer[playerid]) return 1;
+    SVC_ExamExitLeft[playerid]=60;
+    SVC_ExamExitText[playerid]=CreatePlayerTextDraw(playerid,320.0,386.0,"RETURN TO EXAM VEHICLE: 60s");
+    PlayerTextDrawAlignment(playerid,SVC_ExamExitText[playerid],2);
+    PlayerTextDrawFont(playerid,SVC_ExamExitText[playerid],2);
+    PlayerTextDrawLetterSize(playerid,SVC_ExamExitText[playerid],0.22,1.1);
+    PlayerTextDrawColor(playerid,SVC_ExamExitText[playerid],0xFFFFFFFF);
+    PlayerTextDrawSetOutline(playerid,SVC_ExamExitText[playerid],1);
+    PlayerTextDrawUseBox(playerid,SVC_ExamExitText[playerid],1);
+    PlayerTextDrawBoxColor(playerid,SVC_ExamExitText[playerid],0x111A2AE8);
+    PlayerTextDrawTextSize(playerid,SVC_ExamExitText[playerid],440.0,18.0);
+    PlayerTextDrawShow(playerid,SVC_ExamExitText[playerid]);
+    SVC_ExamExitCreated[playerid]=true;
+    SVC_ExamExitTimer[playerid]=SetTimerEx("FS_ExamExitTick",1000,true,"dd",
+        playerid,pData[playerid][pID]);
+    if(!SVC_ExamExitTimer[playerid])
+    {
+        FS_ExamExitStop(playerid);
+        return 0;
+    }
+    return 1;
+}
+forward FS_ExamExitTick(playerid,playerdbid);
+public FS_ExamExitTick(playerid,playerdbid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)||
+        !pData[playerid][IsLoggedIn]||pData[playerid][pID]!=playerdbid)
+    {
+        FS_ExamExitStop(playerid);
+        return 1;
+    }
+    new vehicleid=GetPlayerVehicleID(playerid);
+    if((pData[playerid][pGetSIM]&&vehicleid==SVC_DriverVehicle[playerid])||
+        (GetPVarInt(playerid,"SVC_TRUCK_TEST")&&vehicleid==SVC_TruckVehicle[playerid]))
+    {
+        FS_ExamExitStop(playerid);
+        return 1;
+    }
+    SVC_ExamExitLeft[playerid]--;
+    if(SVC_ExamExitLeft[playerid]<=0)
+    {
+        FS_ExamExitStop(playerid);
+        FactionServices_FailExam(playerid,1);
+        return 1;
+    }
+    new text[64];
+    format(text,sizeof(text),"RETURN TO EXAM VEHICLE: %ds",SVC_ExamExitLeft[playerid]);
+    if(SVC_ExamExitCreated[playerid])
+        PlayerTextDrawSetString(playerid,SVC_ExamExitText[playerid],text);
+    return 1;
+}
+stock FS_SetDriverCP(playerid,step)
+{
+    if(step<1||step>14) return 0;
+    SetPlayerCheckpoint(playerid,FS_BasicRoute[step][0],
+        FS_BasicRoute[step][1],FS_BasicRoute[step][2],5.0);
+    return 1;
+}
+stock FS_SetTruckCP(playerid,step)
+{
+    if(step<1||step>18) return 0;
+    if(step>=11&&!GetPVarInt(playerid,"SVC_TRUCK_LOADED")) return 0;
+    SetPlayerCheckpoint(playerid,FS_CommercialRoute[step][0],
+        FS_CommercialRoute[step][1],FS_CommercialRoute[step][2],5.0);
     return 1;
 }
 stock FS_IsDriverExamCar(playerid,vehicleid)
@@ -1464,39 +1714,101 @@ stock FS_IsDriverExamCar(playerid,vehicleid)
         vehicleid!=INVALID_VEHICLE_ID&&SVC_DriverVehicle[playerid]==vehicleid&&
         IsValidVehicle(vehicleid);
 }
-stock FS_CancelDriverExam(playerid,bool:notify)
+stock FS_ExamVehicle(playerid)
 {
-    if(!pData[playerid][pGetSIM]) return 0;
-    new vehicleid=SVC_DriverVehicle[playerid];
+    if(pData[playerid][pGetSIM]&&IsValidVehicle(SVC_DriverVehicle[playerid]))
+        return SVC_DriverVehicle[playerid];
+    if(GetPVarInt(playerid,"SVC_TRUCK_TEST")&&IsValidVehicle(SVC_TruckVehicle[playerid]))
+        return SVC_TruckVehicle[playerid];
+    return INVALID_VEHICLE_ID;
+}
+stock FactionServices_FailExam(playerid,reason)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS) return 0;
+    if(!pData[playerid][pGetSIM]&&!GetPVarInt(playerid,"SVC_TRUCK_TEST")) return 0;
+    FS_ExamExitStop(playerid);
+    new vehicleid=FS_ExamVehicle(playerid),trailerid=SVC_TruckTrailer[playerid];
     pData[playerid][pGetSIM]=0;
     SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
     DeletePVar(playerid,"SVC_DRIVER_READY");
+    DeletePVar(playerid,"SVC_DRIVER_STEP");
+    DeletePVar(playerid,"SVC_TRUCK_TEST");
+    DeletePVar(playerid,"SVC_TRUCK_STEP");
+    DeletePVar(playerid,"SVC_TRUCK_READY");
+    DeletePVar(playerid,"SVC_TRUCK_LOADED");
     DisablePlayerCheckpoint(playerid);
     if(IsPlayerConnected(playerid)&&GetPlayerVehicleID(playerid)==vehicleid)
         RemovePlayerFromVehicle(playerid);
-    if(vehicleid!=INVALID_VEHICLE_ID&&IsValidVehicle(vehicleid))
-        DestroyVehicle(vehicleid);
-    if(notify&&IsPlayerConnected(playerid))
-        Error(playerid,"Ujian Basic Driver License dibatalkan. Silakan daftar kembali melalui Services PD.");
+    if(IsValidVehicle(trailerid)) DestroyVehicle(trailerid);
+    SVC_TruckTrailer[playerid]=INVALID_VEHICLE_ID;
+    if(IsValidVehicle(vehicleid)) DestroyVehicle(vehicleid);
+    SVC_TruckVehicle[playerid]=INVALID_VEHICLE_ID;
+    FS_ExamReturnToOrigin(playerid);
+    if(IsPlayerConnected(playerid))
+    {
+        if(reason==1) Error(playerid,"Ujian gagal: batas 10 hit yang mengurangi health kendaraan tercapai. Kamu dikembalikan ke lokasi awal.");
+        else if(reason==2) Error(playerid,"Ujian gagal: waktu 60 detik untuk kembali ke kendaraan habis. Kamu dikembalikan ke lokasi awal.");
+        else if(reason==3) Error(playerid,"Ujian gagal: muatan hauling terlepas. Kamu dikembalikan ke lokasi awal.");
+        else Error(playerid,"Ujian praktik dibatalkan. Kamu dikembalikan ke lokasi awal.");
+    }
+    FS_PracticalRelease(playerid);
     return 1;
 }
-stock FS_FinishDriverExam(playerid,vehicleid)
+stock FactionServices_OnVehicleDamage(vehicleid)
 {
-    if(!FS_IsDriverExamCar(playerid,vehicleid)) return 0;
-    pData[playerid][pGetSIM]=0;
-    SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
-    DisablePlayerCheckpoint(playerid);
-    RemovePlayerFromVehicle(playerid);
-    if(IsValidVehicle(vehicleid)) DestroyVehicle(vehicleid);
-    return 1;
+    foreach(new playerid:Player)
+    {
+        if(!FS_IsDriverExamCar(playerid,vehicleid)&&
+            !(GetPVarInt(playerid,"SVC_TRUCK_TEST")&&SVC_TruckVehicle[playerid]==vehicleid))
+            continue;
+        new Float:health;
+        GetVehicleHealth(vehicleid,health);
+        if(health+0.05<SVC_ExamLastHealth[playerid])
+        {
+            SVC_ExamLastHealth[playerid]=health;
+            SVC_ExamHitCount[playerid]++;
+            Info(playerid,"Hit kendaraan ujian: %d/10. Hanya penurunan health kendaraan yang dihitung.",
+                SVC_ExamHitCount[playerid]);
+            if(SVC_ExamHitCount[playerid]>=10)
+            {
+                FactionServices_FailExam(playerid,1);
+                return 1;
+            }
+        }
+        else if(health>SVC_ExamLastHealth[playerid])
+            SVC_ExamLastHealth[playerid]=health;
+        return 0;
+    }
+    return 0;
 }
 
-stock FactionServices_CreateTruckExam(playerid)
+forward FS_OnExamVehicleEnter(playerid,vehicleid);
+public FS_OnExamVehicleEnter(playerid,vehicleid)
+{
+    if(FS_IsDriverExamCar(playerid,vehicleid))
+    {
+        FS_ExamExitStop(playerid);
+        SwitchVehicleEngine(vehicleid,false);
+        SetPVarInt(playerid,"SVC_DRIVER_READY",0);
+        return 1;
+    }
+    if(GetPVarInt(playerid,"SVC_TRUCK_TEST")&&SVC_TruckVehicle[playerid]==vehicleid)
+    {
+        FS_ExamExitStop(playerid);
+        SwitchVehicleEngine(vehicleid,false);
+        SetPVarInt(playerid,"SVC_TRUCK_READY",0);
+        return 1;
+    }
+    return 0;
+}
+stock FactionServices_StartDriverExam(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pGetSIM]||GetPVarInt(playerid,"SVC_TRUCK_TEST")) return 0;
-    new Float:spawnX=2215.0+(float(playerid%4)*7.0),Float:spawnY=-90.0;
-    new vehicleid=CreateVehicle(515,spawnX,spawnY,26.5,180.0,1,1,-1);
+    if(SVC_PracticalOwnerDb==0&&!FS_PracticalAcquire(playerid,playerid,pData[playerid][pID])) return 0;
+    if(SVC_PracticalOwnerDb!=pData[playerid][pID]) return 0;
+    new Float:x=FS_BasicRoute[0][0],Float:y=FS_BasicRoute[0][1],Float:z=FS_BasicRoute[0][2];
+    new vehicleid=CreateVehicle(445,x,y,z,90.0,1,1,-1);
     if(vehicleid==INVALID_VEHICLE_ID) return 0;
     SetPlayerVirtualWorld(playerid,0);
     SetPlayerInterior(playerid,0);
@@ -1505,47 +1817,137 @@ stock FactionServices_CreateTruckExam(playerid)
     SetVehicleHealth(vehicleid,1000.0);
     SetVehicleFuel(vehicleid,DEFAULT_VEHICLE_FUEL);
     SwitchVehicleEngine(vehicleid,false);
-    SetPlayerPos(playerid,spawnX,spawnY,26.5);
-    SVC_TruckVehicle[playerid]=vehicleid;
-    SetPVarInt(playerid,"SVC_TRUCK_TEST",1);
-    SetPVarInt(playerid,"SVC_TRUCK_STEP",0);
-    SetPVarInt(playerid,"SVC_TRUCK_READY",0);
+    SetPlayerPos(playerid,x,y,z);
+    SVC_DriverVehicle[playerid]=vehicleid;
+    pData[playerid][pGetSIM]=1;
+    SetPVarInt(playerid,"SVC_DRIVER_READY",0);
+    SetPVarInt(playerid,"SVC_DRIVER_STEP",1);
+    SVC_ExamHitCount[playerid]=0;
+    SVC_ExamLastHealth[playerid]=1000.0;
     PutPlayerInVehicle(playerid,vehicleid,0);
-    Info(playerid,"Commercial Driver: Hauling truck tersedia di Palomino Creek, luar Los Santos. Nyalakan mesin dengan /v engine untuk memunculkan checkpoint.");
+    Info(playerid,"Basic Driver: spawn di checkpoint #1. Nyalakan mesin untuk memulai rute sampai checkpoint #15.");
     return 1;
 }
-
-stock FS_SetTruckCP(playerid,step)
+stock FS_CancelDriverExam(playerid,bool:notify)
 {
-    switch(step)
-    {
-        case 0: SetPlayerCheckpoint(playerid,2230.0,-88.0,26.5,5.0);
-        case 1: SetPlayerCheckpoint(playerid,getsimpoint1,5.0);
-        case 2: SetPlayerCheckpoint(playerid,getsimpoint2,5.0);
-        case 3: SetPlayerCheckpoint(playerid,getsimpoint3,5.0);
-        case 4: SetPlayerCheckpoint(playerid,getsimpoint4,5.0);
-        case 5: SetPlayerCheckpoint(playerid,getsimpoint5,5.0);
-        case 6: SetPlayerCheckpoint(playerid,getsimpoint6,5.0);
-        case 7: SetPlayerCheckpoint(playerid,getsimpoint7,5.0);
-        case 8: SetPlayerCheckpoint(playerid,getsimpoint8,5.0);
-        case 9: SetPlayerCheckpoint(playerid,getsimpoint9,5.0);
-        case 10: SetPlayerCheckpoint(playerid,getsimpoint10,5.0);
-        case 11: SetPlayerCheckpoint(playerid,getsimpoint11,5.0);
-    }
+    if(!pData[playerid][pGetSIM]) return 0;
+    if(notify) return FactionServices_FailExam(playerid,0);
+    FS_ExamExitStop(playerid);
+    new vehicleid=SVC_DriverVehicle[playerid];
+    pData[playerid][pGetSIM]=0;
+    SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
+    DeletePVar(playerid,"SVC_DRIVER_READY");
+    DeletePVar(playerid,"SVC_DRIVER_STEP");
+    DisablePlayerCheckpoint(playerid);
+    if(IsPlayerConnected(playerid)&&GetPlayerVehicleID(playerid)==vehicleid)
+        RemovePlayerFromVehicle(playerid);
+    if(IsValidVehicle(vehicleid)) DestroyVehicle(vehicleid);
+    FS_PracticalRelease(playerid);
     return 1;
 }
-
+stock FS_FinishDriverExam(playerid,vehicleid)
+{
+    if(!FS_IsDriverExamCar(playerid,vehicleid)) return 0;
+    FS_ExamExitStop(playerid);
+    new actorid=SVC_ExamActor[playerid],actordb=SVC_ExamActorDb[playerid],bool:publicExam=SVC_ExamPublic[playerid];
+    pData[playerid][pGetSIM]=0;
+    SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
+    DeletePVar(playerid,"SVC_DRIVER_READY");
+    DeletePVar(playerid,"SVC_DRIVER_STEP");
+    DisablePlayerCheckpoint(playerid);
+    if(GetPlayerVehicleID(playerid)==vehicleid) RemovePlayerFromVehicle(playerid);
+    if(IsValidVehicle(vehicleid)) DestroyVehicle(vehicleid);
+    FS_ExamReturnToOrigin(playerid);
+    if(publicExam)
+    {
+        pData[playerid][pDriveLic]=1;
+        pData[playerid][pDriveLicTime]=gettime()+(86400*14);
+        UpdatePlayerData(playerid);
+        ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Driving License",
+            "Basic Driver License berhasil diterbitkan. Masa berlaku 14 hari.","Tutup","");
+        Info(playerid,"Ujian Basic Driver berhasil. Lisensi otomatis diterbitkan.");
+    }
+    else
+    {
+        Info(playerid,"Ujian Basic Driver lulus. Hubungi petugas untuk mencetak Drive Card melalui /fservice.");
+        if(actorid>=0&&actorid<MAX_PLAYERS&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+            Info(actorid,"%s lulus ujian praktik Basic Driver. Lanjutkan pencetakan Drive Card melalui /fservice.",pData[playerid][pName]);
+    }
+    FS_PracticalRelease(playerid);
+    return 1;
+}
+stock FactionServices_CreateTruckExam(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pGetSIM]||GetPVarInt(playerid,"SVC_TRUCK_TEST")) return 0;
+    if(SVC_PracticalOwnerDb==0&&!FS_PracticalAcquire(playerid,playerid,pData[playerid][pID])) return 0;
+    if(SVC_PracticalOwnerDb!=pData[playerid][pID]) return 0;
+    new Float:x=FS_CommercialRoute[0][0],Float:y=FS_CommercialRoute[0][1],Float:z=FS_CommercialRoute[0][2];
+    new vehicleid=CreateVehicle(515,x,y,z,180.0,1,1,-1);
+    if(vehicleid==INVALID_VEHICLE_ID) return 0;
+    new Float:loadX=FS_CommercialRoute[10][0],Float:loadY=FS_CommercialRoute[10][1],Float:loadZ=FS_CommercialRoute[10][2];
+    new trailerid=CreateVehicle(435,loadX,loadY,loadZ,0.0,1,1,-1);
+    if(trailerid==INVALID_VEHICLE_ID)
+    {
+        DestroyVehicle(vehicleid);
+        return 0;
+    }
+    SetPlayerVirtualWorld(playerid,0);
+    SetPlayerInterior(playerid,0);
+    SetVehicleVirtualWorld(vehicleid,0);
+    SetVehicleVirtualWorld(trailerid,0);
+    LinkVehicleToInterior(vehicleid,0);
+    LinkVehicleToInterior(trailerid,0);
+    SetVehicleHealth(vehicleid,1000.0);
+    SetVehicleHealth(trailerid,1000.0);
+    SetVehicleFuel(vehicleid,DEFAULT_VEHICLE_FUEL);
+    SwitchVehicleEngine(vehicleid,false);
+    SetPlayerPos(playerid,x,y,z);
+    SVC_TruckVehicle[playerid]=vehicleid;
+    SVC_TruckTrailer[playerid]=trailerid;
+    SetPVarInt(playerid,"SVC_TRUCK_TEST",1);
+    SetPVarInt(playerid,"SVC_TRUCK_STEP",1);
+    SetPVarInt(playerid,"SVC_TRUCK_READY",0);
+    SetPVarInt(playerid,"SVC_TRUCK_LOADED",0);
+    SVC_ExamHitCount[playerid]=0;
+    SVC_ExamLastHealth[playerid]=1000.0;
+    PutPlayerInVehicle(playerid,vehicleid,0);
+    Info(playerid,"Commercial Driver: spawn di titik #1. Muatan hauling disiapkan otomatis di titik #11; checkpoint #12-19 aktif setelah muatan terpasang.");
+    return 1;
+}
 stock FactionServices_CancelTruckExam(playerid,bool:notify)
 {
     if(!GetPVarInt(playerid,"SVC_TRUCK_TEST")) return 0;
+    if(notify) return FactionServices_FailExam(playerid,0);
+    FS_ExamExitStop(playerid);
+    new vehicleid=SVC_TruckVehicle[playerid],trailerid=SVC_TruckTrailer[playerid];
     DeletePVar(playerid,"SVC_TRUCK_TEST");
     DeletePVar(playerid,"SVC_TRUCK_STEP");
     DeletePVar(playerid,"SVC_TRUCK_READY");
+    DeletePVar(playerid,"SVC_TRUCK_LOADED");
     DisablePlayerCheckpoint(playerid);
-    if(IsValidVehicle(SVC_TruckVehicle[playerid])) DestroyVehicle(SVC_TruckVehicle[playerid]);
+    if(IsPlayerConnected(playerid)&&GetPlayerVehicleID(playerid)==vehicleid)
+        RemovePlayerFromVehicle(playerid);
+    if(IsValidVehicle(trailerid)) DestroyVehicle(trailerid);
+    if(IsValidVehicle(vehicleid)) DestroyVehicle(vehicleid);
     SVC_TruckVehicle[playerid]=INVALID_VEHICLE_ID;
-    if(notify&&IsPlayerConnected(playerid))
-        Error(playerid,"Ujian Commercial Driver License dibatalkan. Silakan daftar ulang di Services PD.");
+    SVC_TruckTrailer[playerid]=INVALID_VEHICLE_ID;
+    FS_PracticalRelease(playerid);
+    return 1;
+}
+stock FS_HandleDriverCP(playerid)
+{
+    if(!pData[playerid][pGetSIM]) return 0;
+    if(GetPlayerState(playerid)!=PLAYER_STATE_DRIVER||
+        GetPlayerVehicleID(playerid)!=SVC_DriverVehicle[playerid]) return 1;
+    if(!GetPVarInt(playerid,"SVC_DRIVER_READY")) return 1;
+    new step=GetPVarInt(playerid,"SVC_DRIVER_STEP");
+    if(step<1||step>14) return 1;
+    if(step>=14) return FS_FinishDriverExam(playerid,SVC_DriverVehicle[playerid]);
+    step++;
+    SetPVarInt(playerid,"SVC_DRIVER_STEP",step);
+    FS_SetDriverCP(playerid,step);
+    Info(playerid,"Checkpoint Basic Driver %d/15.",step+1);
     return 1;
 }
 stock FS_HandleTruckCP(playerid)
@@ -1554,38 +1956,76 @@ stock FS_HandleTruckCP(playerid)
     if(!GetPVarInt(playerid,"SVC_TRUCK_READY")) return 1;
     new vehicleid=GetPlayerVehicleID(playerid);
     if(GetPlayerState(playerid)!=PLAYER_STATE_DRIVER||vehicleid!=SVC_TruckVehicle[playerid])
-    {
-        FactionServices_CancelTruckExam(playerid,true);
         return 1;
-    }
-    new step=GetPVarInt(playerid,"SVC_TRUCK_STEP")+1;
-    if(step>=12)
+    new step=GetPVarInt(playerid,"SVC_TRUCK_STEP");
+    if(step<1||step>18) return 1;
+    if(step==10&&!GetPVarInt(playerid,"SVC_TRUCK_LOADED"))
     {
-        pData[playerid][pTruckLic]=1;
-        pData[playerid][pTruckLicTime]=gettime()+(86400*14);
-        UpdatePlayerData(playerid);
+        new trailerid=SVC_TruckTrailer[playerid];
+        if(!IsValidVehicle(trailerid))
+            return FactionServices_FailExam(playerid,3);
+        AttachTrailerToVehicle(trailerid,vehicleid);
+        if(!IsTrailerAttachedToVehicle(vehicleid))
+            return FactionServices_FailExam(playerid,3);
+        SetPVarInt(playerid,"SVC_TRUCK_LOADED",1);
+        Info(playerid,"Muatan hauling berhasil dipasang di checkpoint #11. Lanjutkan rute #12-19 dengan trailer tetap terpasang.");
+    }
+    if(step>=11&&!IsTrailerAttachedToVehicle(vehicleid))
+        return FactionServices_FailExam(playerid,3);
+    if(step>=18)
+    {
+        FS_ExamExitStop(playerid);
+        new actorid=SVC_ExamActor[playerid],actordb=SVC_ExamActorDb[playerid],bool:publicExam=SVC_ExamPublic[playerid];
         DeletePVar(playerid,"SVC_TRUCK_TEST");
         DeletePVar(playerid,"SVC_TRUCK_STEP");
         DeletePVar(playerid,"SVC_TRUCK_READY");
+        DeletePVar(playerid,"SVC_TRUCK_LOADED");
         DisablePlayerCheckpoint(playerid);
-        RemovePlayerFromVehicle(playerid);
-        if(IsValidVehicle(SVC_TruckVehicle[playerid])) DestroyVehicle(SVC_TruckVehicle[playerid]);
+        if(GetPlayerVehicleID(playerid)==vehicleid) RemovePlayerFromVehicle(playerid);
+        if(IsValidVehicle(SVC_TruckTrailer[playerid])) DestroyVehicle(SVC_TruckTrailer[playerid]);
+        if(IsValidVehicle(vehicleid)) DestroyVehicle(vehicleid);
         SVC_TruckVehicle[playerid]=INVALID_VEHICLE_ID;
-        Info(playerid,"Commercial Driver License berhasil diterbitkan setelah ujian praktik.");
+        SVC_TruckTrailer[playerid]=INVALID_VEHICLE_ID;
+        FS_ExamReturnToOrigin(playerid);
+        if(publicExam)
+        {
+            pData[playerid][pTruckLic]=1;
+            pData[playerid][pTruckLicTime]=gettime()+(86400*14);
+            UpdatePlayerData(playerid);
+            ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Commercial Driver License",
+                "Commercial Driver License berhasil diterbitkan. Masa berlaku 14 hari.","Tutup","");
+            Info(playerid,"Ujian Commercial Driver berhasil. Lisensi otomatis diterbitkan.");
+        }
+        else
+        {
+            Info(playerid,"Ujian Commercial Driver lulus. Hubungi petugas untuk mencetak Drive Card melalui /fservice.");
+            if(actorid>=0&&actorid<MAX_PLAYERS&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+                Info(actorid,"%s lulus ujian praktik Commercial Driver. Lanjutkan pencetakan Drive Card melalui /fservice.",pData[playerid][pName]);
+        }
+        FS_PracticalRelease(playerid);
         return 1;
     }
+    step++;
     SetPVarInt(playerid,"SVC_TRUCK_STEP",step);
+    if(step>=11&&!GetPVarInt(playerid,"SVC_TRUCK_LOADED"))
+        return Error(playerid,"Muatan hauling belum terpasang. Checkpoint berikutnya belum dibuka.");
     FS_SetTruckCP(playerid,step);
+    Info(playerid,"Checkpoint Commercial Driver %d/19.",step+1);
     return 1;
 }
 stock FactionServices_OnVehicleExit(playerid,vehicleid)
 {
-    if(GetPVarInt(playerid,"SVC_TRUCK_TEST")&&vehicleid==SVC_TruckVehicle[playerid])
-        return FactionServices_CancelTruckExam(playerid,true);
-    if(pData[playerid][pGetSIM]&&SVC_DriverVehicle[playerid]==vehicleid)
-        return FS_CancelDriverExam(playerid,true);
+    if((pData[playerid][pGetSIM]&&vehicleid==SVC_DriverVehicle[playerid])||
+        (GetPVarInt(playerid,"SVC_TRUCK_TEST")&&vehicleid==SVC_TruckVehicle[playerid]))
+    {
+        if(!FS_ExamExitStart(playerid))
+            return FactionServices_FailExam(playerid,2);
+        Info(playerid,"Kamu turun dari kendaraan ujian. Kembali ke kendaraan dalam 60 detik.");
+        return 1;
+    }
     return 0;
 }
+
 stock FactionServices_OnDisconnect(playerid)
 {
     for(new targetid;targetid<MAX_PLAYERS;targetid++)
