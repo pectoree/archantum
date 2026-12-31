@@ -430,7 +430,9 @@ stock FactionActivity_Start(playerid,const label[],const callback[],param)
     FUI_ActivityDbId[playerid]=pData[playerid][pID];
     FUI_ActivityParam[playerid]=param;
     format(FUI_ActivityCallback[playerid],sizeof(FUI_ActivityCallback[]),"%s",callback);
-    FUI_ActivityText[playerid]=CreatePlayerTextDraw(playerid,320.0,211.0,label);
+    new activityLabel[64];
+    format(activityLabel,sizeof(activityLabel),"%s",label);
+    FUI_ActivityText[playerid]=CreatePlayerTextDraw(playerid,320.0,211.0,activityLabel);
     PlayerTextDrawAlignment(playerid,FUI_ActivityText[playerid],2);
     PlayerTextDrawFont(playerid,FUI_ActivityText[playerid],1);
     PlayerTextDrawLetterSize(playerid,FUI_ActivityText[playerid],0.28,1.45);
@@ -481,6 +483,7 @@ public FactionActivity_Finish(playerid,playerdbid)
     if(callback[0]) CallLocalFunction(callback,"dd",playerid,param);
     return 1;
 }
+forward FactionActivity_Disconnect(playerid);
 public FactionActivity_Disconnect(playerid)
 {
     return FactionActivity_Cancel(playerid);

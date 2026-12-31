@@ -2485,7 +2485,7 @@ public OnPlayerPressButton(playerid, buttonid)
 
 public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
 {
-    CallLocalFunction("FactionServices_OnExamVehicleEntered","dd",playerid,vehicleid);
+    CallLocalFunction("FS_OnExamVehicleEnter","dd",playerid,vehicleid);
 	if(!ispassenger)
 	{
 		if(IsSAPDCar(vehicleid))

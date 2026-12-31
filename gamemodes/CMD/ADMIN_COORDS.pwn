@@ -60,7 +60,7 @@ CMD:getco(playerid,params[])
     if(isnull(location)) format(location,sizeof(location),"Unknown");
     format(ACO_Location[index],MAX_ZONE_NAME,"%s",location);
     ACO_Count++;
-    Info(playerid,"Koordinat #%d tersimpan: %.2f, %.2f, %.2f | %s",
+    SendClientMessageEx(playerid,COLOR_WHITE,"Koordinat #%d tersimpan: %.2f, %.2f, %.2f | %s",
         ACO_Count,ACO_X[index],ACO_Y[index],ACO_Z[index],ACO_Location[index]);
     return 1;
 }
@@ -92,7 +92,7 @@ stock AdminCoords_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return ACO_ShowList(playerid);
         ACO_Count=0;
         ACO_Selected[playerid]=-1;
-        Info(playerid,"Seluruh koordinat sementara sudah dihapus.");
+        SendClientMessageEx(playerid,COLOR_WHITE,"Seluruh koordinat sementara sudah dihapus.");
         return 1;
     }
     if(dialogid==ACO_DLG_ACTION)
@@ -107,7 +107,7 @@ stock AdminCoords_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
                 for(new i=index;i<ACO_Count-1;i++) ACO_Swap(i,i+1);
                 ACO_Count--;
                 ACO_Selected[playerid]=-1;
-                Info(playerid,"Koordinat berhasil dihapus.");
+                SendClientMessageEx(playerid,COLOR_WHITE,"Koordinat berhasil dihapus.");
                 return ACO_ShowList(playerid);
             }
             case 1:
@@ -115,7 +115,7 @@ stock AdminCoords_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
                 if(index<=0) return Error(playerid,"Koordinat sudah berada di urutan paling atas.");
                 ACO_Swap(index,index-1);
                 ACO_Selected[playerid]=index-1;
-                Info(playerid,"Urutan koordinat dinaikkan satu posisi.");
+                SendClientMessageEx(playerid,COLOR_WHITE,"Urutan koordinat dinaikkan satu posisi.");
                 return ACO_ShowList(playerid);
             }
             case 2:
@@ -123,7 +123,7 @@ stock AdminCoords_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
                 if(index>=ACO_Count-1) return Error(playerid,"Koordinat sudah berada di urutan paling bawah.");
                 ACO_Swap(index,index+1);
                 ACO_Selected[playerid]=index+1;
-                Info(playerid,"Urutan koordinat diturunkan satu posisi.");
+                SendClientMessageEx(playerid,COLOR_WHITE,"Urutan koordinat diturunkan satu posisi.");
                 return ACO_ShowList(playerid);
             }
             case 3:
@@ -133,7 +133,7 @@ stock AdminCoords_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
                 SetPlayerPos(playerid,ACO_X[index],ACO_Y[index],ACO_Z[index]);
                 SetPlayerFacingAngle(playerid,ACO_A[index]);
                 SetCameraBehindPlayer(playerid);
-                Info(playerid,"Teleport ke koordinat #%d (%s).",index+1,ACO_Location[index]);
+                SendClientMessageEx(playerid,COLOR_WHITE,"Teleport ke koordinat #%d (%s).",index+1,ACO_Location[index]);
                 return 1;
             }
         }

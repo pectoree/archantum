@@ -244,7 +244,7 @@ public FactionServices_OnStaff(playerid,playerdbid)
     return FactionServices_ShowNearby(playerid);
 }
 
-stock FactionServices_RequestDriveAction(actorid,targetid)
+stock FS_RequestDriveAction(actorid,targetid)
 {
     if(!IsPlayerConnected(actorid)||!IsPlayerConnected(targetid)||
         !pData[actorid][pOnDuty]||!Faction_IsType(actorid,"PD")||
@@ -346,8 +346,8 @@ stock FactionServices_ClearPhase2(playerid)
     SVC_Phase2Action[playerid]=0;
     return 1;
 }
-forward FactionServices_OnExamVehicleEntered(playerid,vehicleid);
-public FactionServices_OnExamVehicleEntered(playerid,vehicleid)
+forward FS_OnExamVehicleEnter(playerid,vehicleid);
+public FS_OnExamVehicleEnter(playerid,vehicleid)
 {
     if(FS_IsDriverExamCar(playerid,vehicleid))
     {
@@ -2323,7 +2323,7 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         if(listitem<0||listitem>=SVC_TargetCount[playerid]) return Error(playerid,"Target layanan tidak valid.");
         SVC_TargetId[playerid]=SVC_TargetIds[playerid][listitem];
         if(SVC_DriveMode[playerid]>0)
-            return FactionServices_RequestDriveAction(playerid,SVC_TargetId[playerid]);
+            return FS_RequestDriveAction(playerid,SVC_TargetId[playerid]);
         return FactionServices_ShowMenu(playerid);
     }
     if(dialogid==SVC_MENU)
