@@ -351,7 +351,7 @@ stock FactionServices_PrintLicense(actorid,targetid,action)
         return Error(actorid,"Target belum lulus ujian praktik Commercial Driver.");
     SVC_PrintTarget[actorid]=targetid;
     SVC_PrintTargetDb[actorid]=pData[targetid][pID];
-    if(!FactionActivity_Start(actorid,"print loading","FactionServices_OnPrintComplete",action))
+    if(!FactionActivity_Start(actorid,"Print Loading","FactionServices_OnPrintComplete",action))
     {
         SVC_PrintTarget[actorid]=INVALID_PLAYER_ID;
         SVC_PrintTargetDb[actorid]=0;
