@@ -1576,10 +1576,29 @@ stock FS_PracticalNotifyNext()
         SVC_PracticalOwnerDb=dbid;
         SVC_PracticalReserved=1;
         Info(playerid,"Giliran ujian praktik tersedia. Konfirmasi untuk memulai Phase 2.");
-        FS_ShowPhase2Prompt(playerid,SVC_Phase2Action[playerid]);
+        if(!FS_ShowPhase2Prompt(playerid,SVC_Phase2Action[playerid]))
+        {
+            SVC_PracticalOwnerDb=0;
+            SVC_PracticalReserved=0;
+            FactionServices_ClearPhase2(playerid);
+            continue;
+        }
         return 1;
     }
     return 1;
+}
+stock FS_PracticalReleaseReservation(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS) return 0;
+    if(SVC_PracticalReserved&&SVC_PracticalOwnerDb!=0&&
+        SVC_PracticalOwnerDb==pData[playerid][pID])
+    {
+        SVC_PracticalOwnerDb=0;
+        SVC_PracticalReserved=0;
+        FS_PracticalNotifyNext();
+        return 1;
+    }
+    return 0;
 }
 stock FS_PracticalAcquire(playerid,actorid,actordb)
 {
@@ -2796,12 +2815,7 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         if(!response)
         {
             FS_PracticalQueueRemove(playerid);
-            if(SVC_PracticalOwnerDb==pData[playerid][pID]&&SVC_PracticalReserved)
-            {
-                SVC_PracticalOwnerDb=0;
-                SVC_PracticalReserved=0;
-                FS_PracticalNotifyNext();
-            }
+            FS_PracticalReleaseReservation(playerid);
             if(actorid>=0&&actorid<MAX_PLAYERS&&actorid!=playerid&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
                 Info(actorid,"Target menunda Phase 2 ujian mengemudi.");
             FactionServices_ClearPhase2(playerid);
@@ -2809,12 +2823,17 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
             return 1;
         }
         if(action!=SVC_ACT_DRIVER&&action!=SVC_ACT_TRUCK)
+        {
+            FS_PracticalReleaseReservation(playerid);
+            FactionServices_ClearPhase2(playerid);
             return Error(playerid,"Jenis Phase 2 tidak valid.");
+        }
         if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
             actorid<0||actorid>=MAX_PLAYERS||!IsPlayerConnected(actorid)||
             pData[actorid][pID]!=actordb||!FS_Phase2ActorValid(playerid))
         {
             FS_PracticalQueueRemove(playerid);
+            FS_PracticalReleaseReservation(playerid);
             FactionServices_ClearPhase2(playerid);
             return Error(playerid,"Sesi petugas ujian atau target sudah tidak valid.");
         }
@@ -2822,6 +2841,7 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
             (action==SVC_ACT_TRUCK&&pData[playerid][pTruckLic]))
         {
             FS_PracticalQueueRemove(playerid);
+            FS_PracticalReleaseReservation(playerid);
             FactionServices_ClearPhase2(playerid);
             return Error(playerid,"Lisensi terkait sudah dimiliki.");
         }
@@ -2832,6 +2852,7 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         }
         if(!FS_PracticalAcquire(playerid,actorid,actordb))
         {
+            FS_PracticalReleaseReservation(playerid);
             FactionServices_ClearPhase2(playerid);
             return Error(playerid,"Slot ujian praktik gagal diamankan. Coba ulang melalui Services PD.");
         }
