@@ -139,15 +139,14 @@ CMD:editgarage(playerid,params[])
     {
         new color1,color2;
         if(sscanf(rest,"dd",color1,color2))
-            return Usage(playerid,"/editfgarage [idgarage] add [color1] [color2] - model dipilih melalui menu 2D");
+            return Usage(playerid,"/editfgarage [idgarage] add [color1] [color2] - pilih model dari dialog kendaraan");
         if(color1<0||color1>255||color2<0||color2>255)
             return Error(playerid,"Warna kendaraan harus 0 sampai 255.");
         FG_AddGarageId[playerid]=id;
         FG_AddColor1[playerid]=color1;
         FG_AddColor2[playerid]=color2;
         FG_AddPlayerDbId[playerid]=pData[playerid][pID];
-        return FactionUI_Open(playerid,FUI_GARAGE,212,
-            "Faction Garage - Select Vehicle","Choose a vehicle model (ID 400-611).");
+        return FactionCatalog_ShowVehicles(playerid);
     }
     if(!strcmp(action,"component",true))
     {
