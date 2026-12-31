@@ -6,7 +6,7 @@
 #define FCAT_PICK_SKIN 1
 #define FCAT_PICK_VEHICLE 2
 #define FCAT_PICK_PAGE 24
-#define FCAT_VISUAL_PAGE 12
+#define FCAT_VISUAL_PAGE 30
 
 static const FCAT_SkinNames[312][16] = {
     "cj",
@@ -510,16 +510,16 @@ stock FactionCatalog_StyleButton(playerid,PlayerText:button)
 }
 stock FactionCatalog_CreateVisual(playerid)
 {
-    FCAT_Back[playerid]=CreatePlayerTextDraw(playerid,55.0,36.0," ");
+    FCAT_Back[playerid]=CreatePlayerTextDraw(playerid,12.0,12.0," ");
     PlayerTextDrawLetterSize(playerid,FCAT_Back[playerid],0.0,0.0);
-    PlayerTextDrawTextSize(playerid,FCAT_Back[playerid],585.0,452.0);
+    PlayerTextDrawTextSize(playerid,FCAT_Back[playerid],628.0,468.0);
     PlayerTextDrawUseBox(playerid,FCAT_Back[playerid],1);
     PlayerTextDrawBoxColor(playerid,FCAT_Back[playerid],0x080B12E8);
     PlayerTextDrawColor(playerid,FCAT_Back[playerid],0xFFFFFFFF);
     PlayerTextDrawFont(playerid,FCAT_Back[playerid],1);
     PlayerTextDrawShow(playerid,FCAT_Back[playerid]);
 
-    FCAT_Title[playerid]=CreatePlayerTextDraw(playerid,320.0,48.0,"GTA SA MODEL CATALOG");
+    FCAT_Title[playerid]=CreatePlayerTextDraw(playerid,320.0,22.0,"GTA SA MODEL CATALOG");
     PlayerTextDrawAlignment(playerid,FCAT_Title[playerid],2);
     PlayerTextDrawFont(playerid,FCAT_Title[playerid],2);
     PlayerTextDrawLetterSize(playerid,FCAT_Title[playerid],0.24,1.15);
@@ -529,14 +529,14 @@ stock FactionCatalog_CreateVisual(playerid)
 
     for(new i;i<FCAT_VISUAL_PAGE;i++)
     {
-        new col=i%4,row=i/4;
-        new Float:x=72.0+(float(col)*132.0);
-        new Float:labelY=82.0+(float(row)*110.0);
-        new Float:previewY=98.0+(float(row)*110.0);
-        FCAT_Label[playerid][i]=CreatePlayerTextDraw(playerid,x+53.0,labelY," ");
+        new col=i%6,row=i/6;
+        new Float:x=22.0+(float(col)*100.0);
+        new Float:labelY=48.0+(float(row)*75.0);
+        new Float:previewY=59.0+(float(row)*75.0);
+        FCAT_Label[playerid][i]=CreatePlayerTextDraw(playerid,x+46.0,labelY," ");
         PlayerTextDrawAlignment(playerid,FCAT_Label[playerid][i],2);
         PlayerTextDrawFont(playerid,FCAT_Label[playerid][i],1);
-        PlayerTextDrawLetterSize(playerid,FCAT_Label[playerid][i],0.14,0.75);
+        PlayerTextDrawLetterSize(playerid,FCAT_Label[playerid][i],0.105,0.58);
         PlayerTextDrawColor(playerid,FCAT_Label[playerid][i],0xFFFFFFFF);
         PlayerTextDrawSetOutline(playerid,FCAT_Label[playerid][i],1);
         PlayerTextDrawShow(playerid,FCAT_Label[playerid][i]);
@@ -544,17 +544,17 @@ stock FactionCatalog_CreateVisual(playerid)
         FCAT_Preview[playerid][i]=CreatePlayerTextDraw(playerid,x,previewY," ");
         PlayerTextDrawFont(playerid,FCAT_Preview[playerid][i],5);
         PlayerTextDrawLetterSize(playerid,FCAT_Preview[playerid][i],0.0,0.0);
-        PlayerTextDrawTextSize(playerid,FCAT_Preview[playerid][i],106.0,91.0);
-        PlayerTextDrawBackgroundColor(playerid,FCAT_Preview[playerid][i],0x000000FF);
+        PlayerTextDrawTextSize(playerid,FCAT_Preview[playerid][i],92.0,55.0);
+        PlayerTextDrawBackgroundColor(playerid,FCAT_Preview[playerid][i],0x172331FF);
         PlayerTextDrawColor(playerid,FCAT_Preview[playerid][i],0xFFFFFFFF);
         PlayerTextDrawSetOutline(playerid,FCAT_Preview[playerid][i],0);
         PlayerTextDrawSetSelectable(playerid,FCAT_Preview[playerid][i],0);
         PlayerTextDrawShow(playerid,FCAT_Preview[playerid][i]);
     }
 
-    FCAT_Prev[playerid]=CreatePlayerTextDraw(playerid,230.0,430.0,"<< PREV");
-    FCAT_Next[playerid]=CreatePlayerTextDraw(playerid,320.0,430.0,"NEXT >>");
-    FCAT_Close[playerid]=CreatePlayerTextDraw(playerid,420.0,430.0,"CLOSE");
+    FCAT_Prev[playerid]=CreatePlayerTextDraw(playerid,220.0,438.0,"<< PREV");
+    FCAT_Next[playerid]=CreatePlayerTextDraw(playerid,320.0,438.0,"NEXT >>");
+    FCAT_Close[playerid]=CreatePlayerTextDraw(playerid,420.0,438.0,"CLOSE");
     FactionCatalog_StyleButton(playerid,FCAT_Prev[playerid]);
     FactionCatalog_StyleButton(playerid,FCAT_Next[playerid]);
     FactionCatalog_StyleButton(playerid,FCAT_Close[playerid]);
@@ -582,12 +582,12 @@ stock FactionCatalog_RenderVisual(playerid)
             if(FCAT_VisualKind[playerid]==FCAT_PICK_SKIN)
             {
                 FactionCatalog_SkinName(model,modelName,sizeof(modelName));
-                PlayerTextDrawSetPreviewRot(playerid,FCAT_Preview[playerid][i],0.0,0.0,-12.0,1.0);
+                PlayerTextDrawSetPreviewRot(playerid,FCAT_Preview[playerid][i],0.0,0.0,0.0,1.0);
             }
             else
             {
                 format(modelName,sizeof(modelName),"%s",GetVehicleModelName(model));
-                PlayerTextDrawSetPreviewRot(playerid,FCAT_Preview[playerid][i],-8.0,0.0,-22.0,0.88);
+                PlayerTextDrawSetPreviewRot(playerid,FCAT_Preview[playerid][i],-8.0,0.0,-22.0,0.72);
                 PlayerTextDrawSetPreviewVehCol(playerid,FCAT_Preview[playerid][i],1,1);
             }
             format(label,sizeof(label),"ID %d  %s",model,modelName);
