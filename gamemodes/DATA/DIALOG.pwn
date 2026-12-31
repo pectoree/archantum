@@ -11,6 +11,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     if(Interior_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Backpack_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(ItemStorage_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
+    if(FactionCatalog_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(FactionCore_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(FactionPerm_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(FactionEditor_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
