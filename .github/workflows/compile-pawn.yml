@@ -183,16 +183,15 @@ jobs:
           $ErrorActionPreference = "Stop"
           $packageRoot = Join-Path $PWD "build/faction-patch"
           $files = @(
-            "gamemodes/FACTION/UI.pwn",
-            "gamemodes/DATA/TEXTDRAWCLICK.pwn",
-            "gamemodes/FACTION/RESTO.pwn",
-            "gamemodes/CMD/ADMIN_COORDS.pwn",
+            "gamemodes/FACTION/CATALOG.pwn",
+            "gamemodes/FACTION/CORE.pwn",
+            "gamemodes/FACTION/GARAGE.pwn",
+            "gamemodes/FACTION/SERVICES.pwn",
+            "gamemodes/FACTION/TABLES.pwn",
+            "gamemodes/FACTION/MD.pwn",
             "gamemodes/arch.pwn",
             "gamemodes/DATA/DIALOG.pwn",
-            "gamemodes/CMD/ADMIN.pwn",
-            "gamemodes/DATA/PRIVATE_VEHICLE.pwn",
-            "gamemodes/FACTION/SERVICES.pwn",
-            "database/migrations/20261231_driving_invoice_guard.sql",
+            "gamemodes/DATA/TEXTDRAWCLICK.pwn",
             ".github/workflows/compile-pawn.yml"
           )
           foreach ($file in $files) {
@@ -212,8 +211,9 @@ jobs:
             "Compile output:",
             $compileLog.Trim(),
             "Production hosting: NOT DEPLOYED",
-            "Live SQL migration: NOT APPLIED; apply database/migrations/20261231_driving_invoice_guard.sql before using the new invoice guard.",
-            "Runtime Android/PC and in-server behavior tests: NOT VERIFIED."
+            "Database changes: NONE in this patch.",
+            "Runtime Android/PC and in-server behavior tests: NOT VERIFIED.",
+            "Visual model catalogs, queue behavior, hit counter, trailer route and 60-second exit timer still require live-client verification."
           ) | Set-Content (Join-Path $packageRoot "logs.txt") -Encoding utf8
           $patchZip = Join-Path $PWD "ARCHANTUM_FACTION_PATCH.zip"
           if (Test-Path $patchZip) { Remove-Item $patchZip -Force }
