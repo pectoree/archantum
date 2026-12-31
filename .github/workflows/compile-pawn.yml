@@ -177,6 +177,57 @@ jobs:
           if (-not (Test-Path "build/gamemodes/arch.log")) { throw "Compiler log is missing." }
           Copy-Item "build/gamemodes/arch.log" "build/compile.log" -Force
 
+      - name: Create changed-source patch ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $packageRoot = Join-Path $PWD "build/faction-patch"
+          $files = @(
+            "gamemodes/FACTION/UI.pwn",
+            "gamemodes/DATA/TEXTDRAWCLICK.pwn",
+            "gamemodes/FACTION/RESTO.pwn",
+            "gamemodes/CMD/ADMIN_COORDS.pwn",
+            "gamemodes/arch.pwn",
+            "gamemodes/DATA/DIALOG.pwn",
+            "gamemodes/CMD/ADMIN.pwn",
+            "gamemodes/DATA/PRIVATE_VEHICLE.pwn",
+            "gamemodes/FACTION/SERVICES.pwn",
+            "database/migrations/20261231_driving_invoice_guard.sql",
+            ".github/workflows/compile-pawn.yml"
+          )
+          foreach ($file in $files) {
+            if (-not (Test-Path $file)) { throw "Patch source is missing: $file" }
+            $destination = Join-Path $packageRoot $file
+            New-Item -ItemType Directory -Force -Path (Split-Path $destination -Parent) | Out-Null
+            Copy-Item $file $destination -Force
+          }
+          Copy-Item "build/gamemodes/arch.amx" (Join-Path $packageRoot "gamemodes/arch.amx") -Force
+          $compileLog = Get-Content "build/gamemodes/arch.log" -Raw
+          @(
+            "Archantum faction update",
+            "Branch: $env:GITHUB_REF_NAME",
+            "Commit: $env:GITHUB_SHA",
+            "Workflow run: $env:GITHUB_RUN_ID",
+            "Compile: SUCCESS (Pawn Community 3.10.10)",
+            "Compile output:",
+            $compileLog.Trim(),
+            "Production hosting: NOT DEPLOYED",
+            "Live SQL migration: NOT APPLIED; apply database/migrations/20261231_driving_invoice_guard.sql before using the new invoice guard.",
+            "Runtime Android/PC and in-server behavior tests: NOT VERIFIED."
+          ) | Set-Content (Join-Path $packageRoot "logs.txt") -Encoding utf8
+          $patchZip = Join-Path $PWD "ARCHANTUM_FACTION_PATCH.zip"
+          if (Test-Path $patchZip) { Remove-Item $patchZip -Force }
+          Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $patchZip -CompressionLevel Optimal
+          if (-not (Test-Path $patchZip)) { throw "Faction patch ZIP was not created." }
+
+      - name: Upload changed sources and compiled AMX
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARCHANTUM_FACTION_PATCH
+          path: ARCHANTUM_FACTION_PATCH.zip
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload arch.amx for RP hosting deployment
         uses: actions/upload-artifact@v4
         with:
