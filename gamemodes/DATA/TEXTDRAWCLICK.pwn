@@ -1,6 +1,7 @@
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
-    // Faction selectors own their touch hitboxes before any other UI module.
+    // Model catalog page controls are handled before other player TextDraws.
+    if(FactionCatalog_OnClick(playerid,_:playertextid)) return 1;
     if(FactionUI_OnClick(playerid,_:playertextid)) return 1;
     if(FactionColor_OnClick(playerid,_:playertextid)) return 1;
     if(CallLocalFunction("FishGame_HandleClick","dd",playerid,_:playertextid)) return 1;
