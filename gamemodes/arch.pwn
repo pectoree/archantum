@@ -4704,6 +4704,7 @@ public OnPlayerClickMap(playerid, Float:fX, Float:fY, Float:fZ)
 public OnPlayerEnterCheckpoint(playerid)
 {
     if(FS_HandleTruckCP(playerid)) return 1;
+    if(FS_HandleDriverCP(playerid)) return 1;
     new playerState = GetPlayerState(playerid);
     if(RobBankProgress[playerid] == 1)
     {
@@ -4935,69 +4936,7 @@ public OnPlayerEnterCheckpoint(playerid)
 			}
 		}
 	}
-	if(pData[playerid][pGetSIM] == 1)
-    {
-        new vehicleid = GetPlayerVehicleID(playerid);
-        if(FS_IsDriverExamCar(playerid,vehicleid))
-        {
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint1))
-            {
-                SetPlayerCheckpoint(playerid, getsimpoint2, 3.0);
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint2))
-            {
-                SetPlayerCheckpoint(playerid, getsimpoint3, 3.0);
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint3))
-            {
-                SetPlayerCheckpoint(playerid, getsimpoint4, 3.0);
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint4))
-            {
-                SetPlayerCheckpoint(playerid, getsimpoint5, 3.0);
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint5))
-            {
-                SetPlayerCheckpoint(playerid, getsimpoint6, 3.0);
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint6))
-            {
-                SetPlayerCheckpoint(playerid, getsimpoint7, 3.0);
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint7))
-            {
-                SetPlayerCheckpoint(playerid, getsimpoint8, 3.0);
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint8))
-            {
-                SetPlayerCheckpoint(playerid, getsimpoint9, 3.0);
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint9))
-            {
-                SetPlayerCheckpoint(playerid, getsimpoint10, 3.0);
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint10))
-            {
-                SetPlayerCheckpoint(playerid, getsimpoint11, 3.0);
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint11))
-            {
-                SetPlayerCheckpoint(playerid, getsimpoint12, 3.0);
-            }
-            if (IsPlayerInRangeOfPoint(playerid, 3.0,getsimpoint12))
-            {
-                new sext[40], mstr[128];
-                if(pData[playerid][pGender] == 1) { sext = "Laki-Laki"; } else { sext = "Perempuan"; }
-                format(mstr, sizeof(mstr), "{FFFFFF}Nama: %s\nNegara: San Andreas\nTgl Lahir: %s\nJenis Kelamin: %s\nBerlaku hingga 14 hari!", pData[playerid][pName], pData[playerid][pAge], sext);
-                ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "Driving License", mstr, "Tutup", "");
-                Info(playerid,"Selamat! kamu berhasil menyelesaikan sekolah tes mengemudi.");
-                pData[playerid][pDriveLic] = 1;
-                pData[playerid][pDriveLicTime] = gettime() + (14 * 86400);
-                UpdatePlayerData(playerid);
-                FS_FinishDriverExam(playerid,vehicleid);
-            }
-        }
-    }
+
 	if(pData[playerid][pSideJob] == 1)
 	{
 		new vehicleid = GetPlayerVehicleID(playerid);
@@ -6302,6 +6241,8 @@ stock GivePlayerHealth(playerid,Float:Health)
 
 public OnVehicleDamageStatusUpdate(vehicleid, playerid)
 {
+    if(FactionServices_OnVehicleDamage(vehicleid)) return 1;
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 1;
 	new Float: vehicleHealth, Float:health, playerVehicleId;
     playerVehicleId = GetPlayerVehicleID(playerid);
     GetPlayerHealth(playerid, health);
