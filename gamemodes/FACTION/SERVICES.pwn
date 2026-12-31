@@ -1684,7 +1684,7 @@ public FS_ExamExitTick(playerid,playerdbid)
     if(SVC_ExamExitLeft[playerid]<=0)
     {
         FS_ExamExitStop(playerid);
-        FactionServices_FailExam(playerid,1);
+        FactionServices_FailExam(playerid,2);
         return 1;
     }
     new text[64];
@@ -2028,6 +2028,13 @@ stock FactionServices_OnVehicleExit(playerid,vehicleid)
 
 stock FactionServices_OnDisconnect(playerid)
 {
+    FS_ExamExitStop(playerid);
+    FS_PracticalQueueRemove(playerid);
+    if(SVC_PracticalOwnerDb!=0&&SVC_PracticalOwnerDb==pData[playerid][pID])
+    {
+        SVC_PracticalOwnerDb=0;
+        SVC_PracticalReserved=0;
+    }
     for(new targetid;targetid<MAX_PLAYERS;targetid++)
     {
         if(targetid!=playerid&&SVC_QuizAction[targetid]!=0&&
@@ -2057,6 +2064,17 @@ stock FactionServices_OnDisconnect(playerid)
     SVC_TruckVehicle[playerid]=INVALID_VEHICLE_ID;
     SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
     SVC_AdTarget[playerid]=INVALID_PLAYER_ID;
+    if(SVC_Phase2Action[playerid]!=0)
+    {
+        if(SVC_PracticalOwnerDb==pData[playerid][pID]&&SVC_PracticalReserved)
+        {
+            SVC_PracticalOwnerDb=0;
+            SVC_PracticalReserved=0;
+        }
+        FactionServices_ClearPhase2(playerid);
+    }
+    if(pData[playerid][pGetSIM]||GetPVarInt(playerid,"SVC_TRUCK_TEST"))
+        FS_PracticalRelease(playerid);
     SVC_AdText[playerid][0]=EOS;
     SVC_NewsText[playerid][0]=EOS;
     SVC_NewsTarget[playerid]=INVALID_PLAYER_ID;
@@ -2778,9 +2796,16 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
     if(dialogid==SVC_PHASE2_CONFIRM)
     {
         new actorid=SVC_Phase2Actor[playerid],actordb=SVC_Phase2ActorDb[playerid];
-        new factionid=SVC_Phase2Faction[playerid],action=SVC_Phase2Action[playerid];
+        new action=SVC_Phase2Action[playerid];
         if(!response)
         {
+            FS_PracticalQueueRemove(playerid);
+            if(SVC_PracticalOwnerDb==pData[playerid][pID]&&SVC_PracticalReserved)
+            {
+                SVC_PracticalOwnerDb=0;
+                SVC_PracticalReserved=0;
+                FS_PracticalNotifyNext();
+            }
             if(actorid>=0&&actorid<MAX_PLAYERS&&actorid!=playerid&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
                 Info(actorid,"Target menunda Phase 2 ujian mengemudi.");
             FactionServices_ClearPhase2(playerid);
@@ -2789,36 +2814,47 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         }
         if(action!=SVC_ACT_DRIVER&&action!=SVC_ACT_TRUCK)
             return Error(playerid,"Jenis Phase 2 tidak valid.");
-        if(actorid<0||actorid>=MAX_PLAYERS||!IsPlayerConnected(actorid)||
-            !IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
-            pData[actorid][pID]!=actordb)
+        if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+            actorid<0||actorid>=MAX_PLAYERS||!IsPlayerConnected(actorid)||
+            pData[actorid][pID]!=actordb||!FS_Phase2ActorValid(playerid))
         {
+            FS_PracticalQueueRemove(playerid);
             FactionServices_ClearPhase2(playerid);
-            return Error(playerid,"Sesi petugas ujian sudah tidak valid.");
-        }
-        if(actorid!=playerid&&(!pData[actorid][pOnDuty]||
-            pData[actorid][pFaction]!=factionid||SVC_TargetId[actorid]!=playerid||
-            !FactionServices_TargetNear(actorid,playerid)))
-        {
-            FactionServices_ClearPhase2(playerid);
-            return Error(playerid,"Petugas atau target sudah berpindah. Phase 2 dibatalkan.");
+            return Error(playerid,"Sesi petugas ujian atau target sudah tidak valid.");
         }
         if((action==SVC_ACT_DRIVER&&pData[playerid][pDriveLic])||
             (action==SVC_ACT_TRUCK&&pData[playerid][pTruckLic]))
         {
+            FS_PracticalQueueRemove(playerid);
             FactionServices_ClearPhase2(playerid);
             return Error(playerid,"Lisensi terkait sudah dimiliki.");
+        }
+        if(SVC_PracticalOwnerDb!=0&&SVC_PracticalOwnerDb!=pData[playerid][pID])
+        {
+            FS_PracticalQueueAdd(playerid);
+            return 1;
+        }
+        if(!FS_PracticalAcquire(playerid,actorid,actordb))
+        {
+            FactionServices_ClearPhase2(playerid);
+            return Error(playerid,"Slot ujian praktik gagal diamankan. Coba ulang melalui Services PD.");
         }
         FactionServices_ClearPhase2(playerid);
         if(action==SVC_ACT_DRIVER)
         {
             if(!FactionServices_StartDriverExam(playerid))
+            {
+                FactionServices_FailExam(playerid,0);
                 return Error(playerid,"Kendaraan ujian Basic Driver tidak tersedia.");
+            }
             if(actorid!=playerid) Info(actorid,"Ujian praktik Basic Driver dimulai untuk %s.",pData[playerid][pName]);
             return 1;
         }
         if(!FactionServices_CreateTruckExam(playerid))
+        {
+            FactionServices_FailExam(playerid,0);
             return Error(playerid,"Kendaraan Hauling ujian Commercial Driver tidak tersedia.");
+        }
         if(actorid!=playerid) Info(actorid,"Ujian praktik Commercial Driver dimulai untuk %s.",pData[playerid][pName]);
         return 1;
     }
