@@ -247,13 +247,19 @@ stock Profile_ShowCard(playerid, targetid, cardtype)
 {
     if(!IsPlayerConnected(playerid) || !IsPlayerConnected(targetid)) return 0;
     if(playerid != targetid && !NearPlayer(playerid,targetid,4.0))
-        return Error(playerid, "Pemain tujuan harus berada di dekat kamu.");
+    {
+        Error(playerid, "Pemain tujuan harus berada di dekat kamu.");
+        return 0;
+    }
     new body[1024], title[48], gender[16], address[128], issue[24], expiry[24];
     format(gender, sizeof(gender), "%s", pData[playerid][pGender] == 2 ? ("Female") : ("Male"));
     if(cardtype == 1)
     {
         if(pData[playerid][pIDCard] == 0 || (pData[playerid][pIDCardTime] > 0 && pData[playerid][pIDCardTime] <= gettime()))
-            return Error(playerid, "Arch ID Card tidak aktif atau sudah kedaluwarsa.");
+        {
+            Error(playerid, "Arch ID Card tidak aktif atau sudah kedaluwarsa.");
+            return 0;
+        }
         Profile_EnsureCardNumber(playerid);
         Profile_GetAddress(playerid, address, sizeof(address));
         Profile_FormatDate(pData[playerid][pIDCardIssuedAt], issue, sizeof(issue));
@@ -269,7 +275,10 @@ stock Profile_ShowCard(playerid, targetid, cardtype)
     {
         if(pData[playerid][pBankRek] < 100000 || pData[playerid][pBankRek] > 999999 ||
             pData[playerid][pBankCardExpiry] <= gettime())
-            return Error(playerid, "Arch Bank Card tidak aktif atau sudah kedaluwarsa.");
+        {
+            Error(playerid, "Arch Bank Card tidak aktif atau sudah kedaluwarsa.");
+            return 0;
+        }
         Profile_FormatDate(pData[playerid][pBankCardExpiry] - (30 * 86400), issue, sizeof(issue));
         Profile_FormatDate(pData[playerid][pBankCardExpiry], expiry, sizeof(expiry));
         format(title, sizeof(title), "Archantum | Arch Bank Card");
@@ -305,17 +314,17 @@ stock Profile_CountryRender(playerid)
     new finish=start+PROFILE_COUNTRY_PAGE;
     if(finish>ProfileCountryCount[playerid]) finish=ProfileCountryCount[playerid];
     ProfileCountryShown[playerid]=finish-start;
-    format(list,sizeof(list),"Country\n");
+    format(list,sizeof(list),"Country\tAction\n");
     for(new i=start;i<finish;i++)
     {
         new idx=ProfileCountryResults[playerid][i];
-        format(line,sizeof(line),"%s\n",ProfileCountryNames[idx]);
+        format(line,sizeof(line),"%s\tSelect\n",ProfileCountryNames[idx]);
         strcat(list,line,sizeof(list));
     }
     strcat(list,"SEARCH\tFind country\n",sizeof(list));
     strcat(list,"PREVIOUS\tPrevious page\n",sizeof(list));
     strcat(list,"NEXT\tNext page\n",sizeof(list));
-    return ShowPlayerDialog(playerid,DIALOG_PROFILE_CREATE_ORIGIN,DIALOG_STYLE_LIST,
+    return ShowPlayerDialog(playerid,DIALOG_PROFILE_CREATE_ORIGIN,DIALOG_STYLE_TABLIST_HEADERS,
         "Create Character | Origin",list,"Select","Back");
 }
 
