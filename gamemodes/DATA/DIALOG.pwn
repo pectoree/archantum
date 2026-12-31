@@ -7,6 +7,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
     if(AdminCoords_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Paycheck_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
+    if(Profile_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(FactionColor_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Interior_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Backpack_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
@@ -205,7 +206,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				return 1;
 			}
 
-			MySQL_CheckCharacterCreate(playerid, inputtext);
+			Profile_BeginCreate(playerid, inputtext);
 		}
 		else return MySQL_LoadUcpCharacter(playerid);
 		return 1;
@@ -294,6 +295,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 			}
 			
+			MySQL_CheckCharacterCreate(playerid, ProfileCreateName[playerid]);
 			ShowPlayerDialog(playerid, DIALOG_FIRST_SPAWN, DIALOG_STYLE_LIST, "Pilih lokasi spawn pertama anda", "Market Station\nUnity Station\nGlen Park", "Select", "Cancel");
 		}
 		else ShowPlayerDialog(playerid, DIALOG_GENDER, DIALOG_STYLE_LIST, "Gender", "1. Male/Laki-Laki\n2. Female/Perempuan", "Pilih", "Batal");
@@ -12900,30 +12902,34 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == DIALOG_ATM)
 	{
-		new id = -1;
-		id = GetClosestATM(playerid);
-		if(!response) 
-			return 1;
-
+		new id = GetClosestATM(playerid);
+		if(!response) return 1;
+		if(id < 0) return Error(playerid, "ATM tidak ditemukan di dekat kamu.");
 		switch(listitem)
 		{
-			case 0: // Check Balance
+			case 0:
 			{
 				new mstr[512];
-				format(mstr, sizeof(mstr), "{F6F6F6}Bank Rekening: "LB_E"%d\n{F6F6F6}Money in your bank account: "LB_E"%s", pData[playerid][pBankRek],FormatMoney(pData[playerid][pBankMoney]));
+				format(mstr, sizeof(mstr), "{F6F6F6}Bank Rekening: "LB_E"%d\n{F6F6F6}Money in your bank account: "LB_E"%s", pData[playerid][pBankRek], FormatMoney(pData[playerid][pBankMoney]));
 				ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""LB_E"Bank", mstr, "Close", "");
 			}
-			case 1: // Withdraw
+			case 1:
 			{
 				new str[512];
-				format(str, sizeof(str), ""WHITE_E"Atm Stock: "YELLOW_E"%s\n"WHITE_E"Bank Money: "GREEN_LIGHT"%s\n\n"WHITE_E"Masukan jumlah uang yang ingin kamu withdraw:", FormatMoney(AtmData[id][atmStock]), FormatMoney(pData[playerid][pBankMoney]));
-				ShowPlayerDialog(playerid, DIALOG_ATMWITHDRAW, DIALOG_STYLE_INPUT, "Atm Withdraw", str, "Withdraw", "Cancel");
+				format(str, sizeof(str), ""WHITE_E"Cash: "GREEN_LIGHT"%s\n"WHITE_E"Bank Balance: "YELLOW_E"%s\n"WHITE_E"Service Fee: 2%%\n\nMasukkan jumlah yang ingin disetor:", FormatMoney(pData[playerid][pMoney]), FormatMoney(pData[playerid][pBankMoney]));
+				ShowPlayerDialog(playerid, DIALOG_ATMDEPOSIT, DIALOG_STYLE_INPUT, "ATM Deposit", str, "Deposit", "Cancel");
 			}
-			case 2: // Transfer Money
+			case 2:
+			{
+				new str[512];
+				format(str, sizeof(str), ""WHITE_E"ATM Stock: "YELLOW_E"%s\n"WHITE_E"Bank Balance: "GREEN_LIGHT"%s\n"WHITE_E"Service Fee: 2%%\n\nMasukkan jumlah yang ingin ditarik:", FormatMoney(AtmData[id][atmStock]), FormatMoney(pData[playerid][pBankMoney]));
+				ShowPlayerDialog(playerid, DIALOG_ATMWITHDRAW, DIALOG_STYLE_INPUT, "ATM Withdraw", str, "Withdraw", "Cancel");
+			}
+			case 3:
 			{
 				ShowPlayerDialog(playerid, DIALOG_ATMREKENING, DIALOG_STYLE_INPUT, ""LB_E"Bank", "Masukan jumlah uang:", "Transfer", "Cancel");
 			}
-			case 3: //Paycheck
+			case 4:
 			{
 				DisplayPaycheck(playerid);
 			}
@@ -12947,41 +12953,57 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			ShowPlayerDialog(playerid, DIALOG_ATMTRANSFER, DIALOG_STYLE_INPUT, ""LB_E"Bank", "Masukan nomor rekening target:", "Transfer", "Cancel");
 		}
 	}
+	if(dialogid == DIALOG_ATMDEPOSIT)
+	{
+		if(!response) return 1;
+		new id = GetClosestATM(playerid);
+		if(id < 0 || AtmData[id][atmStatus] == 1) return Error(playerid, "ATM tidak tersedia.");
+		new amount = strval(inputtext);
+		if(amount < 1) return Error(playerid, "Jumlah deposit minimal $1.");
+		if(amount > pData[playerid][pMoney]) return Error(playerid, "Uang tunai tidak mencukupi.");
+		new fee = (amount * 2) / 100;
+		new net = amount - fee;
+		if(net < 1) return Error(playerid, "Jumlah terlalu kecil untuk diproses setelah service fee.");
+		pData[playerid][pBankMoney] += net;
+		GivePlayerMoneyEx(playerid, -amount);
+		AtmData[id][atmStock] += amount;
+		Atm_Save(id);
+		new query[192];
+		mysql_format(g_SQL, query, sizeof(query), "UPDATE players SET bmoney=%d, money=%d WHERE reg_id=%d LIMIT 1",
+			pData[playerid][pBankMoney], pData[playerid][pMoney], pData[playerid][pID]);
+		mysql_tquery(g_SQL, query);
+		new msg[256];
+		format(msg, sizeof(msg), "Deposit: %s\nService Fee (2%%): %s\nMasuk ke rekening: %s\nSaldo rekening: %s",
+			FormatMoney(amount), FormatMoney(fee), FormatMoney(net), FormatMoney(pData[playerid][pBankMoney]));
+		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "ATM Deposit Berhasil", msg, "Close", "");
+		return 1;
+	}
 	if(dialogid == DIALOG_ATMWITHDRAW)
 	{
-		new id = -1;
-		id = GetClosestATM(playerid);
-		if(response)
-		{
-			new ammount = strval(inputtext);
-			if(ammount < 1)
-			{
-				new str[512];
-				format(str, sizeof(str), ""WHITE_E"Atm Stock: "YELLOW_E"%s\n"WHITE_E"Bank Money: "GREEN_LIGHT"%s\n\n"RED_E"ERROR: "WHITE_E"Jumlah tidak boleh dibawah angka 1!\n"WHITE_E"Masukan jumlah uang yang ingin kamu withdraw:", FormatMoney(AtmData[id][atmStock]), FormatMoney(pData[playerid][pBankMoney]));
-				ShowPlayerDialog(playerid, DIALOG_ATMWITHDRAW, DIALOG_STYLE_INPUT, "Atm Withdraw", str, "Withdraw", "Cancel");
-				return 1;
-			}
-			if(ammount > pData[playerid][pBankMoney])
-			{
-				new str[512];
-				format(str, sizeof(str), ""WHITE_E"Atm Stock: "YELLOW_E"%s\n"WHITE_E"Bank Money: "GREEN_LIGHT"%s\n\n"RED_E"ERROR: "WHITE_E"Uang dalam rekening anda tidak mencukupi!\n"WHITE_E"Masukan jumlah uang yang ingin kamu withdraw:", FormatMoney(AtmData[id][atmStock]), FormatMoney(pData[playerid][pBankMoney]));
-				ShowPlayerDialog(playerid, DIALOG_ATMWITHDRAW, DIALOG_STYLE_INPUT, "Atm Withdraw", str, "Withdraw", "Cancel");
-				return 1;
-			}
-			if(ammount > AtmData[id][atmStock])
-			{
-				new str[512];
-				format(str, sizeof(str), ""WHITE_E"Atm Stock: "YELLOW_E"%s\n"WHITE_E"Bank Money: "GREEN_LIGHT"%s\n\n"RED_E"ERROR: "WHITE_E"ATM tidak memiliki stok uang sebanyak itu!\n"WHITE_E"Masukan jumlah uang yang ingin kamu withdraw:", FormatMoney(AtmData[id][atmStock]), FormatMoney(pData[playerid][pBankMoney]));
-				ShowPlayerDialog(playerid, DIALOG_ATMWITHDRAW, DIALOG_STYLE_INPUT, "Atm Withdraw", str, "Withdraw", "Cancel");
-				return 1;
-			}
-
-			pData[playerid][pBankMoney] -= ammount;
-			AtmData[id][atmStock] -= ammount;
-			
-			GivePlayerMoneyEx(playerid, ammount);
-			SendNearbyMessage(playerid, 15.0, COLOR_PURPLE,  "** %s menarik uang sejumlah %s dari mesin atm", ReturnName(playerid), FormatMoney(ammount));
-		}
+		if(!response) return 1;
+		new id = GetClosestATM(playerid);
+		if(id < 0 || AtmData[id][atmStatus] == 1) return Error(playerid, "ATM tidak tersedia.");
+		new amount = strval(inputtext);
+		if(amount < 1) return Error(playerid, "Jumlah withdraw minimal $1.");
+		new fee = (amount * 2) / 100;
+		if(amount + fee > pData[playerid][pBankMoney])
+			return Error(playerid, "Saldo rekening tidak cukup untuk jumlah dan service fee 2%.");
+		if(amount > AtmData[id][atmStock])
+			return Error(playerid, "Stok ATM tidak mencukupi.");
+		pData[playerid][pBankMoney] -= (amount + fee);
+		AtmData[id][atmStock] -= amount;
+		Atm_Save(id);
+		GivePlayerMoneyEx(playerid, amount);
+		new query[192];
+		mysql_format(g_SQL, query, sizeof(query), "UPDATE players SET bmoney=%d, money=%d WHERE reg_id=%d LIMIT 1",
+			pData[playerid][pBankMoney], pData[playerid][pMoney], pData[playerid][pID]);
+		mysql_tquery(g_SQL, query);
+		SendNearbyMessage(playerid, 15.0, COLOR_PURPLE, "** %s menarik %s dari ATM (fee %s).",
+			ReturnName(playerid), FormatMoney(amount), FormatMoney(fee));
+		new msg[256];
+		format(msg, sizeof(msg), "Withdraw: %s\nService Fee (2%%): %s\nTunai diterima: %s\nSisa saldo rekening: %s",
+			FormatMoney(amount), FormatMoney(fee), FormatMoney(amount), FormatMoney(pData[playerid][pBankMoney]));
+		ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, "ATM Withdraw Berhasil", msg, "Close", "");
 		return 1;
 	}
 	if(dialogid == DIALOG_ATMREKENING)

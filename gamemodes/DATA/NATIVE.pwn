@@ -99,6 +99,12 @@ UpdatePlayerData(playerid)
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`facskin` = '%d', ", cQuery, pData[playerid][pFacSkin]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`gender` = '%d', ", cQuery, pData[playerid][pGender]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`age` = '%s', ", cQuery, pData[playerid][pAge]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`origin` = '%e', ", cQuery, pData[playerid][pOrigin]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`ethnic_race` = '%e', ", cQuery, pData[playerid][pEthnic]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`height` = '%d', ", cQuery, pData[playerid][pHeight]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`weight` = '%d', ", cQuery, pData[playerid][pWeight]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`arch_id_no` = '%e', ", cQuery, pData[playerid][pArchIdNo]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`idcard_issued_at` = '%d', ", cQuery, pData[playerid][pIDCardIssuedAt]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`indoor` = '%d', ", cQuery, pData[playerid][pInDoor]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`inhouse` = '%d', ", cQuery, pData[playerid][pInHouse]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`inbiz` = '%d', ", cQuery, pData[playerid][pInBiz]);
@@ -1227,6 +1233,7 @@ DisplayStats(playerid, p2)
     else
         format(gstr,sizeof(gstr),"%sFamily Rank: ["ORANGE_E"None"WHITE_E"]\n",gstr);
     format(gstr,sizeof(gstr),"%sWorkshop : [%s] | Character Story: [%s] | Vehicle Slot: ["YELLOW_E"%s"WHITE_E"]\n\n", gstr, wsname, csstatus, vslot);
+    format(gstr,sizeof(gstr),"%sOrigin: [%s] | Height: [%d cm] | Weight: [%d kg] | Ethnic Race: [%s]\n", gstr, pData[p2][pOrigin], pData[p2][pHeight], pData[p2][pWeight], pData[p2][pEthnic]);
     format(gstr,sizeof(gstr),"%s"YELLOW_E"Out of Character"WHITE_E"\n", gstr);
     format(gstr,sizeof(gstr),"%sUID: ["AQUA_E"%d"WHITE_E"] | Level score: ["AQUA_E"%d/%d"WHITE_E"] | Email: ["BLUEW_E"%s"WHITE_E"] | Warning:["RED_E"%d/20"WHITE_E"] | Last Login: ["BLUEW_E"%s"WHITE_E"]\n", gstr, pData[p2][pUcpID], pData[p2][pLevelUp], scoremath, pData[p2][pEmail], pData[p2][pWarn], pData[p2][pLastLogin]);
     format(gstr,sizeof(gstr),"%sStaff: [%s{FFFFFF}] | Time Played: ["BLUEW_E"%d hour(s) %d minute(s) %02d second(s)"WHITE_E"] | Gold Coin: ["YELLOW_E"%d"WHITE_E"]\n", gstr, GetStaffRank(p2), pData[p2][pHours], pData[p2][pMinutes], pData[p2][pSeconds], pData[p2][pGold]);

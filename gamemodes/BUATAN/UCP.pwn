@@ -9,6 +9,7 @@ enum E_UCP
 };
 
 new UcpData[MAX_PLAYERS][MAX_UCP][E_UCP];
+new ProfileCreateName[MAX_PLAYERS][MAX_PLAYER_NAME];
 
 MySQL_LoadUcpCharacter(playerid)
 {
@@ -170,7 +171,7 @@ function CheckCharacterCreate(playerid, const charname[])
 				SendClientMessageEx(ii, COLOR_LIGHTGREEN, "* %s(%d) "WHITE_E"Telah bergabung kedalam server(%s, %s).", pData[playerid][pName], playerid, city, country);
 			}
 		}
-		mysql_format(g_SQL, query, sizeof query, "INSERT INTO `players` (`username`, `ip`, `reg_date`, `last_login`) VALUES ('%e', '%s', CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP())", pData[playerid][pName], PlayerIP);
+		mysql_format(g_SQL, query, sizeof query, "INSERT INTO `players` (`username`, `ip`, `reg_date`, `last_login`, `age`, `origin`, `height`, `weight`, `ethnic_race`, `gender`) VALUES ('%e', '%s', CURRENT_TIMESTAMP(), CURRENT_TIMESTAMP(), '%e', '%e', %d, %d, '%e', %d)", pData[playerid][pName], PlayerIP, pData[playerid][pAge], pData[playerid][pOrigin], pData[playerid][pHeight], pData[playerid][pWeight], pData[playerid][pEthnic], pData[playerid][pGender]);
 		mysql_tquery(g_SQL, query, "OnPlayerRegister", "i", playerid);
 	}
 	return 1;

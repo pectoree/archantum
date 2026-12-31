@@ -172,6 +172,12 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "gender", pData[playerid][pGender]);
 	cache_get_value_name(0, "age", age);
 	format(pData[playerid][pAge], 128, "%s", age);
+	cache_get_value_name(0, "origin", pData[playerid][pOrigin]);
+	cache_get_value_name(0, "ethnic_race", pData[playerid][pEthnic]);
+	cache_get_value_name_int(0, "height", pData[playerid][pHeight]);
+	cache_get_value_name_int(0, "weight", pData[playerid][pWeight]);
+	cache_get_value_name(0, "arch_id_no", pData[playerid][pArchIdNo]);
+	cache_get_value_name_int(0, "idcard_issued_at", pData[playerid][pIDCardIssuedAt]);
 	cache_get_value_name_int(0, "indoor", pData[playerid][pInDoor]);
 	cache_get_value_name_int(0, "inhouse", pData[playerid][pInHouse]);
 	cache_get_value_name_int(0, "inbiz", pData[playerid][pInBiz]);
@@ -389,6 +395,13 @@ function OnPlayerRegister(playerid)
 		return Error(playerid, "You already logged in!");
 		
 	pData[playerid][pID] = cache_insert_id();
+	new profileSerial = (pData[playerid][pID] % 90000) + 10000;
+	format(pData[playerid][pArchIdNo], 8, "%05d", profileSerial);
+	new profileQuery[160];
+	mysql_format(g_SQL, profileQuery, sizeof(profileQuery),
+		"UPDATE players SET arch_id_no='%e' WHERE reg_id=%d LIMIT 1",
+		pData[playerid][pArchIdNo], pData[playerid][pID]);
+	mysql_tquery(g_SQL, profileQuery);
 	pData[playerid][IsLoggedIn] = true;
 
 	pData[playerid][pPosX] = DEFAULT_POS_X;
@@ -397,7 +410,7 @@ function OnPlayerRegister(playerid)
 	pData[playerid][pPosA] = DEFAULT_POS_A;
 	pData[playerid][pInt] = 0;
 	pData[playerid][pWorld] = 0;
-	pData[playerid][pGender] = 0;
+	if(pData[playerid][pGender] < 1 || pData[playerid][pGender] > 2) pData[playerid][pGender] = 0;
 	pData[playerid][pHelpType] = 0;
 	
 	format(pData[playerid][pAdminname], MAX_PLAYER_NAME, "None");
@@ -413,8 +426,8 @@ function OnPlayerRegister(playerid)
 	pData[playerid][pWorkshop] = -1;
 	pData[playerid][pFightingStyle] = 4;
 	
-	new query[128], rand = RandomEx(111111, 999999);
-	new rek = rand+pData[playerid][pID];
+	new query[128], rand = RandomEx(100000, 999999);
+	new rek = rand;
 	mysql_format(g_SQL, query, sizeof(query), "SELECT brek FROM players WHERE brek='%d'", rek);
 	mysql_tquery(g_SQL, query, "BankRek", "id", playerid, rek);
 
@@ -437,8 +450,8 @@ function BankRek(playerid, brek)
 	if(cache_num_rows() > 0)
 	{
 		//Rekening Exist
-		new query[128], rand = RandomEx(11111, 99999);
-		new rek = rand+pData[playerid][pID];
+		new query[128], rand = RandomEx(100000, 999999);
+		new rek = rand;
 		mysql_format(g_SQL, query, sizeof(query), "SELECT brek FROM players WHERE brek='%d'", rek);
 		mysql_tquery(g_SQL, query, "BankRek", "dd", playerid, rek);
 		Info(playerid, "Your Bank rekening number is same with someone. We will research new.");

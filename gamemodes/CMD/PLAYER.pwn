@@ -640,15 +640,6 @@ CMD:time(playerid)
 	return 1;
 }
 
-CMD:idcard(playerid, params[])
-{
-	if(pData[playerid][pIDCard] == 0) return Error(playerid, "Anda tidak memiliki id card!");
-	new sext[40];
-	if(pData[playerid][pGender] == 1) { sext = "Male"; } else { sext = "Female"; }
-	SendNearbyMessage(playerid, 20.0, COLOR_GREEN, "[ID-Card] "GREY3_E"Name: %s | Gender: %s | Brithday: %s | Expire: %s.", pData[playerid][pName], sext, pData[playerid][pAge], ReturnTimelapse(gettime(), pData[playerid][pIDCardTime]));
-	return 1;
-}
-
 CMD:drivelic(playerid, params[])
 {
 	if(pData[playerid][pDriveLic] == 0) return Error(playerid, "Anda tidak memiliki Driving License/SIM!");

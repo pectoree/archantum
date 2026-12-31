@@ -3597,7 +3597,7 @@ public AD_OnBankRekCheck(adminid,admindbid,targetid,targetdbid,days,rek)
         return Error(adminid,"Pemeriksaan nomor rekening gagal. Arch Bank Card belum dibuat.");
     if(cache_num_rows())
     {
-        new nextRek=RandomEx(111111,999999)+targetdbid,query[192];
+        new nextRek=RandomEx(100000,999999),query[192];
         mysql_format(g_SQL,query,sizeof(query),
             "SELECT brek FROM players WHERE brek=%d LIMIT 1",nextRek);
         if(!mysql_tquery(g_SQL,query,"AD_OnBankRekCheck","dddddd",
@@ -3629,10 +3629,10 @@ public AD_OnBankCardSaved(adminid,admindbid,targetid,targetdbid,days,rek,createa
 }
 stock AD_GiveBankCard(adminid,targetid,days)
 {
-    if(pData[targetid][pBankRek]>0)
+    if(pData[targetid][pBankRek]>=100000 && pData[targetid][pBankRek]<=999999)
         return AD_SaveBankCard(adminid,pData[adminid][pID],targetid,
             pData[targetid][pID],days,pData[targetid][pBankRek],0);
-    new rek=RandomEx(111111,999999)+pData[targetid][pID],query[192];
+    new rek=RandomEx(100000,999999),query[192];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT brek FROM players WHERE brek=%d LIMIT 1",rek);
     if(!mysql_tquery(g_SQL,query,"AD_OnBankRekCheck","dddddd",
@@ -3655,6 +3655,7 @@ CMD:setcard(playerid,params[])
         if(days==0)
         {
             new query[160];
+            pData[targetid][pBankCardExpiry]=0;
             mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET bankcard_expiry=0 WHERE reg_id=%d",pData[targetid][pID]);
             mysql_tquery(g_SQL,query);
             Info(playerid,"Arch Bank Card %s dinonaktifkan.",pData[targetid][pName]);
@@ -3667,6 +3668,7 @@ CMD:setcard(playerid,params[])
         return Usage(playerid,"/givecard [playerid/PartOfName] [days] [id|bank]");
     pData[targetid][pIDCard]=(days>0);
     pData[targetid][pIDCardTime]=(days>0)?(gettime()+(days*86400)):0;
+    pData[targetid][pIDCardIssuedAt]=(days>0)?gettime():0;
     UpdatePlayerData(targetid);
     new detail[64];
     format(detail,sizeof(detail),"ARCH_ID_CARD %d days",days);
@@ -3682,7 +3684,7 @@ CMD:setlic(playerid,params[])
     new license[20];
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
     if(sscanf(params,"us[20]D(14)",targetid,license,days))
-        return Usage(playerid,"/setlic [playerid/PartOfName] [driver/truck/lumber/weapon] [days]");
+        return Usage(playerid,"/setlic [playerid/PartOfName] [driver/truck/lumber] [days]");
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
         return Error(playerid,"Target harus online dan sudah login.");
     if(days<0||days>3650) return Error(playerid,"Masa berlaku harus 0 sampai 3650 hari.");
@@ -3702,12 +3704,7 @@ CMD:setlic(playerid,params[])
         pData[targetid][pLumberLic]=(days>0);
         pData[targetid][pLumberLicTime]=expiry;
     }
-    else if(!strcmp(license,"weapon",true))
-    {
-        pData[targetid][pWeapLic]=(days>0);
-        pData[targetid][pWeapLicTime]=expiry;
-    }
-    else return Error(playerid,"Jenis lisensi: driver, truck, lumber, atau weapon.");
+    else return Error(playerid,"Jenis lisensi: driver, truck, atau lumber.");
     UpdatePlayerData(targetid);
     new detail[64];
     format(detail,sizeof(detail),"%s_LICENSE %d days",license,days);
@@ -3726,11 +3723,15 @@ CMD:setcert(playerid,params[])
         return Usage(playerid,"/setcert [playerid/PartOfName] [health/criminal] [days]");
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
         return Error(playerid,"Target harus online dan sudah login.");
-    if(days<1||days>3650) return Error(playerid,"Masa berlaku harus 1 sampai 3650 hari.");
+    if(days<0||days>3650) return Error(playerid,"Masa berlaku harus 0 sampai 3650 hari.");
     if(!strcmp(certificate,"health",true))
         format(AD_CertCode[playerid],24,"HEALTH");
     else if(!strcmp(certificate,"criminal",true))
         format(AD_CertCode[playerid],24,"CRIMINAL_CLEARANCE");
+    if(!strcmp(AD_CertCode[playerid],"HEALTH",true))
+        pData[targetid][pHealthCertTime]=(days>0)?(gettime()+(days*86400)):0;
+    else
+        pData[targetid][pCriminalCertTime]=(days>0)?(gettime()+(days*86400)):0;
     else return Error(playerid,"Jenis sertifikat: health atau criminal.");
     if(days==0)
         mysql_format(g_SQL,query,sizeof(query),

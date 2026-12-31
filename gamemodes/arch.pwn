@@ -73,6 +73,8 @@ forward FactionUI_OnClick(playerid,playertextid);
 forward FactionUI_Cancel(playerid);
 forward FactionColor_OnClick(playerid,playertextid);
 forward FactionColor_Cancel(playerid);
+forward Profile_HandleDialog(playerid, dialogid, response, listitem, inputtext[]);
+forward Profile_BeginCreate(playerid, const charname[]);
 #include <PreviewModelDialog>
 
 //#include <nex-ac>
@@ -144,6 +146,19 @@ enum
 	DIALOG_HELPTYPE,
 	DIALOG_CHANGEAGE,
 	DIALOG_DMV,
+	DIALOG_PROFILE_CREATE_DOB,
+	DIALOG_PROFILE_CREATE_ORIGIN,
+	DIALOG_PROFILE_COUNTRY_SEARCH,
+	DIALOG_PROFILE_CREATE_WEIGHT,
+	DIALOG_PROFILE_CREATE_HEIGHT,
+	DIALOG_PROFILE_CREATE_ETHNIC,
+	DIALOG_PROFILE_CARD_MENU,
+	DIALOG_PROFILE_CARD_ACTION,
+	DIALOG_PROFILE_CARD_TARGET,
+	DIALOG_PROFILE_EDIT_MENU,
+	DIALOG_PROFILE_EDIT_INPUT,
+	DIALOG_PROFILE_EDIT_GENDER,
+	DIALOG_PROFILE_EDIT_ETHNIC,
 	//-----------------------
 	DIALOG_GOLDSHOP,
 	DIALOG_GOLDNAME,
@@ -369,6 +384,7 @@ enum
 	DIALOG_BANKSUKSES,
 	//ATM
 	DIALOG_ATM,
+	DIALOG_ATMDEPOSIT,
 	DIALOG_ATMWITHDRAW,
 	DIALOG_ATMREKENING,
 	DIALOG_ATMTRANSFER,
@@ -771,6 +787,12 @@ enum E_PLAYERS
 	pFacSkin,
 	pGender,
 	pAge[50],
+	pOrigin[48],
+	pEthnic[24],
+	pHeight,
+	pWeight,
+	pArchIdNo[8],
+	pIDCardIssuedAt,
 	pInDoor,
 	pInHouse,
 	pInBiz,
@@ -1582,6 +1604,7 @@ public LoadLunarSystem(playerid)
 
 #include "DATA\FUNCTION.pwn"
 #include "DATA\STRESS.pwn"
+#include "DATA\PROFILE.pwn"
 
 // Discord activity updates are disabled on this build.
 // Discord Connector v0.3.6-pre has a known Linux crash in DCC_SetBotActivity.
@@ -5487,6 +5510,8 @@ public Sick_HideRedScreen(playerid)
 public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
     FactionGarage_HandleKey(playerid, newkeys);
+    if((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK) && pData[playerid][IsLoggedIn] && GetClosestATM(playerid) != -1)
+        return callcmd::atm(playerid);
     if((newkeys & KEY_SECONDARY_ATTACK) && pData[playerid][pInjured] == 0)
     {
         if(Backpack_TryInteractDropped(playerid))
