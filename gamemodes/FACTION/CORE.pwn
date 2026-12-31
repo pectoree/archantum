@@ -1243,7 +1243,7 @@ CMD:editfaction(playerid,params[])
     {
         if(isnull(value)) return FactionCore_ShowLockerEditor(playerid,id);
         new action[20],rank;
-        if(sscanf(value,"s[20]D(0)",action,rank)) return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] / weapon]");
+        if(sscanf(value,"s[20]D(0)",action,rank)) return Usage(playerid,"/editfaction [id] locker [location / add / skin / weapon]");
         if(!strcmp(action,"add",true)) return FactionCore_AddLockerPoint(playerid,id);
         if(!strcmp(action,"skin",true))
         {
@@ -1254,7 +1254,7 @@ CMD:editfaction(playerid,params[])
         }
         if(!strcmp(action,"weapon",true)) return FactionEditor_ShowStorageMenu(playerid,id);
         if(isnull(action)||!strcmp(action,"location",true)) return FactionCore_SavePoint(playerid,id,"locker");
-        return Usage(playerid,"/editfaction [id] locker [location / add / skin [rank] / weapon]");
+        return Usage(playerid,"/editfaction [id] locker [location / add / skin / weapon]");
     }
     if(!strcmp(type,"point",true))
     {
