@@ -1776,7 +1776,7 @@ stock FactionServices_OnVehicleDamage(vehicleid)
             SVC_ExamLastHealth[playerid]=health;
             SVC_ExamHitCount[playerid]++;
             format(hitText,sizeof(hitText),"Hit kendaraan ujian: %d/10.",SVC_ExamHitCount[playerid]);
-            Info(playerid,hitText);
+            SendClientMessage(playerid,0xFFFFFFFF,hitText);
             if(SVC_ExamHitCount[playerid]>=10)
             {
                 FactionServices_FailExam(playerid,1);
