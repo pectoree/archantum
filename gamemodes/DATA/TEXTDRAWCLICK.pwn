@@ -20,6 +20,7 @@ public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 hook OnPlayerDisconnect(playerid,reason)
 {
     #pragma unused reason
+    FactionCatalog_Reset(playerid);
     FactionUI_Cancel(playerid);
     FactionColor_Cancel(playerid);
     CallLocalFunction("FactionActivity_Disconnect","d",playerid);
