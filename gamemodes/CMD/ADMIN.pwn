@@ -3641,78 +3641,89 @@ stock AD_GiveBankCard(adminid,targetid,days)
     Info(adminid,"Memproses rekening dan Arch Bank Card untuk %s...",pData[targetid][pName]);
     return 1;
 }
-CMD:givecard(playerid,params[])
+CMD:setcard(playerid,params[])
 {
     new targetid,days,cardtype[8];
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
     if(sscanf(params,"uD(14)S[8](id)",targetid,days,cardtype))
-        return Usage(playerid,"/givecard [playerid/PartOfName] [days] [id|bank]");
+        return Usage(playerid,"/setcard [playerid/PartOfName] [days] [id|bank]");
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
         return Error(playerid,"Target harus online dan sudah login.");
-    if(days<1||days>14) return Error(playerid,"Masa berlaku harus 1 sampai 14 hari.");
+    if(days<0||days>14) return Error(playerid,"Masa berlaku harus 0 sampai 14 hari.");
     if(!strcmp(cardtype,"bank",true))
+    {
+        if(days==0)
+        {
+            new query[160];
+            mysql_format(g_SQL,query,sizeof(query),"UPDATE players SET bankcard_expiry=0 WHERE reg_id=%d",pData[targetid][pID]);
+            mysql_tquery(g_SQL,query);
+            Info(playerid,"Arch Bank Card %s dinonaktifkan.",pData[targetid][pName]);
+            Info(targetid,"Arch Bank Card kamu telah kedaluwarsa.");
+            return 1;
+        }
         return AD_GiveBankCard(playerid,targetid,days);
+    }
     if(strcmp(cardtype,"id",true))
         return Usage(playerid,"/givecard [playerid/PartOfName] [days] [id|bank]");
-    pData[targetid][pIDCard]=1;
-    pData[targetid][pIDCardTime]=gettime()+(days*86400);
+    pData[targetid][pIDCard]=(days>0);
+    pData[targetid][pIDCardTime]=(days>0)?(gettime()+(days*86400)):0;
     UpdatePlayerData(targetid);
     new detail[64];
     format(detail,sizeof(detail),"ARCH_ID_CARD %d days",days);
     StaffCommandLog("GIVECARD",playerid,targetid,detail);
-    Info(playerid,"Arch ID Card diberikan kepada %s selama %d hari.",pData[targetid][pName],days);
-    Info(targetid,"Admin %s memberikan Arch ID Card selama %d hari.",pData[playerid][pName],days);
+    Info(playerid,"Arch ID Card %s untuk %s (masa berlaku %d hari).",days?"diterbitkan":"dinonaktifkan",pData[targetid][pName],days);
+    Info(targetid,"Admin %s mengubah Arch ID Card kamu (masa berlaku %d hari).",pData[playerid][pName],days);
     return 1;
 }
 
-CMD:givelic(playerid,params[])
+CMD:setlic(playerid,params[])
 {
     new targetid,days;
     new license[20];
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
     if(sscanf(params,"us[20]D(14)",targetid,license,days))
-        return Usage(playerid,"/givelic [playerid/PartOfName] [driver/truck/lumber/weapon] [days]");
+        return Usage(playerid,"/setlic [playerid/PartOfName] [driver/truck/lumber/weapon] [days]");
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
         return Error(playerid,"Target harus online dan sudah login.");
-    if(days<1||days>3650) return Error(playerid,"Masa berlaku harus 1 sampai 3650 hari.");
-    new expiry=gettime()+(days*86400);
+    if(days<0||days>3650) return Error(playerid,"Masa berlaku harus 0 sampai 3650 hari.");
+    new expiry=(days>0)?(gettime()+(days*86400)):0;
     if(!strcmp(license,"driver",true))
     {
-        pData[targetid][pDriveLic]=1;
+        pData[targetid][pDriveLic]=(days>0);
         pData[targetid][pDriveLicTime]=expiry;
     }
     else if(!strcmp(license,"truck",true))
     {
-        pData[targetid][pTruckLic]=1;
+        pData[targetid][pTruckLic]=(days>0);
         pData[targetid][pTruckLicTime]=expiry;
     }
     else if(!strcmp(license,"lumber",true))
     {
-        pData[targetid][pLumberLic]=1;
+        pData[targetid][pLumberLic]=(days>0);
         pData[targetid][pLumberLicTime]=expiry;
     }
     else if(!strcmp(license,"weapon",true))
     {
-        pData[targetid][pWeapLic]=1;
+        pData[targetid][pWeapLic]=(days>0);
         pData[targetid][pWeapLicTime]=expiry;
     }
     else return Error(playerid,"Jenis lisensi: driver, truck, lumber, atau weapon.");
     UpdatePlayerData(targetid);
     new detail[64];
     format(detail,sizeof(detail),"%s_LICENSE %d days",license,days);
-    StaffCommandLog("GIVELIC",playerid,targetid,detail);
+    StaffCommandLog("SETLIC",playerid,targetid,detail);
     Info(playerid,"Lisensi %s diberikan kepada %s selama %d hari.",license,pData[targetid][pName],days);
     Info(targetid,"Admin %s memberikan lisensi %s selama %d hari.",pData[playerid][pName],license,days);
     return 1;
 }
 
-CMD:givecert(playerid,params[])
+CMD:setcert(playerid,params[])
 {
     new targetid,days;
     new certificate[24],query[512];
     if(pData[playerid][pAdmin]<5) return PermissionError(playerid);
     if(sscanf(params,"us[24]D(14)",targetid,certificate,days))
-        return Usage(playerid,"/givecert [playerid/PartOfName] [health/criminal] [days]");
+        return Usage(playerid,"/setcert [playerid/PartOfName] [health/criminal] [days]");
     if(!IsPlayerConnected(targetid)||!pData[targetid][IsLoggedIn])
         return Error(playerid,"Target harus online dan sudah login.");
     if(days<1||days>3650) return Error(playerid,"Masa berlaku harus 1 sampai 3650 hari.");
@@ -3721,9 +3732,14 @@ CMD:givecert(playerid,params[])
     else if(!strcmp(certificate,"criminal",true))
         format(AD_CertCode[playerid],24,"CRIMINAL_CLEARANCE");
     else return Error(playerid,"Jenis sertifikat: health atau criminal.");
-    mysql_format(g_SQL,query,sizeof(query),
-        "INSERT INTO player_certificates(player_id,certificate_code,expires_at,issued_by,issued_at) VALUES(%d,'%e',%d,%d,NOW()) ON DUPLICATE KEY UPDATE expires_at=VALUES(expires_at),issued_by=VALUES(issued_by),issued_at=NOW()",
-        pData[targetid][pID],AD_CertCode[playerid],gettime()+(days*86400),pData[playerid][pID]);
+    if(days==0)
+        mysql_format(g_SQL,query,sizeof(query),
+            "DELETE FROM player_certificates WHERE player_id=%d AND certificate_code='%e'",
+            pData[targetid][pID],AD_CertCode[playerid]);
+    else
+        mysql_format(g_SQL,query,sizeof(query),
+            "INSERT INTO player_certificates(player_id,certificate_code,expires_at,issued_by,issued_at) VALUES(%d,'%e',%d,%d,NOW()) ON DUPLICATE KEY UPDATE expires_at=VALUES(expires_at),issued_by=VALUES(issued_by),issued_at=NOW()",
+            pData[targetid][pID],AD_CertCode[playerid],gettime()+(days*86400),pData[playerid][pID]);
     mysql_tquery(g_SQL,query,"Admin_OnCertificateSaved","ddddd",
         playerid,pData[playerid][pID],pData[targetid][pID],targetid,days);
     new notice[144];
@@ -3747,7 +3763,7 @@ public Admin_OnCertificateSaved(playerid,actorDbId,targetDbId,targetid,days)
             format(targetName,sizeof(targetName),"%s",pData[targetid][pName]);
         else format(targetName,sizeof(targetName),"player");
         format(detail,sizeof(detail),"%s %d days",AD_CertCode[playerid],days);
-        StaffCommandLog("GIVECERT",playerid,
+        StaffCommandLog("SETCERT",playerid,
             (IsPlayerConnected(targetid)&&pData[targetid][pID]==targetDbId)?targetid:INVALID_PLAYER_ID,detail);
         new notice[160];
         format(notice,sizeof(notice),"Sertifikat %s berhasil diterbitkan untuk %s selama %d hari.",
