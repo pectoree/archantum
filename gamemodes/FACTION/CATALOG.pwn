@@ -495,6 +495,19 @@ stock FactionCatalog_OpenVisual(playerid,kind)
     return 1;
 }
 
+stock FactionCatalog_StyleButton(playerid,PlayerText:button)
+{
+    PlayerTextDrawAlignment(playerid,button,2);
+    PlayerTextDrawFont(playerid,button,2);
+    PlayerTextDrawLetterSize(playerid,button,0.20,1.0);
+    PlayerTextDrawColor(playerid,button,0xFFFFFFFF);
+    PlayerTextDrawUseBox(playerid,button,1);
+    PlayerTextDrawBoxColor(playerid,button,0x202735FF);
+    PlayerTextDrawTextSize(playerid,button,42.0,18.0);
+    PlayerTextDrawSetSelectable(playerid,button,1);
+    PlayerTextDrawShow(playerid,button);
+    return 1;
+}
 stock FactionCatalog_CreateVisual(playerid)
 {
     FCAT_Back[playerid]=CreatePlayerTextDraw(playerid,55.0,36.0," ");
@@ -542,19 +555,9 @@ stock FactionCatalog_CreateVisual(playerid)
     FCAT_Prev[playerid]=CreatePlayerTextDraw(playerid,230.0,430.0,"<< PREV");
     FCAT_Next[playerid]=CreatePlayerTextDraw(playerid,320.0,430.0,"NEXT >>");
     FCAT_Close[playerid]=CreatePlayerTextDraw(playerid,420.0,430.0,"CLOSE");
-    new PlayerText:buttons[3]={FCAT_Prev[playerid],FCAT_Next[playerid],FCAT_Close[playerid]};
-    for(new i;i<3;i++)
-    {
-        PlayerTextDrawAlignment(playerid,buttons[i],2);
-        PlayerTextDrawFont(playerid,buttons[i],2);
-        PlayerTextDrawLetterSize(playerid,buttons[i],0.20,1.0);
-        PlayerTextDrawColor(playerid,buttons[i],0xFFFFFFFF);
-        PlayerTextDrawUseBox(playerid,buttons[i],1);
-        PlayerTextDrawBoxColor(playerid,buttons[i],0x202735FF);
-        PlayerTextDrawTextSize(playerid,buttons[i],42.0,18.0);
-        PlayerTextDrawSetSelectable(playerid,buttons[i],1);
-        PlayerTextDrawShow(playerid,buttons[i]);
-    }
+    FactionCatalog_StyleButton(playerid,FCAT_Prev[playerid]);
+    FactionCatalog_StyleButton(playerid,FCAT_Next[playerid]);
+    FactionCatalog_StyleButton(playerid,FCAT_Close[playerid]);
     FCAT_VisualCreated[playerid]=true;
     return 1;
 }
@@ -683,9 +686,3 @@ CMD:vehiclelist(playerid,params[])
     return FactionCatalog_OpenVisual(playerid,FCAT_PICK_VEHICLE);
 }
 
-hook OnPlayerDisconnect(playerid,reason)
-{
-    #pragma unused reason
-    FactionCatalog_Reset(playerid);
-    return 1;
-}
