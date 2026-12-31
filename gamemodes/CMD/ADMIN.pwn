@@ -3665,7 +3665,7 @@ CMD:setcard(playerid,params[])
         return AD_GiveBankCard(playerid,targetid,days);
     }
     if(strcmp(cardtype,"id",true))
-        return Usage(playerid,"/givecard [playerid/PartOfName] [days] [id|bank]");
+        return Usage(playerid,"/setcard [playerid/PartOfName] [days] [id|bank]");
     pData[targetid][pIDCard]=(days>0);
     pData[targetid][pIDCardTime]=(days>0)?(gettime()+(days*86400)):0;
     pData[targetid][pIDCardIssuedAt]=(days>0)?gettime():0;
@@ -3709,8 +3709,8 @@ CMD:setlic(playerid,params[])
     new detail[64];
     format(detail,sizeof(detail),"%s_LICENSE %d days",license,days);
     StaffCommandLog("SETLIC",playerid,targetid,detail);
-    Info(playerid,"Lisensi %s diberikan kepada %s selama %d hari.",license,pData[targetid][pName],days);
-    Info(targetid,"Admin %s memberikan lisensi %s selama %d hari.",pData[playerid][pName],license,days);
+    Info(playerid,"Lisensi %s %s untuk %s (masa berlaku %d hari).",license,days>0?"diterbitkan":"dinonaktifkan",pData[targetid][pName],days);
+    Info(targetid,"Admin %s %s lisensi %s kamu (masa berlaku %d hari).",pData[playerid][pName],days>0?"menerbitkan":"menonaktifkan",license,days);
     return 1;
 }
 
@@ -3746,7 +3746,7 @@ CMD:setcert(playerid,params[])
     mysql_tquery(g_SQL,query,"Admin_OnCertificateSaved","ddddd",
         playerid,pData[playerid][pID],pData[targetid][pID],targetid,days);
     new notice[144];
-    format(notice,sizeof(notice),"Sertifikat sedang diterbitkan untuk %s...",pData[targetid][pName]);
+    format(notice,sizeof(notice),days>0?"Sertifikat sedang diterbitkan untuk %s...":"Sertifikat sedang dinonaktifkan untuk %s...",pData[targetid][pName]);
     SendClientMessage(playerid,0xFFFFFFFF,notice);
     return 1;
 }
