@@ -4,7 +4,7 @@
 #define FUI_SKIN 1
 #define FUI_WEAPON 2
 #define FUI_GARAGE 3
-#define FUI_MAX_CELLS 25
+#define FUI_MAX_CELLS 30
 #define FUI_MAX_ITEMS 312
 
 forward FactionUI_OnClick(playerid, playertextid);
@@ -117,7 +117,7 @@ stock FactionUI_WeaponModel(weaponid)
 stock FactionUI_PageSize(mode)
 {
     #pragma unused mode
-    return 25;                         // 5 x 5 cards for Android screens
+    return 30;                         // 6 x 5 compact cards for Android screens
 }
 
 stock FactionUI_Create(playerid, title[], description[])
@@ -131,13 +131,13 @@ stock FactionUI_Create(playerid, title[], description[])
     new Float:buttonWidth=68.0,Float:buttonHeight=24.0;
     if(FUI_Mode[playerid]!=FUI_WEAPON)
     {
-        panelX=48.0; panelY=32.0; panelRight=544.0; panelBottom=398.0;
-        gridX=66.0; gridY=93.0; colStep=95.0; rowStep=50.0;
-        previewWidth=78.0; previewHeight=32.0;
-        hitWidth=83.0; hitHeight=40.0; labelOffset=36.0;
+        panelX=38.0; panelY=28.0; panelRight=602.0; panelBottom=408.0;
+        gridX=66.0; gridY=93.0; colStep=78.0; rowStep=50.0;
+        previewWidth=66.0; previewHeight=30.0;
+        hitWidth=72.0; hitHeight=38.0; labelOffset=33.0;
         headerX=73.0; headerY=47.0; descX=73.0; descY=76.0;
-        prevX=112.0; nextX=204.0; pageX=313.0; closeX=440.0; buttonY=357.0;
-        buttonWidth=72.0; buttonHeight=24.0;
+        prevX=112.0; nextX=204.0; pageX=313.0; closeX=440.0; buttonY=365.0;
+        buttonWidth=78.0; buttonHeight=27.0;
     }
     FUI_Background[playerid]=CreatePlayerTextDraw(playerid,panelX,panelY,"_");
     PlayerTextDrawFont(playerid,FUI_Background[playerid],1);
@@ -171,7 +171,7 @@ stock FactionUI_Create(playerid, title[], description[])
 
     for(new i;i<FUI_MAX_CELLS;i++)
     {
-        new col=i%5,row=i/5;
+        new col=i%6,row=i/6;
         new Float:x=gridX+(float(col)*colStep);
         new Float:y=gridY+(float(row)*rowStep);
 
