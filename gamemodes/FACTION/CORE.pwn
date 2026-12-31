@@ -33,6 +33,7 @@ forward FactionServices_InvoicePaid(playerid,invoiceid);
 #define FC_LOCKER_CONTENTS 30032
 #define FC_UNIFORM_CONFIRM 30034
 #define FC_CONFIG_MENU 30035
+#define FC_SKIN_RANK_LIST 31230
 #define FC_MAX_LOCKER_POINTS 32
 #define FC_RANK_ACTIONS 31026
 #define FC_RANK_DELETE_CONFIRM 31027
@@ -71,6 +72,7 @@ forward FactionGarage_ShowFactionFleet(playerid);
 new FC_Target[MAX_PLAYERS], FC_Amount[MAX_PLAYERS], FC_Service[MAX_PLAYERS][64];
 new FC_EditFaction[MAX_PLAYERS], FC_EditMode[MAX_PLAYERS];
 new FC_PendingSkinRank[MAX_PLAYERS];
+new FC_SkinRankIds[MAX_PLAYERS][FC_MAX_RANKS],FC_SkinRankCount[MAX_PLAYERS];
 new FC_PendingUniformSkin[MAX_PLAYERS], FC_PendingUniformDbId[MAX_PLAYERS];
 new FC_PendingUniformFaction[MAX_PLAYERS], FC_PendingUniformRank[MAX_PLAYERS];
 new FC_UniformOptionCount[MAX_PLAYERS], FC_UniformOptions[MAX_PLAYERS][FC_MAX_UNIFORM_OPTIONS];
@@ -328,8 +330,9 @@ public FC_OnUniformLoaded(playerid,playerdbid,factionid,ranklevel)
     new title[64],description[96];
     format(title,sizeof(title),"Uniform - Rank %d",ranklevel);
     format(description,sizeof(description),"Pilih uniform yang telah disediakan untuk rank kamu.");
-    return FactionUI_OpenList(playerid,FUI_SKIN,FC_UniformOptions[playerid],
-        FC_UniformOptionCount[playerid],title,description);
+    #pragma unused title,description
+    return FactionCatalog_ShowSkinOptions(playerid,FC_UniformOptions[playerid],
+        FC_UniformOptionCount[playerid]);
 }
 
 stock FT_ReturnArmor(playerid)
@@ -940,6 +943,47 @@ stock FactionCore_ShowLockerEditor(playerid,factionid)
         "Set - Tambah lokasi locker\nLocation - Pindahkan lokasi locker\nIsi - Kelola skin dan kategori\nDelete - Hapus lokasi locker",
         "Pilih","Kembali");
 }
+stock FactionCore_ShowSkinRankList(playerid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        factionid<1||(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=factionid))
+        return Error(playerid,"Akses pengaturan skin rank tidak valid.");
+    FC_EditFaction[playerid]=factionid;
+    FC_EditFactionDbId[playerid]=pData[playerid][pID];
+    FC_SkinRankCount[playerid]=0;
+    new query[384];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT rank_level,rank_name FROM faction_ranks WHERE faction_id=%d AND (%d>=5 OR Faction_HasPermission(%d,%d,'locker.manage')=1) ORDER BY rank_level LIMIT %d",
+        factionid,pData[playerid][pAdmin],factionid,pData[playerid][pFactionRank],FC_MAX_RANKS);
+    mysql_tquery(g_SQL,query,"FC_OnSkinRankList","ddd",
+        playerid,pData[playerid][pID],factionid);
+    return 1;
+}
+forward FC_OnSkinRankList(playerid,playerdbid,factionid);
+public FC_OnSkinRankList(playerid,playerdbid,factionid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pID]!=playerdbid||FC_EditFactionDbId[playerid]!=playerdbid||
+        FC_EditFaction[playerid]!=factionid)
+        return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Gagal membaca daftar rank faction.");
+    FC_SkinRankCount[playerid]=0;
+    new list[2048],line[96],rankName[48],rank;
+    format(list,sizeof(list),"Rank\tNama Rank\n");
+    for(new i;i<cache_num_rows()&&i<FC_MAX_RANKS;i++)
+    {
+        cache_get_value_name_int(i,"rank_level",rank);
+        cache_get_value_name(i,"rank_name",rankName,sizeof(rankName));
+        FC_SkinRankIds[playerid][FC_SkinRankCount[playerid]++]=rank;
+        format(line,sizeof(line),"%d\t%s\n",rank,rankName);
+        strcat(list,line,sizeof(list));
+    }
+    if(!FC_SkinRankCount[playerid])
+        return Error(playerid,"Belum ada rank yang dapat diatur untuk faction ini.");
+    return ShowPlayerDialog(playerid,FC_SKIN_RANK_LIST,DIALOG_STYLE_TABLIST_HEADERS,
+        "Faction Locker - Select Rank",list,"Pilih","Kembali");
+}
+
 stock FactionCore_ShowLockerContents(playerid,factionid)
 {
     if(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=factionid)
@@ -1203,12 +1247,10 @@ CMD:editfaction(playerid,params[])
         if(!strcmp(action,"add",true)) return FactionCore_AddLockerPoint(playerid,id);
         if(!strcmp(action,"skin",true))
         {
-            if(rank<1||rank>20) return Error(playerid,"Rank ID harus berada di antara 1 sampai 20.");
             FC_EditFaction[playerid]=id;
             FC_EditFactionDbId[playerid]=pData[playerid][pID];
-            FC_PendingSkinRank[playerid]=rank;
-            return FactionUI_Open(playerid,FUI_SKIN,312,
-                "Faction Locker - Uniform Skin","Select a skin ID for the chosen rank.");
+            FC_PendingSkinRank[playerid]=0;
+            return FactionCore_ShowSkinRankList(playerid,id);
         }
         if(!strcmp(action,"weapon",true)) return FactionEditor_ShowStorageMenu(playerid,id);
         if(isnull(action)||!strcmp(action,"location",true)) return FactionCore_SavePoint(playerid,id,"locker");
@@ -2027,6 +2069,17 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==3) return FactionCore_ShowLockerPoints(playerid,id,2);
         return 1;
     }
+    if(dialogid==FC_SKIN_RANK_LIST)
+    {
+        new factionid=FC_EditFaction[playerid];
+        if(!response) return FactionCore_ShowLockerContents(playerid,factionid);
+        if(FC_EditFactionDbId[playerid]!=pData[playerid][pID]||
+            factionid<1||(pData[playerid][pAdmin]<5&&pData[playerid][pFaction]!=factionid)||
+            listitem<0||listitem>=FC_SkinRankCount[playerid])
+            return Error(playerid,"Pilihan rank tidak valid. Buka kembali menu skin faction.");
+        FC_PendingSkinRank[playerid]=FC_SkinRankIds[playerid][listitem];
+        return FactionCatalog_ShowAllSkins(playerid,1);
+    }
     if(dialogid==FC_LOCKER_CONTENTS)
     {
         new id=FC_EditFaction[playerid];
@@ -2038,12 +2091,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             if(pData[playerid][pAdmin]>=5) return FactionCore_ShowLockerEditor(playerid,id);
             return FactionCore_ShowConfigMenu(playerid);
         }
-        if(listitem==0)
-        {
-            FC_EditMode[playerid]=4;
-            return ShowPlayerDialog(playerid,FC_EDIT_INPUT,DIALOG_STYLE_INPUT,"Skin per Rank",
-                "Masukkan ID rank saja (1-20). Contoh: 7","Simpan","Batal");
-        }
+        if(listitem==0) return FactionCore_ShowSkinRankList(playerid,id);
         return 1;
     }
     if(dialogid==FC_LOCKER_POINTS)
@@ -2132,12 +2180,7 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             }
             case 4:
             {
-                new rank;
-                if(sscanf(inputtext,"d",rank)||rank<1||rank>20)
-                    return Error(playerid,"Rank harus berada di antara 1 sampai 20.");
-                FC_PendingSkinRank[playerid]=rank;
-                return FactionUI_Open(playerid,FUI_SKIN,312,
-                    "Faction Locker - Uniform Skin","Select a skin ID from 0 to 311.");
+                return FactionCore_ShowSkinRankList(playerid,id);
             }
             case 5:
             {
