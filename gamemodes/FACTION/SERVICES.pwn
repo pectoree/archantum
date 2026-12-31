@@ -1768,8 +1768,9 @@ stock FactionServices_OnVehicleDamage(vehicleid)
         {
             SVC_ExamLastHealth[playerid]=health;
             SVC_ExamHitCount[playerid]++;
-            Info(playerid,"Hit kendaraan ujian: %d/10. Hanya penurunan health kendaraan yang dihitung.",
-                SVC_ExamHitCount[playerid]);
+            new hitText[96];
+            format(hitText,sizeof(hitText),"Hit kendaraan ujian: %d/10.",SVC_ExamHitCount[playerid]);
+            Info(playerid,hitText);
             if(SVC_ExamHitCount[playerid]>=10)
             {
                 FactionServices_FailExam(playerid,1);
@@ -1783,23 +1784,6 @@ stock FactionServices_OnVehicleDamage(vehicleid)
     return 0;
 }
 
-forward FS_OnExamVehicleEnter(playerid,vehicleid);
-public FS_OnExamVehicleEnter(playerid,vehicleid)
-{
-    if(FS_IsDriverExamCar(playerid,vehicleid))
-    {
-        SwitchVehicleEngine(vehicleid,false);
-        SetPVarInt(playerid,"SVC_DRIVER_READY",0);
-        return 1;
-    }
-    if(GetPVarInt(playerid,"SVC_TRUCK_TEST")&&SVC_TruckVehicle[playerid]==vehicleid)
-    {
-        SwitchVehicleEngine(vehicleid,false);
-        SetPVarInt(playerid,"SVC_TRUCK_READY",0);
-        return 1;
-    }
-    return 0;
-}
 stock FactionServices_StartDriverExam(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
