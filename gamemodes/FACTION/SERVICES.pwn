@@ -1757,6 +1757,7 @@ stock FactionServices_FailExam(playerid,reason)
 }
 stock FactionServices_OnVehicleDamage(vehicleid)
 {
+    new hitText[96];
     foreach(new playerid:Player)
     {
         if(!FS_IsDriverExamCar(playerid,vehicleid)&&
@@ -1768,7 +1769,6 @@ stock FactionServices_OnVehicleDamage(vehicleid)
         {
             SVC_ExamLastHealth[playerid]=health;
             SVC_ExamHitCount[playerid]++;
-            new hitText[96];
             format(hitText,sizeof(hitText),"Hit kendaraan ujian: %d/10.",SVC_ExamHitCount[playerid]);
             Info(playerid,hitText);
             if(SVC_ExamHitCount[playerid]>=10)
