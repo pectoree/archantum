@@ -192,6 +192,14 @@ jobs:
             "gamemodes/arch.pwn",
             "gamemodes/DATA/DIALOG.pwn",
             "gamemodes/DATA/TEXTDRAWCLICK.pwn",
+            "gamemodes/DATA/FUNCTION.pwn",
+            "gamemodes/DATA/NATIVE.pwn",
+            "gamemodes/DATA/ATM.pwn",
+            "gamemodes/DATA/PROFILE.pwn",
+            "gamemodes/BUATAN/UCP.pwn",
+            "gamemodes/CMD/PLAYER.pwn",
+            "gamemodes/CMD/ADMIN.pwn",
+            "database/migrations/20261231_player_profile_cards.sql",
             ".github/workflows/compile-pawn.yml"
           )
           foreach ($file in $files) {
@@ -211,9 +219,10 @@ jobs:
             "Compile output:",
             $compileLog.Trim(),
             "Production hosting: NOT DEPLOYED",
-            "Database changes: NONE in this patch.",
+            "Database migration included: database/migrations/20261231_player_profile_cards.sql",
+            "Database migration status: NOT APPLIED to production database s9_vedusa.",
             "Runtime Android/PC and in-server behavior tests: NOT VERIFIED.",
-            "Visual model catalogs, queue behavior, hit counter, trailer route and 60-second exit timer still require live-client verification."
+            "Model preview, card display, character wizard, profile editor, ALT ATM and transaction fees require live-client verification."
           ) | Set-Content (Join-Path $packageRoot "logs.txt") -Encoding utf8
           $patchZip = Join-Path $PWD "ARCHANTUM_FACTION_PATCH.zip"
           if (Test-Path $patchZip) { Remove-Item $patchZip -Force }
