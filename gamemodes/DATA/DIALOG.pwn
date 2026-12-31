@@ -5,6 +5,7 @@ forward BoxItem_ShowNearestGPS(playerid);
 //----------[ Dialog Login Register]----------
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(AdminCoords_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Paycheck_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(FactionColor_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Interior_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;

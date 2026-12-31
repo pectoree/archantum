@@ -774,6 +774,7 @@ function EngineStatus(playerid, vehicleid)
 					return Error(playerid, "Kendaraan tidak dapat Menyala, Bensin habis!");
 
 				SwitchVehicleEngine(pvData[ii][cVeh], true);
+				CallLocalFunction("FactionServices_OnEngineStarted","dd",playerid,pvData[ii][cVeh]);
 				SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s menyalakan mesin kendaraan %s.", ReturnName(playerid), pvData[ii][cName]);
 				InfoTD_MSG(playerid, 4000, "Engine ~g~START");
 				ShowNotifSukses(playerid, "Kamu berhasil menyalakan mesin kendaraan", 5000);
@@ -805,6 +806,7 @@ function EngineStatus(playerid, vehicleid)
 
 			//Info(playerid, "Mesin kendaraan tidak dapat menyala, silahkan coba lagi!");
 			SwitchVehicleEngine(vehicleid, true);
+			CallLocalFunction("FactionServices_OnEngineStarted","dd",playerid,vehicleid);
 			SendNearbyMessage(playerid, 30.0, COLOR_PURPLE, "* %s menyalakan mesin kendaraan %s.", ReturnName(playerid), GetVehicleName(vehicleid));
 			InfoTD_MSG(playerid, 4000, "Engine ~g~START");
 			//GameTextForPlayer(playerid, "~w~ENGINE ~r~CAN'T START", 1000, 3);

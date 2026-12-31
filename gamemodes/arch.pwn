@@ -1549,6 +1549,7 @@ public LoadLunarSystem(playerid)
 //#include "CMD\DISCORD.pwn"
 #include "DISCORD\DCOMMANDS.pwn"
 #include "CMD\ADMIN.pwn"
+#include "CMD\ADMIN_COORDS.pwn"
 #include "DATA\INTERIOR.pwn"
 #include "FACTION\UI.pwn"
 #include "FACTION\CORE.pwn"
@@ -2484,6 +2485,7 @@ public OnPlayerPressButton(playerid, buttonid)
 
 public OnPlayerEnterVehicle(playerid, vehicleid, ispassenger)
 {
+    CallLocalFunction("FactionServices_OnExamVehicleEntered","dd",playerid,vehicleid);
 	if(!ispassenger)
 	{
 		if(IsSAPDCar(vehicleid))

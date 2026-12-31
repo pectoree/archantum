@@ -14,6 +14,8 @@
 #define FR_MAX_RECIPES 16
 
 new FR_Faction[MAX_PLAYERS], FR_Target[MAX_PLAYERS], FR_TargetDbId[MAX_PLAYERS];
+new Float:FR_TableX[MAX_PLAYERS],Float:FR_TableY[MAX_PLAYERS],Float:FR_TableZ[MAX_PLAYERS];
+new FR_TableWorld[MAX_PLAYERS],FR_TableInterior[MAX_PLAYERS];
 new FR_ActorDbId[MAX_PLAYERS], FR_RecipeCount[MAX_PLAYERS];
 new FR_ConfigIds[MAX_PLAYERS][FR_MAX_RECIPES];
 new FR_RecipeKeys[MAX_PLAYERS][FR_MAX_RECIPES][32];
@@ -122,6 +124,11 @@ public FactionResto_OnTablePoint(playerid,dbid)
     if(!pData[playerid][pOnDuty]||!FactionResto_IsMember(playerid)) return Error(playerid,"Status faction berubah. Buka kembali /foodtable.");
     if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di point Food Table RESTO.");
     FR_Faction[playerid]=pData[playerid][pFaction];
+    cache_get_value_name_float(0,"posx",FR_TableX[playerid]);
+    cache_get_value_name_float(0,"posy",FR_TableY[playerid]);
+    cache_get_value_name_float(0,"posz",FR_TableZ[playerid]);
+    cache_get_value_name_int(0,"world",FR_TableWorld[playerid]);
+    cache_get_value_name_int(0,"interior",FR_TableInterior[playerid]);
     ShowPlayerDialog(playerid,FR_DLG_MAIN,DIALOG_STYLE_LIST,"RESTO Food Table",
         "Deposit Ingredients\nCraft Food\nCheck Storage","Select","Close");
     return 1;
@@ -549,10 +556,29 @@ stock FactionResto_CraftSelected(playerid,listitem)
 {
     if(listitem<0||listitem>=FR_RecipeCount[playerid]||listitem>=FR_MAX_RECIPES)
         return Error(playerid,"Recipe tidak valid.");
+    if(!pData[playerid][pOnDuty]||!FactionResto_IsMember(playerid))
+        return Error(playerid,"Kamu harus tetap On Duty di faction RESTO.");
+    if(GetPlayerVirtualWorld(playerid)!=FR_TableWorld[playerid]||
+        GetPlayerInterior(playerid)!=FR_TableInterior[playerid]||
+        !IsPlayerInRangeOfPoint(playerid,3.5,FR_TableX[playerid],FR_TableY[playerid],FR_TableZ[playerid]))
+        return Error(playerid,"Kamu harus berada di dekat Food Table selama proses pembuatan.");
     format(FR_SelectedRecipe[playerid],32,"%s",FR_RecipeKeys[playerid][listitem]);
+    return FactionActivity_Start(playerid,"Creating Proccess","FactionResto_CraftAfter",FR_ConfigIds[playerid][listitem]);
+}
+forward FactionResto_CraftAfter(playerid,recipeid);
+public FactionResto_CraftAfter(playerid,recipeid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        !pData[playerid][pOnDuty]||!FactionResto_IsMember(playerid)||
+        pData[playerid][pFaction]!=FR_Faction[playerid])
+        return Error(playerid,"Proses dibatalkan karena status faction berubah.");
+    if(GetPlayerVirtualWorld(playerid)!=FR_TableWorld[playerid]||
+        GetPlayerInterior(playerid)!=FR_TableInterior[playerid]||
+        !IsPlayerInRangeOfPoint(playerid,3.5,FR_TableX[playerid],FR_TableY[playerid],FR_TableZ[playerid]))
+        return Error(playerid,"Proses dibatalkan karena kamu meninggalkan Food Table.");
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CraftConfigured(%d,%d,%d)",
-        pData[playerid][pFaction],FR_ConfigIds[playerid][listitem],pData[playerid][pID]);
+        pData[playerid][pFaction],recipeid,pData[playerid][pID]);
     mysql_tquery(g_SQL,query,"FactionResto_OnCrafted","dd",playerid,pData[playerid][pID]);
     return 1;
 }

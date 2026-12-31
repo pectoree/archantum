@@ -12,6 +12,13 @@ forward FactionServicePoints_Award(playerid,const service[]);
 #define SVC_QUIZ_COUNT 10
 #define SVC_QUIZ_POOL_COUNT 30
 #define SVC_QUIZ_CONFIRM 30057
+#define SVC_STAFF_MAIN 30058
+#define SVC_DRIVE_TYPE 30059
+#define SVC_DRIVE_ACTION 30060
+#define SVC_PHASE2_CONFIRM 30061
+forward FactionServices_TargetNear(actorid,targetid);
+forward FactionServices_StartQuiz(actorid,targetid,action);
+forward FactionServices_PrintLicense(actorid,targetid,action);
 
 #define SVC_ACT_WEAPON 1
 #define SVC_ACT_DRIVER 2
@@ -63,6 +70,10 @@ new SVC_NewsText[MAX_PLAYERS][128],SVC_NewsTarget[MAX_PLAYERS],SVC_NewsTargetDb[
 new bool:SVC_InvoiceCreating[MAX_PLAYERS];
 new SVC_InvoiceFaction[MAX_PLAYERS];
 new SVC_InvoicePayload[MAX_PLAYERS][128];
+new SVC_DriveMode[MAX_PLAYERS],SVC_DriveAction[MAX_PLAYERS];
+new SVC_DriveActorDb[MAX_PLAYERS],SVC_DriveFaction[MAX_PLAYERS],SVC_DriveRank[MAX_PLAYERS],SVC_DriveTargetDb[MAX_PLAYERS];
+new SVC_Phase2Actor[MAX_PLAYERS],SVC_Phase2ActorDb[MAX_PLAYERS],SVC_Phase2Faction[MAX_PLAYERS],SVC_Phase2Action[MAX_PLAYERS];
+new SVC_PrintTarget[MAX_PLAYERS],SVC_PrintTargetDb[MAX_PLAYERS];
 forward FactionResto_InvoiceDeliver(playerid,factionid,invoiceid,const recipe[]);
 
 stock FactionServices_HasIDCard(playerid)
@@ -135,7 +146,7 @@ stock FactionServices_ShowMenu(playerid)
     if(!strcmp(SVC_Type[playerid],"PD",true))
     {
         if(SVC_StaffMode[playerid])
-            format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate\nCriminal Clearance Certificate (active status)");
+            format(list,sizeof(list),"Weapon License\nLumber License\nVehicle Plate\nCriminal Clearance Certificate (active status)");
         else
             format(list,sizeof(list),"Weapon License\nBasic Driver License\nLumber License\nCommercial Driver License\nVehicle Plate");
     }
@@ -179,6 +190,33 @@ stock FactionServices_OpenStaff(playerid)
     mysql_tquery(g_SQL,query,"FactionServices_OnStaff","dd",playerid,pData[playerid][pID]);
     return 1;
 }
+stock FactionServices_ShowNearby(playerid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        !pData[playerid][pOnDuty]||pData[playerid][pFaction]!=SVC_Faction[playerid])
+        return Error(playerid,"Status On Duty atau faction berubah.");
+    SVC_TargetCount[playerid]=0;
+    new list[2048],line[96];
+    format(list,sizeof(list),"Player\tID\n");
+    foreach(new i:Player)
+    {
+        if(i==playerid||!pData[i][IsLoggedIn]) continue;
+        if(GetPlayerVirtualWorld(i)!=GetPlayerVirtualWorld(playerid)||
+           GetPlayerInterior(i)!=GetPlayerInterior(playerid)) continue;
+        new Float:px,Float:py,Float:pz;
+        GetPlayerPos(i,px,py,pz);
+        if(!IsPlayerInRangeOfPoint(playerid,5.0,px,py,pz)) continue;
+        if(SVC_TargetCount[playerid]>=SVC_MAX_NEAR) break;
+        SVC_TargetIds[playerid][SVC_TargetCount[playerid]]=i;
+        format(line,sizeof(line),"%s\t%d\n",pData[i][pName],i);
+        strcat(list,line);
+        SVC_TargetCount[playerid]++;
+    }
+    if(!SVC_TargetCount[playerid]) return Error(playerid,"Tidak ada player di dekatmu.");
+    return ShowPlayerDialog(playerid,SVC_NEARBY,DIALOG_STYLE_TABLIST_HEADERS,
+        "Faction Service - Nearby Player",list,"Select","Close");
+}
+
 forward FactionServices_OnStaff(playerid,playerdbid);
 public FactionServices_OnStaff(playerid,playerdbid)
 {
@@ -197,28 +235,160 @@ public FactionServices_OnStaff(playerid,playerdbid)
     if(GetPlayerVirtualWorld(playerid)!=pointWorld||GetPlayerInterior(playerid)!=pointInterior||
        !IsPlayerInRangeOfPoint(playerid,8.0,pointX,pointY,pointZ))
         return Error(playerid,"Petugas harus berada di point Services faction.");
-    SVC_TargetCount[playerid]=0;
-    new Float:x,Float:y,Float:z,list[2048],line[96];
-    GetPlayerPos(playerid,x,y,z);
-    format(list,sizeof(list),"Player\tID\n");
-    foreach(new i:Player)
-    {
-        if(i==playerid||!pData[i][IsLoggedIn]) continue;
-        if(GetPlayerVirtualWorld(i)!=GetPlayerVirtualWorld(playerid)||
-           GetPlayerInterior(i)!=GetPlayerInterior(playerid)) continue;
-        new Float:px,Float:py,Float:pz;
-        GetPlayerPos(i,px,py,pz);
-        if(!IsPlayerInRangeOfPoint(playerid,5.0,px,py,pz)) continue;
-        if(SVC_TargetCount[playerid]>=SVC_MAX_NEAR) break;
-        SVC_TargetIds[playerid][SVC_TargetCount[playerid]]=i;
-        format(line,sizeof(line),"%s\t%d\n",pData[i][pName],i);
-        strcat(list,line);
-        SVC_TargetCount[playerid]++;
-    }
-    if(!SVC_TargetCount[playerid]) return Error(playerid,"Tidak ada player di dekatmu.");
     SVC_StaffMode[playerid]=1;
-    ShowPlayerDialog(playerid,SVC_NEARBY,DIALOG_STYLE_TABLIST_HEADERS,"Faction Service - Nearby Player",list,"Select","Close");
+    SVC_DriveMode[playerid]=0;
+    SVC_DriveAction[playerid]=0;
+    if(!strcmp(SVC_Type[playerid],"PD",true))
+        return ShowPlayerDialog(playerid,SVC_STAFF_MAIN,DIALOG_STYLE_LIST,"PD Staff Service",
+            "Drive Card\nOther Services","Select","Close");
+    return FactionServices_ShowNearby(playerid);
+}
+
+stock FactionServices_RequestDriveAction(actorid,targetid)
+{
+    if(!IsPlayerConnected(actorid)||!IsPlayerConnected(targetid)||
+        !pData[actorid][pOnDuty]||!Faction_IsType(actorid,"PD")||
+        !FactionServices_TargetNear(actorid,targetid))
+        return Error(actorid,"Petugas PD dan target harus tetap berdekatan.");
+    SVC_DriveActorDb[actorid]=pData[actorid][pID];
+    SVC_DriveFaction[actorid]=pData[actorid][pFaction];
+    SVC_DriveRank[actorid]=pData[actorid][pFactionRank];
+    SVC_DriveTargetDb[actorid]=pData[targetid][pID];
+    new permission[48],query[256];
+    if(SVC_DriveAction[actorid]==SVC_ACT_DRIVER)
+        format(permission,sizeof(permission),"service.driver_license");
+    else
+        format(permission,sizeof(permission),"service.truck_license");
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT Faction_HasPermission(%d,%d,'%e') AS allowed",
+        pData[actorid][pFaction],pData[actorid][pFactionRank],permission);
+    mysql_tquery(g_SQL,query,"SVC_OnDriveActionPermission","dddddddd",
+        actorid,pData[actorid][pID],pData[actorid][pFaction],pData[actorid][pFactionRank],
+        targetid,pData[targetid][pID],SVC_DriveMode[actorid],SVC_DriveAction[actorid]);
     return 1;
+}
+forward SVC_OnDriveActionPermission(actorid,actordb,factionid,rank,targetid,targetdb,mode,action);
+public SVC_OnDriveActionPermission(actorid,actordb,factionid,rank,targetid,targetdb,mode,action)
+{
+    if(actorid<0||actorid>=MAX_PLAYERS||!IsPlayerConnected(actorid)||
+        pData[actorid][pID]!=actordb||pData[actorid][pFaction]!=factionid||
+        pData[actorid][pFactionRank]!=rank||!pData[actorid][pOnDuty]||
+        !Faction_IsType(actorid,"PD")||SVC_DriveMode[actorid]!=mode||
+        SVC_DriveAction[actorid]!=action||SVC_TargetId[actorid]!=targetid||
+        !IsPlayerConnected(targetid)||pData[targetid][pID]!=targetdb||
+        SVC_DriveTargetDb[actorid]!=targetdb||!FactionServices_TargetNear(actorid,targetid))
+        return Error(actorid,"Sesi Drive Card berubah. Buka kembali /fservice.");
+    if(mysql_errno(g_SQL)||!cache_num_rows())
+        return Error(actorid,"Gagal memeriksa permission Drive Card.");
+    new allowed;
+    cache_get_value_name_int(0,"allowed",allowed);
+    if(!allowed) return Error(actorid,"Rank kamu tidak memiliki permission Drive Card yang diperlukan.");
+    SVC_DriveMode[actorid]=0;
+    if(mode==1) return FactionServices_StartQuiz(actorid,targetid,action);
+    return FactionServices_PrintLicense(actorid,targetid,action);
+}
+stock FactionServices_PrintLicense(actorid,targetid,action)
+{
+    if(!IsPlayerConnected(actorid)||!IsPlayerConnected(targetid)||
+        !pData[actorid][pOnDuty]||!FactionServices_TargetNear(actorid,targetid))
+        return Error(actorid,"Petugas dan target harus tetap berdekatan.");
+    SVC_PrintTarget[actorid]=targetid;
+    SVC_PrintTargetDb[actorid]=pData[targetid][pID];
+    if(!FactionActivity_Start(actorid,"print loading","FactionServices_OnPrintComplete",action))
+    {
+        SVC_PrintTarget[actorid]=INVALID_PLAYER_ID;
+        SVC_PrintTargetDb[actorid]=0;
+        return Error(actorid,"TextDraw atau timer proses cetak gagal dibuat.");
+    }
+    Info(actorid,"Proses pencetakan Drive Card dimulai. Tunggu 10 detik.");
+    Info(targetid,"Petugas sedang mencetak Drive Card kamu.");
+    return 1;
+}
+forward FactionServices_OnPrintComplete(actorid,action);
+public FactionServices_OnPrintComplete(actorid,action)
+{
+    if(actorid<0||actorid>=MAX_PLAYERS||!IsPlayerConnected(actorid)||
+        !pData[actorid][IsLoggedIn]||!pData[actorid][pOnDuty]||!Faction_IsType(actorid,"PD"))
+        return 1;
+    new targetid=SVC_PrintTarget[actorid],targetdb=SVC_PrintTargetDb[actorid];
+    SVC_PrintTarget[actorid]=INVALID_PLAYER_ID;
+    SVC_PrintTargetDb[actorid]=0;
+    if(targetid<0||targetid>=MAX_PLAYERS||!IsPlayerConnected(targetid)||
+        !pData[targetid][IsLoggedIn]||pData[targetid][pID]!=targetdb||
+        !FactionServices_TargetNear(actorid,targetid))
+        return Error(actorid,"Pencetakan dibatalkan karena target sudah tidak berada di dekat petugas.");
+    if(action==SVC_ACT_DRIVER)
+    {
+        pData[targetid][pDriveLic]=1;
+        pData[targetid][pDriveLicTime]=gettime()+(86400*14);
+        UpdatePlayerData(targetid);
+        Info(targetid,"Basic Driver Licence berhasil dicetak dan berlaku selama 14 hari.");
+        Info(actorid,"Basic Driver Licence berhasil dicetak untuk %s.",pData[targetid][pName]);
+        FactionCore_Log(pData[actorid][pFaction],targetdb,"DRIVER_CARD_PRINT","Basic Driver");
+    }
+    else if(action==SVC_ACT_TRUCK)
+    {
+        pData[targetid][pTruckLic]=1;
+        pData[targetid][pTruckLicTime]=gettime()+(86400*14);
+        UpdatePlayerData(targetid);
+        Info(targetid,"Commercial Driver Licence berhasil dicetak dan berlaku selama 14 hari.");
+        Info(actorid,"Commercial Driver Licence berhasil dicetak untuk %s.",pData[targetid][pName]);
+        FactionCore_Log(pData[actorid][pFaction],targetdb,"DRIVER_CARD_PRINT","Commercial Driver");
+    }
+    else return Error(actorid,"Jenis Drive Card tidak valid.");
+    return 1;
+}
+stock FactionServices_ClearPhase2(playerid)
+{
+    SVC_Phase2Actor[playerid]=INVALID_PLAYER_ID;
+    SVC_Phase2ActorDb[playerid]=0;
+    SVC_Phase2Faction[playerid]=0;
+    SVC_Phase2Action[playerid]=0;
+    return 1;
+}
+stock FactionServices_OnExamVehicleEntered(playerid,vehicleid)
+{
+    if(FS_IsDriverExamCar(playerid,vehicleid))
+    {
+        SwitchVehicleEngine(vehicleid,false);
+        SetPVarInt(playerid,"SVC_DRIVER_READY",0);
+        Info(playerid,"Basic Driver: nyalakan mesin dengan /v engine. Checkpoint pertama muncul setelah mesin aktif.");
+        return 1;
+    }
+    if(GetPVarInt(playerid,"SVC_TRUCK_TEST")&&SVC_TruckVehicle[playerid]==vehicleid)
+    {
+        SwitchVehicleEngine(vehicleid,false);
+        SetPVarInt(playerid,"SVC_TRUCK_READY",0);
+        Info(playerid,"Commercial Driver: nyalakan mesin dengan /v engine. Checkpoint pertama muncul setelah mesin aktif.");
+        return 1;
+    }
+    return 0;
+}
+stock FactionServices_OnEngineStarted(playerid,vehicleid)
+{
+    if(!IsPlayerConnected(playerid)||GetPlayerState(playerid)!=PLAYER_STATE_DRIVER||
+        GetPlayerVehicleID(playerid)!=vehicleid||!GetEngineStatus(vehicleid)) return 0;
+    if(FS_IsDriverExamCar(playerid,vehicleid))
+    {
+        if(!GetPVarInt(playerid,"SVC_DRIVER_READY"))
+        {
+            SetPVarInt(playerid,"SVC_DRIVER_READY",1);
+            SetPlayerCheckpoint(playerid,getsimpoint1,3.0);
+            Info(playerid,"Mesin aktif. Checkpoint Basic Driver pertama telah muncul.");
+        }
+        return 1;
+    }
+    if(GetPVarInt(playerid,"SVC_TRUCK_TEST")&&SVC_TruckVehicle[playerid]==vehicleid)
+    {
+        if(!GetPVarInt(playerid,"SVC_TRUCK_READY"))
+        {
+            SetPVarInt(playerid,"SVC_TRUCK_READY",1);
+            FS_SetTruckCP(playerid,0);
+            Info(playerid,"Mesin Hauling aktif. Checkpoint Commercial Driver pertama telah muncul.");
+        }
+        return 1;
+    }
+    return 0;
 }
 
 stock FactionServices_TargetNear(actorid,targetid)
@@ -1268,19 +1438,22 @@ stock FactionServices_StartDriverExam(playerid)
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
        pData[playerid][pGetSIM]||GetPVarInt(playerid,"SVC_TRUCK_TEST"))
         return 0;
-    new Float:x,Float:y,Float:z,Float:a;
-    GetPlayerPos(playerid,x,y,z);
-    GetPlayerFacingAngle(playerid,a);
-    x+=3.5;
-    new vehicleid=CreateVehicle(445,x,y,z+0.35,a,1,1,-1);
+    new Float:spawnX=1548.0+(float(playerid%4)*4.0),Float:spawnY=-1676.0;
+    new vehicleid=CreateVehicle(445,spawnX,spawnY,13.35,90.0,1,1,-1);
     if(vehicleid==INVALID_VEHICLE_ID) return 0;
-    SetVehicleVirtualWorld(vehicleid,GetPlayerVirtualWorld(playerid));
-    LinkVehicleToInterior(vehicleid,GetPlayerInterior(playerid));
+    SetPlayerVirtualWorld(playerid,0);
+    SetPlayerInterior(playerid,0);
+    SetVehicleVirtualWorld(vehicleid,0);
+    LinkVehicleToInterior(vehicleid,0);
+    SetVehicleHealth(vehicleid,1000.0);
+    SetVehicleFuel(vehicleid,DEFAULT_VEHICLE_FUEL);
+    SwitchVehicleEngine(vehicleid,false);
+    SetPlayerPos(playerid,spawnX,spawnY,13.35);
     SVC_DriverVehicle[playerid]=vehicleid;
     pData[playerid][pGetSIM]=1;
+    SetPVarInt(playerid,"SVC_DRIVER_READY",0);
     PutPlayerInVehicle(playerid,vehicleid,0);
-    SetPlayerCheckpoint(playerid,getsimpoint1,3.0);
-    Info(playerid,"Teori SIM lulus. Kendaraan ujian dibuat di lokasi pendaftaran. Ikuti seluruh checkpoint praktik.");
+    Info(playerid,"Basic Driver: kendaraan ujian tersedia di depan PD. Nyalakan mesin dengan /v engine untuk memunculkan checkpoint.");
     return 1;
 }
 stock FS_IsDriverExamCar(playerid,vehicleid)
@@ -1291,10 +1464,11 @@ stock FS_IsDriverExamCar(playerid,vehicleid)
 }
 stock FS_CancelDriverExam(playerid,bool:notify)
 {
+    if(!pData[playerid][pGetSIM]) return 0;
     new vehicleid=SVC_DriverVehicle[playerid];
-    if(!pData[playerid][pGetSIM]&&vehicleid==INVALID_VEHICLE_ID) return 0;
     pData[playerid][pGetSIM]=0;
     SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
+    DeletePVar(playerid,"SVC_DRIVER_READY");
     DisablePlayerCheckpoint(playerid);
     if(IsPlayerConnected(playerid)&&GetPlayerVehicleID(playerid)==vehicleid)
         RemovePlayerFromVehicle(playerid);
@@ -1317,16 +1491,25 @@ stock FS_FinishDriverExam(playerid,vehicleid)
 
 stock FactionServices_CreateTruckExam(playerid)
 {
-    new Float:x,Float:y,Float:z,Float:a;
-    GetPlayerPos(playerid,x,y,z);
-    GetPlayerFacingAngle(playerid,a);
-    x+=5.5;
-    new vehicleid=CreateVehicle(515,x,y,z+0.35,a,1,1,-1);
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        pData[playerid][pGetSIM]||GetPVarInt(playerid,"SVC_TRUCK_TEST")) return 0;
+    new Float:spawnX=2215.0+(float(playerid%4)*7.0),Float:spawnY=-90.0;
+    new vehicleid=CreateVehicle(515,spawnX,spawnY,26.5,180.0,1,1,-1);
     if(vehicleid==INVALID_VEHICLE_ID) return 0;
+    SetPlayerVirtualWorld(playerid,0);
+    SetPlayerInterior(playerid,0);
+    SetVehicleVirtualWorld(vehicleid,0);
+    LinkVehicleToInterior(vehicleid,0);
+    SetVehicleHealth(vehicleid,1000.0);
+    SetVehicleFuel(vehicleid,DEFAULT_VEHICLE_FUEL);
+    SwitchVehicleEngine(vehicleid,false);
+    SetPlayerPos(playerid,spawnX,spawnY,26.5);
     SVC_TruckVehicle[playerid]=vehicleid;
-    SetVehicleVirtualWorld(vehicleid,GetPlayerVirtualWorld(playerid));
-    LinkVehicleToInterior(vehicleid,GetPlayerInterior(playerid));
+    SetPVarInt(playerid,"SVC_TRUCK_TEST",1);
+    SetPVarInt(playerid,"SVC_TRUCK_STEP",0);
+    SetPVarInt(playerid,"SVC_TRUCK_READY",0);
     PutPlayerInVehicle(playerid,vehicleid,0);
+    Info(playerid,"Commercial Driver: Hauling truck tersedia di Palomino Creek, luar Los Santos. Nyalakan mesin dengan /v engine untuk memunculkan checkpoint.");
     return 1;
 }
 
@@ -1334,18 +1517,18 @@ stock FS_SetTruckCP(playerid,step)
 {
     switch(step)
     {
-        case 0: SetPlayerCheckpoint(playerid,getsimpoint1,3.0);
-        case 1: SetPlayerCheckpoint(playerid,getsimpoint2,3.0);
-        case 2: SetPlayerCheckpoint(playerid,getsimpoint3,3.0);
-        case 3: SetPlayerCheckpoint(playerid,getsimpoint4,3.0);
-        case 4: SetPlayerCheckpoint(playerid,getsimpoint5,3.0);
-        case 5: SetPlayerCheckpoint(playerid,getsimpoint6,3.0);
-        case 6: SetPlayerCheckpoint(playerid,getsimpoint7,3.0);
-        case 7: SetPlayerCheckpoint(playerid,getsimpoint8,3.0);
-        case 8: SetPlayerCheckpoint(playerid,getsimpoint9,3.0);
-        case 9: SetPlayerCheckpoint(playerid,getsimpoint10,3.0);
-        case 10: SetPlayerCheckpoint(playerid,getsimpoint11,3.0);
-        case 11: SetPlayerCheckpoint(playerid,getsimpoint12,3.0);
+        case 0: SetPlayerCheckpoint(playerid,2230.0,-88.0,26.5,5.0);
+        case 1: SetPlayerCheckpoint(playerid,getsimpoint1,5.0);
+        case 2: SetPlayerCheckpoint(playerid,getsimpoint2,5.0);
+        case 3: SetPlayerCheckpoint(playerid,getsimpoint3,5.0);
+        case 4: SetPlayerCheckpoint(playerid,getsimpoint4,5.0);
+        case 5: SetPlayerCheckpoint(playerid,getsimpoint5,5.0);
+        case 6: SetPlayerCheckpoint(playerid,getsimpoint6,5.0);
+        case 7: SetPlayerCheckpoint(playerid,getsimpoint7,5.0);
+        case 8: SetPlayerCheckpoint(playerid,getsimpoint8,5.0);
+        case 9: SetPlayerCheckpoint(playerid,getsimpoint9,5.0);
+        case 10: SetPlayerCheckpoint(playerid,getsimpoint10,5.0);
+        case 11: SetPlayerCheckpoint(playerid,getsimpoint11,5.0);
     }
     return 1;
 }
@@ -1355,6 +1538,7 @@ stock FactionServices_CancelTruckExam(playerid,bool:notify)
     if(!GetPVarInt(playerid,"SVC_TRUCK_TEST")) return 0;
     DeletePVar(playerid,"SVC_TRUCK_TEST");
     DeletePVar(playerid,"SVC_TRUCK_STEP");
+    DeletePVar(playerid,"SVC_TRUCK_READY");
     DisablePlayerCheckpoint(playerid);
     if(IsValidVehicle(SVC_TruckVehicle[playerid])) DestroyVehicle(SVC_TruckVehicle[playerid]);
     SVC_TruckVehicle[playerid]=INVALID_VEHICLE_ID;
@@ -1365,6 +1549,7 @@ stock FactionServices_CancelTruckExam(playerid,bool:notify)
 stock FS_HandleTruckCP(playerid)
 {
     if(!GetPVarInt(playerid,"SVC_TRUCK_TEST")) return 0;
+    if(!GetPVarInt(playerid,"SVC_TRUCK_READY")) return 1;
     new vehicleid=GetPlayerVehicleID(playerid);
     if(GetPlayerState(playerid)!=PLAYER_STATE_DRIVER||vehicleid!=SVC_TruckVehicle[playerid])
     {
@@ -1379,6 +1564,7 @@ stock FS_HandleTruckCP(playerid)
         UpdatePlayerData(playerid);
         DeletePVar(playerid,"SVC_TRUCK_TEST");
         DeletePVar(playerid,"SVC_TRUCK_STEP");
+        DeletePVar(playerid,"SVC_TRUCK_READY");
         DisablePlayerCheckpoint(playerid);
         RemovePlayerFromVehicle(playerid);
         if(IsValidVehicle(SVC_TruckVehicle[playerid])) DestroyVehicle(SVC_TruckVehicle[playerid]);
@@ -1409,8 +1595,20 @@ stock FactionServices_OnDisconnect(playerid)
             if(IsPlayerConnected(targetid))
                 Error(targetid,"Ujian teori dibatalkan karena sesi petugas terputus.");
         }
+        if(targetid!=playerid&&SVC_Phase2Action[targetid]!=0&&
+            SVC_Phase2Actor[targetid]==playerid)
+        {
+            FactionServices_ClearPhase2(targetid);
+            if(IsPlayerConnected(targetid))
+                Error(targetid,"Phase 2 dibatalkan karena sesi petugas terputus.");
+        }
     }
     FactionServices_ClearQuiz(playerid);
+    FactionServices_ClearPhase2(playerid);
+    SVC_PrintTarget[playerid]=INVALID_PLAYER_ID;
+    SVC_PrintTargetDb[playerid]=0;
+    SVC_DriveMode[playerid]=0;
+    SVC_DriveAction[playerid]=0;
 
     FactionServices_CancelTruckExam(playerid,false);
     FS_CancelDriverExam(playerid,false);
@@ -1486,15 +1684,28 @@ stock SVC_GetPermKey(playerid,listitem,key[],size)
     if(!SVC_StaffMode[playerid]) return 0;
     if(!strcmp(SVC_Type[playerid],"PD",true))
     {
-        switch(listitem)
+        if(SVC_StaffMode[playerid])
         {
-            case 0: format(key,size,"service.weapon_license");
-            case 1: format(key,size,"service.driver_license");
-            case 2: format(key,size,"service.lumber_license");
-            case 3: format(key,size,"service.truck_license");
-            case 4: format(key,size,"service.vehicle_plate");
-            case 5: format(key,size,"service.criminal_clearance");
-            default: return 0;
+            switch(listitem)
+            {
+                case 0: format(key,size,"service.weapon_license");
+                case 1: format(key,size,"service.lumber_license");
+                case 2: format(key,size,"service.vehicle_plate");
+                case 3: format(key,size,"service.criminal_clearance");
+                default: return 0;
+            }
+        }
+        else
+        {
+            switch(listitem)
+            {
+                case 0: format(key,size,"service.weapon_license");
+                case 1: format(key,size,"service.driver_license");
+                case 2: format(key,size,"service.lumber_license");
+                case 3: format(key,size,"service.truck_license");
+                case 4: format(key,size,"service.vehicle_plate");
+                default: return 0;
+            }
         }
         return 1;
     }
@@ -1598,20 +1809,28 @@ stock FactionServices_SelectAllowed(playerid,listitem)
     new action=0,service[40];
     if(!strcmp(SVC_Type[playerid],"PD",true))
     {
-        switch(listitem)
+        if(SVC_StaffMode[playerid])
         {
-            case 0: { action=SVC_ACT_WEAPON; format(service,sizeof(service),"weapon_license"); }
-            case 1: { action=SVC_ACT_DRIVER; format(service,sizeof(service),"driver_license"); }
-            case 2: { action=SVC_ACT_LUMBER; format(service,sizeof(service),"lumber_license"); }
-            case 3: { action=SVC_ACT_TRUCK; format(service,sizeof(service),"truck_license"); }
-            case 4: { action=SVC_ACT_PLATE; format(service,sizeof(service),"vehicle_plate"); }
-            case 5:
+            switch(listitem)
             {
-                if(!SVC_StaffMode[playerid]) return 1;
-                action=SVC_ACT_CRIMINAL_CERT;
-                format(service,sizeof(service),"criminal_clearance");
+                case 0: { action=SVC_ACT_WEAPON; format(service,sizeof(service),"weapon_license"); }
+                case 1: { action=SVC_ACT_LUMBER; format(service,sizeof(service),"lumber_license"); }
+                case 2: { action=SVC_ACT_PLATE; format(service,sizeof(service),"vehicle_plate"); }
+                case 3: { action=SVC_ACT_CRIMINAL_CERT; format(service,sizeof(service),"criminal_clearance"); }
+                default: return 1;
             }
-            default: return 1;
+        }
+        else
+        {
+            switch(listitem)
+            {
+                case 0: { action=SVC_ACT_WEAPON; format(service,sizeof(service),"weapon_license"); }
+                case 1: { action=SVC_ACT_DRIVER; format(service,sizeof(service),"driver_license"); }
+                case 2: { action=SVC_ACT_LUMBER; format(service,sizeof(service),"lumber_license"); }
+                case 3: { action=SVC_ACT_TRUCK; format(service,sizeof(service),"truck_license"); }
+                case 4: { action=SVC_ACT_PLATE; format(service,sizeof(service),"vehicle_plate"); }
+                default: return 1;
+            }
         }
     }
     else if(!strcmp(SVC_Type[playerid],"GOV",true))
@@ -1774,6 +1993,7 @@ public FS_OnInvoiceCreated(playerid,playerdbid,factionid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
         pData[playerid][pID]!=playerdbid) return 1;
+    new invoiceAction=SVC_PendingAction[playerid];
     SVC_InvoiceCreating[playerid]=false;
     SVC_PendingAction[playerid]=0;
     if(mysql_errno(g_SQL)||!cache_num_rows())
@@ -1808,6 +2028,11 @@ public FS_OnInvoiceCreated(playerid,playerdbid,factionid)
     Info(playerid,"Bayar melalui /bank atau /atm > Bayar Invoice. Invoice sudah diterima otomatis; tidak perlu persetujuan pegawai.");
     InfoTD_MSG(playerid,3500,"~g~INVOICE CREATED");
     FactionCore_Log(factionid,playerdbid,"PUBLIC_INVOICE_CREATE",serviceName);
+    if(invoiceAction==SVC_ACT_DRIVER||invoiceAction==SVC_ACT_TRUCK)
+    {
+        Info(playerid,"Invoice dibuat sebelum Phase 1. Pembayaran tidak diperlukan di tengah sesi untuk melanjutkan Phase 2.");
+        return FactionServices_LoadQuiz(playerid);
+    }
     return 1;
 }
 
@@ -1901,21 +2126,9 @@ public FS_OnInvoiceOrder(playerid,playerdbid,invoiceid)
             }
         }
         case SVC_ACT_DRIVER:
-        {
-            if(!FactionServices_StartDriverExam(playerid)) success=0;
-            else format(detail,sizeof(detail),"Invoice Basic Driver License telah dibayar. Selesaikan ujian mengemudi.");
-        }
+            format(detail,sizeof(detail),"Invoice Basic Driver License dibayar. Ujian praktik dimulai melalui persetujuan Phase 2.");
         case SVC_ACT_TRUCK:
-        {
-            if(!FactionServices_CreateTruckExam(playerid)) success=0;
-            else
-            {
-                SetPVarInt(playerid,"SVC_TRUCK_TEST",1);
-                SetPVarInt(playerid,"SVC_TRUCK_STEP",0);
-                FS_SetTruckCP(playerid,0);
-                format(detail,sizeof(detail),"Invoice Commercial Driver License telah dibayar. Selesaikan rute ujian truck.");
-            }
-        }
+            format(detail,sizeof(detail),"Invoice Commercial Driver License dibayar. Ujian praktik dimulai melalui persetujuan Phase 2.");
         case SVC_ACT_LUMBER:
         {
             {
@@ -2058,19 +2271,110 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         return FactionServices_PayNow(actorid,playerid,SVC_PayService[actorid],
             SVC_PayAction[actorid],SVC_PayOverride[actorid]);
     }
-    if(dialogid==SVC_NEARBY)
+    if(dialogid==SVC_STAFF_MAIN)
     {
         if(!response) return 1;
+        if(!pData[playerid][pOnDuty]||pData[playerid][pFaction]!=SVC_Faction[playerid]||
+            strcmp(SVC_Type[playerid],"PD",true)!=0)
+            return Error(playerid,"Status petugas PD berubah.");
+        if(listitem==0)
+            return ShowPlayerDialog(playerid,SVC_DRIVE_TYPE,DIALOG_STYLE_LIST,"Drive Card",
+                "Basic Driver\nCommercial Driver","Select","Close");
+        if(listitem==1)
+        {
+            SVC_DriveMode[playerid]=0;
+            SVC_DriveAction[playerid]=0;
+            return FactionServices_ShowNearby(playerid);
+        }
+        return 1;
+    }
+    if(dialogid==SVC_DRIVE_TYPE)
+    {
+        if(!response) return 1;
+        if(!pData[playerid][pOnDuty]||!Faction_IsType(playerid,"PD"))
+            return Error(playerid,"Kamu harus On Duty di PD.");
+        if(listitem==0) SVC_DriveAction[playerid]=SVC_ACT_DRIVER;
+        else if(listitem==1) SVC_DriveAction[playerid]=SVC_ACT_TRUCK;
+        else return 1;
+        new menu[96];
+        if(SVC_DriveAction[playerid]==SVC_ACT_DRIVER)
+            format(menu,sizeof(menu),"Drive Test Quest\nPrint Basic Driver Licence");
+        else
+            format(menu,sizeof(menu),"Drive Test Quest\nPrint Commercial Driver Licence");
+        return ShowPlayerDialog(playerid,SVC_DRIVE_ACTION,DIALOG_STYLE_LIST,"Drive Card - Action",menu,"Select","Back");
+    }
+    if(dialogid==SVC_DRIVE_ACTION)
+    {
+        if(!response) return ShowPlayerDialog(playerid,SVC_DRIVE_TYPE,DIALOG_STYLE_LIST,"Drive Card",
+            "Basic Driver\nCommercial Driver","Select","Close");
+        if(SVC_DriveAction[playerid]!=SVC_ACT_DRIVER&&SVC_DriveAction[playerid]!=SVC_ACT_TRUCK)
+            return Error(playerid,"Jenis Drive Card tidak valid.");
+        if(listitem<0||listitem>1) return 1;
+        SVC_DriveMode[playerid]=(listitem==0)?1:2;
+        return FactionServices_ShowNearby(playerid);
+    }
+    if(dialogid==SVC_NEARBY)
+    {
+        if(!response) { SVC_DriveMode[playerid]=0; SVC_DriveAction[playerid]=0; return 1; }
         if(!pData[playerid][pOnDuty]||pData[playerid][pFaction]!=SVC_Faction[playerid])
-            return Error(playerid,"Status On Duty berubah. Buka kembali /service.");
+            return Error(playerid,"Status On Duty berubah. Buka kembali /fservice.");
         if(listitem<0||listitem>=SVC_TargetCount[playerid]) return Error(playerid,"Target layanan tidak valid.");
         SVC_TargetId[playerid]=SVC_TargetIds[playerid][listitem];
+        if(SVC_DriveMode[playerid]>0)
+            return FactionServices_RequestDriveAction(playerid,SVC_TargetId[playerid]);
         return FactionServices_ShowMenu(playerid);
     }
     if(dialogid==SVC_MENU)
     {
         if(!response) return 1;
         return FactionServices_Select(playerid,listitem);
+    }
+    if(dialogid==SVC_PHASE2_CONFIRM)
+    {
+        new actorid=SVC_Phase2Actor[playerid],actordb=SVC_Phase2ActorDb[playerid];
+        new factionid=SVC_Phase2Faction[playerid],action=SVC_Phase2Action[playerid];
+        if(!response)
+        {
+            if(actorid>=0&&actorid<MAX_PLAYERS&&actorid!=playerid&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
+                Info(actorid,"Target menunda Phase 2 ujian mengemudi.");
+            FactionServices_ClearPhase2(playerid);
+            Info(playerid,"Phase 2 ditunda. Tidak ada checkpoint yang diaktifkan.");
+            return 1;
+        }
+        if(action!=SVC_ACT_DRIVER&&action!=SVC_ACT_TRUCK)
+            return Error(playerid,"Jenis Phase 2 tidak valid.");
+        if(actorid<0||actorid>=MAX_PLAYERS||!IsPlayerConnected(actorid)||
+            !IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+            pData[actorid][pID]!=actordb)
+        {
+            FactionServices_ClearPhase2(playerid);
+            return Error(playerid,"Sesi petugas ujian sudah tidak valid.");
+        }
+        if(actorid!=playerid&&(!pData[actorid][pOnDuty]||
+            pData[actorid][pFaction]!=factionid||SVC_TargetId[actorid]!=playerid||
+            !FactionServices_TargetNear(actorid,playerid)))
+        {
+            FactionServices_ClearPhase2(playerid);
+            return Error(playerid,"Petugas atau target sudah berpindah. Phase 2 dibatalkan.");
+        }
+        if((action==SVC_ACT_DRIVER&&pData[playerid][pDriveLic])||
+            (action==SVC_ACT_TRUCK&&pData[playerid][pTruckLic]))
+        {
+            FactionServices_ClearPhase2(playerid);
+            return Error(playerid,"Lisensi terkait sudah dimiliki.");
+        }
+        FactionServices_ClearPhase2(playerid);
+        if(action==SVC_ACT_DRIVER)
+        {
+            if(!FactionServices_StartDriverExam(playerid))
+                return Error(playerid,"Kendaraan ujian Basic Driver tidak tersedia.");
+            if(actorid!=playerid) Info(actorid,"Ujian praktik Basic Driver dimulai untuk %s.",pData[playerid][pName]);
+            return 1;
+        }
+        if(!FactionServices_CreateTruckExam(playerid))
+            return Error(playerid,"Kendaraan Hauling ujian Commercial Driver tidak tersedia.");
+        if(actorid!=playerid) Info(actorid,"Ujian praktik Commercial Driver dimulai untuk %s.",pData[playerid][pName]);
+        return 1;
     }
     if(dialogid==SVC_NEWS_BROADCAST_TEXT)
     {
@@ -2140,6 +2444,12 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
             FactionServices_ClearQuiz(playerid);
             return Error(playerid,"Lisensi terkait sudah dimiliki. Ujian dibatalkan.");
         }
+        if(SVC_QuizActor[playerid]==playerid&&!SVC_StaffMode[playerid])
+        {
+            if(SVC_QuizAction[playerid]==SVC_ACT_DRIVER)
+                return FS_CreatePublicInvoice(playerid,"driver_license",SVC_ACT_DRIVER,"");
+            return FS_CreatePublicInvoice(playerid,"truck_license",SVC_ACT_TRUCK,"");
+        }
         return FactionServices_LoadQuiz(playerid);
     }
     if(dialogid==SVC_QUIZ)
@@ -2187,9 +2497,19 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         }
 
         FactionServices_ClearQuiz(playerid);
+        SVC_Phase2Actor[playerid]=completedActor;
+        SVC_Phase2ActorDb[playerid]=completedActorDb;
+        SVC_Phase2Faction[playerid]=IsPlayerConnected(completedActor)?pData[completedActor][pFaction]:0;
+        SVC_Phase2Action[playerid]=completedAction;
         if(completedAction==SVC_ACT_TRUCK)
-            return FactionServices_Pay(completedActor,playerid,"truck_license",SVC_ACT_TRUCK,completedActorDb);
-        return FactionServices_Pay(completedActor,playerid,"driver_license",SVC_ACT_DRIVER,completedActorDb);
+            return ShowPlayerDialog(playerid,SVC_PHASE2_CONFIRM,DIALOG_STYLE_MSGBOX,
+                "Commercial Driver - Phase 2",
+                "Teori lulus 7/10 atau lebih. Mulai ujian praktik menggunakan kendaraan Hauling di luar Los Santos?\nNyalakan mesin untuk menampilkan checkpoint.",
+                "Mulai","Nanti");
+        return ShowPlayerDialog(playerid,SVC_PHASE2_CONFIRM,DIALOG_STYLE_MSGBOX,
+            "Basic Driver - Phase 2",
+            "Teori lulus 7/10 atau lebih. Mulai ujian praktik menggunakan kendaraan di depan Police Department?\nNyalakan mesin untuk menampilkan checkpoint.",
+            "Mulai","Nanti");
     }
     return 0;
 }

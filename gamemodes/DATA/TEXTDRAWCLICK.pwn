@@ -21,5 +21,6 @@ hook OnPlayerDisconnect(playerid,reason)
     #pragma unused reason
     FactionUI_Cancel(playerid);
     FactionColor_Cancel(playerid);
+    CallLocalFunction("FactionActivity_Disconnect","d",playerid);
     return 1;
 }

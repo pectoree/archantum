@@ -2822,6 +2822,7 @@ stock Admin_ResolveCSTarget(playerid, const input[], targetName[], targetNameSiz
     return 1;
 }
 
+alias:setcs("givecs")
 CMD:setcs(playerid, params[])
 {
     if(pData[playerid][pAdmin] < 4)
