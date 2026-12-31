@@ -9,6 +9,9 @@
 #define MD_DLG_SALVE_CONFIRM 31037
 #define MD_DLG_CONFIG 31038
 new MD_ConfigIds[MAX_PLAYERS][32],MD_ConfigCount[MAX_PLAYERS];
+new MD_ConfigFaction[MAX_PLAYERS],MD_ConfigDbId[MAX_PLAYERS];
+new Float:MD_PointX[MAX_PLAYERS],Float:MD_PointY[MAX_PLAYERS],Float:MD_PointZ[MAX_PLAYERS];
+new MD_PointWorld[MAX_PLAYERS],MD_PointInterior[MAX_PLAYERS];
 
 new MD_RecipeIndex[MAX_PLAYERS][3], MD_LockerIndex[MAX_PLAYERS][3];
 new MD_RecipeCount[MAX_PLAYERS];
@@ -93,8 +96,10 @@ CMD:fdrugtable(playerid,params[])
         return Error(playerid,"Kamu harus menjadi petugas MD dan On Duty.");
     new query[512],Float:x,Float:y,Float:z;
     GetPlayerPos(playerid,x,y,z);
+    MD_ConfigFaction[playerid]=pData[playerid][pFaction];
+    MD_ConfigDbId[playerid]=pData[playerid][pID];
     mysql_format(g_SQL,query,sizeof(query),
-        "SELECT id FROM faction_points WHERE faction_id=%d AND point_type='drug_table' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=64.0 LIMIT 1",
+        "SELECT id,posx,posy,posz,world,interior FROM faction_points WHERE faction_id=%d AND point_type='drug_table' AND world=%d AND interior=%d AND POW(posx-(%f),2)+POW(posy-(%f),2)+POW(posz-(%f),2)<=64.0 LIMIT 1",
         pData[playerid][pFaction],GetPlayerVirtualWorld(playerid),GetPlayerInterior(playerid),x,y,z);
     mysql_tquery(g_SQL,query,"MD_OnDrugPoint","dd",playerid,pData[playerid][pID]);
     return 1;
@@ -104,7 +109,12 @@ public MD_OnDrugPoint(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
     if(!pData[playerid][pOnDuty]||!MD_IsMember(playerid)) return Error(playerid,"Status faction berubah. Buka kembali /fdrugtable.");
-    if(!cache_num_rows()) return Error(playerid,"Kamu harus berada di MD Drug Table.");
+    if(mysql_errno(g_SQL)||!cache_num_rows()) return Error(playerid,"Kamu harus berada di MD Drug Table.");
+    cache_get_value_name_float(0,"posx",MD_PointX[playerid]);
+    cache_get_value_name_float(0,"posy",MD_PointY[playerid]);
+    cache_get_value_name_float(0,"posz",MD_PointZ[playerid]);
+    cache_get_value_name_int(0,"world",MD_PointWorld[playerid]);
+    cache_get_value_name_int(0,"interior",MD_PointInterior[playerid]);
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT r.id,r.output_kind,r.output_key,r.output_quantity,COALESCE(s.quantity,0) AS stock,COALESCE(c.cooldown_until,0) AS cooldown_until,COALESCE(GROUP_CONCAT(CONCAT(i.item_key,' x',i.quantity,' (stock ',COALESCE(ing.quantity,0),')') ORDER BY i.item_key SEPARATOR ', '),'No ingredients') AS ingredients FROM faction_craft_recipes r LEFT JOIN faction_storage s ON s.faction_id=r.faction_id AND s.item_type=CASE r.output_kind WHEN 'ITEM' THEN r.storage_type WHEN 'WEAPON' THEN 'WEAPON' ELSE 'ARMOR' END AND s.item_key=CASE r.output_kind WHEN 'ITEM' THEN r.output_key WHEN 'WEAPON' THEN r.output_key ELSE 'ARMOR' END LEFT JOIN faction_crafting c ON c.faction_id=r.faction_id AND c.recipe_key=CONCAT('CFG',r.id) LEFT JOIN faction_craft_ingredients i ON i.recipe_id=r.id LEFT JOIN faction_storage ing ON ing.faction_id=r.faction_id AND ing.item_type=i.item_type AND ing.item_key=i.item_key WHERE r.faction_id=%d AND r.table_type='DRUG' AND r.enabled=1 GROUP BY r.id,r.output_kind,r.output_key,r.output_quantity,s.quantity,c.cooldown_until ORDER BY r.id LIMIT 32",
@@ -150,10 +160,36 @@ public MD_OnConfigRecipes(playerid,dbid)
 }
 stock MD_CraftConfigured(playerid,recipeid)
 {
-    new query[256];
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        !MD_IsMember(playerid)||!pData[playerid][pOnDuty]||
+        pData[playerid][pFaction]!=MD_ConfigFaction[playerid]||
+        pData[playerid][pID]!=MD_ConfigDbId[playerid])
+        return Error(playerid,"Sesi Drug Table tidak valid. Buka kembali /fdrugtable.");
+    if(GetPlayerVirtualWorld(playerid)!=MD_PointWorld[playerid]||
+        GetPlayerInterior(playerid)!=MD_PointInterior[playerid]||
+        !IsPlayerInRangeOfPoint(playerid,8.0,MD_PointX[playerid],MD_PointY[playerid],MD_PointZ[playerid]))
+        return Error(playerid,"Kamu harus tetap berada di MD Drug Table.");
+    if(!FactionActivity_Start(playerid,"Creating Proccess","MD_CraftConfiguredAfter",recipeid))
+        return Error(playerid,"Animasi proses Drug Table gagal dimulai. Coba kembali.");
+    Info(playerid,"Proses pembuatan dimulai. Tunggu 10 detik.");
+    return 1;
+}
+forward MD_CraftConfiguredAfter(playerid,recipeid);
+public MD_CraftConfiguredAfter(playerid,recipeid)
+{
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||
+        !MD_IsMember(playerid)||!pData[playerid][pOnDuty]||
+        pData[playerid][pFaction]!=MD_ConfigFaction[playerid]||
+        pData[playerid][pID]!=MD_ConfigDbId[playerid])
+        return Error(playerid,"Proses Drug Table dibatalkan karena status faction berubah.");
+    if(GetPlayerVirtualWorld(playerid)!=MD_PointWorld[playerid]||
+        GetPlayerInterior(playerid)!=MD_PointInterior[playerid]||
+        !IsPlayerInRangeOfPoint(playerid,8.0,MD_PointX[playerid],MD_PointY[playerid],MD_PointZ[playerid]))
+        return Error(playerid,"Proses Drug Table dibatalkan karena kamu meninggalkan lokasi.");
+    new query[256],factionid=MD_ConfigFaction[playerid],dbid=MD_ConfigDbId[playerid];
     mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CraftConfigured(%d,%d,%d)",
-        pData[playerid][pFaction],recipeid,pData[playerid][pID]);
-    mysql_tquery(g_SQL,query,"MD_OnConfiguredCraft","dd",playerid,pData[playerid][pID]);
+        factionid,recipeid,dbid);
+    mysql_tquery(g_SQL,query,"MD_OnConfiguredCraft","dd",playerid,dbid);
     return 1;
 }
 forward MD_OnConfiguredCraft(playerid,dbid);
