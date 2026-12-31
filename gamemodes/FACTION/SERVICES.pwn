@@ -345,6 +345,10 @@ stock FactionServices_PrintLicense(actorid,targetid,action)
     if(!IsPlayerConnected(actorid)||!IsPlayerConnected(targetid)||
         !pData[actorid][pOnDuty]||!FactionServices_TargetNear(actorid,targetid))
         return Error(actorid,"Petugas dan target harus tetap berdekatan.");
+    if(action==SVC_ACT_DRIVER&&!GetPVarInt(targetid,"SVC_DRIVER_PASSED"))
+        return Error(actorid,"Target belum lulus ujian praktik Basic Driver.");
+    if(action==SVC_ACT_TRUCK&&!GetPVarInt(targetid,"SVC_TRUCK_PASSED"))
+        return Error(actorid,"Target belum lulus ujian praktik Commercial Driver.");
     SVC_PrintTarget[actorid]=targetid;
     SVC_PrintTargetDb[actorid]=pData[targetid][pID];
     if(!FactionActivity_Start(actorid,"print loading","FactionServices_OnPrintComplete",action))
@@ -374,6 +378,7 @@ public FactionServices_OnPrintComplete(actorid,action)
     {
         pData[targetid][pDriveLic]=1;
         pData[targetid][pDriveLicTime]=gettime()+(86400*14);
+        DeletePVar(targetid,"SVC_DRIVER_PASSED");
         UpdatePlayerData(targetid);
         Info(targetid,"Basic Driver Licence berhasil dicetak dan berlaku selama 14 hari.");
         Info(actorid,"Basic Driver Licence berhasil dicetak untuk %s.",pData[targetid][pName]);
@@ -383,6 +388,7 @@ public FactionServices_OnPrintComplete(actorid,action)
     {
         pData[targetid][pTruckLic]=1;
         pData[targetid][pTruckLicTime]=gettime()+(86400*14);
+        DeletePVar(targetid,"SVC_TRUCK_PASSED");
         UpdatePlayerData(targetid);
         Info(targetid,"Commercial Driver Licence berhasil dicetak dan berlaku selama 14 hari.");
         Info(actorid,"Commercial Driver Licence berhasil dicetak untuk %s.",pData[targetid][pName]);
@@ -1807,6 +1813,7 @@ stock FactionServices_StartDriverExam(playerid)
     SetPVarInt(playerid,"SVC_DRIVER_STEP",1);
     SVC_ExamHitCount[playerid]=0;
     SVC_ExamLastHealth[playerid]=1000.0;
+    DeletePVar(playerid,"SVC_DRIVER_PASSED");
     PutPlayerInVehicle(playerid,vehicleid,0);
     Info(playerid,"Basic Driver: spawn di checkpoint #1. Nyalakan mesin untuk memulai rute sampai checkpoint #15.");
     return 1;
@@ -1852,6 +1859,7 @@ stock FS_FinishDriverExam(playerid,vehicleid)
     }
     else
     {
+        SetPVarInt(playerid,"SVC_DRIVER_PASSED",1);
         Info(playerid,"Ujian Basic Driver lulus. Hubungi petugas untuk mencetak Drive Card melalui /fservice.");
         if(actorid>=0&&actorid<MAX_PLAYERS&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
             Info(actorid,"%s lulus ujian praktik Basic Driver. Lanjutkan pencetakan Drive Card melalui /fservice.",pData[playerid][pName]);
@@ -1894,6 +1902,7 @@ stock FactionServices_CreateTruckExam(playerid)
     SetPVarInt(playerid,"SVC_TRUCK_LOADED",0);
     SVC_ExamHitCount[playerid]=0;
     SVC_ExamLastHealth[playerid]=1000.0;
+    DeletePVar(playerid,"SVC_TRUCK_PASSED");
     PutPlayerInVehicle(playerid,vehicleid,0);
     Info(playerid,"Commercial Driver: spawn di titik #1. Muatan hauling disiapkan otomatis di titik #11; checkpoint #12-19 aktif setelah muatan terpasang.");
     return 1;
@@ -1981,6 +1990,7 @@ stock FS_HandleTruckCP(playerid)
         }
         else
         {
+            SetPVarInt(playerid,"SVC_TRUCK_PASSED",1);
             Info(playerid,"Ujian Commercial Driver lulus. Hubungi petugas untuk mencetak Drive Card melalui /fservice.");
             if(actorid>=0&&actorid<MAX_PLAYERS&&IsPlayerConnected(actorid)&&pData[actorid][pID]==actordb)
                 Info(actorid,"%s lulus ujian praktik Commercial Driver. Lanjutkan pencetakan Drive Card melalui /fservice.",pData[playerid][pName]);
