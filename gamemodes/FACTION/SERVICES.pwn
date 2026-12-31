@@ -1674,8 +1674,9 @@ public FS_ExamExitTick(playerid,playerdbid)
         return 1;
     }
     new vehicleid=GetPlayerVehicleID(playerid);
-    if((pData[playerid][pGetSIM]&&vehicleid==SVC_DriverVehicle[playerid])||
-        (GetPVarInt(playerid,"SVC_TRUCK_TEST")&&vehicleid==SVC_TruckVehicle[playerid]))
+    if(GetPlayerState(playerid)==PLAYER_STATE_DRIVER&&
+        ((pData[playerid][pGetSIM]&&vehicleid==SVC_DriverVehicle[playerid])||
+        (GetPVarInt(playerid,"SVC_TRUCK_TEST")&&vehicleid==SVC_TruckVehicle[playerid])))
     {
         FS_ExamExitStop(playerid);
         return 1;
@@ -1787,14 +1788,12 @@ public FS_OnExamVehicleEnter(playerid,vehicleid)
 {
     if(FS_IsDriverExamCar(playerid,vehicleid))
     {
-        FS_ExamExitStop(playerid);
         SwitchVehicleEngine(vehicleid,false);
         SetPVarInt(playerid,"SVC_DRIVER_READY",0);
         return 1;
     }
     if(GetPVarInt(playerid,"SVC_TRUCK_TEST")&&SVC_TruckVehicle[playerid]==vehicleid)
     {
-        FS_ExamExitStop(playerid);
         SwitchVehicleEngine(vehicleid,false);
         SetPVarInt(playerid,"SVC_TRUCK_READY",0);
         return 1;
@@ -2030,10 +2029,12 @@ stock FactionServices_OnDisconnect(playerid)
 {
     FS_ExamExitStop(playerid);
     FS_PracticalQueueRemove(playerid);
-    if(SVC_PracticalOwnerDb!=0&&SVC_PracticalOwnerDb==pData[playerid][pID])
+    new bool:notifyPracticalQueue=false;
+    if(SVC_PracticalOwnerDb!=0&&SVC_PracticalOwnerDb==pData[playerid][pID]&&SVC_PracticalReserved)
     {
         SVC_PracticalOwnerDb=0;
         SVC_PracticalReserved=0;
+        notifyPracticalQueue=true;
     }
     for(new targetid;targetid<MAX_PLAYERS;targetid++)
     {
@@ -2047,6 +2048,13 @@ stock FactionServices_OnDisconnect(playerid)
         if(targetid!=playerid&&SVC_Phase2Action[targetid]!=0&&
             SVC_Phase2Actor[targetid]==playerid)
         {
+            FS_PracticalQueueRemove(targetid);
+            if(SVC_PracticalOwnerDb!=0&&SVC_PracticalOwnerDb==pData[targetid][pID]&&SVC_PracticalReserved)
+            {
+                SVC_PracticalOwnerDb=0;
+                SVC_PracticalReserved=0;
+                notifyPracticalQueue=true;
+            }
             FactionServices_ClearPhase2(targetid);
             if(IsPlayerConnected(targetid))
                 Error(targetid,"Phase 2 dibatalkan karena sesi petugas terputus.");
@@ -2064,17 +2072,11 @@ stock FactionServices_OnDisconnect(playerid)
     SVC_TruckVehicle[playerid]=INVALID_VEHICLE_ID;
     SVC_DriverVehicle[playerid]=INVALID_VEHICLE_ID;
     SVC_AdTarget[playerid]=INVALID_PLAYER_ID;
-    if(SVC_Phase2Action[playerid]!=0)
-    {
-        if(SVC_PracticalOwnerDb==pData[playerid][pID]&&SVC_PracticalReserved)
-        {
-            SVC_PracticalOwnerDb=0;
-            SVC_PracticalReserved=0;
-        }
-        FactionServices_ClearPhase2(playerid);
-    }
+    FactionServices_ClearPhase2(playerid);
     if(pData[playerid][pGetSIM]||GetPVarInt(playerid,"SVC_TRUCK_TEST"))
         FS_PracticalRelease(playerid);
+    else if(notifyPracticalQueue)
+        FS_PracticalNotifyNext();
     SVC_AdText[playerid][0]=EOS;
     SVC_NewsText[playerid][0]=EOS;
     SVC_NewsTarget[playerid]=INVALID_PLAYER_ID;
@@ -2844,7 +2846,7 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         {
             if(!FactionServices_StartDriverExam(playerid))
             {
-                FactionServices_FailExam(playerid,0);
+                FS_PracticalRelease(playerid);
                 return Error(playerid,"Kendaraan ujian Basic Driver tidak tersedia.");
             }
             if(actorid!=playerid) Info(actorid,"Ujian praktik Basic Driver dimulai untuk %s.",pData[playerid][pName]);
@@ -2852,7 +2854,7 @@ stock FactionServices_HandleDialog(playerid,dialogid,response,listitem,inputtext
         }
         if(!FactionServices_CreateTruckExam(playerid))
         {
-            FactionServices_FailExam(playerid,0);
+            FS_PracticalRelease(playerid);
             return Error(playerid,"Kendaraan Hauling ujian Commercial Driver tidak tersedia.");
         }
         if(actorid!=playerid) Info(actorid,"Ujian praktik Commercial Driver dimulai untuk %s.",pData[playerid][pName]);
