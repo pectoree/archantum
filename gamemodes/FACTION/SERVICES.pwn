@@ -2002,6 +2002,8 @@ public FS_OnInvoiceCreated(playerid,playerdbid,factionid)
     {
         printf("[PUBLIC SERVICE INVOICE] create failed dbid=%d faction=%d errno=%d",
             playerdbid,factionid,mysql_errno(g_SQL));
+        if(invoiceAction==SVC_ACT_DRIVER||invoiceAction==SVC_ACT_TRUCK)
+            FactionServices_ClearQuiz(playerid);
         return Error(playerid,"Database gagal membuat invoice Public Service.");
     }
 
@@ -2013,6 +2015,8 @@ public FS_OnInvoiceCreated(playerid,playerdbid,factionid)
     cache_get_value_name(0,"service_name",serviceName,sizeof(serviceName));
     if(!success)
     {
+        if(invoiceAction==SVC_ACT_DRIVER||invoiceAction==SVC_ACT_TRUCK)
+            FactionServices_ClearQuiz(playerid);
         switch(reason)
         {
             case 1: return Error(playerid,"Akun penerima invoice tidak ditemukan.");
