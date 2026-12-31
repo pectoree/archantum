@@ -12933,6 +12933,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			{
 				DisplayPaycheck(playerid);
 			}
+			case 5:
+			{
+				return FactionCore_ShowPayableInvoices(playerid);
+			}
 		}
 	}
 	if(dialogid == DIALOG_ATMREKENING)
