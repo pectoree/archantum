@@ -1,3 +1,4 @@
+// Native text-only selector renderer: avoids dependency on client TXD/model preview assets.
 // Shared visual 2D tile selectors for faction skins, weapons and vehicles.
 // Thumbnails use client-rendered GTA models; no custom TXD or client download is required.
 #define FUI_SKIN 1
