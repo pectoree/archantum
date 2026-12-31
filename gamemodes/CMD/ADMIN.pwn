@@ -3725,13 +3725,15 @@ CMD:setcert(playerid,params[])
         return Error(playerid,"Target harus online dan sudah login.");
     if(days<0||days>3650) return Error(playerid,"Masa berlaku harus 0 sampai 3650 hari.");
     if(!strcmp(certificate,"health",true))
+    {
         format(AD_CertCode[playerid],24,"HEALTH");
-    else if(!strcmp(certificate,"criminal",true))
-        format(AD_CertCode[playerid],24,"CRIMINAL_CLEARANCE");
-    if(!strcmp(AD_CertCode[playerid],"HEALTH",true))
         pData[targetid][pHealthCertTime]=(days>0)?(gettime()+(days*86400)):0;
-    else
+    }
+    else if(!strcmp(certificate,"criminal",true))
+    {
+        format(AD_CertCode[playerid],24,"CRIMINAL_CLEARANCE");
         pData[targetid][pCriminalCertTime]=(days>0)?(gettime()+(days*86400)):0;
+    }
     else return Error(playerid,"Jenis sertifikat: health atau criminal.");
     if(days==0)
         mysql_format(g_SQL,query,sizeof(query),

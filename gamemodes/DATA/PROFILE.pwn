@@ -477,7 +477,7 @@ Profile_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
     }
     if(dialogid == DIALOG_PROFILE_CARD_ACTION)
     {
-        if(!response) return callcmd::mycard(playerid);
+        if(!response) return callcmd::mycard(playerid, "");
         new type = GetPVarInt(playerid, "ProfileCardType");
         if(listitem == 0) return Profile_ShowCard(playerid, playerid, type);
         ShowPlayerDialog(playerid, DIALOG_PROFILE_CARD_TARGET, DIALOG_STYLE_INPUT,

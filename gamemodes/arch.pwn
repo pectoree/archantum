@@ -5511,7 +5511,7 @@ public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
     FactionGarage_HandleKey(playerid, newkeys);
     if((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK) && pData[playerid][IsLoggedIn] && GetClosestATM(playerid) != -1)
-        return callcmd::atm(playerid);
+        return callcmd::atm(playerid, "");
     if((newkeys & KEY_SECONDARY_ATTACK) && pData[playerid][pInjured] == 0)
     {
         if(Backpack_TryInteractDropped(playerid))
