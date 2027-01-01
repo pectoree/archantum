@@ -9,8 +9,8 @@
 
 LoadModelSelectionMenu(f_name[])
 HideModelSelectionMenu(playerid)
-ShowModelSelectionMenu(playerid, ListID, header_text[], dialogBGcolor = 0x4A5A6BBB, previewBGcolor = 0x88888899 , tdSelectionColor = 0xFFFF00AA)
-ShowModelSelectionMenuEx(playerid, items_array[], item_amount, header_text[], extraid, Float:Xrot = 0.0, Float:Yrot = 0.0, Float:Zrot = 0.0, Float:mZoom = 1.0, dialogBGcolor = 0x4A5A6BBB, previewBGcolor = 0x88888899 , tdSelectionColor = 0xFFFF00AA)
+ShowModelSelectionMenu(playerid, ListID, header_text[], dialogBGcolor = 0x101720F2, previewBGcolor = 0x1A2430FF , tdSelectionColor = 0xD69E36FF)
+ShowModelSelectionMenuEx(playerid, items_array[], item_amount, header_text[], extraid, Float:Xrot = 0.0, Float:Yrot = 0.0, Float:Zrot = 0.0, Float:mZoom = 1.0, dialogBGcolor = 0x101720F2, previewBGcolor = 0x1A2430FF , tdSelectionColor = 0xD69E36FF)
 
 */
 // Callbacks
@@ -122,7 +122,7 @@ stock PlayerText:mS_CreateCurrentPageTextDraw(playerid, Float:Xpos, Float:Ypos)
 	PlayerTextDrawFont(playerid, txtInit, 1);
 	PlayerTextDrawSetShadow(playerid, txtInit, 0);
     PlayerTextDrawSetOutline(playerid, txtInit, 1);
-    PlayerTextDrawColor(playerid, txtInit, 0xACCBF1FF);
+    PlayerTextDrawColor(playerid, txtInit, 0xD69E36FF);
     PlayerTextDrawShow(playerid, txtInit);
     return txtInit;
 }
@@ -135,8 +135,8 @@ stock PlayerText:mS_CreatePlayerDialogButton(playerid, Float:Xpos, Float:Ypos, F
  	new PlayerText:txtInit;
    	txtInit = CreatePlayerTextDraw(playerid, Xpos, Ypos, button_text);
    	PlayerTextDrawUseBox(playerid, txtInit, 1);
-   	PlayerTextDrawBoxColor(playerid, txtInit, 0x000000FF);
-   	PlayerTextDrawBackgroundColor(playerid, txtInit, 0x000000FF);
+   	PlayerTextDrawBoxColor(playerid, txtInit, 0x0E1117FF);
+   	PlayerTextDrawBackgroundColor(playerid, txtInit, 0x0E1117FF);
 	PlayerTextDrawLetterSize(playerid, txtInit, 0.4, 1.1);
 	PlayerTextDrawFont(playerid, txtInit, 1);
 	PlayerTextDrawSetShadow(playerid, txtInit, 0); // no shadow
@@ -160,7 +160,7 @@ stock PlayerText:mS_CreatePlayerHeaderTextDraw(playerid, Float:Xpos, Float:Ypos,
 	PlayerTextDrawFont(playerid, txtInit, 0);
 	PlayerTextDrawSetShadow(playerid, txtInit, 0);
     PlayerTextDrawSetOutline(playerid, txtInit, 1);
-    PlayerTextDrawColor(playerid, txtInit, 0xACCBF1FF);
+    PlayerTextDrawColor(playerid, txtInit, 0xD69E36FF);
     PlayerTextDrawShow(playerid, txtInit);
     return txtInit;
 }
@@ -176,7 +176,7 @@ stock PlayerText:mS_CreatePlayerBGTextDraw(playerid, Float:Xpos, Float:Ypos, Flo
 	PlayerTextDrawFont(playerid, txtBackground, 0);
 	PlayerTextDrawSetShadow(playerid, txtBackground, 0);
     PlayerTextDrawSetOutline(playerid, txtBackground, 0);
-    PlayerTextDrawColor(playerid, txtBackground,0x000000FF);
+    PlayerTextDrawColor(playerid, txtBackground,0x0E1117FF);
     PlayerTextDrawTextSize(playerid, txtBackground, Width, Height);
    	PlayerTextDrawBackgroundColor(playerid, txtBackground, bgcolor);
     PlayerTextDrawShow(playerid, txtBackground);
@@ -296,7 +296,7 @@ stock mS_UpdatePageTextDraw(playerid)
 
 //------------------------------------------------
 
-stock ShowModelSelectionMenu(playerid, ListID, header_text[], dialogBGcolor = 0x4A5A6BBB, previewBGcolor = 0x88888899 , tdSelectionColor = 0xFFFF00AA)
+stock ShowModelSelectionMenu(playerid, ListID, header_text[], dialogBGcolor = 0x101720F2, previewBGcolor = 0x1A2430FF , tdSelectionColor = 0xD69E36FF)
 {
 	if(!(0 <= ListID < mS_TOTAL_LISTS && gLists[ListID][mS_LIST_START] != gLists[ListID][mS_LIST_END])) return 0;
 	mS_DestroySelectionMenu(playerid);
@@ -322,7 +322,7 @@ stock ShowModelSelectionMenu(playerid, ListID, header_text[], dialogBGcolor = 0x
 
 //------------------------------------------------------------
 
-stock ShowModelSelectionMenuEx(playerid, items_array[], item_amount, header_text[], extraid, Float:Xrot = 0.0, Float:Yrot = 0.0, Float:Zrot = 0.0, Float:mZoom = 1.0, dialogBGcolor = 0x4A5A6BBB, previewBGcolor = 0x88888899 , tdSelectionColor = 0xFFFF00AA)
+stock ShowModelSelectionMenuEx(playerid, items_array[], item_amount, header_text[], extraid, Float:Xrot = 0.0, Float:Yrot = 0.0, Float:Zrot = 0.0, Float:mZoom = 1.0, dialogBGcolor = 0x101720F2, previewBGcolor = 0x1A2430FF , tdSelectionColor = 0xD69E36FF)
 {
 	mS_DestroySelectionMenu(playerid);
 	if(item_amount > mS_CUSTOM_MAX_ITEMS)

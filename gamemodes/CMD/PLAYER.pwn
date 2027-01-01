@@ -3783,3 +3783,39 @@ public Player_OnMyCertificates(playerid,playerdbid)
     return ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_TABLIST_HEADERS,
         "My Certificates",list,"Close","");
 }
+
+
+// Read-only skin catalogue: selecting a skin does not charge the business price.
+CMD:skinlist(playerid, params[])
+{
+    #pragma unused params
+    if(!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login terlebih dahulu.");
+    new listid=(pData[playerid][pGender]==2)?FemaleSkins:MaleSkins;
+    if(listid==mS_INVALID_LISTID) return Error(playerid,"Skin catalogue belum tersedia.");
+    SetPVarInt(playerid,"SkinListFree",1);
+    if(!ShowModelSelectionMenu(playerid,listid,"Archantum Skin List",0x101720F2,0x1A2430FF,0xD69E36FF))
+    {
+        DeletePVar(playerid,"SkinListFree");
+        return Error(playerid,"Gagal membuka skin catalogue.");
+    }
+    return 1;
+}
+
+stock Player_ShowVehicleCatalog(playerid)
+{
+    if(!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login terlebih dahulu.");
+    if(VehicleCatalog==mS_INVALID_LISTID) return Error(playerid,"Vehicle catalogue belum tersedia.");
+    return ShowModelSelectionMenu(playerid,VehicleCatalog,"Archantum Vehicle List",0x101720F2,0x1A2430FF,0xD69E36FF);
+}
+
+CMD:vehlist(playerid, params[])
+{
+    #pragma unused params
+    return Player_ShowVehicleCatalog(playerid);
+}
+
+CMD:vehiclelist(playerid, params[])
+{
+    #pragma unused params
+    return Player_ShowVehicleCatalog(playerid);
+}

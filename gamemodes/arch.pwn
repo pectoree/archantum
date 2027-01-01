@@ -745,7 +745,8 @@ new MaleSkins = mS_INVALID_LISTID,
 	SACFFemale = mS_INVALID_LISTID,
 	toyslist = mS_INVALID_LISTID,
 	viptoyslist = mS_INVALID_LISTID,
-	vtoyslist = mS_INVALID_LISTID;
+	vtoyslist = mS_INVALID_LISTID,
+    VehicleCatalog = mS_INVALID_LISTID;
 
 // Showroom Vehicles
 //new SRV[35],
@@ -2111,6 +2112,7 @@ public PDialog_OnGameModeInit()
 	
 	MaleSkins = LoadModelSelectionMenu("maleskin.txt");
 	FemaleSkins = LoadModelSelectionMenu("femaleskin.txt");
+    VehicleCatalog = LoadModelSelectionMenu("vehlist.txt");
 	VIPMaleSkins = LoadModelSelectionMenu("maleskin.txt");
 	VIPFemaleSkins = LoadModelSelectionMenu("femaleskin.txt");
 	SAPDMale = LoadModelSelectionMenu("sapdmale.txt");
@@ -3467,6 +3469,23 @@ function SpawnTimer(playerid)
 
 public OnPlayerModelSelection(playerid, response, listid, modelid)
 {
+    if(listid==VehicleCatalog)
+    {
+        if(response) Info(playerid,"Vehicle model: %s (ID %d).",GetVehicleModelName(modelid),modelid);
+        return 1;
+    }
+    if((listid==MaleSkins || listid==FemaleSkins) && GetPVarInt(playerid,"SkinListFree")==1)
+    {
+        DeletePVar(playerid,"SkinListFree");
+        if(response)
+        {
+            pData[playerid][pSkin]=modelid;
+            SetPlayerSkin(playerid,modelid);
+            UpdatePlayerData(playerid);
+            Info(playerid,"Skin changed to model ID %d.",modelid);
+        }
+        return 1;
+    }
 	//Locker Faction Skin
 	if(listid == SAPDMale)
     {
@@ -3859,6 +3878,7 @@ public OnPlayerEditAttachedObject(playerid, response, index, modelid, boneid, Fl
 
 public PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
+    if(GetPVarInt(playerid,"mS_list_active")==1) return MP_OPCTD(playerid,clickedid);
     if(clickedid==Text:INVALID_TEXT_DRAW && PhoneUI_CloseMain(playerid)) return 1;
     if(Radial_HandleClick(playerid,clickedid)) return 1;
     if(clickedid==Text:INVALID_TEXT_DRAW)
