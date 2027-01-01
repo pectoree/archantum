@@ -481,8 +481,9 @@ stock FactionCatalog_Filter(playerid,const needle[])
 
 stock FactionCatalog_OpenVisual(playerid,kind)
 {
-    for(new line;line<18;line++) SendClientMessage(playerid,0xFFFFFFFF," ");
-    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)) return 0;
+    if(playerid<0||playerid>=MAX_PLAYERS||!IsPlayerConnected(playerid)||
+        (kind!=FCAT_PICK_SKIN&&kind!=FCAT_PICK_VEHICLE)) return 0;
+    for(new line;line<18;line++) SendClientMessage(playerid,0xF5F7FAFF," ");
     FactionCatalog_Reset(playerid);
     FCAT_VisualKind[playerid]=kind;
     FCAT_VisualCount[playerid]=0;
@@ -500,7 +501,7 @@ stock FactionCatalog_OpenVisual(playerid,kind)
     FCAT_VisualActive[playerid]=true;
     FactionCatalog_CreateVisual(playerid);
     FactionCatalog_RenderVisual(playerid);
-    SelectTextDraw(playerid,0xD8B45BFF);
+    SelectTextDraw(playerid,0xD69E36FF);
     return 1;
 }
 
@@ -509,9 +510,9 @@ stock FactionCatalog_StyleButton(playerid,PlayerText:button)
     PlayerTextDrawAlignment(playerid,button,2);
     PlayerTextDrawFont(playerid,button,2);
     PlayerTextDrawLetterSize(playerid,button,0.20,1.0);
-    PlayerTextDrawColor(playerid,button,0xFFFFFFFF);
+    PlayerTextDrawColor(playerid,button,0xF5F7FAFF);
     PlayerTextDrawUseBox(playerid,button,1);
-    PlayerTextDrawBoxColor(playerid,button,0x202735FF);
+    PlayerTextDrawBoxColor(playerid,button,0x1A2430FF);
     PlayerTextDrawTextSize(playerid,button,62.0,20.0);
     PlayerTextDrawSetSelectable(playerid,button,1);
     PlayerTextDrawShow(playerid,button);
@@ -523,8 +524,8 @@ stock FactionCatalog_CreateVisual(playerid)
     PlayerTextDrawLetterSize(playerid,FCAT_Back[playerid],0.0,0.0);
     PlayerTextDrawTextSize(playerid,FCAT_Back[playerid],612.0,430.0);
     PlayerTextDrawUseBox(playerid,FCAT_Back[playerid],1);
-    PlayerTextDrawBoxColor(playerid,FCAT_Back[playerid],0x080B12E8);
-    PlayerTextDrawColor(playerid,FCAT_Back[playerid],0xFFFFFFFF);
+    PlayerTextDrawBoxColor(playerid,FCAT_Back[playerid],0x0E1117F2);
+    PlayerTextDrawColor(playerid,FCAT_Back[playerid],0xF5F7FAFF);
     PlayerTextDrawFont(playerid,FCAT_Back[playerid],1);
     PlayerTextDrawShow(playerid,FCAT_Back[playerid]);
 
@@ -532,7 +533,7 @@ stock FactionCatalog_CreateVisual(playerid)
     PlayerTextDrawAlignment(playerid,FCAT_Title[playerid],2);
     PlayerTextDrawFont(playerid,FCAT_Title[playerid],2);
     PlayerTextDrawLetterSize(playerid,FCAT_Title[playerid],0.24,1.15);
-    PlayerTextDrawColor(playerid,FCAT_Title[playerid],0xFFFFFFFF);
+    PlayerTextDrawColor(playerid,FCAT_Title[playerid],0xF5F7FAFF);
     PlayerTextDrawSetOutline(playerid,FCAT_Title[playerid],1);
     PlayerTextDrawShow(playerid,FCAT_Title[playerid]);
 
@@ -546,16 +547,16 @@ stock FactionCatalog_CreateVisual(playerid)
         PlayerTextDrawAlignment(playerid,FCAT_Label[playerid][i],2);
         PlayerTextDrawFont(playerid,FCAT_Label[playerid][i],1);
         PlayerTextDrawLetterSize(playerid,FCAT_Label[playerid][i],0.095,0.55);
-        PlayerTextDrawColor(playerid,FCAT_Label[playerid][i],0xFFFFFFFF);
+        PlayerTextDrawColor(playerid,FCAT_Label[playerid][i],0xF5F7FAFF);
         PlayerTextDrawSetOutline(playerid,FCAT_Label[playerid][i],1);
         PlayerTextDrawShow(playerid,FCAT_Label[playerid][i]);
 
         FCAT_Preview[playerid][i]=CreatePlayerTextDraw(playerid,x,previewY," ");
         PlayerTextDrawFont(playerid,FCAT_Preview[playerid][i],5);
         PlayerTextDrawLetterSize(playerid,FCAT_Preview[playerid][i],0.0,0.0);
-        PlayerTextDrawTextSize(playerid,FCAT_Preview[playerid][i],88.0,50.0);
-        PlayerTextDrawBackgroundColor(playerid,FCAT_Preview[playerid][i],0x26384DFF);
-        PlayerTextDrawColor(playerid,FCAT_Preview[playerid][i],0xFFFFFFFF);
+        PlayerTextDrawTextSize(playerid,FCAT_Preview[playerid][i],x+88.0,previewY+50.0);
+        PlayerTextDrawBackgroundColor(playerid,FCAT_Preview[playerid][i],0x101720FF);
+        PlayerTextDrawColor(playerid,FCAT_Preview[playerid][i],0xF5F7FAFF);
         PlayerTextDrawSetOutline(playerid,FCAT_Preview[playerid][i],0);
         PlayerTextDrawSetSelectable(playerid,FCAT_Preview[playerid][i],1);
         PlayerTextDrawShow(playerid,FCAT_Preview[playerid][i]);

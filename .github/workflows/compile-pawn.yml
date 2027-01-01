@@ -230,7 +230,6 @@ jobs:
             "gamemodes/DATA/PRIVATE_VEHICLE.pwn",
             "gamemodes/DATA/TEXTDRAW.pwn",
             "gamemodes/DATA/ARHUD.pwn",
-            "scriptfiles/vehlist.txt",
             "include/mSelection.inc",
             "pawno/include/mSelection.inc",
             "gamemodes/DATA/TEXTDRAWCLICK.pwn",
@@ -374,7 +373,6 @@ jobs:
             "gamemodes/CMD/PLAYER.pwn",
             "include/mSelection.inc",
             "pawno/include/mSelection.inc",
-            "scriptfiles/vehlist.txt",
             "gamemodes/DATA/TEXTDRAWCLICK.pwn",
             "gamemodes/FACTION/CATALOG.pwn"
           )
