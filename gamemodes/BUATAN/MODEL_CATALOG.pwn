@@ -122,8 +122,7 @@ stock ModelCatalog_Render(playerid)
         else
         {
             PlayerTextDrawHide(playerid,ModelCatalogSlotBG[playerid][i]);
-            PlayerTextDrawHide(playerid,ModelCatalogSlotBG[playerid][i]);
-        PlayerTextDrawHide(playerid,ModelCatalogPreview[playerid][i]);
+            PlayerTextDrawHide(playerid,ModelCatalogPreview[playerid][i]);
             PlayerTextDrawHide(playerid,ModelCatalogId[playerid][i]);
         }
     }
@@ -153,6 +152,7 @@ stock ModelCatalog_Close(playerid)
     if(!ModelCatalogOpen[playerid]) return 0;
     for(new i;i<MODEL_CATALOG_PAGE_SIZE;i++)
     {
+        PlayerTextDrawHide(playerid,ModelCatalogSlotBG[playerid][i]);
         PlayerTextDrawHide(playerid,ModelCatalogPreview[playerid][i]);
         PlayerTextDrawHide(playerid,ModelCatalogId[playerid][i]);
     }
