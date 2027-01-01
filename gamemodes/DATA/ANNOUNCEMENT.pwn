@@ -87,6 +87,7 @@ stock Announcement_Show(const message[], const author[])
     TextDrawSetString(AnnouncementTD[5], authorText);
     if(AnnouncementTimer) KillTimer(AnnouncementTimer);
     for(new i; i < 8; i++) TextDrawShowForAll(AnnouncementTD[i]);
+    foreach(new playerid : Player) PlayerPlaySound(playerid,5201,0.0,0.0,0.0);
     AnnouncementTimer = SetTimer("Announcement_Hide", 6500, false);
     return 1;
 }
