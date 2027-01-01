@@ -116,7 +116,7 @@ stock DisplayContact(playerid)
     mysql_query(g_SQL,query);
     if(mysql_errno(g_SQL)) return Error(playerid,"Contacts gagal dimuat.");
     PhonebookContactCount[playerid]=0;
-    format(list,sizeof(list),"Name\\tNumber\\nAirdrop Nearby\\t-\\nAdd Contact\\t-\\n");
+    format(list,sizeof(list),"Name\tNumber\nAirdrop Nearby\t-\nAdd Contact\t-\n");
     new rows=cache_num_rows();
     if(rows>PHONEBOOK_MAX_CONTACTS) rows=PHONEBOOK_MAX_CONTACTS;
     for(new i;i<rows;i++)
@@ -124,7 +124,7 @@ stock DisplayContact(playerid)
         cache_get_value_name_int(i,"id",PhonebookContactIds[playerid][i]);
         cache_get_value_name(i,"cname",PhonebookContactNames[playerid][i],40);
         cache_get_value_name_int(i,"cnumber",PhonebookContactNumbers[playerid][i]);
-        format(line,sizeof(line),"%s\\t%d\\n",
+        format(line,sizeof(line),"%s\t%d\n",
             PhonebookContactNames[playerid][i],PhonebookContactNumbers[playerid][i]);
         strcat(list,line);
         PhonebookContactCount[playerid]++;
@@ -137,7 +137,7 @@ stock Phonebook_ShowActions(playerid,index)
     if(index<0||index>=PhonebookContactCount[playerid]) return DisplayContact(playerid);
     PhonebookSelected[playerid]=index;
     new detail[160];
-    format(detail,sizeof(detail),"Call\\nSend SMS\\nRename Contact\\nDelete Contact");
+    format(detail,sizeof(detail),"Call\nSend SMS\nRename Contact\nDelete Contact");
     return ShowPlayerDialog(playerid,PHONEBOOK_ACTION,DIALOG_STYLE_LIST,
         PhonebookContactNames[playerid][index],detail,"Select","Back");
 }
@@ -295,10 +295,19 @@ stock Phonebook_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             PhonebookAirdropFrom[playerid]=INVALID_PLAYER_ID;
             return Error(playerid,"Airdrop dibatalkan karena jarak sudah lebih dari 10 meter.");
         }
-        Phonebook_SaveContact(playerid,pData[sender][pName],pData[sender][pPhone],false);
-        Phonebook_SaveContact(sender,pData[playerid][pName],pData[playerid][pPhone],false);
-        Info(playerid,"Airdrop diterima. Kontak kedua pihak sedang disimpan.");
-        Info(sender,"Airdrop diterima oleh %s. Kontak kedua pihak sedang disimpan.",pData[playerid][pName]);
+        new bool:saveReceiver=!Phonebook_HasNumber(playerid,pData[sender][pPhone]) &&
+            Player_ContactCount(playerid)<PHONEBOOK_MAX_CONTACTS;
+        new bool:saveSender=!Phonebook_HasNumber(sender,pData[playerid][pPhone]) &&
+            Player_ContactCount(sender)<PHONEBOOK_MAX_CONTACTS;
+        if(saveReceiver) Phonebook_SaveContact(playerid,pData[sender][pName],pData[sender][pPhone],false);
+        else Info(playerid,"Nomor pengirim sudah tersimpan atau Contacts kamu penuh.");
+        if(saveSender) Phonebook_SaveContact(sender,pData[playerid][pName],pData[playerid][pPhone],false);
+        else Info(sender,"Nomor penerima sudah tersimpan atau Contacts kamu penuh.");
+        if(!saveReceiver&&!saveSender)
+        {
+            Info(playerid,"Tidak ada kontak baru yang perlu disimpan.");
+            Info(sender,"Tidak ada kontak baru yang perlu disimpan.");
+        }
         PhonebookAirdropFrom[playerid]=INVALID_PLAYER_ID;
         PhonebookAirdropFromDB[playerid]=0;
         return 1;
