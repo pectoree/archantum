@@ -213,6 +213,7 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $packageRoot = Join-Path $PWD "build/faction-patch"
+          $compileLog = Get-Content "build/gamemodes/arch.log" -Raw
           $files = @(
             "gamemodes/BUATAN/MODEL_CATALOG.pwn",
             "gamemodes/BUATAN/PAYTOLL.pwn",
@@ -247,6 +248,8 @@ jobs:
             "Announcement: supplied 8 TextDraw design integrated into /ann with timed hide.",
             "Auto Tow: supplied 17 TextDraw design, /ainsurance minute countdown, persistent vehicle state reused through existing Insurance claim path.",
             "Toll: supplied 32 TextDraw design integrated with existing payment handler; price is current server cost.",
+            "Compiler output:",
+            $compileLog.Trim(),
             "Production hosting: NOT DEPLOYED from this branch; server restart and live deployment remain unverified.",
             "Database migration: none required for these seven UI/vehicle-state changes.",
             "Runtime Android/PC UI, toll payment, Auto Tow DB behavior and /claimpv: NOT VERIFIED in live server."
