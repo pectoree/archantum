@@ -151,7 +151,7 @@ stock FactionServices_OpenPoint(playerid)
 CMD:pservice(playerid,params[])
 {
     #pragma unused params
-    return FactionServices_OpenPoint(playerid);
+    return PhoneApps_PublicOpen(playerid);
 }
 CMD:publicservice(playerid,params[])
 {
@@ -166,7 +166,7 @@ CMD:services(playerid,params[])
 CMD:fservice(playerid,params[])
 {
     #pragma unused params
-    return FactionServices_OpenStaff(playerid);
+    return PhoneApps_FactionMenu(playerid);
 }
 forward FactionServices_OnPoint(playerid,playerdbid);
 public FactionServices_OnPoint(playerid,playerdbid)

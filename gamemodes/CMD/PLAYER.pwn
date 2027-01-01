@@ -2904,9 +2904,10 @@ CMD:t(playerid, params[])
 stock Phone_ShowMenu(playerid, const baseMenu[])
 {
     new menu[512];
-    format(menu,sizeof(menu),"%s\nMyInvoice%s%s",baseMenu,
+    format(menu,sizeof(menu),"%s\nMyInvoice%s%s\nService%s",baseMenu,
         pData[playerid][pBankRek]>0?"\nPaycheck":"",
-        pData[playerid][pRadarIns]>0?"\nFishing":"");
+        pData[playerid][pRadarIns]>0?"\nFishing":"",
+        pData[playerid][pFaction]>0?"\nMyFaction":"");
     return ShowPlayerDialog(playerid,DIALOG_PHONE,DIALOG_STYLE_LIST,"Phone",menu,"Select","Exit");
 }
 
@@ -3013,6 +3014,8 @@ CMD:p(playerid, params[])
 			pData[ii][pPhoneCredit]--;
 			
 			pData[playerid][pCall] = ii;
+			SetPVarInt(playerid,"phone_call",ii);
+			SetPVarInt(ii,"phone_call",playerid);
 			SendClientMessageEx(ii, COLOR_YELLOW, "[CELLPHONE] "WHITE_E"phone is connected, type '/hu' to stop!");
 			SendClientMessageEx(playerid, COLOR_YELLOW, "[CELLPHONE] "WHITE_E"phone is connected, type '/hu' to stop!");
 			SetPlayerSpecialAction(playerid, SPECIAL_ACTION_USECELLPHONE);
@@ -3029,6 +3032,8 @@ CMD:hu(playerid, params[])
 		return Error(playerid, "Anda tidak dapat melakukan ini jika sedang berada di OOC Zone");
 
 	new caller = pData[playerid][pCall];
+	SetPVarInt(playerid,"phone_call",INVALID_PLAYER_ID);
+	if(caller>=0&&caller<MAX_PLAYERS&&IsPlayerConnected(caller)) SetPVarInt(caller,"phone_call",INVALID_PLAYER_ID);
 	if(IsPlayerConnected(caller) && caller != INVALID_PLAYER_ID)
 	{
 		new ppid = pData[playerid][pGetPAYPHONEID], ppoid = pData[caller][pGetPAYPHONEID];

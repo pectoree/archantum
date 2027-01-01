@@ -75,6 +75,10 @@ forward FactionColor_OnClick(playerid,playertextid);
 forward FactionColor_Cancel(playerid);
 forward Profile_HandleDialog(playerid, dialogid, response, listitem, inputtext[]);
 forward Profile_BeginCreate(playerid, const charname[]);
+forward PhoneApps_Init();
+forward PhoneApps_PublicOpen(playerid);
+forward PhoneApps_FactionMenu(playerid);
+forward PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
 #include <PreviewModelDialog>
 
 //#include <nex-ac>
@@ -1524,6 +1528,7 @@ public LoadLunarSystem(playerid)
 #include "BUATAN\PAJAK.pwn"
 #include "BUATAN\BILLS.pwn"
 #include "BUATAN\PHONEBOOK.pwn"
+#include "BUATAN\PHONE_APPS.pwn"
 #include "BUATAN\GARKOT.pwn"
 #include "BUATAN\SIGNAL.pwn"
 #include "BUATAN\INVENTORY.pwn"
@@ -1943,6 +1948,7 @@ public PDialog_OnGameModeInit()
 		return 1;
 	}
 	print("MySQL connection is successful.");
+	PhoneApps_Init();
 
 	Interior_LoadInstances();
 
@@ -3000,32 +3006,7 @@ public OnPlayerText(playerid, text[])
 			}
 		}
 	}
-	if(pData[playerid][pCall] != INVALID_PLAYER_ID)
-	{
-		// Anti-Caps
-		if(GetPVarType(playerid, "Caps"))
-			UpperToLower(text);
-
-		new lstr[1024], caller = pData[playerid][pCall];
-		if(pData[playerid][pGetPAYPHONEID] != -1)
-		{
-			SendClientMessageEx(pData[playerid][pCall], COLOR_YELLOW, "[CELLPHONE] "WHITE_E"%s.", text);
-			format(lstr, sizeof(lstr), "[PayPhone] %s says: %s", ReturnName(playerid), text);
-		}
-		else if(pData[caller][pGetPAYPHONEID] != -1)
-		{
-			SendClientMessageEx(caller, COLOR_YELLOW, "[PAYPHONE] "WHITE_E"%s.", text);
-			format(lstr, sizeof(lstr), "[CellPhone] %s says: %s", ReturnName(playerid), text);
-		}
-		else
-		{
-			SendClientMessageEx(pData[playerid][pCall], COLOR_YELLOW, "[CELLPHONE] "WHITE_E"%s.", text);
-			format(lstr, sizeof(lstr), "[CellPhone] %s says: %s", ReturnName(playerid), text);
-		}
-		ProxDetector(10, playerid, lstr, 0xE6E6E6E6, 0xC8C8C8C8, 0xAAAAAAAA, 0x8C8C8C8C, 0x6E6E6E6E);
-		SetPlayerChatBubble(playerid, text, COLOR_WHITE, 10.0, 3000);
-		return 0;
-	}
+	if(pData[playerid][pCall] != INVALID_PLAYER_ID) return 0;
 	else
 	{
 		// Anti-Caps

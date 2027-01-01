@@ -5,6 +5,7 @@ forward BoxItem_ShowNearestGPS(playerid);
 //----------[ Dialog Login Register]----------
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
     if(AdminCoords_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Paycheck_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
     if(Profile_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
@@ -15541,7 +15542,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                 ShowPlayerDialog(playerid, 0x7F54, DIALOG_STYLE_LIST, "Fishing APK", "High Radar\nCek Radar\nFishing Point", "Pilih", "Kembali");
                 return 1;
             }
-			switch(listitem)
+            new serviceItem = radarItem + (pData[playerid][pRadarIns] > 0 ? 1 : 0);
+            if(listitem == serviceItem) return PhoneApps_PublicOpen(playerid);
+            if(pData[playerid][pFaction] > 0 && listitem == serviceItem + 1)
+                return PhoneApps_FactionMenu(playerid);
+            			switch(listitem)
 			{
 				case 0:
 				{
