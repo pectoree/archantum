@@ -65,6 +65,7 @@ forward PhoneUI_HideMain(playerid);
 
 stock PhoneUI_Init()
 {
+    PhoneDevice_Init();
     mysql_tquery(g_SQL,
         "CREATE TABLE IF NOT EXISTS arch_phone_apps (owner_id INT NOT NULL,app_key VARCHAR(24) NOT NULL,installed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(owner_id,app_key),KEY idx_phone_app_key(app_key))");
     mysql_tquery(g_SQL,
@@ -134,6 +135,7 @@ public PhoneUI_WaterTick()
 }
 stock PhoneUI_Disconnect(playerid)
 {
+    PhoneDevice_Hide(playerid);
     PhoneUIWaterSince[playerid]=0;
     PhoneUIWaterDamaged[playerid]=0;
     PhoneUI_HideMain(playerid);
@@ -317,7 +319,7 @@ stock PhoneUI_RenderMain(playerid)
 stock PhoneUI_CloseMain(playerid)
 {
     if(!PhoneUIMainOpen[playerid]) return 0;
-    return PhoneUI_HideMain(playerid);
+    return PhoneDevice_Hide(playerid);
 }
 
 stock PhoneUI_HandleClick(playerid,PlayerText:clicked)
@@ -376,7 +378,7 @@ stock PhoneUI_ShowMain(playerid)
         PhoneUI_AddMain(playerid,PUI_MAIN_NEWS,"News Agency");
     if(pData[playerid][pRadarIns]>0)
         PhoneUI_AddMain(playerid,PUI_MAIN_FISHING,"Fishing Radar");
-    return PhoneUI_RenderMain(playerid);
+    return PhoneDevice_Show(playerid);
 }
 stock PhoneUI_AddStore(playerid,appid,const label[],bool:installed,list[])
 {
