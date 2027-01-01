@@ -212,6 +212,7 @@ jobs:
             "gamemodes/DATA/DIALOG.pwn",
             "gamemodes/DATA/FUNCTION.pwn",
             "gamemodes/DATA/PROFILE.pwn",
+            "gamemodes/DATA/PRIVATE_VEHICLE.pwn",
             "gamemodes/DATA/TEXTDRAW.pwn",
             "gamemodes/DATA/TEXTDRAWCLICK.pwn",
             "gamemodes/FACTION/SERVICES.pwn",

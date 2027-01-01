@@ -5,6 +5,11 @@ forward BoxItem_ShowNearestGPS(playerid);
 //----------[ Dialog Login Register]----------
 public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 {
+    if(dialogid == STARTERPACK_DIALOG)
+    {
+        if(!response) return 1;
+        return StarterPack_Claim(playerid,listitem+1);
+    }
     if(Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
     if(PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
     if(AdminCoords_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;

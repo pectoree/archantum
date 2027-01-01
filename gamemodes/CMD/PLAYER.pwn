@@ -1,26 +1,61 @@
 //-------------[ Player Commands ]-------------//
+#define STARTERPACK_DIALOG (0x7E40)
+
 CMD:claimsp(playerid, params[])
 {
-	if(pData[playerid][pStarterPack] != 0) return ShowNotifError(playerid, "Kamu sudah mengambil starterpack", 5000);
-	{
-		pData[playerid][pStarterPack] += 1;
-		GivePlayerMoneyEx(playerid, 500);
+    #pragma unused params
+    if(pData[playerid][pStarterPack] != 0)
+        return ShowNotifError(playerid, "Kamu sudah mengambil starter package.", 5000);
+    return ShowPlayerDialog(playerid, STARTERPACK_DIALOG, DIALOG_STYLE_LIST,
+        "Archantum | Starter Package",
+        "Sanchez Package | $10,000\nSadler Package | $5,000\nHauling Package | $2,000",
+        "Select", "Close");
+}
 
-		Inventory_Add(playerid, "Sprunk", 2958, 10);
-		Inventory_Add(playerid, "Snack", 2768, 10);
+stock StarterPack_Claim(playerid, package)
+{
+    if(!IsPlayerConnected(playerid) || !pData[playerid][IsLoggedIn])
+        return Error(playerid, "Kamu harus login untuk mengambil starter package.");
+    if(pData[playerid][pStarterPack] != 0)
+        return ShowNotifError(playerid, "Kamu sudah mengambil starter package.", 5000);
+    if(package < 1 || package > 3)
+        return Error(playerid, "Pilihan starter package tidak valid.");
 
-		new cQuery[1024], modelid = 462, color1 = 1, color2 = 0, rental;
-		new Float:x,Float:y,Float:z, Float:a;
+    new modelid, money, medicine, bandage;
+    switch(package)
+    {
+        case 1: { modelid = 468; money = 10000; medicine = 5; bandage = 10; }
+        case 2: { modelid = 543; money = 5000; medicine = 3; bandage = 5; }
+        case 3: { modelid = 515; money = 2000; medicine = 3; bandage = 5; }
+    }
 
-		GetPlayerPos(playerid, x, y, z);
-		GetPlayerFacingAngle(playerid, a);
+    // The package is one-time per character. 1-day vehicle rental preserves
+    // the original starter vehicle duration; rewards match the selected tier.
+    pData[playerid][pStarterPack] = package;
+    GivePlayerMoneyEx(playerid, money);
+    Inventory_Add(playerid, "Medicine", 1575, medicine);
+    Inventory_Add(playerid, "Snack", 2768, 10);
+    Inventory_Add(playerid, "Water", 2958, 10);
+    Inventory_Add(playerid, "Bandage", 11747, bandage);
+    Inventory_Add(playerid, "Antidepressant", 1575, package == 1 ? 5 : 3);
+    pData[playerid][pVip] = 1;
+    pData[playerid][pVipTime] = gettime() + (7 * 86400);
+    UpdatePlayerData(playerid);
 
-		rental = gettime() + (1 * 86400);
-
-		mysql_format(g_SQL, cQuery, sizeof(cQuery), "INSERT INTO `vehicle` (`owner`, `model`, `color1`, `color2`, `price`, `x`, `y`, `z`, `a`, `rental`) VALUES (%d, %d, %d, %d, %d, '%f', '%f', '%f', '%f', '%d')", pData[playerid][pID], modelid, color1, color2, 0, x, y, z, a, rental);
-		mysql_tquery(g_SQL, cQuery, "OnVehStarterPack", "ddddddffffd", playerid, pData[playerid][pID], modelid, color1, color2, 0, x, y, z, a, rental);
-	}
-	return 1;
+    new query[512], color1 = 1, color2 = 0, rental;
+    new Float:x, Float:y, Float:z, Float:a;
+    GetPlayerPos(playerid,x,y,z);
+    GetPlayerFacingAngle(playerid,a);
+    rental = gettime() + 86400;
+    mysql_format(g_SQL,query,sizeof(query),
+        "INSERT INTO `vehicle` (`owner`,`model`,`color1`,`color2`,`price`,`x`,`y`,`z`,`a`,`rental`) VALUES (%d,%d,%d,%d,0,'%f','%f','%f','%f','%d')",
+        pData[playerid][pID],modelid,color1,color2,x,y,z,a,rental);
+    mysql_tquery(g_SQL,query,"OnVehStarterPack","ddddddffffd",
+        playerid,pData[playerid][pID],modelid,color1,color2,0,x,y,z,a,rental);
+    Info(playerid,"Starter Package %s diklaim: kendaraan, uang %s, Medicine %d, Snack 10, Water 10, Bandage %d, Antidepressant %d, VIP 1 selama 7 hari.",
+        package==1?("Sanchez"):package==2?("Sadler"):("Hauling"),
+        FormatMoney(money),medicine,bandage,package==1?5:3);
+    return 1;
 }
 
 CMD:setnumber(playerid, params[])

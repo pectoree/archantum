@@ -973,7 +973,7 @@ function OnVehStarterPack(playerid, pid, model, color1, color2, cost, Float:x, F
 	}
 	Iter_Add(PVehicles, i);
 	OnPlayerVehicleRespawn(i);
-	Servers(playerid, "Kamu telah berhasil mengclaim starterpack berupa uang "GREEN_LIGHT"$80"WHITE_E", snack, sprunk dan kendaraan sepeda 1 days");
+	Servers(playerid, "Kendaraan starter package berhasil ditambahkan ke daftar kendaraan kamu.");
 	return 1;
 }
 
