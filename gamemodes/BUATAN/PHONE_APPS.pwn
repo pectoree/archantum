@@ -116,14 +116,14 @@ public PhoneApps_OnOwnerHistory(playerid,playerdbid)
         cache_get_value_name(i,"created_at",PhoneAppsOwnerDate[playerid][i],32);
         if(PhoneAppsOwnerStatus[playerid][i]==0) format(statusText,sizeof(statusText),"Waiting");
         else format(statusText,sizeof(statusText),"Replied");
-        format(line,sizeof(line),"%s\\t%s\\t%s\\t%s\\n",
+        format(line,sizeof(line),"%s\t%s\t%s\t%s\n",
             PhoneAppsOwnerKind[playerid][i],PhoneAppsOwnerFaction[playerid][i],statusText,PhoneAppsOwnerDate[playerid][i]);
         strcat(list,line);
         PhoneAppsOwnerCount[playerid]++;
     }
     if(!PhoneAppsOwnerCount[playerid])
         return ShowPlayerDialog(playerid,PAPP_PUBLIC_HISTORY,DIALOG_STYLE_MSGBOX,"Service | My Reports","Belum ada Report atau Ask yang pernah kamu kirim.","Refresh","Close");
-    format(line,sizeof(line),"Type\\tFaction\\tStatus\\tDate\\n%s",list);
+    format(line,sizeof(line),"Type\tFaction\tStatus\tDate\n%s",list);
     return ShowPlayerDialog(playerid,PAPP_PUBLIC_HISTORY,DIALOG_STYLE_TABLIST_HEADERS,"Service | My Reports",line,"Detail","Close");
 }
 stock PhoneApps_ShowOwnerDetail(playerid,index)
@@ -133,17 +133,17 @@ stock PhoneApps_ShowOwnerDetail(playerid,index)
     new body[1400],statusText[24];
     if(PhoneAppsOwnerStatus[playerid][index]==0) format(statusText,sizeof(statusText),"Waiting for reply");
     else format(statusText,sizeof(statusText),"Replied");
-    format(body,sizeof(body),"Type: %s\\nFaction: %s\\nDate: %s\\nStatus: %s\\n\\nYour message:\\n%s",
+    format(body,sizeof(body),"Type: %s\nFaction: %s\nDate: %s\nStatus: %s\n\nYour message:\n%s",
         PhoneAppsOwnerKind[playerid][index],PhoneAppsOwnerFaction[playerid][index],
         PhoneAppsOwnerDate[playerid][index],statusText,PhoneAppsOwnerBody[playerid][index]);
     if(PhoneAppsOwnerStatus[playerid][index]>0)
     {
-        strcat(body,"\\n\\nReply by: ");
+        strcat(body,"\n\nReply by: ");
         strcat(body,PhoneAppsOwnerRepliedBy[playerid][index]);
-        strcat(body,"\\nReply:\\n");
+        strcat(body,"\nReply:\n");
         strcat(body,PhoneAppsOwnerReply[playerid][index]);
     }
-    else strcat(body,"\\n\\nFaction belum mengirim balasan.");
+    else strcat(body,"\n\nFaction belum mengirim balasan.");
     return ShowPlayerDialog(playerid,PAPP_PUBLIC_DETAIL,DIALOG_STYLE_MSGBOX,"Service | Report Detail",body,"Back","Close");
 }
 
