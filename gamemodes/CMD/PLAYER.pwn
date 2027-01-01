@@ -1,3 +1,5 @@
+#define MODEL_CATALOG_SKIN 1
+#define MODEL_CATALOG_VEHICLE 2
 //-------------[ Player Commands ]-------------//
 #define STARTERPACK_DIALOG (0x7E40)
 
