@@ -301,9 +301,8 @@ stock Profile_BeginCreate(playerid, const charname[])
     pData[playerid][pHeight] = 0;
     pData[playerid][pWeight] = 0;
     pData[playerid][pGender] = 0;
-    ShowPlayerDialog(playerid, DIALOG_PROFILE_CREATE_DOB, DIALOG_STYLE_INPUT,
-        "Create Character | Date of Birth", "Masukkan tanggal lahir dengan format DD/MM/YYYY:", "Next", "Cancel");
-    return 1;
+    pData[playerid][pSkin] = 59;
+    return RegisterUI_Show(playerid);
 }
 
 #define PROFILE_COUNTRY_PAGE 14
@@ -378,7 +377,7 @@ Profile_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
 {
     if(dialogid == DIALOG_PROFILE_CREATE_DOB)
     {
-        if(!response) return MySQL_LoadUcpCharacter(playerid);
+        if(!response) return RegisterUI_Show(playerid);
         new d, m, y, year, month, day;
         getdate(year, month, day);
         static const monthDays[] = {31,29,31,30,31,30,31,31,30,31,30,31};
@@ -390,21 +389,17 @@ Profile_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
             return 1;
         }
         format(pData[playerid][pAge], 50, "%02d/%02d/%04d", d, m, y);
-        Profile_CountryOpen(playerid);
-        return 1;
+        return RegisterUI_Show(playerid);
     }
     if(dialogid == DIALOG_PROFILE_CREATE_ORIGIN)
     {
-        if(!response) return ShowPlayerDialog(playerid, DIALOG_PROFILE_CREATE_DOB, DIALOG_STYLE_INPUT,
-            "Create Character | Date of Birth", "Masukkan tanggal lahir dengan format DD/MM/YYYY:", "Next", "Cancel");
+        if(!response) return RegisterUI_Show(playerid);
         new shown=ProfileCountryShown[playerid],start=ProfileCountryPage[playerid]*PROFILE_COUNTRY_PAGE;
         if(listitem>=0&&listitem<shown)
         {
             new countryIndex=ProfileCountryResults[playerid][start+listitem];
             format(pData[playerid][pOrigin],48,"%s",ProfileCountryNames[countryIndex]);
-            ShowPlayerDialog(playerid,DIALOG_PROFILE_CREATE_WEIGHT,DIALOG_STYLE_INPUT,
-                "Create Character | Weight","Masukkan berat karakter dalam kg (20-300):","Next","Back");
-            return 1;
+            return RegisterUI_Show(playerid);
         }
         if(listitem==shown)
             return ShowPlayerDialog(playerid,DIALOG_PROFILE_COUNTRY_SEARCH,DIALOG_STYLE_INPUT,
@@ -429,8 +424,7 @@ Profile_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
     }
     if(dialogid == DIALOG_PROFILE_CREATE_WEIGHT)
     {
-        if(!response) return ShowPlayerDialog(playerid, DIALOG_PROFILE_CREATE_ORIGIN, DIALOG_STYLE_INPUT,
-            "Create Character | Origin", "Search / masukkan nama negara asal karakter:", "Next", "Back");
+        if(!response) return RegisterUI_Show(playerid);
         new value = strval(inputtext);
         if(value < 20 || value > 300)
         {
@@ -439,14 +433,11 @@ Profile_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
             return 1;
         }
         pData[playerid][pWeight] = value;
-        ShowPlayerDialog(playerid, DIALOG_PROFILE_CREATE_HEIGHT, DIALOG_STYLE_INPUT,
-            "Create Character | Height", "Masukkan tinggi karakter dalam cm (100-250):", "Next", "Back");
-        return 1;
+        return RegisterUI_Show(playerid);
     }
     if(dialogid == DIALOG_PROFILE_CREATE_HEIGHT)
     {
-        if(!response) return ShowPlayerDialog(playerid, DIALOG_PROFILE_CREATE_WEIGHT, DIALOG_STYLE_INPUT,
-            "Create Character | Weight", "Masukkan berat karakter dalam kg (20-300):", "Next", "Back");
+        if(!response) return RegisterUI_Show(playerid);
         new value = strval(inputtext);
         if(value < 100 || value > 250)
         {
@@ -456,9 +447,7 @@ Profile_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
         }
         pData[playerid][pHeight] = value;
         format(pData[playerid][pEthnic], 24, "Other");
-        ShowPlayerDialog(playerid, DIALOG_GENDER, DIALOG_STYLE_LIST,
-            "Gender", "1. Male/Laki-Laki\n2. Female/Perempuan", "Pilih", "Batal");
-        return 1;
+        return RegisterUI_Show(playerid);
     }
     if(dialogid == DIALOG_PROFILE_CARD_MENU)
     {

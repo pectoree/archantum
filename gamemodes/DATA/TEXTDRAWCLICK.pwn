@@ -8,6 +8,7 @@ public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
     CallLocalFunction("FishCenter_HandleAdminClick","dd",playerid,_:playertextid);
 
     if(LoginUI_HandleClick(playerid,playertextid)) return 1;
+    if(RegisterUI_HandleClick(playerid,playertextid)) return 1;
     return 1;
 }
 
@@ -17,6 +18,7 @@ hook OnPlayerDisconnect(playerid,reason)
     FactionCatalog_Reset(playerid);
     FactionUI_Cancel(playerid);
     FactionColor_Cancel(playerid);
+    RegisterUI_Reset(playerid);
     CallLocalFunction("FactionActivity_Disconnect","d",playerid);
     return 1;
 }

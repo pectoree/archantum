@@ -83,6 +83,12 @@ forward LoginUI_Create(playerid);
 forward LoginUI_Show(playerid);
 forward LoginUI_Hide(playerid);
 forward LoginUI_HandleClick(playerid, PlayerText:clicked);
+forward RegisterUI_Create(playerid);
+forward RegisterUI_Show(playerid);
+forward RegisterUI_Hide(playerid);
+forward RegisterUI_Reset(playerid);
+forward RegisterUI_HandleClick(playerid,PlayerText:clicked);
+forward MySQL_CheckCharacterCreate(playerid,const charname[]);
 #include <PreviewModelDialog>
 
 //#include <nex-ac>
@@ -1534,6 +1540,7 @@ public LoadLunarSystem(playerid)
 #include "BUATAN\PHONEBOOK.pwn"
 #include "BUATAN\PHONE_APPS.pwn"
 #include "BUATAN\LOGIN_UI.pwn"
+#include "BUATAN\REGISTER_UI.pwn"
 #include "BUATAN\GARKOT.pwn"
 #include "BUATAN\SIGNAL.pwn"
 #include "BUATAN\INVENTORY.pwn"

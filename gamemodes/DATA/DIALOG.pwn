@@ -306,11 +306,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	{
 		if(response)
 		{
+			if(pData[playerid][pSkin] < 1) pData[playerid][pSkin] = (pData[playerid][pGender] == 2 ? 193 : 59);
 			switch(listitem+1)
 			{
 				case 1:
 				{
-					pData[playerid][pSkin] = 137;
 
 					pData[playerid][pPosX] = 822.71;
 					pData[playerid][pPosY] = -1347.60;
@@ -323,7 +323,6 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 2:
 				{
-					pData[playerid][pSkin] = 137;
 
 					pData[playerid][pPosX] = 1743.01;
 					pData[playerid][pPosY] = -1860.74;
@@ -336,7 +335,6 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 3:
 				{
-					pData[playerid][pSkin] = 137;
 
 					pData[playerid][pPosX] = 1817.25;
 					pData[playerid][pPosY] = -1371.02;
