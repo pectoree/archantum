@@ -1,7 +1,7 @@
 // Archantum Phone device shell based on the supplied tdphone.txt layout.
 new Text:PhoneMeiza[183];
 new bool:PhoneDeviceReady;
-new bool:PhoneDeviceVisible[MAX_PLAYERS];
+new bool:PhoneDeviceVisible[MAX_PLAYERS],bool:PhoneDevicePlayerCreated[MAX_PLAYERS];
 new PlayerText:PhoneDeviceAppLabel[MAX_PLAYERS][12];
 new PlayerText:PhoneDevicePrev[MAX_PLAYERS],PhoneDeviceNext[MAX_PLAYERS],PhoneDevicePage[MAX_PLAYERS];
 
@@ -1870,7 +1870,7 @@ PhoneMeiza[0] = TextDrawCreate(485.000, 360.000, "LD_BEAT:chit");
 
 stock PhoneDevice_CreatePlayer(playerid)
 {
-    if(PhoneDeviceVisible[playerid]) return 1;
+    if(PhoneDevicePlayerCreated[playerid]) return 1;
     new Float:x[12]={517.0,540.0,562.5,585.0,517.0,540.0,562.5,585.0,518.0,541.0,564.0,587.0};
     new Float:y[12]={185.0,185.0,185.0,185.0,220.0,220.0,220.0,220.0,391.0,391.0,391.0,391.0};
     for(new i;i<12;i++)
@@ -1900,6 +1900,7 @@ stock PhoneDevice_CreatePlayer(playerid)
     PlayerTextDrawLetterSize(playerid,PhoneDeviceNext[playerid],0.10,0.5);
     PlayerTextDrawColor(playerid,PhoneDeviceNext[playerid],0xD69E36FF);
     PlayerTextDrawSetSelectable(playerid,PhoneDeviceNext[playerid],1);
+    PhoneDevicePlayerCreated[playerid]=true;
     return 1;
 }
 
@@ -1984,6 +1985,22 @@ stock PhoneDevice_HandleClick(playerid,Text:clickedid)
     if(appIndex>=PhoneUIAppCount[playerid]) return 1;
     PhoneDevice_Hide(playerid);
     return PhoneUI_HandleDialog(playerid,PHONE_UI_MAIN,1,appIndex,"");
+}
+
+stock PhoneDevice_Reset(playerid)
+{
+    if(PhoneDeviceVisible[playerid]) PhoneDevice_Hide(playerid);
+    if(PhoneDevicePlayerCreated[playerid])
+    {
+        for(new i;i<12;i++) PlayerTextDrawDestroy(playerid,PhoneDeviceAppLabel[playerid][i]);
+        PlayerTextDrawDestroy(playerid,PhoneDevicePrev[playerid]);
+        PlayerTextDrawDestroy(playerid,PhoneDevicePage[playerid]);
+        PlayerTextDrawDestroy(playerid,PhoneDeviceNext[playerid]);
+    }
+    PhoneDevicePlayerCreated[playerid]=false;
+    PhoneDeviceVisible[playerid]=false;
+    PhoneUIMainOpen[playerid]=false;
+    return 1;
 }
 
 stock PhoneDevice_HandlePlayerClick(playerid,PlayerText:clicked)
