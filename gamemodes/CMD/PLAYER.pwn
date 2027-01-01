@@ -340,7 +340,7 @@ CMD:calculate(playerid, params[])
 		return Error(playerid, "Anda tidak memiliki Ponsel!");
 
 	if(pData[playerid][pUsePhone] == 0) 
-		return Error(playerid, "Handphone anda mati nyalakan terlebih dahulu (/togphone)");
+		return Error(playerid, "Handphone anda mati. Nyalakan melalui tombol Power di perangkat.");
 
 	if(sscanf(params, "fcf", value1, option, value2))
 	{
@@ -448,27 +448,6 @@ CMD:donate(playerid)
     strcat(line3, ""WHITE_E"Note: "RED_E"Pembayaran Via Dana/Gopay/LinkAja/Ovo/ShopeePay/Pulsa Telkomsel!\n\n");
  	strcat(line3, ""WHITE_E"CMD GOLDSHOP: "RED_E"Gunakan CMD /gshop untuk melihat beberapa list yg disediakan!\n\n");
 	ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""ORANGE_E"Archantum Roleplay"WHITE_E"DONATE LIST", line3, "Okay", "");
-	return 1;
-}
-
-CMD:togphone(playerid)
-{
-	if(IsAtEvent[playerid] == 1)
-		return Error(playerid, "Anda sedang mengikuti event & tidak bisa melakukan ini");
-
-	if(Inventory_Count(playerid, "Phone") < 1)
-		return ShowNotifError(playerid, "Kamu tidak memilik phone!", 10000);
-
-	if(pData[playerid][pUsePhone] == 0)
-	{
-		pData[playerid][pUsePhone] = 1;
-		Servers(playerid, "Berhasil menyalakan Handphone");
-	}
-	else
-	{
-		pData[playerid][pUsePhone] = 0;
-		Servers(playerid, "Berhasil mematikan Handphone");
-	}
 	return 1;
 }
 
