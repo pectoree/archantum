@@ -10,6 +10,10 @@
 #define PHONE_UI_SETTINGS 0x7E39
 #define PHONE_UI_YELLOW 0x7E3A
 #define PHONE_UI_ABOUT 0x7E3B
+#define PHONE_UI_AIRDROP_TARGET 0x7E3C
+#define PHONE_UI_AIRDROP_ITEMS 0x7E3D
+#define PHONE_UI_AIRDROP_AMOUNT 0x7E3E
+#define PUI_AIRDROP_TARGET_LIMIT 20
 
 #define PUI_MAIN_CALL 0
 #define PUI_MAIN_SMS 1
@@ -56,6 +60,12 @@ new PhoneUISmsBody[MAX_PLAYERS][PUI_SMS_LIMIT][51];
 new PhoneUISmsDate[MAX_PLAYERS][PUI_SMS_LIMIT][24];
 new PhoneUISmsReplyPhone[MAX_PLAYERS];
 new PhoneUIWaterSince[MAX_PLAYERS],PhoneUIWaterDamaged[MAX_PLAYERS];
+new PhoneUIAirdropTargets[MAX_PLAYERS][PUI_AIRDROP_TARGET_LIMIT];
+new PhoneUIAirdropTargetCount[MAX_PLAYERS];
+new PhoneUIAirdropSelectedTarget[MAX_PLAYERS];
+new PhoneUIAirdropItemSlots[MAX_PLAYERS][MAX_INVENTORY];
+new PhoneUIAirdropItemCount[MAX_PLAYERS];
+new PhoneUIAirdropSelectedSlot[MAX_PLAYERS];
 new PhoneUIWaterTimer;
 new bool:PhoneUIMainOpen[MAX_PLAYERS];
 new PhoneUIMainPage[MAX_PLAYERS];
@@ -150,6 +160,10 @@ stock PhoneUI_Disconnect(playerid)
     PhoneUISmsCount[playerid]=0;
     PhoneUISmsSelected[playerid]=0;
     PhoneUISmsReplyPhone[playerid]=0;
+    PhoneUIAirdropTargetCount[playerid]=0;
+    PhoneUIAirdropSelectedTarget[playerid]=INVALID_PLAYER_ID;
+    PhoneUIAirdropItemCount[playerid]=0;
+    PhoneUIAirdropSelectedSlot[playerid]=-1;
     PhoneUI_ResetInstalled(playerid);
     return 1;
 }
@@ -220,6 +234,62 @@ stock PhoneUI_CloseMain(playerid)
 {
     if(!PhoneUIMainOpen[playerid]) return 0;
     return PhoneDevice_Hide(playerid);
+}
+
+stock PhoneUI_ShowAirdrop(playerid)
+{
+    if(!PhoneUI_DeviceCheck(playerid)) return 1;
+    if(IsAtEvent[playerid]) return Error(playerid,"Airdrop tidak tersedia saat event berlangsung.");
+
+    PhoneUIAirdropTargetCount[playerid]=0;
+    new list[1200],line[96];
+    format(list,sizeof(list),"Nearby Player\n");
+    foreach(new targetid:Player)
+    {
+        if(targetid==playerid || !IsPlayerConnected(targetid) || !pData[targetid][IsLoggedIn])
+            continue;
+        if(!IsPlayerNearPlayer(playerid,targetid,6.0))
+            continue;
+        if(PhoneUIAirdropTargetCount[playerid]>=PUI_AIRDROP_TARGET_LIMIT)
+            break;
+        PhoneUIAirdropTargets[playerid][PhoneUIAirdropTargetCount[playerid]++]=targetid;
+        format(line,sizeof(line),"%s (ID: %d)\n",pData[targetid][pName],targetid);
+        strcat(list,line,sizeof(list));
+    }
+    if(PhoneUIAirdropTargetCount[playerid]<1)
+        return Error(playerid,"Tidak ada pemain dalam jarak 6 meter untuk Airdrop.");
+    return ShowPlayerDialog(playerid,PHONE_UI_AIRDROP_TARGET,DIALOG_STYLE_LIST,
+        "Phone | AidDrop - Select Player",list,"Next","Cancel");
+}
+
+stock PhoneUI_ShowAirdropItems(playerid)
+{
+    new target=PhoneUIAirdropSelectedTarget[playerid];
+    if(target<0 || target>=MAX_PLAYERS || !IsPlayerConnected(target) ||
+        !pData[target][IsLoggedIn] || target==playerid ||
+        !IsPlayerNearPlayer(playerid,target,6.0))
+        return Error(playerid,"Pemain tujuan sudah tidak berada di dekatmu.");
+
+    PhoneUIAirdropItemCount[playerid]=0;
+    new list[2048],line[112],itemName[32];
+    format(list,sizeof(list),"Item\tAvailable\n");
+    for(new slot;slot<MAX_INVENTORY;slot++)
+    {
+        if(!InventoryData[playerid][slot][invExists] ||
+            InventoryData[playerid][slot][invQuantity]<1)
+            continue;
+        strunpack(itemName,InventoryData[playerid][slot][invItem]);
+        if((!strcmp(itemName,"Backpack",true)||!strcmp(itemName,"Tas",true)) &&
+            Inv_BagExtraUsed(playerid))
+            continue;
+        PhoneUIAirdropItemSlots[playerid][PhoneUIAirdropItemCount[playerid]++]=slot;
+        format(line,sizeof(line),"%s\t%d\n",itemName,InventoryData[playerid][slot][invQuantity]);
+        strcat(list,line,sizeof(list));
+    }
+    if(PhoneUIAirdropItemCount[playerid]<1)
+        return Error(playerid,"Tidak ada item yang bisa dikirim melalui Airdrop.");
+    return ShowPlayerDialog(playerid,PHONE_UI_AIRDROP_ITEMS,DIALOG_STYLE_TABLIST_HEADERS,
+        "Phone | AidDrop - Select Item",list,"Select","Back");
 }
 
 stock PhoneUI_ShowMain(playerid)
@@ -452,6 +522,82 @@ stock PhoneUI_ShowYellow(playerid)
 
 stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    if(dialogid==PHONE_UI_AIRDROP_TARGET)
+    {
+        if(!response) return PhoneUI_ShowMain(playerid);
+        if(listitem<0||listitem>=PhoneUIAirdropTargetCount[playerid])
+            return PhoneUI_ShowAirdrop(playerid);
+        PhoneUIAirdropSelectedTarget[playerid]=PhoneUIAirdropTargets[playerid][listitem];
+        return PhoneUI_ShowAirdropItems(playerid);
+    }
+    if(dialogid==PHONE_UI_AIRDROP_ITEMS)
+    {
+        if(!response) return PhoneUI_ShowAirdrop(playerid);
+        if(listitem<0||listitem>=PhoneUIAirdropItemCount[playerid])
+            return PhoneUI_ShowAirdropItems(playerid);
+        new target=PhoneUIAirdropSelectedTarget[playerid];
+        if(target<0||target>=MAX_PLAYERS||!IsPlayerConnected(target)||
+            target==playerid||!pData[target][IsLoggedIn]||
+            !IsPlayerNearPlayer(playerid,target,6.0))
+            return Error(playerid,"Pemain tujuan sudah tidak berada di dekatmu.");
+        new slot=PhoneUIAirdropItemSlots[playerid][listitem];
+        if(slot<0||slot>=MAX_INVENTORY||!InventoryData[playerid][slot][invExists]||
+            InventoryData[playerid][slot][invQuantity]<1)
+            return Error(playerid,"Item berubah atau sudah tidak tersedia di inventory.");
+        PhoneUIAirdropSelectedSlot[playerid]=slot;
+        pData[playerid][pTarget]=target;
+        pData[playerid][pListitem]=slot;
+        new itemName[32],prompt[256];
+        strunpack(itemName,InventoryData[playerid][slot][invItem]);
+        format(prompt,sizeof(prompt),
+            "Item: %s (Available: %d)\n\nEnter the amount to give %s:",
+            itemName,InventoryData[playerid][slot][invQuantity],ReturnName(target));
+        return ShowPlayerDialog(playerid,PHONE_UI_AIRDROP_AMOUNT,DIALOG_STYLE_INPUT,
+            "Phone | AidDrop - Amount",prompt,"Send","Back");
+    }
+    if(dialogid==PHONE_UI_AIRDROP_AMOUNT)
+    {
+        if(!response) return PhoneUI_ShowAirdropItems(playerid);
+        new target=PhoneUIAirdropSelectedTarget[playerid];
+        new slot=PhoneUIAirdropSelectedSlot[playerid],amount;
+        if(target<0||target>=MAX_PLAYERS||!IsPlayerConnected(target)||
+            target==playerid||!pData[target][IsLoggedIn]||
+            !IsPlayerNearPlayer(playerid,target,6.0))
+            return Error(playerid,"Pemain tujuan sudah tidak berada di dekatmu.");
+        if(slot<0||slot>=MAX_INVENTORY||!InventoryData[playerid][slot][invExists]||
+            InventoryData[playerid][slot][invQuantity]<1)
+            return Error(playerid,"Item berubah atau sudah tidak tersedia di inventory.");
+        if(sscanf(inputtext,"d",amount)||amount<1||
+            amount>InventoryData[playerid][slot][invQuantity])
+        {
+            new itemName[32],prompt[256];
+            strunpack(itemName,InventoryData[playerid][slot][invItem]);
+            format(prompt,sizeof(prompt),
+                "Jumlah tidak valid.\nItem: %s (Available: %d)\n\nEnter the amount to give %s:",
+                itemName,InventoryData[playerid][slot][invQuantity],ReturnName(target));
+            return ShowPlayerDialog(playerid,PHONE_UI_AIRDROP_AMOUNT,DIALOG_STYLE_INPUT,
+                "Phone | AidDrop - Amount",prompt,"Send","Back");
+        }
+        new transferName[32];
+        strunpack(transferName,InventoryData[playerid][slot][invItem]);
+        if((!strcmp(transferName,"Backpack",true)||!strcmp(transferName,"Tas",true)) &&
+            Inv_BagExtraUsed(playerid))
+            return Error(playerid,"Kosongkan slot 31-35 sebelum memberikan Backpack.");
+        if(Inventory_Add(target,transferName,InventoryData[playerid][slot][invModel],amount)==-1)
+            return Error(playerid,"Inventory pemain tujuan tidak memiliki slot kosong.");
+        if(!Inventory_Remove(playerid,transferName,amount))
+            return Error(playerid,"Transfer gagal karena item sumber berubah. Hubungi admin jika item tujuan sudah bertambah.");
+        SendNearbyMessage(playerid,30.0,COLOR_PURPLE,
+            "* %s mengeluarkan \"%s\" dan memberikannya kepada %s.",
+            ReturnName(playerid),transferName,ReturnName(target));
+        Servers(target,"%s memberikan \"%s\" x%d melalui Airdrop.",ReturnName(playerid),transferName,amount);
+        ApplyAnimation(playerid,"DEALER","shop_pay",4.0,0,0,0,0,0);
+        ApplyAnimation(target,"DEALER","shop_pay",4.0,0,0,0,0,0);
+        PhoneUIAirdropSelectedTarget[playerid]=INVALID_PLAYER_ID;
+        PhoneUIAirdropSelectedSlot[playerid]=-1;
+        PhoneUIAirdropItemCount[playerid]=0;
+        return PhoneUI_ShowMain(playerid);
+    }
     if(dialogid==PHONE_UI_SETTINGS)
     {
         if(!response) return PhoneUI_ShowMain(playerid);
@@ -518,7 +664,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         {
             case PUI_MAIN_AIRDROP:
             {
-                return Phonebook_Airdrop(playerid);
+                return PhoneUI_ShowAirdrop(playerid);
             }
             case PUI_MAIN_GOJEK:
             {
