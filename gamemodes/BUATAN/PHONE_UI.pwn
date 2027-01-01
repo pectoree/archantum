@@ -503,7 +503,7 @@ stock PhoneUI_SendSMS(playerid,params[])
 stock PhoneUI_ShowSettings(playerid)
 {
     return ShowPlayerDialog(playerid,PHONE_UI_SETTINGS,DIALOG_STYLE_LIST,
-        "Phone | Settings","About Phone\nTurn Off Phone\nApp Store","Select","Back");
+        "Phone | Settings","About Phone\nApp Store","Select","Back");
 }
 stock PhoneUI_ShowAbout(playerid)
 {
@@ -612,13 +612,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         switch(listitem)
         {
             case 0: return PhoneUI_ShowAbout(playerid);
-            case 1:
-            {
-                callcmd::togphone(playerid);
-                if(!pData[playerid][pUsePhone]) return PhoneDevice_Hide(playerid);
-                return PhoneUI_ShowSettings(playerid);
-            }
-            case 2: return PhoneUI_ShowStore(playerid);
+            case 1: return PhoneUI_ShowStore(playerid);
         }
         return PhoneUI_ShowSettings(playerid);
     }
