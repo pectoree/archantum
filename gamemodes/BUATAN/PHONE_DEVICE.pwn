@@ -3,12 +3,14 @@ new Text:PhoneMeiza[183];
 new bool:PhoneDeviceReady;
 new bool:PhoneDeviceVisible[MAX_PLAYERS],bool:PhoneDevicePlayerCreated[MAX_PLAYERS],bool:PhoneDeviceAttached[MAX_PLAYERS];
 new PlayerText:PhoneDeviceAppLabel[MAX_PLAYERS][12];
-new PlayerText:PhoneDevicePrev[MAX_PLAYERS],PhoneDeviceNext[MAX_PLAYERS],PhoneDevicePage[MAX_PLAYERS];
+new PlayerText:PhoneDevicePrev[MAX_PLAYERS];
+new PlayerText:PhoneDeviceNext[MAX_PLAYERS];
+new PlayerText:PhoneDevicePage[MAX_PLAYERS];
 
 stock PhoneDevice_Init()
 {
     if(PhoneDeviceReady) return 1;
-PhoneMeiza[0] = TextDrawCreate(485.000, 360.000, "LD_BEAT:chit");
+    PhoneMeiza[0] = TextDrawCreate(485.000, 360.000, "LD_BEAT:chit");
     TextDrawTextSize(PhoneMeiza[0], 48.000, 59.000);
     TextDrawAlignment(PhoneMeiza[0], 1);
     TextDrawColor(PhoneMeiza[0], 1600086015);
@@ -1970,6 +1972,7 @@ stock PhoneDevice_Hide(playerid)
         RemovePlayerAttachedObject(playerid,9);
     PhoneDeviceAttached[playerid]=false;
     ClearAnimations(playerid);
+    ApplyAnimation(playerid,"BD_FIRE","BD_Fire1",4.1,0,1,1,1,1,1);
     PhoneDeviceVisible[playerid]=false;
     PhoneUIMainOpen[playerid]=false;
     return 1;
@@ -1995,7 +1998,8 @@ stock PhoneDevice_HandleClick(playerid,Text:clickedid)
     if(slot<0) return 0;
     new appIndex=(PhoneUIMainPage[playerid]*12)+slot;
     if(appIndex>=PhoneUIAppCount[playerid]) return 1;
-    PhoneDevice_Hide(playerid);
+    // The supplied phone stays visible while the selected application is open,
+    // matching the original tdphone interaction and allowing another app tap.
     return PhoneUI_HandleDialog(playerid,PHONE_UI_MAIN,1,appIndex,"");
 }
 
