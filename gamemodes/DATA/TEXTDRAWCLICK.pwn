@@ -19,6 +19,7 @@ hook OnPlayerDisconnect(playerid,reason)
     FactionUI_Cancel(playerid);
     FactionColor_Cancel(playerid);
     RegisterUI_Reset(playerid);
+    Radial_Reset(playerid);
     CallLocalFunction("FactionActivity_Disconnect","d",playerid);
     return 1;
 }

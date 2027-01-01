@@ -1,4 +1,3 @@
-#if 0
 // Archantum radial interaction menu, shown by N (also mapped by mobile key state where supported).
 new Text:RADIALKUNINGBEE[60];
 new bool:RadialCreated, bool:RadialOpen[MAX_PLAYERS];
@@ -755,6 +754,15 @@ stock Radial_Hide(playerid)
     return 1;
 }
 
+stock Radial_Reset(playerid)
+{
+    if(RadialCreated)
+        for(new i; i < 60; i++) TextDrawHideForPlayer(playerid,RADIALKUNINGBEE[i]);
+    RadialOpen[playerid]=false;
+    RadialHandshakeTarget[playerid]=INVALID_PLAYER_ID;
+    return 1;
+}
+
 stock Radial_Show(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return 0;
@@ -797,11 +805,15 @@ stock Radial_ShowActionRoot(playerid)
 stock Radial_HandleClick(playerid,Text:clickedid)
 {
     if(!RadialOpen[playerid]) return 0;
-    if(clickedid==Text:INVALID_TEXT_DRAW) { RadialOpen[playerid]=false; return 1; }
+    if(clickedid==Text:INVALID_TEXT_DRAW)
+    {
+        Radial_Reset(playerid);
+        return 1;
+    }
     if(clickedid==RADIALKUNINGBEE[1]) { Radial_Hide(playerid); return 1; }
     if(clickedid==RADIALKUNINGBEE[2]) return Radial_ShowActionRoot(playerid);
     if(clickedid==RADIALKUNINGBEE[3]) { Radial_Hide(playerid); return callcmd::phone(playerid,""); }
-    if(clickedid==RADIALKUNINGBEE[4]) { Radial_Hide(playerid); return callcmd::apv(playerid,""); }
+    if(clickedid==RADIALKUNINGBEE[4]) { Radial_Hide(playerid); return callcmd::v(playerid,"my"); }
     if(clickedid==RADIALKUNINGBEE[5]) { Radial_Hide(playerid); return FactionCore_ShowInvoices(playerid); }
     if(clickedid==RADIALKUNINGBEE[6])
     {
@@ -940,21 +952,3 @@ stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     return 0;
 }
 
-#else
-stock Radial_Create() { return 1; }
-stock Radial_Show(playerid)
-{
-    #pragma unused playerid
-    return 1;
-}
-stock Radial_HandleClick(playerid,Text:clickedid)
-{
-    #pragma unused playerid,clickedid
-    return 0;
-}
-stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
-{
-    #pragma unused playerid,dialogid,response,listitem,inputtext
-    return 0;
-}
-#endif

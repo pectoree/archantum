@@ -94,6 +94,7 @@ forward MySQL_CheckCharacterCreate(playerid,const charname[]);
 forward Radial_Create();
 forward Radial_Show(playerid);
 forward Radial_HandleClick(playerid,Text:clickedid);
+forward Radial_Reset(playerid);
 forward Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
 #include <PreviewModelDialog>
 
@@ -1547,7 +1548,6 @@ public LoadLunarSystem(playerid)
 #include "BUATAN\PHONE_APPS.pwn"
 #include "BUATAN\LOGIN_UI.pwn"
 #include "BUATAN\REGISTER_UI.pwn"
-#include "BUATAN\RADIAL_UI.pwn"
 #include "BUATAN\GARKOT.pwn"
 #include "BUATAN\SIGNAL.pwn"
 #include "BUATAN\INVENTORY.pwn"
@@ -1629,6 +1629,7 @@ public LoadLunarSystem(playerid)
 #include "DATA\FUNCTION.pwn"
 #include "DATA\STRESS.pwn"
 #include "DATA\PROFILE.pwn"
+#include "BUATAN\RADIAL_UI.pwn"
 
 // Discord activity updates are disabled on this build.
 // Discord Connector v0.3.6-pre has a known Linux crash in DCC_SetBotActivity.
