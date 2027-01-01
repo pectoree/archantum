@@ -1,3 +1,4 @@
+#if 0
 // Archantum radial interaction menu, shown by N (also mapped by mobile key state where supported).
 new Text:RADIALKUNINGBEE[60];
 new bool:RadialCreated, bool:RadialOpen[MAX_PLAYERS];
@@ -938,3 +939,10 @@ stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     }
     return 0;
 }
+
+#else
+stock Radial_Create() { return 1; }
+stock Radial_Show(playerid) { #pragma unused playerid return 1; }
+stock Radial_HandleClick(playerid,Text:clickedid) { #pragma unused playerid,clickedid return 0; }
+stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[]) { #pragma unused playerid,dialogid,response,listitem,inputtext return 0; }
+#endif

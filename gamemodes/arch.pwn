@@ -62,6 +62,7 @@ forward EVF_OnVehicleSpawn(vehicleid);
 #include <garageblock.inc>
 #include <dini.inc>
 #include <compat.inc>
+// Radial compile isolation probe.
 
 // PreviewModelDialog hook callbacks are implemented by the gamemode callbacks below.
 forward PDialog_OnGameModeInit();
