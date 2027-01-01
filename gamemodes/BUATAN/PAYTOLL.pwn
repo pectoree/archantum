@@ -191,7 +191,7 @@ OpenPaytoll(playerid)
     SetTimerEx("ClosePaytol",6000,false,"i",gateid);
     new message[128];
     format(message,sizeof(message),"You paid $5.00 at %s. The gate will close automatically.",PaytollGateName[gateid]);
-    Info(playerid,message);
+    Info(playerid,"You paid $5.00 at %s. The gate will close automatically.",PaytollGateName[gateid]);
     PaytollUI_Hide(playerid);
     return 1;
 }
