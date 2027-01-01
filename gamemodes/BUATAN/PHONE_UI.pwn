@@ -304,24 +304,24 @@ stock PhoneUI_ShowMain(playerid)
     if(!PhoneUI_BaseCheck(playerid)) return 1;
     PhoneUIAppCount[playerid]=0;
     PhoneUIMainPage[playerid]=0;
-    PhoneUI_AddMain(playerid,PUI_MAIN_AIRDROP,"Airdrop");
-    PhoneUI_AddMain(playerid,PUI_MAIN_SERVICE,"Service");
+    PhoneUI_AddMain(playerid,PUI_MAIN_AIRDROP,"Drop");
+    PhoneUI_AddMain(playerid,PUI_MAIN_SERVICE,"Serv");
     PhoneUI_AddMain(playerid,PUI_MAIN_DANA,"Dana");
-    PhoneUI_AddMain(playerid,PUI_MAIN_TWITTER,"Archwitter");
-    PhoneUI_AddMain(playerid,PUI_MAIN_GOJEK,"Gojek");
+    PhoneUI_AddMain(playerid,PUI_MAIN_TWITTER,"Twit");
+    PhoneUI_AddMain(playerid,PUI_MAIN_GOJEK,"Ride");
     PhoneUI_AddMain(playerid,PUI_MAIN_GPS,"Maps");
-    PhoneUI_AddMain(playerid,PUI_MAIN_SETTINGS,"Settings");
-    PhoneUI_AddMain(playerid,PUI_MAIN_YELLOW,"Yellow");
+    PhoneUI_AddMain(playerid,PUI_MAIN_SETTINGS,"Set");
+    PhoneUI_AddMain(playerid,PUI_MAIN_YELLOW,"Yell");
     PhoneUI_AddMain(playerid,PUI_MAIN_CALL,"Call");
-    PhoneUI_AddMain(playerid,PUI_MAIN_CONTACTS,"Contacts");
+    PhoneUI_AddMain(playerid,PUI_MAIN_CONTACTS,"Book");
     PhoneUI_AddMain(playerid,PUI_MAIN_SMS,"SMS");
-    PhoneUI_AddMain(playerid,PUI_MAIN_SELFIE,"Selfie");
-    PhoneUI_AddMain(playerid,PUI_MAIN_STORE,"AppStore");
-    PhoneUI_AddMain(playerid,PUI_MAIN_INVOICE,"Invoice");
-    PhoneUI_AddMain(playerid,PUI_MAIN_MYTAX,"MyTax");
-    PhoneUI_AddMain(playerid,PUI_MAIN_MYFACTION,"MyFaction");
+    PhoneUI_AddMain(playerid,PUI_MAIN_SELFIE,"Self");
+    PhoneUI_AddMain(playerid,PUI_MAIN_STORE,"Store");
+    PhoneUI_AddMain(playerid,PUI_MAIN_INVOICE,"Bill");
+    PhoneUI_AddMain(playerid,PUI_MAIN_MYTAX,"Tax");
+    PhoneUI_AddMain(playerid,PUI_MAIN_MYFACTION,"Fact");
     PhoneUI_AddMain(playerid,PUI_MAIN_NEWS,"News");
-    PhoneUI_AddMain(playerid,PUI_MAIN_FISHING,"Fishing");
+    PhoneUI_AddMain(playerid,PUI_MAIN_FISHING,"Fish");
     PhoneUI_AddMain(playerid,PUI_MAIN_SHARELOC,"Share");
     return PhoneDevice_Show(playerid);
 }
@@ -366,10 +366,26 @@ stock PhoneUI_Install(playerid,appid)
         new bool:installed=false,credit=0;
         switch(appid)
         {
-            case PUI_STORE_TWITTER: installed=pData[playerid][pTwtIns]>0,credit=6;
-            case PUI_STORE_GPS: installed=pData[playerid][pGpsIns]>0,credit=8;
-            case PUI_STORE_NEWS: installed=pData[playerid][pAonaIns]>0,credit=8;
-            case PUI_STORE_FISHING: installed=pData[playerid][pRadarIns]>0,credit=5;
+            case PUI_STORE_TWITTER:
+            {
+                installed=pData[playerid][pTwtIns]>0;
+                credit=6;
+            }
+            case PUI_STORE_GPS:
+            {
+                installed=pData[playerid][pGpsIns]>0;
+                credit=8;
+            }
+            case PUI_STORE_NEWS:
+            {
+                installed=pData[playerid][pAonaIns]>0;
+                credit=8;
+            }
+            case PUI_STORE_FISHING:
+            {
+                installed=pData[playerid][pRadarIns]>0;
+                credit=5;
+            }
         }
         if(installed) return Error(playerid,"Aplikasi sudah terinstal.");
         if(pData[playerid][pPhoneCredit]<credit)
@@ -626,7 +642,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             return PhoneUI_ShowMain(playerid);
         }
         Info(playerid,"Ponsel berhasil dimatikan.");
-        return 1;
+        return PhoneDevice_Hide(playerid);
     }
     if(dialogid==PHONE_UI_ABOUT)
     {
