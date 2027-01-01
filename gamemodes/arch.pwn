@@ -4566,8 +4566,7 @@ public OnPlayerEnterDynamicArea(playerid, areaid)
 		{
 			if(areaid == PaytollAreaid[ptid])
 			{
-				GameTextForPlayer(playerid, "~w~~h~PUBLIC TOLL~n~~y~~h~PRESS H OR TAP PAY", 3000, 4);
-                PaytollUI_Show(playerid,ptid);
+				GameTextForPlayer(playerid, "~w~~h~PUBLIC TOLL~n~~y~~h~PRESS H / HORN TO PAY", 3000, 4);
                 break;
 			}
 		}
@@ -5514,6 +5513,15 @@ public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
     if((newkeys & KEY_NO) && !(oldkeys & KEY_NO) && pData[playerid][IsLoggedIn])
         return Radial_Show(playerid);
     FactionGarage_HandleKey(playerid, newkeys);
+
+    // Vehicle horn (H on PC / virtual horn on Android) opens the toll UI.
+    if((newkeys & KEY_CROUCH) && !(oldkeys & KEY_CROUCH) &&
+        GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
+    {
+        new tollGate = Paytoll_FindGate(playerid);
+        if(tollGate != -1)
+            return PaytollUI_Show(playerid, tollGate);
+    }
 
     // ALT/WALK is the same mapped game control on desktop and Android clients.
     // Handle its press edge before ATM interaction so a nearby dropped item
