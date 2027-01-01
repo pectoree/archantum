@@ -99,6 +99,7 @@ new PlayerText:FHArmorIcon[MAX_PLAYERS];
 new Text:FivemVehicle[3];
 new Text:FVTimeStr;
 new PlayerText:FVLocationStr[MAX_PLAYERS];
+new PlayerText:FVDamageStr[MAX_PLAYERS];
 new PlayerText:FVFuelStr[MAX_PLAYERS];
 new PlayerText:FVSpeedStr[MAX_PLAYERS];
 
@@ -303,6 +304,20 @@ CreatePlayerTextDraws(playerid)
 	PlayerTextDrawUseBox(playerid, FVLocationStr[playerid], 0);
 	PlayerTextDrawSetProportional(playerid, FVLocationStr[playerid], 1);
 	PlayerTextDrawSetSelectable(playerid, FVLocationStr[playerid], 0);
+
+	FVDamageStr[playerid] = CreatePlayerTextDraw(playerid, 123.000000, 406.000000, "100%");
+	PlayerTextDrawFont(playerid, FVDamageStr[playerid], 1);
+	PlayerTextDrawLetterSize(playerid, FVDamageStr[playerid], 0.258332, 1.649999);
+	PlayerTextDrawTextSize(playerid, FVDamageStr[playerid], 400.000000, 17.000000);
+	PlayerTextDrawSetOutline(playerid, FVDamageStr[playerid], 0);
+	PlayerTextDrawSetShadow(playerid, FVDamageStr[playerid], 0);
+	PlayerTextDrawAlignment(playerid, FVDamageStr[playerid], 3);
+	PlayerTextDrawColor(playerid, FVDamageStr[playerid], -1);
+	PlayerTextDrawBackgroundColor(playerid, FVDamageStr[playerid], 255);
+	PlayerTextDrawBoxColor(playerid, FVDamageStr[playerid], 50);
+	PlayerTextDrawUseBox(playerid, FVDamageStr[playerid], 0);
+	PlayerTextDrawSetProportional(playerid, FVDamageStr[playerid], 1);
+	PlayerTextDrawSetSelectable(playerid, FVDamageStr[playerid], 0);
 
 	FVFuelStr[playerid] = CreatePlayerTextDraw(playerid, 156.000000, 406.000000, "100");
 	PlayerTextDrawFont(playerid, FVFuelStr[playerid], 1);

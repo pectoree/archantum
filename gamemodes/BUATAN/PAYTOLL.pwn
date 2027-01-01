@@ -1,184 +1,220 @@
-new PaytollAreaid[11];
+#define PAYTOLL_COUNT (10)
+#define PAYTOLL_COST (5)
+
+new PaytollAreaid[PAYTOLL_COUNT];
+new bool:PaytollGateBusy[PAYTOLL_COUNT];
+new PaytollPlayerGate[MAX_PLAYERS];
+new bool:PaytollPanelActive[MAX_PLAYERS];
+new PlayerText:PaytollPanel[MAX_PLAYERS][4];
+
+static const Float:PaytollGateX[PAYTOLL_COUNT] =
+{
+    1811.87, 1801.70, 1792.55, 1784.32,
+    47.19, 59.95, -163.65, -175.23, 514.60, 519.32
+};
+static const Float:PaytollGateY[PAYTOLL_COUNT] =
+{
+    816.24, 816.45, 807.30, 807.17,
+    -1523.98, -1539.47, 369.43, 354.51, 486.95, 468.13
+};
+static const Float:PaytollGateZ[PAYTOLL_COUNT] =
+{
+    10.80, 10.80, 10.99, 10.99,
+    5.10, 5.08, 12.07, 12.07, 18.92, 18.92
+};
+static const PaytollGateName[PAYTOLL_COUNT][32] =
+{
+    "Las Venturas 1", "Las Venturas 2", "Las Venturas 3", "Las Venturas 4",
+    "Flint County 1", "Flint County 2", "Red Bridge 1", "Red Bridge 2",
+    "Grey Bridge 1", "Grey Bridge 2"
+};
 
 CreatePaytollAreaid()
 {
-	PaytollAreaid[0] = CreateDynamicSphere(1811.87, 816.24, 10.80, 10.0, 0); //GERBANG TOL LV 1
-	PaytollAreaid[2] = CreateDynamicSphere(1801.70, 816.45, 10.80, 10.0, 0); //GERBANG TOL LV 2
-	PaytollAreaid[3] = CreateDynamicSphere(1792.55, 807.30, 10.99, 10.0, 0); //GERBANG TOL LV 3
-	PaytollAreaid[4] = CreateDynamicSphere(1784.32, 807.17, 10.99, 10.0, 0); //GERBANG TOL LV 4
-	PaytollAreaid[5] = CreateDynamicSphere(47.19, -1523.98, 5.10, 10.0, 0); //GERBANG TOL FLINT 1
-	PaytollAreaid[6] = CreateDynamicSphere(59.95, -1539.47, 5.08, 10.0, 0); //GERBANG TOL FLINT 2
-	PaytollAreaid[7] = CreateDynamicSphere(-163.65, 369.43, 12.07, 10.0, 0); //GERBANG TOL RED BRIDGE 1
-	PaytollAreaid[8] = CreateDynamicSphere(-175.23, 354.51, 12.07, 10.0, 0); //GERBANG TOL RED BRIDGE 2
-	PaytollAreaid[9] = CreateDynamicSphere(514.60, 486.95, 18.92, 10.0, 0); //GERBANG TOL RED BRIDGE 3
-	PaytollAreaid[10] = CreateDynamicSphere(519.32, 468.13, 18.92, 10.0, 0); //GERBANG TOL RED BRIDGE 4
+    PaytollAreaid[0] = CreateDynamicSphere(1811.87, 816.24, 10.80, 10.0, 0);
+    PaytollAreaid[1] = CreateDynamicSphere(1801.70, 816.45, 10.80, 10.0, 0);
+    PaytollAreaid[2] = CreateDynamicSphere(1792.55, 807.30, 10.99, 10.0, 0);
+    PaytollAreaid[3] = CreateDynamicSphere(1784.32, 807.17, 10.99, 10.0, 0);
+    PaytollAreaid[4] = CreateDynamicSphere(47.19, -1523.98, 5.10, 10.0, 0);
+    PaytollAreaid[5] = CreateDynamicSphere(59.95, -1539.47, 5.08, 10.0, 0);
+    PaytollAreaid[6] = CreateDynamicSphere(-163.65, 369.43, 12.07, 10.0, 0);
+    PaytollAreaid[7] = CreateDynamicSphere(-175.23, 354.51, 12.07, 10.0, 0);
+    PaytollAreaid[8] = CreateDynamicSphere(514.60, 486.95, 18.92, 10.0, 0);
+    PaytollAreaid[9] = CreateDynamicSphere(519.32, 468.13, 18.92, 10.0, 0);
+    return 1;
 }
 
-CMD:paytoll(playerid, params[])
+stock Paytoll_CreatePlayerUI(playerid)
 {
-	OpenPaytoll(playerid);
-	return 1;
+    PaytollPlayerGate[playerid] = -1;
+    PaytollPanelActive[playerid] = false;
+
+    PaytollPanel[playerid][0] = CreatePlayerTextDraw(playerid, 160.0, 350.0, "_");
+    PlayerTextDrawFont(playerid, PaytollPanel[playerid][0], 1);
+    PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][0], 0.0, 0.0);
+    PlayerTextDrawTextSize(playerid, PaytollPanel[playerid][0], 320.0, 79.0);
+    PlayerTextDrawUseBox(playerid, PaytollPanel[playerid][0], 1);
+    PlayerTextDrawBoxColor(playerid, PaytollPanel[playerid][0], 0x111722E8);
+    PlayerTextDrawColor(playerid, PaytollPanel[playerid][0], -1);
+    PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][0], 0);
+
+    PaytollPanel[playerid][1] = CreatePlayerTextDraw(playerid, 320.0, 356.0, "PUBLIC TOLL");
+    PlayerTextDrawAlignment(playerid, PaytollPanel[playerid][1], 2);
+    PlayerTextDrawFont(playerid, PaytollPanel[playerid][1], 2);
+    PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][1], 0.22, 1.0);
+    PlayerTextDrawColor(playerid, PaytollPanel[playerid][1], 0xE6B44CFF);
+    PlayerTextDrawSetOutline(playerid, PaytollPanel[playerid][1], 1);
+    PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][1], 0);
+
+    PaytollPanel[playerid][2] = CreatePlayerTextDraw(playerid, 320.0, 376.0, "ONE-TIME PAYMENT  |  $5.00");
+    PlayerTextDrawAlignment(playerid, PaytollPanel[playerid][2], 2);
+    PlayerTextDrawFont(playerid, PaytollPanel[playerid][2], 1);
+    PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][2], 0.18, 0.85);
+    PlayerTextDrawColor(playerid, PaytollPanel[playerid][2], 0xE7EAF0FF);
+    PlayerTextDrawSetOutline(playerid, PaytollPanel[playerid][2], 1);
+    PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][2], 0);
+
+    PaytollPanel[playerid][3] = CreatePlayerTextDraw(playerid, 320.0, 399.0, "PAY $5.00  |  PRESS H");
+    PlayerTextDrawAlignment(playerid, PaytollPanel[playerid][3], 2);
+    PlayerTextDrawFont(playerid, PaytollPanel[playerid][3], 2);
+    PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][3], 0.20, 1.0);
+    PlayerTextDrawTextSize(playerid, PaytollPanel[playerid][3], 170.0, 20.0);
+    PlayerTextDrawColor(playerid, PaytollPanel[playerid][3], 0xFFFFFFFF);
+    PlayerTextDrawUseBox(playerid, PaytollPanel[playerid][3], 1);
+    PlayerTextDrawBoxColor(playerid, PaytollPanel[playerid][3], 0x345B45FF);
+    PlayerTextDrawSetOutline(playerid, PaytollPanel[playerid][3], 0);
+    PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][3], 1);
+    return 1;
+}
+
+stock PaytollUI_Show(playerid,gateid)
+{
+    if(!IsPlayerConnected(playerid) || gateid<0 || gateid>=PAYTOLL_COUNT) return 0;
+    if(!pData[playerid][IsLoggedIn] || GetPlayerState(playerid)!=PLAYER_STATE_DRIVER) return 0;
+    if(PaytollGateBusy[gateid])
+    {
+        GameTextForPlayer(playerid,"~y~TOLL GATE OPEN",2000,4);
+        return 0;
+    }
+    PaytollPlayerGate[playerid]=gateid;
+    PaytollPanelActive[playerid]=true;
+
+    new title[64];
+    format(title,sizeof(title),"PUBLIC TOLL  |  %s",PaytollGateName[gateid]);
+    PlayerTextDrawSetString(playerid,PaytollPanel[playerid][1],title);
+    for(new i;i<4;i++) PlayerTextDrawShow(playerid,PaytollPanel[playerid][i]);
+    SelectTextDraw(playerid,0xE6B44CFF);
+    return 1;
+}
+
+stock PaytollUI_Hide(playerid)
+{
+    if(playerid<0||playerid>=MAX_PLAYERS) return 0;
+    if(PaytollPanelActive[playerid] && IsPlayerConnected(playerid))
+    {
+        for(new i;i<4;i++) PlayerTextDrawHide(playerid,PaytollPanel[playerid][i]);
+        CancelSelectTextDraw(playerid);
+    }
+    PaytollPanelActive[playerid]=false;
+    PaytollPlayerGate[playerid]=-1;
+    return 1;
+}
+
+stock Paytoll_Disconnect(playerid)
+{
+    PaytollUI_Hide(playerid);
+    if(IsPlayerConnected(playerid))
+    {
+        for(new i;i<4;i++) PlayerTextDrawDestroy(playerid,PaytollPanel[playerid][i]);
+    }
+    return 1;
+}
+
+stock Paytoll_HandleClick(playerid,PlayerText:clickedid)
+{
+    if(!PaytollPanelActive[playerid]) return 0;
+    if(clickedid==PaytollPanel[playerid][3])
+    {
+        PaytollUI_Hide(playerid);
+        return OpenPaytoll(playerid);
+    }
+    return 0;
+}
+
+stock Paytoll_FindGate(playerid)
+{
+    for(new i;i<PAYTOLL_COUNT;i++)
+    {
+        if(IsPlayerInRangeOfPoint(playerid,5.5,PaytollGateX[i],PaytollGateY[i],PaytollGateZ[i]))
+            return i;
+    }
+    return -1;
+}
+
+CMD:paytoll(playerid,params[])
+{
+    #pragma unused params
+    return OpenPaytoll(playerid);
 }
 
 OpenPaytoll(playerid)
 {
-	if(pData[playerid][pMoney] < 5)
-		return Error(playerid, "Kamu harus memiliki uang $5.00 untuk membayar toll");
+    if(!pData[playerid][IsLoggedIn]) return Error(playerid,"You must be logged in.");
+    if(GetPlayerState(playerid)!=PLAYER_STATE_DRIVER || !IsPlayerInAnyVehicle(playerid))
+        return Error(playerid,"You must be the driver to pay this toll.");
 
-	if(IsPlayerInRangeOfPoint(playerid, 5.5, 1811.87, 816.24, 10.80)) //GERBANG TOL LV1
-	{
-		MoveDynamicObject(tolgate[0], 1807.947021, 821.503417, 10.610667, 2.00, 0.000000, 8.099967, 0.000000);
-		SetTimerEx("ClosePaytol", 6000, false, "i", 0);
+    new gateid=PaytollPlayerGate[playerid];
+    if(gateid<0||gateid>=PAYTOLL_COUNT) gateid=Paytoll_FindGate(playerid);
+    if(gateid<0) return Error(playerid,"You are not at a toll gate.");
+    if(!IsPlayerInRangeOfPoint(playerid,6.5,PaytollGateX[gateid],PaytollGateY[gateid],PaytollGateZ[gateid]))
+        return Error(playerid,"Move closer to the toll gate.");
+    if(PaytollGateBusy[gateid]) return Error(playerid,"This toll gate is already open.");
+    if(pData[playerid][pMoney]<PAYTOLL_COST) return Error(playerid,"You need $5.00 to pay this toll.");
 
-		GivePlayerMoneyEx(playerid, -5);
-		Info(playerid, "Kamu telah membuka gerbang Tol Las Venturas 1 dengan biaya "RED_E"$5,00");
+    PaytollGateBusy[gateid]=true;
+    GivePlayerMoneyEx(playerid,-PAYTOLL_COST);
+    Government_Credit(PAYTOLL_COST,pData[playerid][pID],"PUBLIC_TOLL");
 
-		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
-	}
-	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 1801.70, 816.45, 10.80)) //GERBANG TOL LV2
-	{
-		MoveDynamicObject(tolgate[1], 1805.447753, 821.524658, 10.560406, 2.00, 0.000000, -8.999938, -0.000000);
-		SetTimerEx("ClosePaytol", 6000, false, "i", 1);
-
-		GivePlayerMoneyEx(playerid, -5);
-		Info(playerid, "Kamu telah membuka gerbang Tol Las Venturas 2 dengan biaya "RED_E"$5,00");
-
-		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
-	}
-	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 1792.55, 807.30, 10.99)) //GERBANG TOL LV3
-	{
-		MoveDynamicObject(tolgate[2], 1788.649291, 803.113159, 10.900191, 2.00, 0.000000, 8.999918, -0.099992);
-		SetTimerEx("ClosePaytol", 6000, false, "i", 2);
-
-		GivePlayerMoneyEx(playerid, -5);
-		Info(playerid, "Kamu telah membuka gerbang Tol Las Venturas 3 dengan biaya "RED_E"$5,00"); 
-
-		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
-	}
-	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 1784.32, 807.17, 10.99)) //GERBANG TOL LV4
-	{
-		MoveDynamicObject(tolgate[3], 1787.745727, 803.114807, 10.881713, 2.00, 0.000000, -16.699935, 0.000000);
-		SetTimerEx("ClosePaytol", 6000, false, "i", 3);
-
-		GivePlayerMoneyEx(playerid, -5);
-		Info(playerid, "Kamu telah membuka gerbang Tol Las Venturas 4 dengan biaya "RED_E"$5,00");
-
-		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
-	}
-	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 47.19, -1523.98, 5.10)) //GERBANG FLINT1
-	{
-		MoveDynamicObject(tolgate[4], 41.159236, -1526.555419, 5.092907, 2.00, 0.000000, 9.799967, 80.200096);
-		SetTimerEx("ClosePaytol", 6000, false, "i", 4);
-
-		GivePlayerMoneyEx(playerid, -5);
-		Info(playerid, "Kamu telah membuka gerbang Tol Flint 1 dengan biaya "RED_E"$5,00");
-
-		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
-	}
-	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 59.95, -1539.47, 5.08)) //GERBANG FLINT2
-	{
-		MoveDynamicObject(tolgate[5], 65.120658, -1536.429077, 4.809195, 2.00, 0.000000, -11.799952, 82.400070);
-		SetTimerEx("ClosePaytol", 6000, false, "i", 5);
-
-		GivePlayerMoneyEx(playerid, -5);
-		Info(playerid, "Kamu telah membuka gerbang Tol Flint 2 dengan biaya "RED_E"$5,00");
-
-		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
-	}
-	else if(IsPlayerInRangeOfPoint(playerid, 5.5, -163.65, 369.43, 12.07)) //GERBANG RED BRIDGE1
-	{
-		MoveDynamicObject(tolgate[6], -165.864074, 374.415924, 11.875398, 2.00, 0.000000, -8.199937, 163.700042);
-		SetTimerEx("ClosePaytol", 6000, false, "i", 6);
-
-		GivePlayerMoneyEx(playerid, -5);
-		Info(playerid, "Kamu telah membuka gerbang Tol Red Bridge 1 dengan biaya "RED_E"$5,00");
-
-		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
-	}
-	else if(IsPlayerInRangeOfPoint(playerid, 5.5, -175.23, 354.51, 12.07)) //GERBANG RED BRIDGE2
-	{
-		MoveDynamicObject(tolgate[7], -172.951614, 349.509979, 11.878129, 2.00, 0.000000, -10.199941, -15.499999);
-		SetTimerEx("ClosePaytol", 6000, false, "i", 7);
-
-		GivePlayerMoneyEx(playerid, -5);
-		Info(playerid, "Kamu telah membuka gerbang Tol Red Bridge 2 dengan biaya "RED_E"$5,00");
-
-		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
-	}
-	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 514.60, 486.95, 18.92)) //GERBANG GREY BRIDGE1
-	{
-		MoveDynamicObject(tolgate[8], 509.552917, 488.096923, 18.707580, 2.00, 0.000000, -7.999981, -144.800003);
-		SetTimerEx("ClosePaytol", 6000, false, "i", 8);
-
-		GivePlayerMoneyEx(playerid, -5);
-		Info(playerid, "Kamu telah membuka gerbang Tol Grey Bridge 1 dengan biaya "RED_E"$5,00");
-
-		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
-	}
-	else if(IsPlayerInRangeOfPoint(playerid, 5.5, 519.32, 468.13, 18.92)) //GERBANG GREY BRIDGE2
-	{
-		MoveDynamicObject(tolgate[9], 524.426269, 467.211395, 18.679878, 2.00, 0.000000, -13.800021, 35.199996);
-		SetTimerEx("ClosePaytol", 6000, false, "i", 9);
-
-		GivePlayerMoneyEx(playerid, -5);
-		Info(playerid, "Kamu telah membuka gerbang Tol Grey Bridge 2 dengan biaya "RED_E"$5,00");
-
-		Government_Credit(5,pData[playerid][pID],"PUBLIC_TOLL");
-	}
-	else
-	{
-		Error(playerid, "Kamu tidak berada dipintu toll manapun");
-	}
-	return 1;
+    switch(gateid)
+    {
+        case 0: MoveDynamicObject(tolgate[0],1807.947021,821.503417,10.610667,2.0,0.0,8.099967,0.0);
+        case 1: MoveDynamicObject(tolgate[1],1805.447753,821.524658,10.560406,2.0,0.0,-8.999938,0.0);
+        case 2: MoveDynamicObject(tolgate[2],1788.649291,803.113159,10.900191,2.0,0.0,8.999918,-0.099992);
+        case 3: MoveDynamicObject(tolgate[3],1787.745727,803.114807,10.881713,2.0,0.0,-16.699935,0.0);
+        case 4: MoveDynamicObject(tolgate[4],41.159236,-1526.555419,5.092907,2.0,0.0,9.799967,80.200096);
+        case 5: MoveDynamicObject(tolgate[5],65.120658,-1536.429077,4.809195,2.0,0.0,-11.799952,82.400070);
+        case 6: MoveDynamicObject(tolgate[6],-165.864074,374.415924,11.875398,2.0,0.0,-8.199937,163.700042);
+        case 7: MoveDynamicObject(tolgate[7],-172.951614,349.509979,11.878129,2.0,0.0,-10.199941,-15.499999);
+        case 8: MoveDynamicObject(tolgate[8],509.552917,488.096923,18.707580,2.0,0.0,-7.999981,-144.800003);
+        case 9: MoveDynamicObject(tolgate[9],524.426269,467.211395,18.679878,2.0,0.0,-13.800021,35.199996);
+    }
+    SetTimerEx("ClosePaytol",6000,false,"i",gateid);
+    new message[128];
+    format(message,sizeof(message),"You paid $5.00 at %s. The gate will close automatically.",PaytollGateName[gateid]);
+    Info(playerid,message);
+    PaytollUI_Hide(playerid);
+    return 1;
 }
 
 function ClosePaytol(tolid)
 {
-	switch(tolid)
-	{
-		case 0:
-		{
-			MoveDynamicObject(tolgate[0], 1807.947021, 821.503417, 10.610667, 2.00, 0.000000, 89.899971, 0.000000);
-		}
-		case 1:
-		{
-			MoveDynamicObject(tolgate[1], 1805.447753, 821.524658, 10.560406, 2.00, 0.000000, -90.299957, -0.000000);
-		}
-		case 2:
-		{
-			MoveDynamicObject(tolgate[2], 1788.649291, 803.113159, 10.900191, 2.00, 0.000000, 90.299942, -0.099992);
-		}
-		case 3:
-		{
-			MoveDynamicObject(tolgate[3], 1787.745727, 803.114807, 10.881714, 2.00, 0.000000, -90.299926, 0.000000);
-		}
-		case 4:
-		{
-			MoveDynamicObject(tolgate[4], 41.159236, -1526.555419, 5.092908, 2.00, 0.000000, 89.999961, 80.200096);
-		}
-		case 5:
-		{
-			MoveDynamicObject(tolgate[5], 65.120658, -1536.429077, 4.809195, 2.00, 0.000000, -90.199958, 82.400070);
-		}
-		case 6:
-		{
-			MoveDynamicObject(tolgate[6], -165.864074, 374.415924, 11.875398, 2.00, 0.000000, -89.999954, 163.700042);
-		}
-		case 7:
-		{
-			MoveDynamicObject(tolgate[7], -172.951614, 349.509979, 11.878129, 2.00, 0.000000, -89.999961, -15.499999);
-		}
-		case 8:
-		{
-			MoveDynamicObject(tolgate[8], 509.552917, 488.096923, 18.707580, 2.00, 0.000000, -89.800018, -144.800003);
-		}
-		case 9:
-		{
-			MoveDynamicObject(tolgate[9], 524.426269, 467.211395, 18.679878, 2.00, 0.000000, -89.800010, 35.199996);
-		}
-	}
+    if(tolid<0||tolid>=PAYTOLL_COUNT) return 0;
+    switch(tolid)
+    {
+        case 0: MoveDynamicObject(tolgate[0],1807.947021,821.503417,10.610667,2.0,0.0,89.899971,0.0);
+        case 1: MoveDynamicObject(tolgate[1],1805.447753,821.524658,10.560406,2.0,0.0,-90.299957,0.0);
+        case 2: MoveDynamicObject(tolgate[2],1788.649291,803.113159,10.900191,2.0,0.0,90.299942,-0.099992);
+        case 3: MoveDynamicObject(tolgate[3],1787.745727,803.114807,10.881714,2.0,0.0,-90.299926,0.0);
+        case 4: MoveDynamicObject(tolgate[4],41.159236,-1526.555419,5.092908,2.0,0.0,89.999961,80.200096);
+        case 5: MoveDynamicObject(tolgate[5],65.120658,-1536.429077,4.809195,2.0,0.0,-90.199958,82.400070);
+        case 6: MoveDynamicObject(tolgate[6],-165.864074,374.415924,11.875398,2.0,0.0,-89.999954,163.700042);
+        case 7: MoveDynamicObject(tolgate[7],-172.951614,349.509979,11.878129,2.0,0.0,-89.999961,-15.499999);
+        case 8: MoveDynamicObject(tolgate[8],509.552917,488.096923,18.707580,2.0,0.0,-89.800018,-144.800003);
+        case 9: MoveDynamicObject(tolgate[9],524.426269,467.211395,18.679878,2.0,0.0,-89.800010,35.199996);
+    }
+    PaytollGateBusy[tolid]=false;
+    return 1;
 }
-
 /*
 
 	//TOL LV

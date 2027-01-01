@@ -348,3 +348,56 @@ jobs:
           path: ARCH_PHONE_UPDATE.zip
           if-no-files-found: error
           retention-days: 14
+
+      - name: Create UI source update ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $packageRoot = Join-Path $PWD "build/ui-update"
+          $files = @(
+            "gamemodes/arch.pwn",
+            "gamemodes/BUATAN/PAYTOLL.pwn",
+            "gamemodes/DATA/TEXTDRAW.pwn",
+            "gamemodes/DATA/TEXTDRAWCLICK.pwn",
+            "gamemodes/FACTION/CATALOG.pwn"
+          )
+          foreach ($file in $files) {
+            if (-not (Test-Path $file)) { throw "UI source file is missing: $file" }
+            $destination = Join-Path $packageRoot $file
+            New-Item -ItemType Directory -Force -Path (Split-Path $destination -Parent) | Out-Null
+            Copy-Item $file $destination -Force
+          }
+          $amxTarget = Join-Path $packageRoot "gamemodes/arch.amx"
+          New-Item -ItemType Directory -Force -Path (Split-Path $amxTarget -Parent) | Out-Null
+          Copy-Item "build/gamemodes/arch.amx" $amxTarget -Force
+          $compileLog = Get-Content "build/gamemodes/arch.log" -Raw
+          @(
+            "Archantum UI update",
+            "Branch: $env:GITHUB_REF_NAME",
+            "Commit: $env:GITHUB_SHA",
+            "Workflow run: $env:GITHUB_RUN_ID",
+            "Pawn compiler: 3.10.10",
+            "Gamemode compile: SUCCESS",
+            "Included source: arch.pwn, BUATAN/PAYTOLL.pwn, DATA/TEXTDRAW.pwn, DATA/TEXTDRAWCLICK.pwn, FACTION/CATALOG.pwn",
+            "Toll UI: compact driver prompt, Android tap button, PC H key, 10 contiguous gate zones and one charge per open gate cycle.",
+            "Model catalog: 5x5 pages, per-model rotation controls, /skinlist, /vehlist and legacy /vehiclelist.",
+            "HBE: hunger, thirst and stress values clamped to 0-100; fixed percent text formatting.",
+            "Speedometer: simple mode now shows live vehicle health; modern mode health percent fixed.",
+            "Login/Register audit: existing UCP password/PIN security and RegisterUI profile flow remain connected; no auth replacement.",
+            "Runtime Android/PC visual checks, exact UI scaling and live Toll gate checks are not included in compiler verification.",
+            "Production hosting: NOT DEPLOYED. Upload gamemodes/arch.amx manually only after backup and deployment review.",
+            "Compiler log:",
+            $compileLog.Trim()
+          ) | Set-Content (Join-Path $packageRoot "logs.txt") -Encoding utf8
+          $zipPath = Join-Path $PWD "ARCH_UI_UPDATE.zip"
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+          Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $zipPath -CompressionLevel Optimal
+          if (-not (Test-Path $zipPath)) { throw "UI update ZIP was not created." }
+
+      - name: Upload UI source update
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARCH_UI_UPDATE
+          path: ARCH_UI_UPDATE.zip
+          if-no-files-found: error
+          retention-days: 14

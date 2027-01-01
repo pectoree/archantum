@@ -3121,6 +3121,7 @@ public PDialog_OnPlayerConnect(playerid)
 	ResetVariables(playerid);
 	CreatePlayerTextDraws(playerid);
 	LoginUI_Create(playerid);
+    Paytoll_CreatePlayerUI(playerid);
 	TextDrawShowForPlayer(playerid, TextDate);
 	TextDrawShowForPlayer(playerid, TextTime);
 	Hideproggresbar(playerid);
@@ -3205,6 +3206,7 @@ public PDialog_OnPlayerConnect(playerid)
 
 public PDialog_OnPlayerDisconnect(playerid, reason)
 {
+	Paytoll_Disconnect(playerid);
 	PhoneUI_Disconnect(playerid);
 	FactionUI_Reset(playerid,false);
 	FactionStorage_OnDisconnect(playerid);
@@ -4583,11 +4585,13 @@ public OnPlayerEnterDynamicArea(playerid, areaid)
 				}
 			}
 		}
-		for(new ptid = 0; ptid < 10; ptid++)
+		for(new ptid = 0; ptid < PAYTOLL_COUNT; ptid++)
 		{
 			if(areaid == PaytollAreaid[ptid])
 			{
-				GameTextForPlayer(playerid, "~w~~h~PAYTOLL AREA~n~~r~~h~ /PAYTOLL ~n~~w~~h~TO OPEN TOLL GATE", 3000, 4);
+				GameTextForPlayer(playerid, "~w~~h~PUBLIC TOLL~n~~y~~h~PRESS H OR TAP PAY", 3000, 4);
+                PaytollUI_Show(playerid,ptid);
+                break;
 			}
 		}
 	}
@@ -4598,6 +4602,14 @@ public OnPlayerLeaveDynamicArea(playerid, areaid)
 {
 	if(IsPlayerConnected(playerid))
 	{
+		for(new ptid=0;ptid<PAYTOLL_COUNT;ptid++)
+        {
+            if(areaid==PaytollAreaid[ptid] && PaytollPlayerGate[playerid]==ptid)
+            {
+                PaytollUI_Hide(playerid);
+                break;
+            }
+        }
 		foreach(new bbid : Boombox)
 		{
 			if(Iter_Contains(Boombox, bbid))
@@ -5965,20 +5977,9 @@ public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 			SetPlayerSpecialAction(playerid, SPECIAL_ACTION_NONE);
 		}
 	}
-	if(PRESSED( KEY_CROUCH ))
+	if(PRESSED(KEY_SUBMISSION) && GetPlayerState(playerid)==PLAYER_STATE_DRIVER)
     {
-    	if(GetPlayerState(playerid) != PLAYER_STATE_ONFOOT)
-    	{
-    		new Float:x, Float:y, Float:z;
-    		GetPlayerPos(playerid, x, y, z);
-    		for(new ptid; ptid < 10; ptid++)
-    		{
-    			if(IsPointInDynamicArea(PaytollAreaid[ptid], x, y, z))
-    			{
-    				OpenPaytoll(playerid);
-    			}
-    		}
-    	}
+        return OpenPaytoll(playerid);
     }
     if(PRESSED(KEY_YES) && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT)
 	{
@@ -6653,11 +6654,12 @@ ptask PlayerVehicleUpdate[200](playerid)
 				if(fFuel < 0) fFuel = 0;
 				else if(fFuel > 100) fFuel = 100;
 				
-				format(tstr, sizeof(tstr), "%.0f", GetVehicleSpeed(vehicleid));
-				PlayerTextDrawSetString(playerid, FVSpeedStr[playerid], tstr);
-
-				format(tstr, sizeof(tstr), "%d", fFuel);
-				PlayerTextDrawSetString(playerid, FVFuelStr[playerid], tstr);
+				format(tstr,sizeof(tstr),"%.0f",GetVehicleSpeed(vehicleid));
+				PlayerTextDrawSetString(playerid,FVSpeedStr[playerid],tstr);
+                format(tstr,sizeof(tstr),"%.0f%%",fDamage/10.0);
+                PlayerTextDrawSetString(playerid,FVDamageStr[playerid],tstr);
+				format(tstr,sizeof(tstr),"%d",fFuel);
+				PlayerTextDrawSetString(playerid,FVFuelStr[playerid],tstr);
 
 				/*strcat((p_PreviousDirection[0] = EOS, p_PreviousDirection), p_TextDirection[playerid]);
 
@@ -6724,8 +6726,8 @@ ptask PlayerVehicleUpdate[200](playerid)
 				format(tstr, sizeof(tstr), "%dL", fFuel);
 				PlayerTextDrawSetString(playerid, MVfuelStr[playerid], tstr);
 
-				format(tstr, sizeof(tstr), "%.0f%", fDamage);
-				PlayerTextDrawSetString(playerid, MVhealthStr[playerid], tstr);
+				format(tstr,sizeof(tstr),"%.0f%%",fDamage/10.0);
+				PlayerTextDrawSetString(playerid,MVhealthStr[playerid],tstr);
 
 				if(!GetEngineStatus(vehicleid))
 				{
@@ -6986,70 +6988,65 @@ ptask PlayerUpdate[999](playerid)
 	if(pData[playerid][pHBEMode] == 1 && pData[playerid][IsLoggedIn] == true)
 	{
 		new Float:hunger, Float:thirst, Float:health, Float:armor, Float:stressbar;
-
-		health = pData[playerid][pHealth] * 42.0/100;
-		PlayerTextDrawTextSize(playerid, FHHealthBar[playerid], health, -13.5);
-		PlayerTextDrawShow(playerid, FHHealthBar[playerid]);
-
-		armor = pData[playerid][pArmour] * 42.0/100;
-		PlayerTextDrawTextSize(playerid, FHArmorBar[playerid], armor, -13.5);
-		PlayerTextDrawShow(playerid, FHArmorBar[playerid]);
-
-		hunger = pData[playerid][pHunger] * -13.5/100;
-		PlayerTextDrawTextSize(playerid, FHHungerBar[playerid], 14.0, hunger);
-		PlayerTextDrawShow(playerid, FHHungerBar[playerid]);
-
-		thirst = pData[playerid][pEnergy] * -13.5/100;
-		PlayerTextDrawTextSize(playerid, FHThirstBar[playerid], 14.0, thirst);
-		PlayerTextDrawShow(playerid, FHThirstBar[playerid]);
-		stressbar = pData[playerid][pStress] * -13.5 / 100.0;
-		PlayerTextDrawTextSize(playerid, FHStressBar[playerid], 14.0, stressbar);
-		PlayerTextDrawShow(playerid, FHStressBar[playerid]);
-
+        new hungerValue=pData[playerid][pHunger], thirstValue=pData[playerid][pEnergy], stressValue=pData[playerid][pStress];
+        if(hungerValue<0) hungerValue=0; else if(hungerValue>100) hungerValue=100;
+        if(thirstValue<0) thirstValue=0; else if(thirstValue>100) thirstValue=100;
+        if(stressValue<0) stressValue=0; else if(stressValue>100) stressValue=100;
+        health=pData[playerid][pHealth];
+        if(health<0.0) health=0.0; else if(health>100.0) health=100.0;
+        armor=pData[playerid][pArmour];
+        if(armor<0.0) armor=0.0; else if(armor>100.0) armor=100.0;
+		health=health*42.0/100.0;
+		PlayerTextDrawTextSize(playerid,FHHealthBar[playerid],health,-13.5);
+		PlayerTextDrawShow(playerid,FHHealthBar[playerid]);
+		armor=armor*42.0/100.0;
+		PlayerTextDrawTextSize(playerid,FHArmorBar[playerid],armor,-13.5);
+		PlayerTextDrawShow(playerid,FHArmorBar[playerid]);
+		hunger=float(hungerValue)*-13.5/100.0;
+		PlayerTextDrawTextSize(playerid,FHHungerBar[playerid],14.0,hunger);
+		PlayerTextDrawShow(playerid,FHHungerBar[playerid]);
+		thirst=float(thirstValue)*-13.5/100.0;
+		PlayerTextDrawTextSize(playerid,FHThirstBar[playerid],14.0,thirst);
+		PlayerTextDrawShow(playerid,FHThirstBar[playerid]);
+		stressbar=float(stressValue)*-13.5/100.0;
+		PlayerTextDrawTextSize(playerid,FHStressBar[playerid],14.0,stressbar);
+		PlayerTextDrawShow(playerid,FHStressBar[playerid]);
 	    if(pData[playerid][pInjured] == 1)
-	    {
-	    	PlayerTextDrawHide(playerid, FHHealthBar[playerid]);
-	    }
+	        PlayerTextDrawHide(playerid,FHHealthBar[playerid]);
 	    else
-	    {
-	    	PlayerTextDrawShow(playerid, FHHealthBar[playerid]);
-	    }
+	        PlayerTextDrawShow(playerid,FHHealthBar[playerid]);
 	}
 	else if(pData[playerid][pHBEMode] == 2 && pData[playerid][IsLoggedIn] == true)
 	{
 		new Float:thirstbox, Float:hungerbox, Float:stressbox, string[200];
-		new money = pData[playerid][pMoney];
-
-		thirstbox = pData[playerid][pEnergy] * 87.0/100;
-	    PlayerTextDrawTextSize(playerid, MthirstBOX[playerid], thirstbox, 14.0);
-	    PlayerTextDrawShow(playerid, MthirstBOX[playerid]);
-
-	    hungerbox = pData[playerid][pHunger] * 87.0/100;
-	    PlayerTextDrawTextSize(playerid, MhungerBOX[playerid], hungerbox, 14.0);
-	    PlayerTextDrawShow(playerid, MhungerBOX[playerid]);
-	    stressbox = pData[playerid][pStress] * 87.0 / 100.0;
-	    PlayerTextDrawTextSize(playerid, StressHudBox[playerid], stressbox, 14.0);
-	    PlayerTextDrawShow(playerid, StressHudBox[playerid]);
-	    format(string, sizeof(string), "%d%%", pData[playerid][pStress]);
-	    PlayerTextDrawSetString(playerid, StressHudSTR[playerid], string);
-
-	    format(string, sizeof(string), "%s", FormatMoney(money));
-		PlayerTextDrawSetString(playerid, MpmoneySTR[playerid], string);
-
-		format(string, sizeof(string), "%d%", pData[playerid][pEnergy]);
-		PlayerTextDrawSetString(playerid, MthirstSTR[playerid], string);
-
-		format(string, sizeof(string), "%d%", pData[playerid][pHunger]);
-		PlayerTextDrawSetString(playerid, MhungerSTR[playerid], string);
-
-		format(string, sizeof(string), "%i", playerid);
-		PlayerTextDrawSetString(playerid, MpidSTR[playerid], string);
-
-		format(string, sizeof(string), "G%d", pData[playerid][pGold]);
-		PlayerTextDrawSetString(playerid, MpgoldSTR[playerid], string);
-
-		format(string, sizeof(string), "%s", ReturnName(playerid));
-		PlayerTextDrawSetString(playerid, MpnameSTR[playerid], string);
+		new money=pData[playerid][pMoney];
+        new hungerValue=pData[playerid][pHunger], thirstValue=pData[playerid][pEnergy], stressValue=pData[playerid][pStress];
+        if(hungerValue<0) hungerValue=0; else if(hungerValue>100) hungerValue=100;
+        if(thirstValue<0) thirstValue=0; else if(thirstValue>100) thirstValue=100;
+        if(stressValue<0) stressValue=0; else if(stressValue>100) stressValue=100;
+		thirstbox=float(thirstValue)*87.0/100.0;
+	    PlayerTextDrawTextSize(playerid,MthirstBOX[playerid],thirstbox,14.0);
+	    PlayerTextDrawShow(playerid,MthirstBOX[playerid]);
+	    hungerbox=float(hungerValue)*87.0/100.0;
+	    PlayerTextDrawTextSize(playerid,MhungerBOX[playerid],hungerbox,14.0);
+	    PlayerTextDrawShow(playerid,MhungerBOX[playerid]);
+	    stressbox=float(stressValue)*87.0/100.0;
+	    PlayerTextDrawTextSize(playerid,StressHudBox[playerid],stressbox,14.0);
+	    PlayerTextDrawShow(playerid,StressHudBox[playerid]);
+	    format(string,sizeof(string),"%d%%",stressValue);
+	    PlayerTextDrawSetString(playerid,StressHudSTR[playerid],string);
+	    format(string,sizeof(string),"%s",FormatMoney(money));
+		PlayerTextDrawSetString(playerid,MpmoneySTR[playerid],string);
+		format(string,sizeof(string),"%d%%",thirstValue);
+		PlayerTextDrawSetString(playerid,MthirstSTR[playerid],string);
+		format(string,sizeof(string),"%d%%",hungerValue);
+		PlayerTextDrawSetString(playerid,MhungerSTR[playerid],string);
+		format(string,sizeof(string),"%i",playerid);
+		PlayerTextDrawSetString(playerid,MpidSTR[playerid],string);
+		format(string,sizeof(string),"G%d",pData[playerid][pGold]);
+		PlayerTextDrawSetString(playerid,MpgoldSTR[playerid],string);
+		format(string,sizeof(string),"%s",ReturnName(playerid));
+		PlayerTextDrawSetString(playerid,MpnameSTR[playerid],string);
 	}
 	else
 	{

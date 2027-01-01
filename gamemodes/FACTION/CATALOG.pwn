@@ -6,7 +6,7 @@
 #define FCAT_PICK_SKIN 1
 #define FCAT_PICK_VEHICLE 2
 #define FCAT_PICK_PAGE 24
-#define FCAT_VISUAL_PAGE 30
+#define FCAT_VISUAL_PAGE 25
 
 static const FCAT_SkinNames[312][16] = {
     "cj",
@@ -331,12 +331,14 @@ new bool:FCAT_PickActive[MAX_PLAYERS];
 
 new bool:FCAT_VisualActive[MAX_PLAYERS], FCAT_VisualKind[MAX_PLAYERS];
 new FCAT_VisualCount[MAX_PLAYERS], FCAT_VisualIds[MAX_PLAYERS][312];
-new FCAT_VisualPage[MAX_PLAYERS];
+new FCAT_VisualPage[MAX_PLAYERS],FCAT_VisualSelected[MAX_PLAYERS];
+new Float:FCAT_VisualRotation[MAX_PLAYERS][FCAT_VISUAL_PAGE];
 new bool:FCAT_VisualCreated[MAX_PLAYERS];
 new PlayerText:FCAT_Back[MAX_PLAYERS], PlayerText:FCAT_Title[MAX_PLAYERS];
 new PlayerText:FCAT_Preview[MAX_PLAYERS][FCAT_VISUAL_PAGE];
 new PlayerText:FCAT_Label[MAX_PLAYERS][FCAT_VISUAL_PAGE];
-new PlayerText:FCAT_Prev[MAX_PLAYERS], PlayerText:FCAT_Next[MAX_PLAYERS], PlayerText:FCAT_Close[MAX_PLAYERS];
+new PlayerText:FCAT_Prev[MAX_PLAYERS], PlayerText:FCAT_RotateLeft[MAX_PLAYERS];
+new PlayerText:FCAT_RotateRight[MAX_PLAYERS], PlayerText:FCAT_Next[MAX_PLAYERS], PlayerText:FCAT_Close[MAX_PLAYERS];
 
 stock FactionCatalog_SkinName(modelid,name[],size)
 {
@@ -358,6 +360,8 @@ stock FactionCatalog_Reset(playerid)
             PlayerTextDrawDestroy(playerid,FCAT_Label[playerid][i]);
         }
         PlayerTextDrawDestroy(playerid,FCAT_Prev[playerid]);
+        PlayerTextDrawDestroy(playerid,FCAT_RotateLeft[playerid]);
+        PlayerTextDrawDestroy(playerid,FCAT_RotateRight[playerid]);
         PlayerTextDrawDestroy(playerid,FCAT_Next[playerid]);
         PlayerTextDrawDestroy(playerid,FCAT_Close[playerid]);
     }
@@ -367,6 +371,8 @@ stock FactionCatalog_Reset(playerid)
     FCAT_VisualKind[playerid]=0;
     FCAT_VisualCount[playerid]=0;
     FCAT_VisualPage[playerid]=0;
+    FCAT_VisualSelected[playerid]=-1;
+    for(new i;i<FCAT_VISUAL_PAGE;i++) FCAT_VisualRotation[playerid][i]=-20.0;
     FCAT_PickActive[playerid]=false;
     FCAT_PickKind[playerid]=0;
     FCAT_PickCallback[playerid]=0;
@@ -489,6 +495,8 @@ stock FactionCatalog_OpenVisual(playerid,kind)
         for(new i=400;i<=611;i++) FCAT_VisualIds[playerid][FCAT_VisualCount[playerid]++]=i;
     }
     FCAT_VisualPage[playerid]=0;
+    FCAT_VisualSelected[playerid]=-1;
+    for(new i;i<FCAT_VISUAL_PAGE;i++) FCAT_VisualRotation[playerid][i]=-20.0;
     FCAT_VisualActive[playerid]=true;
     FactionCatalog_CreateVisual(playerid);
     FactionCatalog_RenderVisual(playerid);
@@ -504,7 +512,7 @@ stock FactionCatalog_StyleButton(playerid,PlayerText:button)
     PlayerTextDrawColor(playerid,button,0xFFFFFFFF);
     PlayerTextDrawUseBox(playerid,button,1);
     PlayerTextDrawBoxColor(playerid,button,0x202735FF);
-    PlayerTextDrawTextSize(playerid,button,54.0,20.0);
+    PlayerTextDrawTextSize(playerid,button,62.0,20.0);
     PlayerTextDrawSetSelectable(playerid,button,1);
     PlayerTextDrawShow(playerid,button);
     return 1;
@@ -530,10 +538,10 @@ stock FactionCatalog_CreateVisual(playerid)
 
     for(new i;i<FCAT_VISUAL_PAGE;i++)
     {
-        new col=i%6,row=i/6;
-        new Float:x=17.0+(float(col)*101.0);
-        new Float:labelY=45.0+(float(row)*72.0);
-        new Float:previewY=55.0+(float(row)*72.0);
+        new col=i%5,row=i/5;
+        new Float:x=24.0+(float(col)*119.0);
+        new Float:labelY=46.0+(float(row)*73.0);
+        new Float:previewY=55.0+(float(row)*73.0);
         FCAT_Label[playerid][i]=CreatePlayerTextDraw(playerid,x+44.0,labelY," ");
         PlayerTextDrawAlignment(playerid,FCAT_Label[playerid][i],2);
         PlayerTextDrawFont(playerid,FCAT_Label[playerid][i],1);
@@ -549,14 +557,18 @@ stock FactionCatalog_CreateVisual(playerid)
         PlayerTextDrawBackgroundColor(playerid,FCAT_Preview[playerid][i],0x26384DFF);
         PlayerTextDrawColor(playerid,FCAT_Preview[playerid][i],0xFFFFFFFF);
         PlayerTextDrawSetOutline(playerid,FCAT_Preview[playerid][i],0);
-        PlayerTextDrawSetSelectable(playerid,FCAT_Preview[playerid][i],0);
+        PlayerTextDrawSetSelectable(playerid,FCAT_Preview[playerid][i],1);
         PlayerTextDrawShow(playerid,FCAT_Preview[playerid][i]);
     }
 
-    FCAT_Prev[playerid]=CreatePlayerTextDraw(playerid,220.0,411.0,"<< PREV");
-    FCAT_Next[playerid]=CreatePlayerTextDraw(playerid,320.0,411.0,"NEXT >>");
-    FCAT_Close[playerid]=CreatePlayerTextDraw(playerid,420.0,411.0,"CLOSE");
+    FCAT_Prev[playerid]=CreatePlayerTextDraw(playerid,133.0,411.0,"< PREV");
+    FCAT_RotateLeft[playerid]=CreatePlayerTextDraw(playerid,231.0,411.0,"ROT -");
+    FCAT_RotateRight[playerid]=CreatePlayerTextDraw(playerid,329.0,411.0,"ROT +");
+    FCAT_Next[playerid]=CreatePlayerTextDraw(playerid,427.0,411.0,"NEXT >");
+    FCAT_Close[playerid]=CreatePlayerTextDraw(playerid,525.0,411.0,"CLOSE");
     FactionCatalog_StyleButton(playerid,FCAT_Prev[playerid]);
+    FactionCatalog_StyleButton(playerid,FCAT_RotateLeft[playerid]);
+    FactionCatalog_StyleButton(playerid,FCAT_RotateRight[playerid]);
     FactionCatalog_StyleButton(playerid,FCAT_Next[playerid]);
     FactionCatalog_StyleButton(playerid,FCAT_Close[playerid]);
     FCAT_VisualCreated[playerid]=true;
@@ -566,13 +578,14 @@ stock FactionCatalog_CreateVisual(playerid)
 stock FactionCatalog_RenderVisual(playerid)
 {
     if(!FCAT_VisualActive[playerid]||!FCAT_VisualCreated[playerid]) return 0;
-    new title[96],modelName[32],label[64];
+    new title[128],modelName[32],label[64];
     new start=FCAT_VisualPage[playerid]*FCAT_VISUAL_PAGE;
     new finish=start+FCAT_VISUAL_PAGE;
     if(finish>FCAT_VisualCount[playerid]) finish=FCAT_VisualCount[playerid];
-    format(title,sizeof(title),"%s CATALOG  |  %d-%d / %d",
-        FCAT_VisualKind[playerid]==FCAT_PICK_SKIN?"SKIN":"VEHICLE",
-        FCAT_VisualCount[playerid]?start+1:0,finish,FCAT_VisualCount[playerid]);
+    new pages=(FCAT_VisualCount[playerid]+FCAT_VISUAL_PAGE-1)/FCAT_VISUAL_PAGE;
+    format(title,sizeof(title),"%s  |  PAGE %d/%d  |  TAP MODEL THEN ROTATE",
+        FCAT_VisualKind[playerid]==FCAT_PICK_SKIN?"SKIN CATALOG":"VEHICLE CATALOG",
+        FCAT_VisualPage[playerid]+1,pages);
     PlayerTextDrawSetString(playerid,FCAT_Title[playerid],title);
     for(new i;i<FCAT_VISUAL_PAGE;i++)
     {
@@ -583,15 +596,16 @@ stock FactionCatalog_RenderVisual(playerid)
             if(FCAT_VisualKind[playerid]==FCAT_PICK_SKIN)
             {
                 FactionCatalog_SkinName(model,modelName,sizeof(modelName));
-                PlayerTextDrawSetPreviewRot(playerid,FCAT_Preview[playerid][i],-10.0,0.0,-20.0,0.62);
+                PlayerTextDrawSetPreviewRot(playerid,FCAT_Preview[playerid][i],-10.0,0.0,FCAT_VisualRotation[playerid][i],0.62);
             }
             else
             {
                 format(modelName,sizeof(modelName),"%s",GetVehicleModelName(model));
-                PlayerTextDrawSetPreviewRot(playerid,FCAT_Preview[playerid][i],-8.0,0.0,-22.0,0.72);
+                PlayerTextDrawSetPreviewRot(playerid,FCAT_Preview[playerid][i],-8.0,0.0,FCAT_VisualRotation[playerid][i],0.72);
                 PlayerTextDrawSetPreviewVehCol(playerid,FCAT_Preview[playerid][i],1,1);
             }
-            format(label,sizeof(label),"ID %d  %s",model,modelName);
+            if(i==FCAT_VisualSelected[playerid]) format(label,sizeof(label),"* ID %d  %s",model,modelName);
+            else format(label,sizeof(label),"ID %d  %s",model,modelName);
             PlayerTextDrawSetString(playerid,FCAT_Label[playerid][i],label);
             PlayerTextDrawSetPreviewModel(playerid,FCAT_Preview[playerid][i],model);
             PlayerTextDrawShow(playerid,FCAT_Label[playerid][i]);
@@ -616,16 +630,49 @@ stock FactionCatalog_OnClick(playerid,playertextid)
     }
     if(playertextid==_:FCAT_Prev[playerid])
     {
-        if(FCAT_VisualPage[playerid]>0) FCAT_VisualPage[playerid]--;
+        if(FCAT_VisualPage[playerid]>0)
+        {
+            FCAT_VisualPage[playerid]--;
+            FCAT_VisualSelected[playerid]=-1;
+        }
         FactionCatalog_RenderVisual(playerid);
         return 1;
     }
     if(playertextid==_:FCAT_Next[playerid])
     {
         new pages=(FCAT_VisualCount[playerid]+FCAT_VISUAL_PAGE-1)/FCAT_VISUAL_PAGE;
-        if(FCAT_VisualPage[playerid]+1<pages) FCAT_VisualPage[playerid]++;
+        if(FCAT_VisualPage[playerid]+1<pages)
+        {
+            FCAT_VisualPage[playerid]++;
+            FCAT_VisualSelected[playerid]=-1;
+        }
         FactionCatalog_RenderVisual(playerid);
         return 1;
+    }
+    if(playertextid==_:FCAT_RotateLeft[playerid] || playertextid==_:FCAT_RotateRight[playerid])
+    {
+        if(FCAT_VisualSelected[playerid]<0)
+        {
+            Info(playerid,"Tap a model preview first.");
+            return 1;
+        }
+        if(playertextid==_:FCAT_RotateLeft[playerid]) FCAT_VisualRotation[playerid][FCAT_VisualSelected[playerid]]-=20.0;
+        else FCAT_VisualRotation[playerid][FCAT_VisualSelected[playerid]]+=20.0;
+        if(FCAT_VisualRotation[playerid][FCAT_VisualSelected[playerid]]<0.0) FCAT_VisualRotation[playerid][FCAT_VisualSelected[playerid]]+=360.0;
+        if(FCAT_VisualRotation[playerid][FCAT_VisualSelected[playerid]]>=360.0) FCAT_VisualRotation[playerid][FCAT_VisualSelected[playerid]]-=360.0;
+        FactionCatalog_RenderVisual(playerid);
+        return 1;
+    }
+    new start=FCAT_VisualPage[playerid]*FCAT_VISUAL_PAGE;
+    for(new i;i<FCAT_VISUAL_PAGE;i++)
+    {
+        if(playertextid==_:FCAT_Preview[playerid][i])
+        {
+            if(start+i>=FCAT_VisualCount[playerid]) return 1;
+            FCAT_VisualSelected[playerid]=i;
+            FactionCatalog_RenderVisual(playerid);
+            return 1;
+        }
     }
     return 1;
 }
@@ -682,6 +729,11 @@ CMD:skinlist(playerid,params[])
     return FactionCatalog_OpenVisual(playerid,FCAT_PICK_SKIN);
 }
 CMD:vehiclelist(playerid,params[])
+{
+    #pragma unused params
+    return FactionCatalog_OpenVisual(playerid,FCAT_PICK_VEHICLE);
+}
+CMD:vehlist(playerid,params[])
 {
     #pragma unused params
     return FactionCatalog_OpenVisual(playerid,FCAT_PICK_VEHICLE);

@@ -3,6 +3,7 @@ public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
     if(InventoryUI_HandleClick(playerid,playertextid)) return 1;
     if(InvoiceUI_HandleClick(playerid,playertextid)) return 1;
     if(SpecUI_HandleClick(playerid,playertextid)) return 1;
+    if(Paytoll_HandleClick(playerid,playertextid)) return 1;
     // Model catalog page controls are handled before other player TextDraws.
     if(FactionCatalog_OnClick(playerid,_:playertextid)) return 1;
     if(FactionUI_OnClick(playerid,_:playertextid)) return 1;
