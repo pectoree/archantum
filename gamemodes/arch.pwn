@@ -3213,6 +3213,9 @@ public PDialog_OnPlayerConnect(playerid)
 
 public PDialog_OnPlayerDisconnect(playerid, reason)
 {
+    LoginUI_Hide(playerid);
+    RegisterUI_Reset(playerid);
+    InventoryUI_Disconnect(playerid);
 	Paytoll_Disconnect(playerid);
 	PhoneUI_Disconnect(playerid);
 	FactionUI_Reset(playerid,false);
@@ -6565,164 +6568,9 @@ ptask PlayerVehicleUpdate[200](playerid)
 			}
 		}
 		if(IsPlayerInAnyVehicle(playerid) && GetPlayerState(playerid) == PLAYER_STATE_DRIVER)
-		{
-			if(pData[playerid][pHBEMode] == 1)
-			{
-				new Float:fDamage, fFuel, color1, color2, tstr[1200];
-				//new Float:rz, p_PreviousDirection[8], p_TextDirection[8][MAX_PLAYERS], zone[MAX_ZONE_NAME];
-				
-				GetVehicleColor(vehicleid, color1, color2);
-
-				GetVehicleHealth(vehicleid, fDamage);
-
-				if(fDamage <= 350.0) fDamage = 0.0;
-				else if(fDamage > 1000.0) fDamage = 1000.0;
-				
-				fFuel = GetVehicleFuel(vehicleid);
-				
-				if(fFuel < 0) fFuel = 0;
-				else if(fFuel > 100) fFuel = 100;
-				
-				format(tstr,sizeof(tstr),"%.0f",GetVehicleSpeed(vehicleid));
-				PlayerTextDrawSetString(playerid,FVSpeedStr[playerid],tstr);
-                format(tstr,sizeof(tstr),"%.0f%%",fDamage/10.0);
-                PlayerTextDrawSetString(playerid,FVDamageStr[playerid],tstr);
-				format(tstr,sizeof(tstr),"%d",fFuel);
-				PlayerTextDrawSetString(playerid,FVFuelStr[playerid],tstr);
-
-				/*strcat((p_PreviousDirection[0] = EOS, p_PreviousDirection), p_TextDirection[playerid]);
-
-				if(IsPlayerInAnyVehicle(playerid)) {
-					GetVehicleZAngle(GetPlayerVehicleID(playerid), rz);
-				}
-				else {
-					GetPlayerFacingAngle(playerid, rz);
-				}
-
-				if(rz >= 348.75 || rz < 11.25) p_TextDirection[playerid] = "N";
-				else if(rz >= 326.25 && rz < 348.75) p_TextDirection[playerid] = "NNE";
-				else if(rz >= 303.75 && rz < 326.25) p_TextDirection[playerid] = "NE";
-				else if(rz >= 281.25 && rz < 303.75) p_TextDirection[playerid] = "ENE";
-				else if(rz >= 258.75 && rz < 281.25) p_TextDirection[playerid] = "E";
-				else if(rz >= 236.25 && rz < 258.75) p_TextDirection[playerid] = "ESE";
-				else if(rz >= 213.75 && rz < 236.25) p_TextDirection[playerid] = "SE";
-				else if(rz >= 191.25 && rz < 213.75) p_TextDirection[playerid] = "SSE";
-				else if(rz >= 168.75 && rz < 191.25) p_TextDirection[playerid] = "S";
-				else if(rz >= 146.25 && rz < 168.75) p_TextDirection[playerid] = "SSW";
-				else if(rz >= 123.25 && rz < 146.25) p_TextDirection[playerid] = "SW";
-				else if(rz >= 101.25 && rz < 123.25) p_TextDirection[playerid] = "WSW";
-				else if(rz >= 78.75 && rz < 101.25) p_TextDirection[playerid] = "W";
-				else if(rz >= 56.25 && rz < 78.75) p_TextDirection[playerid] = "WNW";
-				else if(rz >= 33.75 && rz < 56.25) p_TextDirection[playerid] = "NW";
-				else if(rz >= 11.5 && rz < 33.75) p_TextDirection[playerid] = "NNW";
-				// Credits to Pottus for the above.
-
-				if(strcmp(p_PreviousDirection, p_TextDirection[playerid]))
-					return 1;
-
-				GetPlayer3DZone(playerid, zone, sizeof(zone));
-
-				format(tstr, sizeof(tstr), "%s I %s", p_TextDirection[playerid], zone);
-				PlayerTextDrawSetString(playerid, FVLocationStr[playerid], tstr);*/
-			}
-			else if(pData[playerid][pHBEMode] == 2)
-			{
-				new Float:fDamage, fFuel, color1, color2, tstr[1200];
-				//new Float:rz, p_PreviousDirection[8], p_TextDirection[8][MAX_PLAYERS], zone[MAX_ZONE_NAME];
-				
-				GetVehicleColor(vehicleid, color1, color2);
-
-				GetVehicleHealth(vehicleid, fDamage);
-
-				if(fDamage <= 350.0) fDamage = 0.0;
-				else if(fDamage > 1000.0) fDamage = 1000.0;
-				
-				fFuel = GetVehicleFuel(vehicleid);
-				
-				if(fFuel < 0) fFuel = 0;
-				else if(fFuel > 100) fFuel = 100;
-
-				new Float:Vhealth, Float:Vfuel;
-
-				Vhealth = fDamage * 87.0/1000;
-				PlayerTextDrawTextSize(playerid, MVhealthTD[playerid], Vhealth, 14.0);
-				PlayerTextDrawShow(playerid, MVhealthTD[playerid]);
-
-				Vfuel = fFuel * 87.0/100;
-				PlayerTextDrawTextSize(playerid, MVfuelTD[playerid], Vfuel, 14.0);
-				PlayerTextDrawShow(playerid, MVfuelTD[playerid]);
-				
-				format(tstr, sizeof(tstr), "%dL", fFuel);
-				PlayerTextDrawSetString(playerid, MVfuelStr[playerid], tstr);
-
-				format(tstr,sizeof(tstr),"%.0f%%",fDamage/10.0);
-				PlayerTextDrawSetString(playerid,MVhealthStr[playerid],tstr);
-
-				if(!GetEngineStatus(vehicleid))
-				{
-					PlayerTextDrawShow(playerid, MVEngineOffTD[playerid]);
-					PlayerTextDrawHide(playerid, MVEngineOnTD[playerid]);
-				}
-				else
-				{
-					PlayerTextDrawShow(playerid, MVEngineOnTD[playerid]);
-					PlayerTextDrawHide(playerid, MVEngineOffTD[playerid]);
-				}
-
-				format(tstr, sizeof(tstr), "%s", GetVehicleName(vehicleid));
-				PlayerTextDrawSetString(playerid, MVnameTD[playerid], tstr);
-
-				format(tstr, sizeof(tstr), "%.0f", GetVehicleSpeed(vehicleid));
-				PlayerTextDrawSetString(playerid, MVspeedTD[playerid], tstr);
-
-
-     			if(!GetDoorStatus(vehicleid))
-				{
-					PlayerTextDrawSetString(playerid, MVlockTD[playerid], "~g~UNLOCKED");
-				}
-    			else
-				{
-					PlayerTextDrawSetString(playerid, MVlockTD[playerid], "~r~LOCKED");
-				}
-				
-                /*strcat((p_PreviousDirection[0] = EOS, p_PreviousDirection), p_TextDirection[playerid]);
-
-				if(IsPlayerInAnyVehicle(playerid)) {
-					GetVehicleZAngle(GetPlayerVehicleID(playerid), rz);
-				}
-				else {
-					GetPlayerFacingAngle(playerid, rz);
-				}
-
-				if(rz >= 348.75 || rz < 11.25) p_TextDirection[playerid] = "N";
-				else if(rz >= 326.25 && rz < 348.75) p_TextDirection[playerid] = "NNE";
-				else if(rz >= 303.75 && rz < 326.25) p_TextDirection[playerid] = "NE";
-				else if(rz >= 281.25 && rz < 303.75) p_TextDirection[playerid] = "ENE";
-				else if(rz >= 258.75 && rz < 281.25) p_TextDirection[playerid] = "E";
-				else if(rz >= 236.25 && rz < 258.75) p_TextDirection[playerid] = "ESE";
-				else if(rz >= 213.75 && rz < 236.25) p_TextDirection[playerid] = "SE";
-				else if(rz >= 191.25 && rz < 213.75) p_TextDirection[playerid] = "SSE";
-				else if(rz >= 168.75 && rz < 191.25) p_TextDirection[playerid] = "S";
-				else if(rz >= 146.25 && rz < 168.75) p_TextDirection[playerid] = "SSW";
-				else if(rz >= 123.25 && rz < 146.25) p_TextDirection[playerid] = "SW";
-				else if(rz >= 101.25 && rz < 123.25) p_TextDirection[playerid] = "WSW";
-				else if(rz >= 78.75 && rz < 101.25) p_TextDirection[playerid] = "W";
-				else if(rz >= 56.25 && rz < 78.75) p_TextDirection[playerid] = "WNW";
-				else if(rz >= 33.75 && rz < 56.25) p_TextDirection[playerid] = "NW";
-				else if(rz >= 11.5 && rz < 33.75) p_TextDirection[playerid] = "NNW";
-				// Credits to Pottus for the above.
-
-				if(strcmp(p_PreviousDirection, p_TextDirection[playerid]))
-					return 1;
-				
-				format(tstr, sizeof(tstr), "%s", p_TextDirection[playerid]);
-				PlayerTextDrawSetString(playerid, MVkompasTD[playerid], tstr);*/
-			}
-			else
-			{
-			
-			}
-		}
+        {
+            ARHUD_UpdateSpeed(playerid);
+        }
 	}
 	return 1;
 }
@@ -6915,74 +6763,8 @@ ptask PlayerUpdate[999](playerid)
 			PlayerTextDrawHide(playerid, HospitalSickIcon[playerid]);
 	}
 
-	if(pData[playerid][pHBEMode] == 1 && pData[playerid][IsLoggedIn] == true)
-	{
-		new Float:hunger, Float:thirst, Float:health, Float:armor, Float:stressbar;
-        new hungerValue=pData[playerid][pHunger], thirstValue=pData[playerid][pEnergy], stressValue=pData[playerid][pStress];
-        if(hungerValue<0) hungerValue=0; else if(hungerValue>100) hungerValue=100;
-        if(thirstValue<0) thirstValue=0; else if(thirstValue>100) thirstValue=100;
-        if(stressValue<0) stressValue=0; else if(stressValue>100) stressValue=100;
-        health=pData[playerid][pHealth];
-        if(health<0.0) health=0.0; else if(health>100.0) health=100.0;
-        armor=pData[playerid][pArmour];
-        if(armor<0.0) armor=0.0; else if(armor>100.0) armor=100.0;
-		health=health*42.0/100.0;
-		PlayerTextDrawTextSize(playerid,FHHealthBar[playerid],health,-13.5);
-		PlayerTextDrawShow(playerid,FHHealthBar[playerid]);
-		armor=armor*42.0/100.0;
-		PlayerTextDrawTextSize(playerid,FHArmorBar[playerid],armor,-13.5);
-		PlayerTextDrawShow(playerid,FHArmorBar[playerid]);
-		hunger=float(hungerValue)*-13.5/100.0;
-		PlayerTextDrawTextSize(playerid,FHHungerBar[playerid],14.0,hunger);
-		PlayerTextDrawShow(playerid,FHHungerBar[playerid]);
-		thirst=float(thirstValue)*-13.5/100.0;
-		PlayerTextDrawTextSize(playerid,FHThirstBar[playerid],14.0,thirst);
-		PlayerTextDrawShow(playerid,FHThirstBar[playerid]);
-		stressbar=float(stressValue)*-13.5/100.0;
-		PlayerTextDrawTextSize(playerid,FHStressBar[playerid],14.0,stressbar);
-		PlayerTextDrawShow(playerid,FHStressBar[playerid]);
-	    if(pData[playerid][pInjured] == 1)
-	        PlayerTextDrawHide(playerid,FHHealthBar[playerid]);
-	    else
-	        PlayerTextDrawShow(playerid,FHHealthBar[playerid]);
-	}
-	else if(pData[playerid][pHBEMode] == 2 && pData[playerid][IsLoggedIn] == true)
-	{
-		new Float:thirstbox, Float:hungerbox, Float:stressbox, string[200];
-		new money=pData[playerid][pMoney];
-        new hungerValue=pData[playerid][pHunger], thirstValue=pData[playerid][pEnergy], stressValue=pData[playerid][pStress];
-        if(hungerValue<0) hungerValue=0; else if(hungerValue>100) hungerValue=100;
-        if(thirstValue<0) thirstValue=0; else if(thirstValue>100) thirstValue=100;
-        if(stressValue<0) stressValue=0; else if(stressValue>100) stressValue=100;
-		thirstbox=float(thirstValue)*87.0/100.0;
-	    PlayerTextDrawTextSize(playerid,MthirstBOX[playerid],thirstbox,14.0);
-	    PlayerTextDrawShow(playerid,MthirstBOX[playerid]);
-	    hungerbox=float(hungerValue)*87.0/100.0;
-	    PlayerTextDrawTextSize(playerid,MhungerBOX[playerid],hungerbox,14.0);
-	    PlayerTextDrawShow(playerid,MhungerBOX[playerid]);
-	    stressbox=float(stressValue)*87.0/100.0;
-	    PlayerTextDrawTextSize(playerid,StressHudBox[playerid],stressbox,14.0);
-	    PlayerTextDrawShow(playerid,StressHudBox[playerid]);
-	    format(string,sizeof(string),"%d%%",stressValue);
-	    PlayerTextDrawSetString(playerid,StressHudSTR[playerid],string);
-	    format(string,sizeof(string),"%s",FormatMoney(money));
-		PlayerTextDrawSetString(playerid,MpmoneySTR[playerid],string);
-		format(string,sizeof(string),"%d%%",thirstValue);
-		PlayerTextDrawSetString(playerid,MthirstSTR[playerid],string);
-		format(string,sizeof(string),"%d%%",hungerValue);
-		PlayerTextDrawSetString(playerid,MhungerSTR[playerid],string);
-		format(string,sizeof(string),"%i",playerid);
-		PlayerTextDrawSetString(playerid,MpidSTR[playerid],string);
-		format(string,sizeof(string),"G%d",pData[playerid][pGold]);
-		PlayerTextDrawSetString(playerid,MpgoldSTR[playerid],string);
-		format(string,sizeof(string),"%s",ReturnName(playerid));
-		PlayerTextDrawSetString(playerid,MpnameSTR[playerid],string);
-	}
-	else
-	{
-	
-	}
-	
+	ARHUD_Update(playerid);
+
 	if(pData[playerid][pHospital] == 1)
     {
 		SetPlayerPosition(playerid, 1175.2279, -1344.4092, -34.6073, 264.8697, 4);

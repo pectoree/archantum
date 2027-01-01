@@ -821,30 +821,31 @@ stock InventoryUI_Hide(playerid)
 {
     if(InventoryUI_Created[playerid])
     {
-        PlayerTextDrawHide(playerid,Inv_CharBG[playerid]);
-        PlayerTextDrawHide(playerid,Inv_CharPreview[playerid]);
-        PlayerTextDrawHide(playerid,Inv_NameBar[playerid]);
-        PlayerTextDrawHide(playerid,Inv_NameText[playerid]);
-        PlayerTextDrawHide(playerid,Inv_WeightBG[playerid]);
-        PlayerTextDrawHide(playerid,Inv_WeightFill[playerid]);
-        PlayerTextDrawHide(playerid,Inv_WeightText[playerid]);
+        if(InventoryUI_OpenState[playerid]) CancelSelectTextDraw(playerid);
+        PlayerTextDrawDestroy(playerid,Inv_CharBG[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_CharPreview[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_NameBar[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_NameText[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_WeightBG[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_WeightFill[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_WeightText[playerid]);
         for(new i;i<INV_UI_PAGE_SIZE;i++)
         {
-            PlayerTextDrawHide(playerid,Inv_SlotBG[playerid][i]);
-            PlayerTextDrawHide(playerid,Inv_SlotBar[playerid][i]);
-            PlayerTextDrawHide(playerid,Inv_SlotModel[playerid][i]);
-            PlayerTextDrawHide(playerid,Inv_SlotAmount[playerid][i]);
-            PlayerTextDrawHide(playerid,Inv_SlotName[playerid][i]);
+            PlayerTextDrawDestroy(playerid,Inv_SlotBG[playerid][i]);
+            PlayerTextDrawDestroy(playerid,Inv_SlotBar[playerid][i]);
+            PlayerTextDrawDestroy(playerid,Inv_SlotModel[playerid][i]);
+            PlayerTextDrawDestroy(playerid,Inv_SlotAmount[playerid][i]);
+            PlayerTextDrawDestroy(playerid,Inv_SlotName[playerid][i]);
         }
-        PlayerTextDrawHide(playerid,Inv_BtnAmount[playerid]);
-        PlayerTextDrawHide(playerid,Inv_BtnUse[playerid]);
-        PlayerTextDrawHide(playerid,Inv_BtnGive[playerid]);
-        PlayerTextDrawHide(playerid,Inv_BtnDrop[playerid]);
-        PlayerTextDrawHide(playerid,Inv_BtnClose[playerid]);
-        PlayerTextDrawHide(playerid,Inv_PagePrev[playerid]);
-        PlayerTextDrawHide(playerid,Inv_PageNext[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_BtnAmount[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_BtnUse[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_BtnGive[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_BtnDrop[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_BtnClose[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_PagePrev[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_PageNext[playerid]);
+        InventoryUI_Created[playerid]=false;
     }
-    if(InventoryUI_OpenState[playerid]) CancelSelectTextDraw(playerid);
     InventoryUI_OpenState[playerid]=false;
     return 1;
 }
@@ -1056,6 +1057,7 @@ stock InventoryUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 }
 stock InventoryUI_Disconnect(playerid)
 {
+    InventoryUI_Hide(playerid);
     InventoryUI_OpenState[playerid]=false;
     InventoryUI_Created[playerid]=false;
     InventoryUI_Page[playerid]=0;

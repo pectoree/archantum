@@ -350,13 +350,15 @@ stock RegisterUI_Show(playerid)
 stock RegisterUI_Hide(playerid)
 {
     if(!RegisterUICreated[playerid]) return 1;
-    for(new i; i < 41; i++) PlayerTextDrawHide(playerid,RegGabutSambabee[playerid][i]);
     CancelSelectTextDraw(playerid);
+    for(new i;i<41;i++) PlayerTextDrawDestroy(playerid,RegGabutSambabee[playerid][i]);
+    RegisterUICreated[playerid]=false;
     return 1;
 }
 
 stock RegisterUI_Reset(playerid)
 {
+    RegisterUI_Hide(playerid);
     RegisterUICreated[playerid]=false;
     RegisterUIName[playerid][0]=EOS;
     RegisterMaleSkinIndex[playerid]=0;

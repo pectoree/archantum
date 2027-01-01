@@ -268,14 +268,15 @@ stock PhoneUI_CreateMain(playerid)
 stock PhoneUI_HideMain(playerid)
 {
     if(!PhoneUIMainCreated[playerid]) return 0;
-    PlayerTextDrawHide(playerid,PhoneUIBackground[playerid]);
-    PlayerTextDrawHide(playerid,PhoneUITitle[playerid]);
-    for(new i;i<12;i++) PlayerTextDrawHide(playerid,PhoneUIAppButton[playerid][i]);
-    PlayerTextDrawHide(playerid,PhoneUIPagePrev[playerid]);
-    PlayerTextDrawHide(playerid,PhoneUIPageNext[playerid]);
-    PlayerTextDrawHide(playerid,PhoneUIPageLabel[playerid]);
-    PlayerTextDrawHide(playerid,PhoneUIClose[playerid]);
     if(PhoneUIMainOpen[playerid]) CancelSelectTextDraw(playerid);
+    PlayerTextDrawDestroy(playerid,PhoneUIBackground[playerid]);
+    PlayerTextDrawDestroy(playerid,PhoneUITitle[playerid]);
+    for(new i;i<12;i++) PlayerTextDrawDestroy(playerid,PhoneUIAppButton[playerid][i]);
+    PlayerTextDrawDestroy(playerid,PhoneUIPagePrev[playerid]);
+    PlayerTextDrawDestroy(playerid,PhoneUIPageNext[playerid]);
+    PlayerTextDrawDestroy(playerid,PhoneUIPageLabel[playerid]);
+    PlayerTextDrawDestroy(playerid,PhoneUIClose[playerid]);
+    PhoneUIMainCreated[playerid]=false;
     PhoneUIMainOpen[playerid]=false;
     return 1;
 }

@@ -18,20 +18,6 @@ stock ARHUD_Reset(playerid)
 }
 stock ARHUD_HideLegacySpeed(playerid)
 {
-    PlayerTextDrawHide(playerid,FVLocationStr[playerid]);
-    PlayerTextDrawHide(playerid,FVDamageStr[playerid]);
-    PlayerTextDrawHide(playerid,FVFuelStr[playerid]);
-    PlayerTextDrawHide(playerid,FVSpeedStr[playerid]);
-    PlayerTextDrawHide(playerid,MVhealthTD[playerid]);
-    PlayerTextDrawHide(playerid,MVfuelTD[playerid]);
-    PlayerTextDrawHide(playerid,MVfuelStr[playerid]);
-    PlayerTextDrawHide(playerid,MVhealthStr[playerid]);
-    PlayerTextDrawHide(playerid,MVEngineOnTD[playerid]);
-    PlayerTextDrawHide(playerid,MVEngineOffTD[playerid]);
-    PlayerTextDrawHide(playerid,MVkompasTD[playerid]);
-    PlayerTextDrawHide(playerid,MVlockTD[playerid]);
-    PlayerTextDrawHide(playerid,MVnameTD[playerid]);
-    PlayerTextDrawHide(playerid,MVspeedTD[playerid]);
     for(new i;i<3;i++) TextDrawHideForPlayer(playerid,FivemVehicle[i]);
     for(new i;i<15;i++) TextDrawHideForPlayer(playerid,MVehicleSpd[i]);
     TextDrawHideForPlayer(playerid,FVTimeStr);
@@ -41,33 +27,60 @@ stock ARHUD_HideLegacy(playerid)
 {
     for(new i;i<14;i++) TextDrawHideForPlayer(playerid,ModernHBE[i]);
     for(new i;i<11;i++) TextDrawHideForPlayer(playerid,FivemHBEV2[i]);
-    PlayerTextDrawHide(playerid,MthirstBOX[playerid]);
-    PlayerTextDrawHide(playerid,MhungerBOX[playerid]);
-    PlayerTextDrawHide(playerid,MhungerSTR[playerid]);
-    PlayerTextDrawHide(playerid,MthirstSTR[playerid]);
-    PlayerTextDrawHide(playerid,StressHudBox[playerid]);
-    PlayerTextDrawHide(playerid,StressHudSTR[playerid]);
-    PlayerTextDrawHide(playerid,StressHudLabel[playerid]);
-    PlayerTextDrawHide(playerid,StressHudIcon[playerid]);
-    PlayerTextDrawHide(playerid,FHStressBG[playerid]);
-    PlayerTextDrawHide(playerid,FHStressBar[playerid]);
-    PlayerTextDrawHide(playerid,FHStressIcon[playerid]);
-    PlayerTextDrawHide(playerid,StressRedScreen[playerid]);
-    PlayerTextDrawHide(playerid,MpidSTR[playerid]);
-    PlayerTextDrawHide(playerid,MpmoneySTR[playerid]);
-    PlayerTextDrawHide(playerid,MpgoldSTR[playerid]);
-    PlayerTextDrawHide(playerid,MpnameSTR[playerid]);
-    PlayerTextDrawHide(playerid,FHHealthBar[playerid]);
-    PlayerTextDrawHide(playerid,FHArmorBar[playerid]);
-    PlayerTextDrawHide(playerid,FHHungerBar[playerid]);
-    PlayerTextDrawHide(playerid,FHThirstBar[playerid]);
-    PlayerTextDrawHide(playerid,FHBurgerIcon[playerid]);
-    PlayerTextDrawHide(playerid,FHDrinkIcon[playerid]);
-    PlayerTextDrawHide(playerid,FHHealthIcon[playerid]);
-    PlayerTextDrawHide(playerid,FHArmorIcon[playerid]);
     ARHUD_HideLegacySpeed(playerid);
     return 1;
 }
+
+stock ARHUD_DestroyLegacy(playerid)
+{
+    // Obsolete HBE: 66 player TextDraws are freed; StressRedScreen stays for sickness feedback.
+    PlayerTextDrawDestroy(playerid,StressHudBox[playerid]);
+    PlayerTextDrawDestroy(playerid,StressHudSTR[playerid]);
+    PlayerTextDrawDestroy(playerid,StressHudLabel[playerid]);
+    PlayerTextDrawDestroy(playerid,StressHudIcon[playerid]);
+    PlayerTextDrawDestroy(playerid,FHStressBG[playerid]);
+    PlayerTextDrawDestroy(playerid,FHStressBar[playerid]);
+    PlayerTextDrawDestroy(playerid,FHStressIcon[playerid]);
+    PlayerTextDrawDestroy(playerid,FHHealthBar[playerid]);
+    PlayerTextDrawDestroy(playerid,FHArmorBar[playerid]);
+    PlayerTextDrawDestroy(playerid,FHHungerBar[playerid]);
+    PlayerTextDrawDestroy(playerid,FHThirstBar[playerid]);
+    PlayerTextDrawDestroy(playerid,FHBurgerIcon[playerid]);
+    PlayerTextDrawDestroy(playerid,FHDrinkIcon[playerid]);
+    PlayerTextDrawDestroy(playerid,FHHealthIcon[playerid]);
+    PlayerTextDrawDestroy(playerid,FHArmorIcon[playerid]);
+    PlayerTextDrawDestroy(playerid,FVLocationStr[playerid]);
+    PlayerTextDrawDestroy(playerid,FVDamageStr[playerid]);
+    PlayerTextDrawDestroy(playerid,FVFuelStr[playerid]);
+    PlayerTextDrawDestroy(playerid,FVSpeedStr[playerid]);
+    PlayerTextDrawDestroy(playerid,MthirstBOX[playerid]);
+    PlayerTextDrawDestroy(playerid,MhungerBOX[playerid]);
+    PlayerTextDrawDestroy(playerid,MhungerSTR[playerid]);
+    PlayerTextDrawDestroy(playerid,MthirstSTR[playerid]);
+    PlayerTextDrawDestroy(playerid,MpidSTR[playerid]);
+    PlayerTextDrawDestroy(playerid,MpmoneySTR[playerid]);
+    PlayerTextDrawDestroy(playerid,MpgoldSTR[playerid]);
+    PlayerTextDrawDestroy(playerid,MpnameSTR[playerid]);
+    PlayerTextDrawDestroy(playerid,MVhealthTD[playerid]);
+    PlayerTextDrawDestroy(playerid,MVfuelTD[playerid]);
+    PlayerTextDrawDestroy(playerid,MVfuelStr[playerid]);
+    PlayerTextDrawDestroy(playerid,MVhealthStr[playerid]);
+    PlayerTextDrawDestroy(playerid,MVEngineOnTD[playerid]);
+    PlayerTextDrawDestroy(playerid,MVEngineOffTD[playerid]);
+    PlayerTextDrawDestroy(playerid,MVkompasTD[playerid]);
+    PlayerTextDrawDestroy(playerid,MVlockTD[playerid]);
+    PlayerTextDrawDestroy(playerid,MVnameTD[playerid]);
+    PlayerTextDrawDestroy(playerid,MVspeedTD[playerid]);
+    PlayerTextDrawDestroy(playerid,darah[playerid]);
+    PlayerTextDrawDestroy(playerid,vest[playerid]);
+    PlayerTextDrawDestroy(playerid,lapar_stats[playerid]);
+    PlayerTextDrawDestroy(playerid,haus_stats[playerid]);
+    for(new i;i<23;i++) PlayerTextDrawDestroy(playerid,TdByRulay[playerid][i]);
+    PlayerTextDrawDestroy(playerid,bensin_stats[playerid]);
+    PlayerTextDrawDestroy(playerid,km_stats[playerid]);
+    return 1;
+}
+
 stock ARHUD_Create(playerid)
 {
     if(ArchHUDCreated[playerid]) return 1;
@@ -500,6 +513,7 @@ stock ARHUD_Create(playerid)
     PlayerTextDrawSetProportional(playerid, ArchSpeed[playerid][14], 1);
     ArchHUDCreated[playerid]=true;
     ARHUD_HideLegacy(playerid);
+    ARHUD_DestroyLegacy(playerid);
     for(new i;i<26;i++) PlayerTextDrawHide(playerid,ArchHBE[playerid][i]);
     for(new i;i<15;i++) PlayerTextDrawHide(playerid,ArchSpeed[playerid][i]);
     return 1;

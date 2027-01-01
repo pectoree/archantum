@@ -1,8 +1,10 @@
 // Modern Archantum login panel. Existing UCP password and PIN handlers remain authoritative.
 new PlayerText: ModernLogin[MAX_PLAYERS][40];
+new bool:LoginUICreated[MAX_PLAYERS];
 
 stock LoginUI_Create(playerid)
 {
+    if(LoginUICreated[playerid]) return 1;
     ModernLogin[playerid][0] = CreatePlayerTextDraw(playerid, -27.000, -14.000, "_");
     PlayerTextDrawTextSize(playerid, ModernLogin[playerid][0], 668.000, 496.000);
     PlayerTextDrawAlignment(playerid, ModernLogin[playerid][0], 1);
@@ -410,12 +412,14 @@ stock LoginUI_Create(playerid)
     PlayerTextDrawFont(playerid, ModernLogin[playerid][39], 1);
     PlayerTextDrawSetProportional(playerid, ModernLogin[playerid][39], 1);
     PlayerTextDrawSetSelectable(playerid, ModernLogin[playerid][39], 1);
+    LoginUICreated[playerid]=true;
     return 1;
 }
 
 stock LoginUI_Show(playerid)
 {
     if(!IsPlayerConnected(playerid)) return 0;
+    if(!LoginUICreated[playerid]) LoginUI_Create(playerid);
     PlayerTextDrawSetString(playerid, ModernLogin[playerid][14], "Archantum");
     PlayerTextDrawSetString(playerid, ModernLogin[playerid][33], pData[playerid][pName]);
     PlayerTextDrawSetString(playerid, ModernLogin[playerid][34], "********");
@@ -427,8 +431,10 @@ stock LoginUI_Show(playerid)
 
 stock LoginUI_Hide(playerid)
 {
-    for(new i; i < 40; i++) PlayerTextDrawHide(playerid, ModernLogin[playerid][i]);
+    if(!LoginUICreated[playerid]) return 1;
     CancelSelectTextDraw(playerid);
+    for(new i;i<40;i++) PlayerTextDrawDestroy(playerid,ModernLogin[playerid][i]);
+    LoginUICreated[playerid]=false;
     return 1;
 }
 
