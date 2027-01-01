@@ -359,11 +359,7 @@ function AssignPlayerData(playerid)
 		}
 	}
 
-	for(new txd; txd < 16; txd++)
-	{
-		PlayerTextDrawHide(playerid, R22TDON[playerid][txd]);
-		CancelSelectTextDraw(playerid);
-	}           
+	LoginUI_Hide(playerid);           
 
 	Servers(playerid, "Hallo "LB_E"%s"WHITE_E"! Welcome back to Archantum Roleplay", ReturnName(playerid));
 	Servers(playerid, "Last login: "YELLOW_E"%s", pData[playerid][pLastLogin]);
@@ -431,11 +427,7 @@ function OnPlayerRegister(playerid)
 	mysql_format(g_SQL, query, sizeof(query), "SELECT brek FROM players WHERE brek='%d'", rek);
 	mysql_tquery(g_SQL, query, "BankRek", "id", playerid, rek);
 
-	for(new txd; txd < 16; txd++)
-	{
-		PlayerTextDrawHide(playerid, R22TDON[playerid][txd]);
-		CancelSelectTextDraw(playerid);
-	}
+	LoginUI_Hide(playerid);
 	
 	SetSpawnInfo(playerid, NO_TEAM, 0, pData[playerid][pPosX], pData[playerid][pPosY], pData[playerid][pPosZ], pData[playerid][pPosA], 0, 0, 0, 0, 0, 0);
 	SpawnPlayer(playerid);
