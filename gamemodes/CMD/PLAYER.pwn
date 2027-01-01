@@ -521,8 +521,10 @@ CMD:gshop(playerid, params[])
 
 CMD:gps(playerid, params[])
 {
-	ShowNotifError(playerid,"Sistem gps sudah di ubah, silahkan cek /phone", 8000);
-	return 1;
+    #pragma unused params
+    if(pData[playerid][pGpsIns]<1)
+        return Error(playerid,"GPS is not installed on your phone.");
+    return PhoneUI_OpenGPS(playerid);
 }
 
 CMD:death(playerid, params[])
@@ -935,7 +937,7 @@ CMD:settings(playerid)
 	    return 1;
 	}
 	
-	new str[1024], hbemode[64], helptype[64], togpm[64], toglog[64], togads[64], togwt[64], fishradar[32];
+	new str[1152], hbemode[64], helptype[64], togpm[64], toglog[64], togads[64], togwt[64], fishradar[32], togtwitter[32];
 	if(pData[playerid][pHBEMode] == 1)
 	{
 		hbemode = ""LG_E"Simple";
@@ -989,8 +991,10 @@ CMD:settings(playerid)
 	}
 	
     fishradar = FishRadarEnabled[playerid] ? (""LG_E"Enable") : (""RED_E"Disable");
+    if(pData[playerid][pTogTwitter]) togtwitter = ""LG_E"Enable";
+    else togtwitter = ""RED_E"Disable";
 
-	format(str, sizeof(str), "Settings\tStatus\n"WHITEP_E"Email:\t"GREY3_E"%s\n"WHITEP_E"Change Password\n"WHITEP_E"HUD HBE Mode:\t%s\n"WHITEP_E"Type Help:\t%s\n"WHITEP_E"Toggle PM:\t%s\n"WHITEP_E"Toggle Log Server:\t%s\n"WHITEP_E"Toggle Ads:\t%s\n"WHITEP_E"Toggle WT:\t%s\n"WHITEP_E"Fishing Radar:\t%s",
+	format(str, sizeof(str), "Settings\tStatus\n"WHITEP_E"Email:\t"GREY3_E"%s\n"WHITEP_E"Change Password\n"WHITEP_E"HUD HBE Mode:\t%s\n"WHITEP_E"Type Help:\t%s\n"WHITEP_E"Toggle PM:\t%s\n"WHITEP_E"Toggle Log Server:\t%s\n"WHITEP_E"Toggle Ads:\t%s\n"WHITEP_E"Toggle WT:\t%s\n"WHITEP_E"Fishing Radar:\t%s\n"WHITEP_E"Archwitter Notifications:\t%s",
 	pData[playerid][pEmail],
 	hbemode,
 	helptype,
@@ -998,7 +1002,8 @@ CMD:settings(playerid)
 	toglog,
 	togads,
 	togwt,
-    fishradar
+    fishradar,
+    togtwitter
 	);
 	
 	ShowPlayerDialog(playerid, DIALOG_SETTINGS, DIALOG_STYLE_TABLIST_HEADERS, "Settings", str, "Set", "Close");

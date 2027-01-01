@@ -102,6 +102,8 @@ forward InventoryUI_Open(playerid);
 forward InventoryUI_HandleClick(playerid,PlayerText:clicked);
 forward InventoryUI_Disconnect(playerid);
 forward PhoneUI_Init();
+forward PhoneUI_OpenGPS(playerid);
+forward PhoneUI_Disconnect(playerid);
 forward PhoneUI_Open(playerid);
 forward PhoneUI_SendSMS(playerid,params[]);
 forward PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
@@ -943,6 +945,7 @@ enum E_PLAYERS
 	pTogLog,
 	pTogAds,
 	pTogWT,
+	pTogTwitter,
 	pTogVip,
 	pTogReport,
 	pTogAsk,
@@ -3202,6 +3205,7 @@ public PDialog_OnPlayerConnect(playerid)
 
 public PDialog_OnPlayerDisconnect(playerid, reason)
 {
+	PhoneUI_Disconnect(playerid);
 	FactionUI_Reset(playerid,false);
 	FactionStorage_OnDisconnect(playerid);
 	FactionCore_RemovePresence(playerid);

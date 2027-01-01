@@ -46,10 +46,13 @@ new PhoneUISmsName[MAX_PLAYERS][PUI_SMS_LIMIT][40];
 new PhoneUISmsBody[MAX_PLAYERS][PUI_SMS_LIMIT][51];
 new PhoneUISmsDate[MAX_PLAYERS][PUI_SMS_LIMIT][24];
 new PhoneUISmsReplyPhone[MAX_PLAYERS];
+new PhoneUIWaterSince[MAX_PLAYERS],PhoneUIWaterDamaged[MAX_PLAYERS];
+new PhoneUIWaterTimer;
 
 forward PhoneUI_OnAppsLoaded(playerid,playerdbid);
 forward PhoneUI_OnInstall(playerid,playerdbid,appid);
 forward PhoneUI_OnInboxLoaded(playerid,playerdbid);
+forward PhoneUI_WaterTick();
 
 stock PhoneUI_Init()
 {
@@ -57,17 +60,89 @@ stock PhoneUI_Init()
         "CREATE TABLE IF NOT EXISTS arch_phone_apps (owner_id INT NOT NULL,app_key VARCHAR(24) NOT NULL,installed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(owner_id,app_key),KEY idx_phone_app_key(app_key))");
     mysql_tquery(g_SQL,
         "CREATE TABLE IF NOT EXISTS arch_phone_sms (id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,owner_id INT NOT NULL,peer_phone BIGINT NOT NULL,body VARCHAR(50) NOT NULL,direction TINYINT NOT NULL,created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(id),KEY idx_phone_sms_owner(owner_id,id),KEY idx_phone_sms_peer(peer_phone))");
-    print("[PHONE UI] app and SMS tables initialization queued.");
+    mysql_tquery(g_SQL,
+        "ALTER TABLE players ADD COLUMN IF NOT EXISTS togtwitter TINYINT(1) UNSIGNED NOT NULL DEFAULT 1");
+    if(!PhoneUIWaterTimer)
+        PhoneUIWaterTimer=SetTimer("PhoneUI_WaterTick",1000,true);
+    print("[PHONE UI] app, SMS and preferences initialized; water monitor started.");
     return 1;
 }
+
+stock PhoneUI_WaterDamage(playerid)
+{
+    if(PhoneUIWaterDamaged[playerid]) return 0;
+    PhoneUIWaterDamaged[playerid]=1;
+    PhoneUI_ResetInstalled(playerid);
+    PhoneUIAppCount[playerid]=0;
+    PhoneUIStoreCount[playerid]=0;
+    PhoneUISmsCount[playerid]=0;
+    PhoneUISmsSelected[playerid]=0;
+    pData[playerid][pTwtIns]=0;
+    pData[playerid][pGpsIns]=0;
+    pData[playerid][pAonaIns]=0;
+    pData[playerid][pRadarIns]=0;
+
+    new query[320];
+    mysql_format(g_SQL,query,sizeof(query),"DELETE FROM arch_phone_apps WHERE owner_id=%d",pData[playerid][pID]);
+    mysql_tquery(g_SQL,query);
+    mysql_format(g_SQL,query,sizeof(query),"DELETE FROM arch_phone_sms WHERE owner_id=%d",pData[playerid][pID]);
+    mysql_tquery(g_SQL,query);
+    mysql_format(g_SQL,query,sizeof(query),
+        "UPDATE players SET twtins=0,gpsins=0,aonains=0,radarin=0 WHERE reg_id=%d",
+        pData[playerid][pID]);
+    mysql_tquery(g_SQL,query);
+
+    Info(playerid,"Water damaged your phone. Installed apps and SMS history were erased; Contacts were kept.");
+    printf("[PHONE UI] Water damage wipe: player=%d dbid=%d; contacts preserved.",playerid,pData[playerid][pID]);
+    return 1;
+}
+public PhoneUI_WaterTick()
+{
+    foreach(new playerid:Player)
+    {
+        if(!pData[playerid][IsLoggedIn] || Inventory_Count(playerid,"Phone")<1)
+        {
+            PhoneUIWaterSince[playerid]=0;
+            PhoneUIWaterDamaged[playerid]=0;
+            continue;
+        }
+        if(Fish_IsSwimming(playerid))
+        {
+            if(PhoneUIWaterSince[playerid]==0)
+                PhoneUIWaterSince[playerid]=gettime();
+            if(!PhoneUIWaterDamaged[playerid] &&
+                gettime()-PhoneUIWaterSince[playerid]>=15)
+                PhoneUI_WaterDamage(playerid);
+        }
+        else
+        {
+            PhoneUIWaterSince[playerid]=0;
+            PhoneUIWaterDamaged[playerid]=0;
+        }
+    }
+    return 1;
+}
+stock PhoneUI_Disconnect(playerid)
+{
+    PhoneUIWaterSince[playerid]=0;
+    PhoneUIWaterDamaged[playerid]=0;
+    PhoneUIAppCount[playerid]=0;
+    PhoneUIStoreCount[playerid]=0;
+    PhoneUISmsCount[playerid]=0;
+    PhoneUISmsSelected[playerid]=0;
+    PhoneUISmsReplyPhone[playerid]=0;
+    PhoneUI_ResetInstalled(playerid);
+    return 1;
+}
+
 stock PhoneUI_DeviceCheck(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn])
-        return Error(playerid,"Kamu harus login untuk menggunakan Phone.");
+        return Error(playerid,"You must be logged in to use your phone.");
     if(Inventory_Count(playerid,"Phone")<1)
-        return Error(playerid,"Kamu tidak memiliki Phone di inventory.");
+        return Error(playerid,"You do not have a Phone in your inventory.");
     if(!pData[playerid][pUsePhone])
-        return Error(playerid,"Handphone kamu sedang dimatikan.");
+        return Error(playerid,"Your phone is turned off.");
     return 1;
 }
 stock PhoneUI_ResetInstalled(playerid)
@@ -78,7 +153,7 @@ stock PhoneUI_ResetInstalled(playerid)
 public PhoneUI_OnAppsLoaded(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Aplikasi Phone gagal dimuat dari database.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"Phone apps could not be loaded from the database.");
     PhoneUI_ResetInstalled(playerid);
     new rows=cache_num_rows(),key[32];
     for(new i;i<rows;i++)
@@ -95,7 +170,7 @@ public PhoneUI_OnAppsLoaded(playerid,playerdbid)
 stock PhoneUI_Open(playerid)
 {
     if(!PhoneUI_DeviceCheck(playerid)) return 1;
-    if(pData[playerid][pID]<1) return Error(playerid,"Data karakter belum siap untuk membuka Phone.");
+    if(pData[playerid][pID]<1) return Error(playerid,"Character data is not ready yet.");
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT app_key FROM arch_phone_apps WHERE owner_id=%d",pData[playerid][pID]);
@@ -187,11 +262,11 @@ stock PhoneUI_Install(playerid,appid)
 {
     if(appid==PUI_STORE_LEGACY) return PhoneUI_ShowLegacyStore(playerid);
     if(appid==PUI_STORE_DANA&&pData[playerid][pBankRek]<1)
-        return Error(playerid,"Arch Dana memerlukan rekening bank aktif.");
+        return Error(playerid,"Arch Dana requires an active bank account.");
     if(appid==PUI_STORE_MYFACTION&&pData[playerid][pFaction]<1)
-        return Error(playerid,"MyFaction hanya dapat diunduh oleh anggota faction.");
-    if(appid<0||appid>=5) return Error(playerid,"Aplikasi tidak valid.");
-    if(PhoneUIInstalled[playerid][appid]) return Error(playerid,"Aplikasi sudah terpasang.");
+        return Error(playerid,"MyFaction is available to faction members only.");
+    if(appid<0||appid>=5) return Error(playerid,"Invalid application.");
+    if(PhoneUIInstalled[playerid][appid]) return Error(playerid,"This app is already installed.");
     new key[24],query[256];
     switch(appid)
     {
@@ -211,15 +286,15 @@ stock PhoneUI_Install(playerid,appid)
 public PhoneUI_OnInstall(playerid,playerdbid,appid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Aplikasi gagal dipasang ke database.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"The app could not be installed.");
     if(appid<0||appid>=5) return 1;
     PhoneUIInstalled[playerid][appid]=true;
-    Info(playerid,"Aplikasi berhasil dipasang.");
+    Info(playerid,"App installed successfully.");
     return PhoneUI_ShowMain(playerid);
 }
 stock PhoneUI_OpenBank(playerid)
 {
-    if(pData[playerid][pBankRek]<1) return Error(playerid,"Arch Dana memerlukan rekening bank aktif.");
+    if(pData[playerid][pBankRek]<1) return Error(playerid,"Arch Dana requires an active bank account.");
     new bankMenu[96];
     format(bankMenu,sizeof(bankMenu),"Check Balance\nTransfer Money\nPaycheck App");
     return ShowPlayerDialog(playerid,DIALOG_MBANK,DIALOG_STYLE_LIST,"Archantum | Arch Dana",bankMenu,"Select","Back");
@@ -236,7 +311,7 @@ stock PhoneUI_OpenArchwitter(playerid)
 stock PhoneUI_ShowInbox(playerid)
 {
     if(!PhoneUI_DeviceCheck(playerid)) return 1;
-    if(pData[playerid][pPhone]<=0) return Error(playerid,"Pasang SIM card terlebih dahulu untuk membuka SMS.");
+    if(pData[playerid][pPhone]<=0) return Error(playerid,"Insert a SIM card before opening SMS.");
     new query[768];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT s.peer_phone,s.body,s.direction,s.created_at,COALESCE(NULLIF(pb.cname,''),CAST(s.peer_phone AS CHAR)) AS peer_name FROM arch_phone_sms s LEFT JOIN phonebook pb ON pb.owner=s.owner_id AND pb.cnumber=s.peer_phone WHERE s.owner_id=%d ORDER BY s.id DESC LIMIT %d",
@@ -247,7 +322,7 @@ stock PhoneUI_ShowInbox(playerid)
 public PhoneUI_OnInboxLoaded(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"SMS Inbox gagal dimuat dari database.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"SMS Inbox could not be loaded.");
     PhoneUISmsCount[playerid]=0;
     new rows=cache_num_rows(),list[4096],line[192],direction[8];
     if(rows>PUI_SMS_LIMIT) rows=PUI_SMS_LIMIT;
@@ -270,28 +345,28 @@ public PhoneUI_OnInboxLoaded(playerid,playerdbid)
 stock PhoneUI_SendSMS(playerid,params[])
 {
     if(!PhoneUI_DeviceCheck(playerid)) return 1;
-    if(pData[playerid][pPhone]<=0) return Error(playerid,"Pasang SIM card terlebih dahulu.");
-    if(pData[playerid][pPhoneCredit]<=0) return Error(playerid,"Kredit telepon tidak cukup.");
-    if(pData[playerid][pInjured]!=0) return Error(playerid,"Kamu tidak dapat mengirim SMS saat injured.");
+    if(pData[playerid][pPhone]<=0) return Error(playerid,"Insert a SIM card first.");
+    if(pData[playerid][pPhoneCredit]<=0) return Error(playerid,"You do not have enough phone credit.");
+    if(pData[playerid][pInjured]!=0) return Error(playerid,"You cannot send SMS while injured.");
     if(IsPlayerInRangeOfPoint(playerid,50,2184.32,-1023.32,1018.68))
-        return Error(playerid,"Kamu tidak dapat mengirim SMS dari OOC Zone.");
+        return Error(playerid,"You cannot send SMS from the OOC Zone.");
     if(GetSignalNearest(playerid)==0)
-        return Error(playerid,"Perangkat kamu tidak mendapatkan sinyal di wilayah ini.");
+        return Error(playerid,"Your phone has no signal in this area.");
     new ph,text[51];
     if(sscanf(params,"dS()[50]",ph,text))
         return Usage(playerid,"/sms [phone number] [message max 50 characters]");
     if(ph<1||ph>999999999||isnull(text)||strlen(text)>50)
-        return Error(playerid,"Nomor tidak valid atau pesan kosong / lebih dari 50 karakter.");
-    if(ph==pData[playerid][pPhone]) return Error(playerid,"Kamu tidak dapat mengirim SMS ke nomor sendiri.");
+        return Error(playerid,"Invalid phone number, empty message, or message exceeds 50 characters.");
+    if(ph==pData[playerid][pPhone]) return Error(playerid,"You cannot send an SMS to your own number.");
     foreach(new ii:Player)
     {
         if(pData[ii][pPhone]!=ph) continue;
         if(!pData[ii][IsLoggedIn]||pData[ii][pUsePhone]==0||Inventory_Count(ii,"Phone")<1)
-            return Error(playerid,"Ponsel penerima sedang offline.");
+            return Error(playerid,"The recipient's phone is offline.");
         if(GetSignalNearest(ii)==0)
-            return Error(playerid,"Ponsel penerima sedang mengalami gangguan sinyal.");
+            return Error(playerid,"The recipient's phone has no signal.");
         if(IsPlayerInRangeOfPoint(ii,20,2179.9531,-1009.7586,1021.6880))
-            return Error(playerid,"Penerima sedang berada di OOC Zone.");
+            return Error(playerid,"The recipient is in the OOC Zone.");
         SendClientMessageEx(playerid,COLOR_YELLOW,"[SMS to %d]"WHITE_E" %s",ph,text);
         SendClientMessageEx(ii,COLOR_YELLOW,"[SMS from %d]"WHITE_E" %s",pData[playerid][pPhone],text);
         Info(ii,"Pesan tersimpan di aplikasi SMS. Buka Phone > SMS untuk melihat riwayat.");
@@ -305,7 +380,7 @@ stock PhoneUI_SendSMS(playerid,params[])
         mysql_tquery(g_SQL,query);
         return 1;
     }
-    return Error(playerid,"Nomor telepon tersebut tidak sedang aktif.");
+    return Error(playerid,"That phone number is not active.");
 }
 stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
@@ -317,7 +392,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         {
             case PUI_MAIN_CALL:
             {
-                return ShowPlayerDialog(playerid,PHONE_UI_CALL_NUMBER,DIALOG_STYLE_INPUT,"Phone | Calling","Masukkan nomor telepon tujuan:","Call","Back");
+                return ShowPlayerDialog(playerid,PHONE_UI_CALL_NUMBER,DIALOG_STYLE_INPUT,"Phone | Calling","Enter the recipient's phone number:","Call","Back");
             }
             case PUI_MAIN_SMS:
             {
@@ -353,27 +428,27 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             }
             case PUI_MAIN_MYFACTION:
             {
-                if(pData[playerid][pFaction]<1) return Error(playerid,"MyFaction hanya tersedia untuk anggota faction.");
+                if(pData[playerid][pFaction]<1) return Error(playerid,"MyFaction is only available to faction members.");
                 return PhoneApps_FactionMenu(playerid);
             }
             case PUI_MAIN_GPS:
             {
-                if(pData[playerid][pGpsIns]<1) return Error(playerid,"GPS belum terpasang.");
-                return PhoneUI_OpenGPS(playerid);
+                if(pData[playerid][pGpsIns]<1) return Error(playerid,"GPS is not installed.");
+                return callcmd::gps(playerid,"");
             }
             case PUI_MAIN_TWITTER:
             {
-                if(pData[playerid][pTwtIns]<1) return Error(playerid,"Archwitter belum terpasang.");
+                if(pData[playerid][pTwtIns]<1) return Error(playerid,"Archwitter is not installed.");
                 return PhoneUI_OpenArchwitter(playerid);
             }
             case PUI_MAIN_NEWS:
             {
-                if(pData[playerid][pAonaIns]<1) return Error(playerid,"News Agency belum terpasang.");
+                if(pData[playerid][pAonaIns]<1) return Error(playerid,"News Agency is not installed.");
                 return ShowAdsLog(playerid);
             }
             case PUI_MAIN_FISHING:
             {
-                if(pData[playerid][pRadarIns]<1) return Error(playerid,"Fishing Radar belum terpasang.");
+                if(pData[playerid][pRadarIns]<1) return Error(playerid,"Fishing Radar is not installed.");
                 return ShowPlayerDialog(playerid,0x7F54,DIALOG_STYLE_LIST,"Fishing Radar","High Radar\\nCek Radar\\nFishing Point","Select","Back");
             }
         }
@@ -390,7 +465,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return PhoneUI_ShowMain(playerid);
         new number;
         if(sscanf(inputtext,"d",number)||number<1||number>999999999)
-            return Error(playerid,"Nomor telepon tidak valid.");
+            return Error(playerid,"Invalid phone number.");
         new params[24];
         format(params,sizeof(params),"%d",number);
         return callcmd::call(playerid,params);
@@ -401,7 +476,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==0)
         {
             PhoneUISmsReplyPhone[playerid]=0;
-            return ShowPlayerDialog(playerid,PHONE_UI_SMS_NUMBER,DIALOG_STYLE_INPUT,"SMS | New Message","Masukkan nomor penerima:","Next","Cancel");
+            return ShowPlayerDialog(playerid,PHONE_UI_SMS_NUMBER,DIALOG_STYLE_INPUT,"SMS | New Message","Enter the recipient's phone number:","Next","Cancel");
         }
         if(listitem<1||listitem>PhoneUISmsCount[playerid]) return 1;
         PhoneUISmsSelected[playerid]=listitem-1;
@@ -418,26 +493,26 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return PhoneUI_ShowInbox(playerid);
         if(PhoneUISmsReplyPhone[playerid]<1) return PhoneUI_ShowInbox(playerid);
-        return ShowPlayerDialog(playerid,PHONE_UI_SMS_BODY,DIALOG_STYLE_INPUT,"SMS | Reply","Tulis pesan (maksimal 50 karakter):","Send","Cancel");
+        return ShowPlayerDialog(playerid,PHONE_UI_SMS_BODY,DIALOG_STYLE_INPUT,"SMS | Reply","Write a message (up to 50 characters):","Send","Cancel");
     }
     if(dialogid==PHONE_UI_SMS_NUMBER)
     {
         if(!response) return PhoneUI_ShowInbox(playerid);
         new number;
         if(sscanf(inputtext,"d",number)||number<1||number>999999999)
-            return Error(playerid,"Nomor telepon tidak valid.");
+            return Error(playerid,"Invalid phone number.");
         PhoneUISmsReplyPhone[playerid]=number;
-        return ShowPlayerDialog(playerid,PHONE_UI_SMS_BODY,DIALOG_STYLE_INPUT,"SMS | New Message","Tulis pesan (maksimal 50 karakter):","Send","Cancel");
+        return ShowPlayerDialog(playerid,PHONE_UI_SMS_BODY,DIALOG_STYLE_INPUT,"SMS | New Message","Write a message (up to 50 characters):","Send","Cancel");
     }
     if(dialogid==PHONE_UI_SMS_BODY)
     {
         if(!response) return PhoneUI_ShowInbox(playerid);
         if(isnull(inputtext)||strlen(inputtext)>50)
-            return Error(playerid,"Pesan harus berisi 1-50 karakter.");
+            return Error(playerid,"Message must contain 1-50 characters.");
         new params[128];
         format(params,sizeof(params),"%d %s",PhoneUISmsReplyPhone[playerid],inputtext);
         PhoneUI_SendSMS(playerid,params);
-        return PhoneUI_ShowInbox(playerid);
+        return 1;
     }
     return 0;
 }

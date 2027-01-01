@@ -463,6 +463,20 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                     Info(playerid, "Fishing Radar %s.", FishRadarEnabled[playerid] ? ("diaktifkan") : ("dinonaktifkan"));
                     return callcmd::settings(playerid);
                 }
+                case 9:
+                {
+                    pData[playerid][pTogTwitter] = !pData[playerid][pTogTwitter];
+                    new query[160];
+                    mysql_format(g_SQL,query,sizeof(query),
+                        "UPDATE players SET togtwitter=%d WHERE reg_id=%d",
+                        pData[playerid][pTogTwitter],pData[playerid][pID]);
+                    mysql_tquery(g_SQL,query);
+                    if(pData[playerid][pTogTwitter])
+                        Info(playerid,"Archwitter notifications enabled.");
+                    else
+                        Info(playerid,"Archwitter notifications disabled.");
+                    return callcmd::settings(playerid);
+                }
 			}
 		}
 		return 1;
@@ -16652,9 +16666,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			{
 				if(IsPlayerConnected(i))
 				{
-					if(pData[i][pPhone] != 0 && pData[i][pUsePhone] != 0)
+					if(pData[i][IsLoggedIn] && pData[i][pPhone] != 0 &&
+                        pData[i][pUsePhone] != 0 && pData[i][pTwtIns] > 0 &&
+                        pData[i][pTogTwitter] != 0 && Inventory_Count(i,"Phone") > 0)
 					{
-						SendClientMessageEx(i, COLOR_WHITEP, ""LB_E"[TWITTER] @%s: %s", pData[playerid][pTwittername], inputtext);
+						SendClientMessageEx(i, COLOR_WHITEP, ""LB_E"[ARCHWITTER] @%s: %s", pData[playerid][pTwittername], inputtext);
 					}
 				}
 			}

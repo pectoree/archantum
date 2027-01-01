@@ -34,7 +34,7 @@ UpdatePlayerData(playerid)
 	GetPlayerArmour(playerid, pData[playerid][pArmour]);
 	//UpdateWeapons(playerid);
 
-	new cQuery[3048], PlayerIP[16];
+	new cQuery[4096], PlayerIP[16];
 	GetPlayerIp(playerid, PlayerIP, sizeof(PlayerIP));
 	
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "UPDATE `players` SET ");
@@ -202,6 +202,7 @@ UpdatePlayerData(playerid)
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`toglog` = '%d', ", cQuery, pData[playerid][pTogLog]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`togads` = '%d', ", cQuery, pData[playerid][pTogAds]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`togwt` = '%d', ", cQuery, pData[playerid][pTogWT]);
+	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`togtwitter` = '%d', ", cQuery, pData[playerid][pTogTwitter]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`togreport` = '%d', ", cQuery, pData[playerid][pTogReport]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`togask` = '%d', ", cQuery, pData[playerid][pTogAsk]);
 	mysql_format(g_SQL, cQuery, sizeof(cQuery), "%s`togadminchat` = '%d', ", cQuery, pData[playerid][pTogAdminchat]);

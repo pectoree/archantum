@@ -285,6 +285,8 @@ function AssignPlayerData(playerid)
 	cache_get_value_name_int(0, "toglog", pData[playerid][pTogLog]);
 	cache_get_value_name_int(0, "togads", pData[playerid][pTogAds]);
 	cache_get_value_name_int(0, "togwt", pData[playerid][pTogWT]);
+    pData[playerid][pTogTwitter] = 1;
+	cache_get_value_name_int(0, "togtwitter", pData[playerid][pTogTwitter]);
 	cache_get_value_name_int(0, "togreport", pData[playerid][pTogReport]);
 	cache_get_value_name_int(0, "togask", pData[playerid][pTogAsk]);
 	cache_get_value_name_int(0, "togadminchat", pData[playerid][pTogAdminchat]);

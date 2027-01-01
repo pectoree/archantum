@@ -51,16 +51,16 @@ stock PhoneApps_Init()
 }
 stock PhoneApps_CheckDevice(playerid)
 {
-    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk menggunakan Service.");
-    if(Inventory_Count(playerid,"Phone")<1||!pData[playerid][pUsePhone]) return Error(playerid,"Nyalakan ponsel dan pastikan kamu memiliki Phone.");
-    if(pData[playerid][pPhone]<=0) return Error(playerid,"Kamu harus memasang SIM card terlebih dahulu.");
-    if(GetSignalNearest(playerid)==0) return Error(playerid,"Ponsel tidak mendapatkan sinyal di wilayah ini.");
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"You must be logged in to use Service.");
+    if(Inventory_Count(playerid,"Phone")<1||!pData[playerid][pUsePhone]) return Error(playerid,"Turn on your phone and make sure you have a Phone item.");
+    if(pData[playerid][pPhone]<=0) return Error(playerid,"Insert a SIM card first.");
+    if(GetSignalNearest(playerid)==0) return Error(playerid,"Your phone has no signal in this area.");
     return 1;
 }
 stock PhoneApps_CheckPublicAccess(playerid)
 {
     if(!PhoneApps_CheckDevice(playerid)) return 0;
-    if(pData[playerid][pPhoneCredit]<=0) return Error(playerid,"Kredit telepon tidak cukup.");
+    if(pData[playerid][pPhoneCredit]<=0) return Error(playerid,"You do not have enough phone credit.");
     return 1;
 }
 stock PhoneApps_PublicOpen(playerid)
@@ -74,7 +74,7 @@ stock PhoneApps_PublicOpen(playerid)
 public PhoneApps_OnFactionList(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Daftar faction gagal dimuat dari database.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"Faction list could not be loaded.");
     PhoneAppsFactionCount[playerid]=0;
     new rows=cache_num_rows(),list[2048],name[48],factionid;
     if(rows>PAPP_MAX_FACTIONS) rows=PAPP_MAX_FACTIONS;
@@ -100,7 +100,7 @@ stock PhoneApps_LoadOwnerHistory(playerid)
 public PhoneApps_OnOwnerHistory(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Riwayat Service gagal dimuat.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"Service history could not be loaded.");
     PhoneAppsOwnerCount[playerid]=0;
     new rows=cache_num_rows(),list[4096],line[192],statusText[20];
     if(rows>PAPP_MAX_HISTORY) rows=PAPP_MAX_HISTORY;
@@ -122,7 +122,7 @@ public PhoneApps_OnOwnerHistory(playerid,playerdbid)
         PhoneAppsOwnerCount[playerid]++;
     }
     if(!PhoneAppsOwnerCount[playerid])
-        return ShowPlayerDialog(playerid,PAPP_PUBLIC_HISTORY,DIALOG_STYLE_MSGBOX,"Service | My Reports","Belum ada Report atau Ask yang pernah kamu kirim.","Refresh","Close");
+        return ShowPlayerDialog(playerid,PAPP_PUBLIC_HISTORY,DIALOG_STYLE_MSGBOX,"Service | My Reports","You have not sent any Reports or Questions yet.","Refresh","Close");
     format(line,sizeof(line),"Type\tFaction\tStatus\tDate\n%s",list);
     return ShowPlayerDialog(playerid,PAPP_PUBLIC_HISTORY,DIALOG_STYLE_TABLIST_HEADERS,"Service | My Reports",line,"Detail","Close");
 }
@@ -143,19 +143,19 @@ stock PhoneApps_ShowOwnerDetail(playerid,index)
         strcat(body,"\nReply:\n");
         strcat(body,PhoneAppsOwnerReply[playerid][index]);
     }
-    else strcat(body,"\n\nFaction belum mengirim balasan.");
+    else strcat(body,"\n\nThe faction has not replied yet.");
     return ShowPlayerDialog(playerid,PAPP_PUBLIC_DETAIL,DIALOG_STYLE_MSGBOX,"Service | Report Detail",body,"Back","Close");
 }
 
 stock PhoneApps_FactionMenu(playerid)
 {
-    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk membuka MyFaction.");
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"You must be logged in to open MyFaction.");
     if(pData[playerid][pFaction]<1) return Error(playerid,"MyFaction hanya tersedia untuk anggota faction.");
     return ShowPlayerDialog(playerid,PAPP_FACTION_MENU,DIALOG_STYLE_LIST,"MyFaction","Reports & Questions Inbox\nFaction service transactions","Open","Close");
 }
 stock PhoneApps_LoadInbox(playerid)
 {
-    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1) return Error(playerid,"Akses MyFaction tidak valid.");
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1) return Error(playerid,"MyFaction access is not valid.");
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),"SELECT id,owner_id,owner_name,phone_number,kind,body FROM arch_faction_inbox WHERE faction_id=%d AND status=0 ORDER BY created_at DESC LIMIT %d",pData[playerid][pFaction],PAPP_MAX_INBOX);
     mysql_tquery(g_SQL,query,"PhoneApps_OnInbox","dd",playerid,pData[playerid][pID]);
@@ -164,7 +164,7 @@ stock PhoneApps_LoadInbox(playerid)
 public PhoneApps_OnInbox(playerid,playerdbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Inbox MyFaction gagal dimuat.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"MyFaction Inbox could not be loaded.");
     PhoneAppsInboxCount[playerid]=0;
     new rows=cache_num_rows(),list[4096],kind[8],name[48],body[301],recordid,ownerdb,phone;
     if(rows>PAPP_MAX_INBOX) rows=PAPP_MAX_INBOX;
@@ -179,7 +179,7 @@ public PhoneApps_OnInbox(playerid,playerdbid)
         format(list,sizeof(list),"%s%s | %s | %d\n",list,!strcmp(kind,"report",true)?("REPORT"):("ASK"),name,phone);
         PhoneAppsInboxCount[playerid]++;
     }
-    if(!PhoneAppsInboxCount[playerid]) return ShowPlayerDialog(playerid,PAPP_INBOX_LIST,DIALOG_STYLE_MSGBOX,"MyFaction Inbox","Tidak ada Report atau Ask baru untuk faction ini.","Refresh","Close");
+    if(!PhoneAppsInboxCount[playerid]) return ShowPlayerDialog(playerid,PAPP_INBOX_LIST,DIALOG_STYLE_MSGBOX,"MyFaction Inbox","There are no new Reports or Questions for this faction.","Refresh","Close");
     return ShowPlayerDialog(playerid,PAPP_INBOX_LIST,DIALOG_STYLE_LIST,"MyFaction Inbox",list,"Detail","Refresh");
 }
 stock PhoneApps_NotifyFaction(factionid,const ownername[],const kind[])
@@ -191,7 +191,7 @@ stock PhoneApps_NotifyFaction(factionid,const ownername[],const kind[])
 public PhoneApps_OnSubmit(playerid,playerdbid,factionid,kind)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Report/Ask gagal dikirim. Kredit telepon tidak dipotong.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"Report/Question could not be sent. No phone credit was deducted.");
     if(pData[playerid][pPhoneCredit]>0) pData[playerid][pPhoneCredit]--;
     PhoneApps_NotifyFaction(factionid,pData[playerid][pName],kind==1?("report"):("ask"));
     Info(playerid,"%s berhasil dikirim ke faction. Kredit telepon tersisa: %d.",kind==1?("Report"):("Ask"),pData[playerid][pPhoneCredit]);
@@ -200,7 +200,7 @@ public PhoneApps_OnSubmit(playerid,playerdbid,factionid,kind)
 stock PhoneApps_ReplyAuth(playerid,recordid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1||!pData[playerid][pOnDuty])
-        return Error(playerid,"Untuk membalas, kamu harus anggota faction dan sedang On Duty.");
+        return Error(playerid,"You must be a faction member and On Duty to reply.");
     new query[512];
     mysql_format(g_SQL,query,sizeof(query),"SELECT owner_id,faction_id,Faction_HasPermission(%d,%d,'service.staff') AS allowed FROM arch_faction_inbox WHERE id=%d AND faction_id=%d AND status=0 LIMIT 1",pData[playerid][pFaction],pData[playerid][pFactionRank],recordid,pData[playerid][pFaction]);
     mysql_tquery(g_SQL,query,"PhoneApps_OnReplyPermission","ddd",playerid,pData[playerid][pID],recordid);
@@ -209,17 +209,17 @@ stock PhoneApps_ReplyAuth(playerid,recordid)
 public PhoneApps_OnReplyPermission(playerid,playerdbid,recordid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(mysql_errno(g_SQL)||!cache_num_rows()) return Error(playerid,"Laporan sudah ditutup, tidak ditemukan, atau bukan milik faction kamu.");
+    if(mysql_errno(g_SQL)||!cache_num_rows()) return Error(playerid,"This report is closed, missing, or does not belong to your faction.");
     new allowed,factionid; cache_get_value_name_int(0,"allowed",allowed); cache_get_value_name_int(0,"faction_id",factionid);
-    if(!allowed||factionid!=pData[playerid][pFaction]) return Error(playerid,"Rank kamu tidak memiliki izin service.staff untuk membalas.");
+    if(!allowed||factionid!=pData[playerid][pFaction]) return Error(playerid,"Your rank does not have the service.staff permission.");
     PhoneAppsReplyRecord[playerid]=recordid;
-    return ShowPlayerDialog(playerid,PAPP_REPLY_INPUT,DIALOG_STYLE_INPUT,"MyFaction | Reply","Tulis balasan untuk Report/Ask ini (maksimal 300 karakter):","Send","Cancel");
+    return ShowPlayerDialog(playerid,PAPP_REPLY_INPUT,DIALOG_STYLE_INPUT,"MyFaction | Reply","Write a reply to this Report/Question (up to 300 characters):","Send","Cancel");
 }
 public PhoneApps_OnReplySaved(playerid,playerdbid,recordid,ownerdb,factionid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(mysql_errno(g_SQL)||cache_affected_rows()<1) return Error(playerid,"Balasan gagal disimpan. Periksa apakah laporan sudah ditutup.");
-    Info(playerid,"Balasan MyFaction berhasil dikirim.");
+    if(mysql_errno(g_SQL)||cache_affected_rows()<1) return Error(playerid,"Reply could not be saved. Check whether the report has been closed.");
+    Info(playerid,"MyFaction reply sent successfully.");
     foreach(new i:Player) if(IsPlayerConnected(i)&&pData[i][IsLoggedIn]&&pData[i][pID]==ownerdb)
     {
         Info(i,"Faction telah membalas Report/Ask kamu. Buka kembali Service untuk melihat balasan."); break;
@@ -235,7 +235,7 @@ stock PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return 1;
         if(listitem==PhoneAppsFactionCount[playerid]) return FactionServices_OpenPoint(playerid);
         if(listitem==PhoneAppsFactionCount[playerid]+1) return PhoneApps_LoadOwnerHistory(playerid);
-        if(listitem<0||listitem>=PhoneAppsFactionCount[playerid]) return Error(playerid,"Pilihan faction tidak valid.");
+        if(listitem<0||listitem>=PhoneAppsFactionCount[playerid]) return Error(playerid,"Invalid faction selection.");
         if(!PhoneApps_CheckDevice(playerid)) return 1;
         PhoneAppsSelectedFaction[playerid]=PhoneAppsFactionIds[playerid][listitem];
         return ShowPlayerDialog(playerid,PAPP_PUBLIC_KIND,DIALOG_STYLE_LIST,"Service | Select Type","Report\nAsk","Continue","Back");
@@ -246,7 +246,7 @@ stock PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem<0||listitem>1) return 1;
         if(!PhoneApps_CheckPublicAccess(playerid)) return 1;
         PhoneAppsSelectedKind[playerid]=listitem+1;
-        return ShowPlayerDialog(playerid,PAPP_PUBLIC_INPUT,DIALOG_STYLE_INPUT,listitem==0?("Service | Report"):("Service | Ask"),"Tulis isi Report/Ask (6-300 karakter):","Send","Cancel");
+        return ShowPlayerDialog(playerid,PAPP_PUBLIC_INPUT,DIALOG_STYLE_INPUT,listitem==0?("Service | Report"):("Service | Ask"),"Write your Report/Question (6-300 characters):","Send","Cancel");
     }
     if(dialogid==PAPP_PUBLIC_HISTORY)
     {
@@ -273,7 +273,7 @@ stock PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==PAPP_FACTION_MENU)
     {
         if(!response) return 1;
-        if(pData[playerid][pFaction]<1) return Error(playerid,"Akses MyFaction tidak valid.");
+        if(pData[playerid][pFaction]<1) return Error(playerid,"MyFaction access is not valid.");
         if(listitem==0) return PhoneApps_LoadInbox(playerid);
         if(listitem==1) return FactionServices_OpenStaff(playerid);
         return 1;
@@ -296,10 +296,10 @@ stock PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(dialogid==PAPP_REPLY_INPUT)
     {
         if(!response) return PhoneApps_LoadInbox(playerid);
-        if(strlen(inputtext)<2||strlen(inputtext)>300) return Error(playerid,"Balasan harus 2 sampai 300 karakter.");
-        if(!pData[playerid][pOnDuty]||pData[playerid][pFaction]<1) return Error(playerid,"Status faction berubah. Balasan dibatalkan.");
+        if(strlen(inputtext)<2||strlen(inputtext)>300) return Error(playerid,"Reply must contain 2-300 characters.");
+        if(!pData[playerid][pOnDuty]||pData[playerid][pFaction]<1) return Error(playerid,"Your faction status changed. Reply cancelled.");
         new selected=PhoneAppsInboxSelected[playerid];
-        if(selected<0||selected>=PhoneAppsInboxCount[playerid]) return Error(playerid,"Sesi inbox sudah kedaluwarsa. Buka ulang MyFaction.");
+        if(selected<0||selected>=PhoneAppsInboxCount[playerid]) return Error(playerid,"Inbox session expired. Reopen MyFaction.");
         new query[1024];
         mysql_format(g_SQL,query,sizeof(query),"UPDATE arch_faction_inbox SET status=1,reply='%e',replied_by='%e',replied_at=CURRENT_TIMESTAMP() WHERE id=%d AND faction_id=%d AND status=0",inputtext,pData[playerid][pName],PhoneAppsReplyRecord[playerid],pData[playerid][pFaction]);
         mysql_tquery(g_SQL,query,"PhoneApps_OnReplySaved","ddddd",playerid,pData[playerid][pID],PhoneAppsReplyRecord[playerid],PhoneAppsInboxOwner[playerid][selected],pData[playerid][pFaction]);

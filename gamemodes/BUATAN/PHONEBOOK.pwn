@@ -27,9 +27,9 @@ stock Phonebook_PhoneReady(playerid)
 stock Phonebook_DeviceReady(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn])
-        return Error(playerid,"Kamu harus login untuk menggunakan Contacts.");
+        return Error(playerid,"You must be logged in to use Contacts.");
     if(Inventory_Count(playerid,"Phone")<1||!pData[playerid][pUsePhone])
-        return Error(playerid,"Nyalakan ponsel dan pastikan kamu memiliki Phone.");
+        return Error(playerid,"Turn on your phone and make sure you have a Phone item.");
     if(pData[playerid][pPhone]<=0)
         return Error(playerid,"Pasang SIM card terlebih dahulu.");
     return 1;
@@ -75,10 +75,10 @@ stock Player_OwnsContact(playerid,id)
 }
 stock Phonebook_SaveContact(playerid,const cname[],number,bool:showList)
 {
-    if(!Phonebook_PhoneReady(playerid)) return Error(playerid,"Ponsel atau SIM card tidak tersedia.");
-    if(number<1||number>999999999) return Error(playerid,"Nomor telepon tidak valid.");
-    if(isnull(cname)||strlen(cname)>39) return Error(playerid,"Nama kontak harus 1-39 karakter.");
-    if(Phonebook_HasNumber(playerid,number)) return Error(playerid,"Nomor tersebut sudah ada di Contacts.");
+    if(!Phonebook_PhoneReady(playerid)) return Error(playerid,"Phone or SIM card is not available.");
+    if(number<1||number>999999999) return Error(playerid,"Invalid phone number.");
+    if(isnull(cname)||strlen(cname)>39) return Error(playerid,"Contact name must be 1-39 characters.");
+    if(Phonebook_HasNumber(playerid,number)) return Error(playerid,"This number is already in Contacts.");
     if(Player_ContactCount(playerid)>=PHONEBOOK_MAX_CONTACTS)
         return Error(playerid,"Contacts penuh. Maksimal 30 nomor.");
     new query[512];
@@ -95,15 +95,15 @@ stock AddPlayerContact(playerid,const cname[],cnumber)
 public Phonebook_OnContactSaved(playerid,showList)
 {
     if(!IsPlayerConnected(playerid)) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Kontak gagal disimpan ke database.");
-    Info(playerid,"Kontak berhasil disimpan.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"Contact could not be saved.");
+    Info(playerid,"Contact saved successfully.");
     if(showList) DisplayContact(playerid);
     return 1;
 }
 public Phonebook_OnContactUpdated(playerid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
-    if(mysql_errno(g_SQL)) return Error(playerid,"Kontak gagal diperbarui.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"Contact could not be updated.");
     return DisplayContact(playerid);
 }
 stock DisplayContact(playerid)
@@ -114,7 +114,7 @@ stock DisplayContact(playerid)
         "SELECT id,cname,cnumber FROM phonebook WHERE owner=%d ORDER BY id ASC LIMIT %d",
         pData[playerid][pID],PHONEBOOK_MAX_CONTACTS);
     mysql_query(g_SQL,query);
-    if(mysql_errno(g_SQL)) return Error(playerid,"Contacts gagal dimuat.");
+    if(mysql_errno(g_SQL)) return Error(playerid,"Contacts could not be loaded.");
     PhonebookContactCount[playerid]=0;
     format(list,sizeof(list),"Name\tNumber\nAirdrop Nearby\t-\nAdd Contact\t-\n");
     new rows=cache_num_rows();
@@ -160,14 +160,14 @@ stock Phonebook_Airdrop(playerid)
         }
     }
     if(target==INVALID_PLAYER_ID)
-        return Error(playerid,"Tidak ada ponsel aktif dengan SIM dalam radius 10 meter.");
+        return Error(playerid,"No active phone with a SIM card is within 10 meters.");
     if(PhonebookAirdropFrom[target]!=INVALID_PLAYER_ID)
         return Error(playerid,"Pemain terdekat sedang memiliki permintaan Airdrop lain.");
     PhonebookAirdropFrom[target]=playerid;
     PhonebookAirdropFromDB[target]=pData[playerid][pID];
     new message[256];
     format(message,sizeof(message),
-        "%s (ID: %d, nomor: %d) ingin bertukar kontak denganmu. Jika diterima, kedua nomor akan disimpan.",
+        "%s (ID: %d, nomor: %d) wants to exchange contacts with you. If accepted, both phone numbers will be saved.",
         pData[playerid][pName],playerid,pData[playerid][pPhone]);
     ShowPlayerDialog(target,PHONEBOOK_AIRDROP,DIALOG_STYLE_MSGBOX,
         "Phone | Airdrop",message,"Accept","Decline");
@@ -182,7 +182,7 @@ stock Phonebook_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==0) return Phonebook_Airdrop(playerid);
         if(listitem==1)
             return ShowPlayerDialog(playerid,PHONEBOOK_ADD_NAME,DIALOG_STYLE_INPUT,
-                "Contacts | Add","Masukkan nama kontak:","Next","Cancel");
+                "Contacts | Add","Enter the contact name:","Next","Cancel");
         return Phonebook_ShowActions(playerid,listitem-2);
     }
     if(dialogid==PHONEBOOK_ACTION)
@@ -200,13 +200,13 @@ stock Phonebook_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             }
             case 1:
                 return ShowPlayerDialog(playerid,PHONEBOOK_SMS,DIALOG_STYLE_INPUT,
-                    "Contacts | SMS","Tulis pesan (maksimal 50 karakter):","Send","Cancel");
+                    "Contacts | SMS","Write a message (up to 50 characters):","Send","Cancel");
             case 2:
                 return ShowPlayerDialog(playerid,PHONEBOOK_RENAME,DIALOG_STYLE_INPUT,
-                    "Contacts | Rename","Masukkan nama baru:","Save","Cancel");
+                    "Contacts | Rename","Enter the new name:","Save","Cancel");
             case 3:
                 return ShowPlayerDialog(playerid,PHONEBOOK_DELETE,DIALOG_STYLE_MSGBOX,
-                    "Contacts | Delete","Hapus kontak yang dipilih?","Delete","Cancel");
+                    "Contacts | Delete","Delete the selected contact?","Delete","Cancel");
         }
         return 1;
     }
@@ -215,10 +215,10 @@ stock Phonebook_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return DisplayContact(playerid);
         if(isnull(inputtext)||strlen(inputtext)>39)
             return ShowPlayerDialog(playerid,PHONEBOOK_ADD_NAME,DIALOG_STYLE_INPUT,
-                "Contacts | Add","Nama harus 1-39 karakter.","Next","Cancel");
+                "Contacts | Add","Name must be 1-39 characters.","Next","Cancel");
         format(PhonebookTempName[playerid],40,"%s",inputtext);
         return ShowPlayerDialog(playerid,PHONEBOOK_ADD_NUMBER,DIALOG_STYLE_INPUT,
-            "Contacts | Add","Masukkan nomor telepon:","Save","Cancel");
+            "Contacts | Add","Enter the phone number:","Save","Cancel");
     }
     if(dialogid==PHONEBOOK_ADD_NUMBER)
     {
@@ -226,7 +226,7 @@ stock Phonebook_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         new number;
         if(sscanf(inputtext,"d",number)||number<1||number>999999999)
             return ShowPlayerDialog(playerid,PHONEBOOK_ADD_NUMBER,DIALOG_STYLE_INPUT,
-                "Contacts | Add","Nomor tidak valid. Masukkan angka yang benar.","Save","Cancel");
+                "Contacts | Add","Invalid number. Enter a valid phone number.","Save","Cancel");
         return Phonebook_SaveContact(playerid,PhonebookTempName[playerid],number,true);
     }
     if(dialogid==PHONEBOOK_RENAME)
@@ -234,7 +234,7 @@ stock Phonebook_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return Phonebook_ShowActions(playerid,PhonebookSelected[playerid]);
         if(isnull(inputtext)||strlen(inputtext)>39)
             return ShowPlayerDialog(playerid,PHONEBOOK_RENAME,DIALOG_STYLE_INPUT,
-                "Contacts | Rename","Nama harus 1-39 karakter.","Save","Cancel");
+                "Contacts | Rename","Name must be 1-39 characters.","Save","Cancel");
         new index=PhonebookSelected[playerid],query[512];
         if(index<0||index>=PhonebookContactCount[playerid]) return DisplayContact(playerid);
         mysql_format(g_SQL,query,sizeof(query),
@@ -280,33 +280,33 @@ stock Phonebook_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             !Phonebook_PhoneReady(playerid)||pData[sender][pID]!=PhonebookAirdropFromDB[playerid])
         {
             PhonebookAirdropFrom[playerid]=INVALID_PLAYER_ID;
-            return Error(playerid,"Permintaan Airdrop tidak lagi valid; pastikan kedua ponsel aktif.");
+            return Error(playerid,"This Airdrop request is no longer valid. Make sure both phones are active.");
         }
         if(GetPlayerInterior(sender)!=GetPlayerInterior(playerid)||
             GetPlayerVirtualWorld(sender)!=GetPlayerVirtualWorld(playerid))
         {
             PhonebookAirdropFrom[playerid]=INVALID_PLAYER_ID;
-            return Error(playerid,"Airdrop dibatalkan karena kalian sudah berpindah lokasi.");
+            return Error(playerid,"Airdrop cancelled because one of you changed location.");
         }
         new Float:x,Float:y,Float:z;
         GetPlayerPos(sender,x,y,z);
         if(GetPlayerDistanceFromPoint(playerid,x,y,z)>10.0)
         {
             PhonebookAirdropFrom[playerid]=INVALID_PLAYER_ID;
-            return Error(playerid,"Airdrop dibatalkan karena jarak sudah lebih dari 10 meter.");
+            return Error(playerid,"Airdrop cancelled because the distance is over 10 meters.");
         }
         new bool:saveReceiver=!Phonebook_HasNumber(playerid,pData[sender][pPhone]) &&
             Player_ContactCount(playerid)<PHONEBOOK_MAX_CONTACTS;
         new bool:saveSender=!Phonebook_HasNumber(sender,pData[playerid][pPhone]) &&
             Player_ContactCount(sender)<PHONEBOOK_MAX_CONTACTS;
         if(saveReceiver) Phonebook_SaveContact(playerid,pData[sender][pName],pData[sender][pPhone],false);
-        else Info(playerid,"Nomor pengirim sudah tersimpan atau Contacts kamu penuh.");
+        else Info(playerid,"Sender's number is already saved or your Contacts list is full.");
         if(saveSender) Phonebook_SaveContact(sender,pData[playerid][pName],pData[playerid][pPhone],false);
-        else Info(sender,"Nomor penerima sudah tersimpan atau Contacts kamu penuh.");
+        else Info(sender,"Recipient's number is already saved or your Contacts list is full.");
         if(!saveReceiver&&!saveSender)
         {
-            Info(playerid,"Tidak ada kontak baru yang perlu disimpan.");
-            Info(sender,"Tidak ada kontak baru yang perlu disimpan.");
+            Info(playerid,"There are no new contacts to save.");
+            Info(sender,"There are no new contacts to save.");
         }
         PhonebookAirdropFrom[playerid]=INVALID_PLAYER_ID;
         PhonebookAirdropFromDB[playerid]=0;
