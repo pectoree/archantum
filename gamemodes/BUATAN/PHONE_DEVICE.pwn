@@ -1887,6 +1887,7 @@ stock PhoneDevice_CreatePlayer(playerid)
     PhoneDevicePrev[playerid]=CreatePlayerTextDraw(playerid,512.0,341.0,"< PREV");
     PlayerTextDrawFont(playerid,PhoneDevicePrev[playerid],1);
     PlayerTextDrawLetterSize(playerid,PhoneDevicePrev[playerid],0.10,0.5);
+    PlayerTextDrawTextSize(playerid,PhoneDevicePrev[playerid],548.0,357.0);
     PlayerTextDrawColor(playerid,PhoneDevicePrev[playerid],0xD69E36FF);
     PlayerTextDrawSetSelectable(playerid,PhoneDevicePrev[playerid],1);
     PhoneDevicePage[playerid]=CreatePlayerTextDraw(playerid,550.0,341.0,"1/1");
@@ -1898,6 +1899,7 @@ stock PhoneDevice_CreatePlayer(playerid)
     PlayerTextDrawAlignment(playerid,PhoneDeviceNext[playerid],2);
     PlayerTextDrawFont(playerid,PhoneDeviceNext[playerid],1);
     PlayerTextDrawLetterSize(playerid,PhoneDeviceNext[playerid],0.10,0.5);
+    PlayerTextDrawTextSize(playerid,PhoneDeviceNext[playerid],608.0,357.0);
     PlayerTextDrawColor(playerid,PhoneDeviceNext[playerid],0xD69E36FF);
     PlayerTextDrawSetSelectable(playerid,PhoneDeviceNext[playerid],1);
     PhoneDevicePlayerCreated[playerid]=true;
