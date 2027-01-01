@@ -1552,7 +1552,6 @@ public LoadLunarSystem(playerid)
 #include "BUATAN\SPEEDCAM.pwn"
 #include "BUATAN\PAJAK.pwn"
 #include "BUATAN\BILLS.pwn"
-#include "BUATAN\PHONEBOOK.pwn"
 #include "BUATAN\PHONE_APPS.pwn"
 #include "BUATAN\LOGIN_UI.pwn"
 #include "BUATAN\REGISTER_UI.pwn"
@@ -1620,6 +1619,7 @@ public LoadLunarSystem(playerid)
 #include "CMD\FACTION.pwn"
 #include "CMD\PLAYER.pwn"
 #include "FACTION\SACF.pwn"
+#include "BUATAN\PHONEBOOK.pwn"
 
 #include "DATA\REPORT.pwn"
 #include "DATA\ASK.pwn"
