@@ -52,7 +52,8 @@ stock StarterPack_Claim(playerid, package)
         pData[playerid][pID],modelid,color1,color2,x,y,z,a,rental);
     mysql_tquery(g_SQL,query,"OnVehStarterPack","ddddddffffd",
         playerid,pData[playerid][pID],modelid,color1,color2,0,x,y,z,a,rental);
-    Info(playerid,"Starter Package %s diklaim: kendaraan, uang %s, Medicine %d, Snack 10, Water 10, Bandage %d, Antidepressant %d, VIP 1 selama 7 hari.",
+    SendClientMessageEx(playerid,COLOR_WHITE,
+        "Starter Package %s diklaim: kendaraan, uang %s, Medicine %d, Snack 10, Water 10, Bandage %d, Antidepressant %d, VIP 1 selama 7 hari.",
         package==1?("Sanchez"):package==2?("Sadler"):("Hauling"),
         FormatMoney(money),medicine,bandage,package==1?5:3);
     return 1;
