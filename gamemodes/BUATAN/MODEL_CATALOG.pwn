@@ -4,6 +4,7 @@
 new bool:ModelCatalogOpen[MAX_PLAYERS],bool:ModelCatalogCreated[MAX_PLAYERS];
 new ModelCatalogType[MAX_PLAYERS],ModelCatalogPage[MAX_PLAYERS],ModelCatalogSelected[MAX_PLAYERS];
 new PlayerText:ModelCatalogPanel[MAX_PLAYERS],ModelCatalogTitle[MAX_PLAYERS];
+new PlayerText:ModelCatalogSlotBG[MAX_PLAYERS][MODEL_CATALOG_PAGE_SIZE];
 new PlayerText:ModelCatalogPreview[MAX_PLAYERS][MODEL_CATALOG_PAGE_SIZE];
 new PlayerText:ModelCatalogId[MAX_PLAYERS][MODEL_CATALOG_PAGE_SIZE];
 new PlayerText:ModelCatalogPrev[MAX_PLAYERS],ModelCatalogNext[MAX_PLAYERS],ModelCatalogClose[MAX_PLAYERS],ModelCatalogPageText[MAX_PLAYERS];
@@ -37,6 +38,13 @@ stock ModelCatalog_Create(playerid)
     {
         new Float:x=113.1+(float(i%6)*70.0);
         new Float:y=116.6+(float(i/6)*108.3);
+        ModelCatalogSlotBG[playerid][i]=CreatePlayerTextDraw(playerid,x,y,"_");
+        PlayerTextDrawLetterSize(playerid,ModelCatalogSlotBG[playerid][i],0.0,9.35);
+        PlayerTextDrawTextSize(playerid,ModelCatalogSlotBG[playerid][i],x+63.0,y+100.0);
+        PlayerTextDrawUseBox(playerid,ModelCatalogSlotBG[playerid][i],1);
+        PlayerTextDrawBoxColor(playerid,ModelCatalogSlotBG[playerid][i],0x1A2430CC);
+        PlayerTextDrawSetShadow(playerid,ModelCatalogSlotBG[playerid][i],0);
+
         ModelCatalogPreview[playerid][i]=CreatePlayerTextDraw(playerid,x,y,"");
         PlayerTextDrawFont(playerid,ModelCatalogPreview[playerid][i],5);
         PlayerTextDrawTextSize(playerid,ModelCatalogPreview[playerid][i],63.0,100.0);
@@ -107,12 +115,15 @@ stock ModelCatalog_Render(playerid)
             new label[24];
             format(label,sizeof(label),"ID: %d",modelid);
             PlayerTextDrawSetString(playerid,ModelCatalogId[playerid][i],label);
+            PlayerTextDrawShow(playerid,ModelCatalogSlotBG[playerid][i]);
             PlayerTextDrawShow(playerid,ModelCatalogPreview[playerid][i]);
             PlayerTextDrawShow(playerid,ModelCatalogId[playerid][i]);
         }
         else
         {
-            PlayerTextDrawHide(playerid,ModelCatalogPreview[playerid][i]);
+            PlayerTextDrawHide(playerid,ModelCatalogSlotBG[playerid][i]);
+            PlayerTextDrawHide(playerid,ModelCatalogSlotBG[playerid][i]);
+        PlayerTextDrawHide(playerid,ModelCatalogPreview[playerid][i]);
             PlayerTextDrawHide(playerid,ModelCatalogId[playerid][i]);
         }
     }
@@ -204,6 +215,7 @@ stock ModelCatalog_Reset(playerid)
         PlayerTextDrawDestroy(playerid,ModelCatalogTitle[playerid]);
         for(new i;i<MODEL_CATALOG_PAGE_SIZE;i++)
         {
+            PlayerTextDrawDestroy(playerid,ModelCatalogSlotBG[playerid][i]);
             PlayerTextDrawDestroy(playerid,ModelCatalogPreview[playerid][i]);
             PlayerTextDrawDestroy(playerid,ModelCatalogId[playerid][i]);
         }
