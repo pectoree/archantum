@@ -1,0 +1,441 @@
+/* 
+    Author : Sambabee
+    YT : https://youtube.com/@sambabee?si=V-0PdwSzYgLsntSI
+    Discord : https://discord.gg/6qSperUkKC
+	Order Script/Td : https://lynk.id/sambabee7
+*/
+
+new Text: CLAIMSAMBABEE[42];
+
+CLAIMSAMBABEE[0] = TextDrawCreate(210.000, 150.000, "LD_SPAC:white");
+TextDrawTextSize(CLAIMSAMBABEE[0], 80.000, 150.000);
+TextDrawAlignment(CLAIMSAMBABEE[0], 1);
+TextDrawColor(CLAIMSAMBABEE[0], -260013825);
+TextDrawSetShadow(CLAIMSAMBABEE[0], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[0], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[0], 255);
+TextDrawFont(CLAIMSAMBABEE[0], 4);
+TextDrawSetProportional(CLAIMSAMBABEE[0], 1);
+
+CLAIMSAMBABEE[1] = TextDrawCreate(295.000, 150.000, "LD_SPAC:white");
+TextDrawTextSize(CLAIMSAMBABEE[1], 80.000, 150.000);
+TextDrawAlignment(CLAIMSAMBABEE[1], 1);
+TextDrawColor(CLAIMSAMBABEE[1], -260013825);
+TextDrawSetShadow(CLAIMSAMBABEE[1], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[1], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[1], 255);
+TextDrawFont(CLAIMSAMBABEE[1], 4);
+TextDrawSetProportional(CLAIMSAMBABEE[1], 1);
+
+CLAIMSAMBABEE[2] = TextDrawCreate(380.000, 150.000, "LD_SPAC:white");
+TextDrawTextSize(CLAIMSAMBABEE[2], 80.000, 150.000);
+TextDrawAlignment(CLAIMSAMBABEE[2], 1);
+TextDrawColor(CLAIMSAMBABEE[2], -260013825);
+TextDrawSetShadow(CLAIMSAMBABEE[2], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[2], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[2], 255);
+TextDrawFont(CLAIMSAMBABEE[2], 4);
+TextDrawSetProportional(CLAIMSAMBABEE[2], 1);
+
+CLAIMSAMBABEE[3] = TextDrawCreate(210.000, 300.000, "LD_SPAC:white");
+TextDrawTextSize(CLAIMSAMBABEE[3], 80.000, 25.000);
+TextDrawAlignment(CLAIMSAMBABEE[3], 1);
+TextDrawColor(CLAIMSAMBABEE[3], -260013825);
+TextDrawSetShadow(CLAIMSAMBABEE[3], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[3], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[3], 255);
+TextDrawFont(CLAIMSAMBABEE[3], 4);
+TextDrawSetProportional(CLAIMSAMBABEE[3], 1);
+TextDrawSetSelectable(CLAIMSAMBABEE[3], 1);
+
+CLAIMSAMBABEE[4] = TextDrawCreate(295.000, 300.000, "LD_SPAC:white");
+TextDrawTextSize(CLAIMSAMBABEE[4], 80.000, 25.000);
+TextDrawAlignment(CLAIMSAMBABEE[4], 1);
+TextDrawColor(CLAIMSAMBABEE[4], -260013825);
+TextDrawSetShadow(CLAIMSAMBABEE[4], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[4], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[4], 255);
+TextDrawFont(CLAIMSAMBABEE[4], 4);
+TextDrawSetProportional(CLAIMSAMBABEE[4], 1);
+TextDrawSetSelectable(CLAIMSAMBABEE[4], 1);
+
+CLAIMSAMBABEE[5] = TextDrawCreate(380.000, 300.000, "LD_SPAC:white");
+TextDrawTextSize(CLAIMSAMBABEE[5], 80.000, 25.000);
+TextDrawAlignment(CLAIMSAMBABEE[5], 1);
+TextDrawColor(CLAIMSAMBABEE[5], -260013825);
+TextDrawSetShadow(CLAIMSAMBABEE[5], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[5], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[5], 255);
+TextDrawFont(CLAIMSAMBABEE[5], 4);
+TextDrawSetProportional(CLAIMSAMBABEE[5], 1);
+TextDrawSetSelectable(CLAIMSAMBABEE[5], 1);
+
+CLAIMSAMBABEE[6] = TextDrawCreate(380.000, 125.000, "LD_SPAC:white");
+TextDrawTextSize(CLAIMSAMBABEE[6], 80.000, 25.000);
+TextDrawAlignment(CLAIMSAMBABEE[6], 1);
+TextDrawColor(CLAIMSAMBABEE[6], -260013825);
+TextDrawSetShadow(CLAIMSAMBABEE[6], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[6], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[6], 255);
+TextDrawFont(CLAIMSAMBABEE[6], 4);
+TextDrawSetProportional(CLAIMSAMBABEE[6], 1);
+
+CLAIMSAMBABEE[7] = TextDrawCreate(295.000, 125.000, "LD_SPAC:white");
+TextDrawTextSize(CLAIMSAMBABEE[7], 80.000, 25.000);
+TextDrawAlignment(CLAIMSAMBABEE[7], 1);
+TextDrawColor(CLAIMSAMBABEE[7], -260013825);
+TextDrawSetShadow(CLAIMSAMBABEE[7], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[7], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[7], 255);
+TextDrawFont(CLAIMSAMBABEE[7], 4);
+TextDrawSetProportional(CLAIMSAMBABEE[7], 1);
+
+CLAIMSAMBABEE[8] = TextDrawCreate(210.000, 125.000, "LD_SPAC:white");
+TextDrawTextSize(CLAIMSAMBABEE[8], 80.000, 25.000);
+TextDrawAlignment(CLAIMSAMBABEE[8], 1);
+TextDrawColor(CLAIMSAMBABEE[8], -260013825);
+TextDrawSetShadow(CLAIMSAMBABEE[8], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[8], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[8], 255);
+TextDrawFont(CLAIMSAMBABEE[8], 4);
+TextDrawSetProportional(CLAIMSAMBABEE[8], 1);
+
+CLAIMSAMBABEE[9] = TextDrawCreate(209.500, 105.000, "Pilih Paket Staterpack Anda");
+TextDrawLetterSize(CLAIMSAMBABEE[9], 0.300, 1.500);
+TextDrawAlignment(CLAIMSAMBABEE[9], 1);
+TextDrawColor(CLAIMSAMBABEE[9], 255);
+TextDrawSetShadow(CLAIMSAMBABEE[9], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[9], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[9], 150);
+TextDrawFont(CLAIMSAMBABEE[9], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[9], 1);
+
+CLAIMSAMBABEE[10] = TextDrawCreate(210.000, 105.000, "Pilih Paket Staterpack Anda");
+TextDrawLetterSize(CLAIMSAMBABEE[10], 0.300, 1.500);
+TextDrawAlignment(CLAIMSAMBABEE[10], 1);
+TextDrawColor(CLAIMSAMBABEE[10], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[10], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[10], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[10], 150);
+TextDrawFont(CLAIMSAMBABEE[10], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[10], 1);
+
+CLAIMSAMBABEE[11] = TextDrawCreate(231.500, 130.000, "PAKET 1");
+TextDrawLetterSize(CLAIMSAMBABEE[11], 0.300, 1.500);
+TextDrawAlignment(CLAIMSAMBABEE[11], 1);
+TextDrawColor(CLAIMSAMBABEE[11], 255);
+TextDrawSetShadow(CLAIMSAMBABEE[11], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[11], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[11], 150);
+TextDrawFont(CLAIMSAMBABEE[11], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[11], 1);
+
+CLAIMSAMBABEE[12] = TextDrawCreate(316.500, 130.000, "PAKET 2");
+TextDrawLetterSize(CLAIMSAMBABEE[12], 0.300, 1.500);
+TextDrawAlignment(CLAIMSAMBABEE[12], 1);
+TextDrawColor(CLAIMSAMBABEE[12], 255);
+TextDrawSetShadow(CLAIMSAMBABEE[12], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[12], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[12], 150);
+TextDrawFont(CLAIMSAMBABEE[12], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[12], 1);
+
+CLAIMSAMBABEE[13] = TextDrawCreate(317.500, 130.000, "PAKET 2");
+TextDrawLetterSize(CLAIMSAMBABEE[13], 0.300, 1.500);
+TextDrawAlignment(CLAIMSAMBABEE[13], 1);
+TextDrawColor(CLAIMSAMBABEE[13], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[13], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[13], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[13], 150);
+TextDrawFont(CLAIMSAMBABEE[13], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[13], 1);
+
+CLAIMSAMBABEE[14] = TextDrawCreate(232.500, 130.000, "PAKET 1");
+TextDrawLetterSize(CLAIMSAMBABEE[14], 0.300, 1.500);
+TextDrawAlignment(CLAIMSAMBABEE[14], 1);
+TextDrawColor(CLAIMSAMBABEE[14], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[14], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[14], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[14], 150);
+TextDrawFont(CLAIMSAMBABEE[14], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[14], 1);
+
+CLAIMSAMBABEE[15] = TextDrawCreate(404.500, 130.000, "PAKET 3");
+TextDrawLetterSize(CLAIMSAMBABEE[15], 0.300, 1.500);
+TextDrawAlignment(CLAIMSAMBABEE[15], 1);
+TextDrawColor(CLAIMSAMBABEE[15], 255);
+TextDrawSetShadow(CLAIMSAMBABEE[15], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[15], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[15], 150);
+TextDrawFont(CLAIMSAMBABEE[15], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[15], 1);
+
+CLAIMSAMBABEE[16] = TextDrawCreate(405.500, 130.000, "PAKET 3");
+TextDrawLetterSize(CLAIMSAMBABEE[16], 0.300, 1.500);
+TextDrawAlignment(CLAIMSAMBABEE[16], 1);
+TextDrawColor(CLAIMSAMBABEE[16], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[16], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[16], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[16], 150);
+TextDrawFont(CLAIMSAMBABEE[16], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[16], 1);
+
+CLAIMSAMBABEE[17] = TextDrawCreate(295.000, 125.000, "_");
+TextDrawTextSize(CLAIMSAMBABEE[17], 80.000, 90.000);
+TextDrawAlignment(CLAIMSAMBABEE[17], 1);
+TextDrawColor(CLAIMSAMBABEE[17], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[17], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[17], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[17], 85);
+TextDrawFont(CLAIMSAMBABEE[17], 5);
+TextDrawSetProportional(CLAIMSAMBABEE[17], 0);
+TextDrawSetPreviewModel(CLAIMSAMBABEE[17], 560);
+TextDrawSetPreviewRot(CLAIMSAMBABEE[17], 0.000, 0.000, 100.000, 1.000);
+TextDrawSetPreviewVehCol(CLAIMSAMBABEE[17], 1, 0);
+
+CLAIMSAMBABEE[18] = TextDrawCreate(380.000, 125.000, "_");
+TextDrawTextSize(CLAIMSAMBABEE[18], 80.000, 90.000);
+TextDrawAlignment(CLAIMSAMBABEE[18], 1);
+TextDrawColor(CLAIMSAMBABEE[18], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[18], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[18], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[18], 85);
+TextDrawFont(CLAIMSAMBABEE[18], 5);
+TextDrawSetProportional(CLAIMSAMBABEE[18], 0);
+TextDrawSetPreviewModel(CLAIMSAMBABEE[18], 418);
+TextDrawSetPreviewRot(CLAIMSAMBABEE[18], 0.000, 0.000, 100.000, 1.000);
+TextDrawSetPreviewVehCol(CLAIMSAMBABEE[18], 0, 0);
+
+CLAIMSAMBABEE[19] = TextDrawCreate(210.000, 125.000, "_");
+TextDrawTextSize(CLAIMSAMBABEE[19], 80.000, 90.000);
+TextDrawAlignment(CLAIMSAMBABEE[19], 1);
+TextDrawColor(CLAIMSAMBABEE[19], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[19], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[19], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[19], 85);
+TextDrawFont(CLAIMSAMBABEE[19], 5);
+TextDrawSetProportional(CLAIMSAMBABEE[19], 0);
+TextDrawSetPreviewModel(CLAIMSAMBABEE[19], 468);
+TextDrawSetPreviewRot(CLAIMSAMBABEE[19], 0.000, 0.000, 100.000, 1.000);
+TextDrawSetPreviewVehCol(CLAIMSAMBABEE[19], 0, 0);
+
+CLAIMSAMBABEE[20] = TextDrawCreate(215.000, 220.000, "List Stater :");
+TextDrawLetterSize(CLAIMSAMBABEE[20], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[20], 1);
+TextDrawColor(CLAIMSAMBABEE[20], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[20], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[20], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[20], 150);
+TextDrawFont(CLAIMSAMBABEE[20], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[20], 1);
+
+CLAIMSAMBABEE[21] = TextDrawCreate(212.500, 240.000, "Sanchez 1X");
+TextDrawLetterSize(CLAIMSAMBABEE[21], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[21], 1);
+TextDrawColor(CLAIMSAMBABEE[21], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[21], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[21], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[21], 150);
+TextDrawFont(CLAIMSAMBABEE[21], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[21], 1);
+
+CLAIMSAMBABEE[22] = TextDrawCreate(212.500, 250.000, "Makan 10x");
+TextDrawLetterSize(CLAIMSAMBABEE[22], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[22], 1);
+TextDrawColor(CLAIMSAMBABEE[22], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[22], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[22], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[22], 150);
+TextDrawFont(CLAIMSAMBABEE[22], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[22], 1);
+
+CLAIMSAMBABEE[23] = TextDrawCreate(212.500, 270.000, "Smartphone 1x");
+TextDrawLetterSize(CLAIMSAMBABEE[23], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[23], 1);
+TextDrawColor(CLAIMSAMBABEE[23], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[23], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[23], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[23], 150);
+TextDrawFont(CLAIMSAMBABEE[23], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[23], 1);
+
+CLAIMSAMBABEE[24] = TextDrawCreate(212.500, 280.000, "Uang $10000");
+TextDrawLetterSize(CLAIMSAMBABEE[24], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[24], 1);
+TextDrawColor(CLAIMSAMBABEE[24], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[24], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[24], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[24], 150);
+TextDrawFont(CLAIMSAMBABEE[24], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[24], 1);
+
+CLAIMSAMBABEE[25] = TextDrawCreate(300.000, 220.000, "List Stater :");
+TextDrawLetterSize(CLAIMSAMBABEE[25], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[25], 1);
+TextDrawColor(CLAIMSAMBABEE[25], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[25], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[25], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[25], 150);
+TextDrawFont(CLAIMSAMBABEE[25], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[25], 1);
+
+CLAIMSAMBABEE[26] = TextDrawCreate(300.000, 240.000, "Sultan 1 Unit");
+TextDrawLetterSize(CLAIMSAMBABEE[26], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[26], 1);
+TextDrawColor(CLAIMSAMBABEE[26], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[26], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[26], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[26], 150);
+TextDrawFont(CLAIMSAMBABEE[26], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[26], 1);
+
+CLAIMSAMBABEE[27] = TextDrawCreate(300.000, 250.000, "Makan 10x");
+TextDrawLetterSize(CLAIMSAMBABEE[27], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[27], 1);
+TextDrawColor(CLAIMSAMBABEE[27], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[27], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[27], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[27], 150);
+TextDrawFont(CLAIMSAMBABEE[27], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[27], 1);
+
+CLAIMSAMBABEE[28] = TextDrawCreate(300.000, 270.000, "Smartphone 1x");
+TextDrawLetterSize(CLAIMSAMBABEE[28], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[28], 1);
+TextDrawColor(CLAIMSAMBABEE[28], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[28], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[28], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[28], 150);
+TextDrawFont(CLAIMSAMBABEE[28], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[28], 1);
+
+CLAIMSAMBABEE[29] = TextDrawCreate(300.000, 280.000, "Uang $2000");
+TextDrawLetterSize(CLAIMSAMBABEE[29], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[29], 1);
+TextDrawColor(CLAIMSAMBABEE[29], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[29], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[29], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[29], 150);
+TextDrawFont(CLAIMSAMBABEE[29], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[29], 1);
+
+CLAIMSAMBABEE[30] = TextDrawCreate(385.000, 220.000, "List Stater :");
+TextDrawLetterSize(CLAIMSAMBABEE[30], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[30], 1);
+TextDrawColor(CLAIMSAMBABEE[30], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[30], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[30], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[30], 150);
+TextDrawFont(CLAIMSAMBABEE[30], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[30], 1);
+
+CLAIMSAMBABEE[31] = TextDrawCreate(300.000, 260.000, "Minum 10x");
+TextDrawLetterSize(CLAIMSAMBABEE[31], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[31], 1);
+TextDrawColor(CLAIMSAMBABEE[31], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[31], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[31], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[31], 150);
+TextDrawFont(CLAIMSAMBABEE[31], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[31], 1);
+
+CLAIMSAMBABEE[32] = TextDrawCreate(212.500, 260.000, "Minum 10x");
+TextDrawLetterSize(CLAIMSAMBABEE[32], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[32], 1);
+TextDrawColor(CLAIMSAMBABEE[32], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[32], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[32], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[32], 150);
+TextDrawFont(CLAIMSAMBABEE[32], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[32], 1);
+
+CLAIMSAMBABEE[33] = TextDrawCreate(385.000, 240.000, "Moonbean 1 Unit");
+TextDrawLetterSize(CLAIMSAMBABEE[33], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[33], 1);
+TextDrawColor(CLAIMSAMBABEE[33], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[33], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[33], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[33], 150);
+TextDrawFont(CLAIMSAMBABEE[33], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[33], 1);
+
+CLAIMSAMBABEE[34] = TextDrawCreate(385.000, 280.000, "Uang $4000");
+TextDrawLetterSize(CLAIMSAMBABEE[34], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[34], 1);
+TextDrawColor(CLAIMSAMBABEE[34], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[34], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[34], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[34], 150);
+TextDrawFont(CLAIMSAMBABEE[34], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[34], 1);
+
+CLAIMSAMBABEE[35] = TextDrawCreate(385.000, 260.000, "Minum 10x");
+TextDrawLetterSize(CLAIMSAMBABEE[35], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[35], 1);
+TextDrawColor(CLAIMSAMBABEE[35], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[35], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[35], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[35], 150);
+TextDrawFont(CLAIMSAMBABEE[35], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[35], 1);
+
+CLAIMSAMBABEE[36] = TextDrawCreate(385.000, 250.000, "Makan 10x");
+TextDrawLetterSize(CLAIMSAMBABEE[36], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[36], 1);
+TextDrawColor(CLAIMSAMBABEE[36], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[36], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[36], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[36], 150);
+TextDrawFont(CLAIMSAMBABEE[36], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[36], 1);
+
+CLAIMSAMBABEE[37] = TextDrawCreate(385.000, 270.000, "Smartphone 1x");
+TextDrawLetterSize(CLAIMSAMBABEE[37], 0.250, 1.250);
+TextDrawAlignment(CLAIMSAMBABEE[37], 1);
+TextDrawColor(CLAIMSAMBABEE[37], 1768516095);
+TextDrawSetShadow(CLAIMSAMBABEE[37], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[37], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[37], 150);
+TextDrawFont(CLAIMSAMBABEE[37], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[37], 0);
+
+CLAIMSAMBABEE[38] = TextDrawCreate(210.000, 120.000, "LD_SPAC:white");
+TextDrawTextSize(CLAIMSAMBABEE[38], 250.000, 2.500);
+TextDrawAlignment(CLAIMSAMBABEE[38], 1);
+TextDrawColor(CLAIMSAMBABEE[38], 0);
+TextDrawSetShadow(CLAIMSAMBABEE[38], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[38], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[38], 255);
+TextDrawFont(CLAIMSAMBABEE[38], 4);
+TextDrawSetProportional(CLAIMSAMBABEE[38], 1);
+
+CLAIMSAMBABEE[39] = TextDrawCreate(229.000, 302.500, "SELECT");
+TextDrawLetterSize(CLAIMSAMBABEE[39], 0.400, 2.000);
+TextDrawAlignment(CLAIMSAMBABEE[39], 1);
+TextDrawColor(CLAIMSAMBABEE[39], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[39], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[39], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[39], 150);
+TextDrawFont(CLAIMSAMBABEE[39], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[39], 1);
+
+CLAIMSAMBABEE[40] = TextDrawCreate(312.500, 302.500, "SELECT");
+TextDrawLetterSize(CLAIMSAMBABEE[40], 0.400, 2.000);
+TextDrawAlignment(CLAIMSAMBABEE[40], 1);
+TextDrawColor(CLAIMSAMBABEE[40], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[40], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[40], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[40], 150);
+TextDrawFont(CLAIMSAMBABEE[40], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[40], 1);
+
+CLAIMSAMBABEE[41] = TextDrawCreate(400.000, 302.500, "SELECT");
+TextDrawLetterSize(CLAIMSAMBABEE[41], 0.400, 2.000);
+TextDrawAlignment(CLAIMSAMBABEE[41], 1);
+TextDrawColor(CLAIMSAMBABEE[41], -1);
+TextDrawSetShadow(CLAIMSAMBABEE[41], 0);
+TextDrawSetOutline(CLAIMSAMBABEE[41], 0);
+TextDrawBackgroundColor(CLAIMSAMBABEE[41], 150);
+TextDrawFont(CLAIMSAMBABEE[41], 1);
+TextDrawSetProportional(CLAIMSAMBABEE[41], 1);
+

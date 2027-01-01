@@ -1,0 +1,55 @@
+
+####################################################################################################
+
+new PlayerText: Sanbabee1[MAX_PLAYERS][5];
+
+Sanbabee1[playerid][0] = CreatePlayerTextDraw(playerid, 318.000, 21.000, "-");
+PlayerTextDrawLetterSize(playerid, Sanbabee1[playerid][0], 2.119, 3.799);
+PlayerTextDrawAlignment(playerid, Sanbabee1[playerid][0], 2);
+PlayerTextDrawColor(playerid, Sanbabee1[playerid][0], 12582911);
+PlayerTextDrawSetShadow(playerid, Sanbabee1[playerid][0], 1);
+PlayerTextDrawSetOutline(playerid, Sanbabee1[playerid][0], 1);
+PlayerTextDrawBackgroundColor(playerid, Sanbabee1[playerid][0], 12582911);
+PlayerTextDrawFont(playerid, Sanbabee1[playerid][0], 1);
+PlayerTextDrawSetProportional(playerid, Sanbabee1[playerid][0], 1);
+
+Sanbabee1[playerid][1] = CreatePlayerTextDraw(playerid, 330.000, 51.000, "A L T E R");
+PlayerTextDrawLetterSize(playerid, Sanbabee1[playerid][1], 0.329, 1.799);
+PlayerTextDrawAlignment(playerid, Sanbabee1[playerid][1], 2);
+PlayerTextDrawColor(playerid, Sanbabee1[playerid][1], 12582911);
+PlayerTextDrawSetShadow(playerid, Sanbabee1[playerid][1], 1);
+PlayerTextDrawSetOutline(playerid, Sanbabee1[playerid][1], 1);
+PlayerTextDrawBackgroundColor(playerid, Sanbabee1[playerid][1], 384101601);
+PlayerTextDrawFont(playerid, Sanbabee1[playerid][1], 2);
+PlayerTextDrawSetProportional(playerid, Sanbabee1[playerid][1], 1);
+
+Sanbabee1[playerid][2] = CreatePlayerTextDraw(playerid, 341.000, 13.000, "\\");
+PlayerTextDrawLetterSize(playerid, Sanbabee1[playerid][2], 1.369, 2.399);
+PlayerTextDrawAlignment(playerid, Sanbabee1[playerid][2], 2);
+PlayerTextDrawColor(playerid, Sanbabee1[playerid][2], 12582911);
+PlayerTextDrawSetShadow(playerid, Sanbabee1[playerid][2], 1);
+PlayerTextDrawSetOutline(playerid, Sanbabee1[playerid][2], 1);
+PlayerTextDrawBackgroundColor(playerid, Sanbabee1[playerid][2], 12582911);
+PlayerTextDrawFont(playerid, Sanbabee1[playerid][2], 1);
+PlayerTextDrawSetProportional(playerid, Sanbabee1[playerid][2], 1);
+
+Sanbabee1[playerid][3] = CreatePlayerTextDraw(playerid, 332.000, 15.000, "/");
+PlayerTextDrawLetterSize(playerid, Sanbabee1[playerid][3], 0.879, 1.999);
+PlayerTextDrawAlignment(playerid, Sanbabee1[playerid][3], 2);
+PlayerTextDrawColor(playerid, Sanbabee1[playerid][3], 12582911);
+PlayerTextDrawSetShadow(playerid, Sanbabee1[playerid][3], 1);
+PlayerTextDrawSetOutline(playerid, Sanbabee1[playerid][3], 1);
+PlayerTextDrawBackgroundColor(playerid, Sanbabee1[playerid][3], 12582911);
+PlayerTextDrawFont(playerid, Sanbabee1[playerid][3], 1);
+PlayerTextDrawSetProportional(playerid, Sanbabee1[playerid][3], 1);
+
+Sanbabee1[playerid][4] = CreatePlayerTextDraw(playerid, 319.000, 7.000, "/");
+PlayerTextDrawLetterSize(playerid, Sanbabee1[playerid][4], 1.399, 4.799);
+PlayerTextDrawAlignment(playerid, Sanbabee1[playerid][4], 2);
+PlayerTextDrawColor(playerid, Sanbabee1[playerid][4], 12582911);
+PlayerTextDrawSetShadow(playerid, Sanbabee1[playerid][4], 1);
+PlayerTextDrawSetOutline(playerid, Sanbabee1[playerid][4], 1);
+PlayerTextDrawBackgroundColor(playerid, Sanbabee1[playerid][4], 12582911);
+PlayerTextDrawFont(playerid, Sanbabee1[playerid][4], 2);
+PlayerTextDrawSetProportional(playerid, Sanbabee1[playerid][4], 1);
+

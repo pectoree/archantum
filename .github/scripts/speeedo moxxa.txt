@@ -1,0 +1,157 @@
+new Text: Text_Global[4];
+
+Text_Global[0] = TextDrawCreate(143.000, 367.000, "900");
+TextDrawLetterSize(Text_Global[0], 0.418, 3.198);
+TextDrawAlignment(Text_Global[0], 1);
+TextDrawColor(Text_Global[0], -1);
+TextDrawSetShadow(Text_Global[0], 1);
+TextDrawSetOutline(Text_Global[0], 1);
+TextDrawBackgroundColor(Text_Global[0], 14147363);
+TextDrawFont(Text_Global[0], 1);
+TextDrawSetProportional(Text_Global[0], 1);
+
+Text_Global[1] = TextDrawCreate(165.000, 355.000, "MPH");
+TextDrawLetterSize(Text_Global[1], 0.319, 1.498);
+TextDrawAlignment(Text_Global[1], 1);
+TextDrawColor(Text_Global[1], -1);
+TextDrawSetShadow(Text_Global[1], 1);
+TextDrawSetOutline(Text_Global[1], 1);
+TextDrawBackgroundColor(Text_Global[1], 14147363);
+TextDrawFont(Text_Global[1], 1);
+TextDrawSetProportional(Text_Global[1], 1);
+
+Text_Global[2] = TextDrawCreate(221.000, 407.000, "F");
+TextDrawLetterSize(Text_Global[2], 0.609, 3.299);
+TextDrawTextSize(Text_Global[2], -4.000, -4.000);
+TextDrawAlignment(Text_Global[2], 1);
+TextDrawColor(Text_Global[2], -1);
+TextDrawSetShadow(Text_Global[2], 1);
+TextDrawSetOutline(Text_Global[2], 1);
+TextDrawBackgroundColor(Text_Global[2], 14147363);
+TextDrawFont(Text_Global[2], 1);
+TextDrawSetProportional(Text_Global[2], 1);
+
+Text_Global[3] = TextDrawCreate(244.000, 408.000, "H");
+TextDrawLetterSize(Text_Global[3], 0.539, 2.999);
+TextDrawAlignment(Text_Global[3], 1);
+TextDrawColor(Text_Global[3], -1);
+TextDrawSetShadow(Text_Global[3], 1);
+TextDrawSetOutline(Text_Global[3], 1);
+TextDrawBackgroundColor(Text_Global[3], 14147363);
+TextDrawFont(Text_Global[3], 1);
+TextDrawSetProportional(Text_Global[3], 1);
+
+####################################################################################################
+
+new PlayerText: Text_Player[MAX_PLAYERS][11];
+
+Text_Player[playerid][0] = CreatePlayerTextDraw(playerid, 215.000, 352.000, "LD_BUM:blkdot");
+PlayerTextDrawTextSize(playerid, Text_Player[playerid][0], 20.000, 86.000);
+PlayerTextDrawAlignment(playerid, Text_Player[playerid][0], 1);
+PlayerTextDrawColor(playerid, Text_Player[playerid][0], -1);
+PlayerTextDrawSetShadow(playerid, Text_Player[playerid][0], 0);
+PlayerTextDrawSetOutline(playerid, Text_Player[playerid][0], 0);
+PlayerTextDrawBackgroundColor(playerid, Text_Player[playerid][0], 255);
+PlayerTextDrawFont(playerid, Text_Player[playerid][0], 4);
+PlayerTextDrawSetProportional(playerid, Text_Player[playerid][0], 1);
+
+Text_Player[playerid][1] = CreatePlayerTextDraw(playerid, 239.000, 358.000, "LD_BUM:blkdot");
+PlayerTextDrawTextSize(playerid, Text_Player[playerid][1], 20.000, 80.000);
+PlayerTextDrawAlignment(playerid, Text_Player[playerid][1], 1);
+PlayerTextDrawColor(playerid, Text_Player[playerid][1], -1);
+PlayerTextDrawSetShadow(playerid, Text_Player[playerid][1], 0);
+PlayerTextDrawSetOutline(playerid, Text_Player[playerid][1], 0);
+PlayerTextDrawBackgroundColor(playerid, Text_Player[playerid][1], 255);
+PlayerTextDrawFont(playerid, Text_Player[playerid][1], 4);
+PlayerTextDrawSetProportional(playerid, Text_Player[playerid][1], 1);
+
+Text_Player[playerid][2] = CreatePlayerTextDraw(playerid, 217.000, 355.000, "LD_BUM:blkdot");
+PlayerTextDrawTextSize(playerid, Text_Player[playerid][2], 16.000, 80.000);
+PlayerTextDrawAlignment(playerid, Text_Player[playerid][2], 1);
+PlayerTextDrawColor(playerid, Text_Player[playerid][2], -1697828097);
+PlayerTextDrawSetShadow(playerid, Text_Player[playerid][2], 0);
+PlayerTextDrawSetOutline(playerid, Text_Player[playerid][2], 0);
+PlayerTextDrawBackgroundColor(playerid, Text_Player[playerid][2], 255);
+PlayerTextDrawFont(playerid, Text_Player[playerid][2], 4);
+PlayerTextDrawSetProportional(playerid, Text_Player[playerid][2], 1);
+
+Text_Player[playerid][3] = CreatePlayerTextDraw(playerid, 241.000, 360.000, "LD_BUM:blkdot");
+PlayerTextDrawTextSize(playerid, Text_Player[playerid][3], 16.000, 75.000);
+PlayerTextDrawAlignment(playerid, Text_Player[playerid][3], 1);
+PlayerTextDrawColor(playerid, Text_Player[playerid][3], -602653441);
+PlayerTextDrawSetShadow(playerid, Text_Player[playerid][3], 0);
+PlayerTextDrawSetOutline(playerid, Text_Player[playerid][3], 0);
+PlayerTextDrawBackgroundColor(playerid, Text_Player[playerid][3], 255);
+PlayerTextDrawFont(playerid, Text_Player[playerid][3], 4);
+PlayerTextDrawSetProportional(playerid, Text_Player[playerid][3], 1);
+
+Text_Player[playerid][4] = CreatePlayerTextDraw(playerid, 244.000, 331.000, "LD_BUM:blkdot");
+PlayerTextDrawTextSize(playerid, Text_Player[playerid][4], 8.000, 24.000);
+PlayerTextDrawAlignment(playerid, Text_Player[playerid][4], 1);
+PlayerTextDrawColor(playerid, Text_Player[playerid][4], -1);
+PlayerTextDrawSetShadow(playerid, Text_Player[playerid][4], 0);
+PlayerTextDrawSetOutline(playerid, Text_Player[playerid][4], 0);
+PlayerTextDrawBackgroundColor(playerid, Text_Player[playerid][4], 255);
+PlayerTextDrawFont(playerid, Text_Player[playerid][4], 4);
+PlayerTextDrawSetProportional(playerid, Text_Player[playerid][4], 1);
+
+Text_Player[playerid][5] = CreatePlayerTextDraw(playerid, 246.000, 334.000, "LD_BUM:blkdot");
+PlayerTextDrawTextSize(playerid, Text_Player[playerid][5], 5.000, 7.000);
+PlayerTextDrawAlignment(playerid, Text_Player[playerid][5], 1);
+PlayerTextDrawColor(playerid, Text_Player[playerid][5], 255);
+PlayerTextDrawSetShadow(playerid, Text_Player[playerid][5], 0);
+PlayerTextDrawSetOutline(playerid, Text_Player[playerid][5], 0);
+PlayerTextDrawBackgroundColor(playerid, Text_Player[playerid][5], 255);
+PlayerTextDrawFont(playerid, Text_Player[playerid][5], 4);
+PlayerTextDrawSetProportional(playerid, Text_Player[playerid][5], 1);
+
+Text_Player[playerid][6] = CreatePlayerTextDraw(playerid, 244.000, 328.000, "LD_BUM:blkdot");
+PlayerTextDrawTextSize(playerid, Text_Player[playerid][6], 2.000, 12.000);
+PlayerTextDrawAlignment(playerid, Text_Player[playerid][6], 1);
+PlayerTextDrawColor(playerid, Text_Player[playerid][6], -1);
+PlayerTextDrawSetShadow(playerid, Text_Player[playerid][6], 0);
+PlayerTextDrawSetOutline(playerid, Text_Player[playerid][6], 0);
+PlayerTextDrawBackgroundColor(playerid, Text_Player[playerid][6], 255);
+PlayerTextDrawFont(playerid, Text_Player[playerid][6], 4);
+PlayerTextDrawSetProportional(playerid, Text_Player[playerid][6], 1);
+
+Text_Player[playerid][7] = CreatePlayerTextDraw(playerid, 252.000, 336.000, "LD_BUM:blkdot");
+PlayerTextDrawTextSize(playerid, Text_Player[playerid][7], 2.000, 11.000);
+PlayerTextDrawAlignment(playerid, Text_Player[playerid][7], 1);
+PlayerTextDrawColor(playerid, Text_Player[playerid][7], -1);
+PlayerTextDrawSetShadow(playerid, Text_Player[playerid][7], 0);
+PlayerTextDrawSetOutline(playerid, Text_Player[playerid][7], 0);
+PlayerTextDrawBackgroundColor(playerid, Text_Player[playerid][7], 255);
+PlayerTextDrawFont(playerid, Text_Player[playerid][7], 4);
+PlayerTextDrawSetProportional(playerid, Text_Player[playerid][7], 1);
+
+Text_Player[playerid][8] = CreatePlayerTextDraw(playerid, 139.000, 427.000, "LD_BUM:blkdot");
+PlayerTextDrawTextSize(playerid, Text_Player[playerid][8], 69.000, 4.000);
+PlayerTextDrawAlignment(playerid, Text_Player[playerid][8], 1);
+PlayerTextDrawColor(playerid, Text_Player[playerid][8], -1);
+PlayerTextDrawSetShadow(playerid, Text_Player[playerid][8], 0);
+PlayerTextDrawSetOutline(playerid, Text_Player[playerid][8], 0);
+PlayerTextDrawBackgroundColor(playerid, Text_Player[playerid][8], 255);
+PlayerTextDrawFont(playerid, Text_Player[playerid][8], 4);
+PlayerTextDrawSetProportional(playerid, Text_Player[playerid][8], 1);
+
+Text_Player[playerid][9] = CreatePlayerTextDraw(playerid, 139.000, 414.000, "LD_BUM:blkdot");
+PlayerTextDrawTextSize(playerid, Text_Player[playerid][9], 58.000, 4.000);
+PlayerTextDrawAlignment(playerid, Text_Player[playerid][9], 1);
+PlayerTextDrawColor(playerid, Text_Player[playerid][9], -1);
+PlayerTextDrawSetShadow(playerid, Text_Player[playerid][9], 0);
+PlayerTextDrawSetOutline(playerid, Text_Player[playerid][9], 0);
+PlayerTextDrawBackgroundColor(playerid, Text_Player[playerid][9], 255);
+PlayerTextDrawFont(playerid, Text_Player[playerid][9], 4);
+PlayerTextDrawSetProportional(playerid, Text_Player[playerid][9], 1);
+
+Text_Player[playerid][10] = CreatePlayerTextDraw(playerid, 139.000, 398.000, "LD_BUM:blkdot");
+PlayerTextDrawTextSize(playerid, Text_Player[playerid][10], 42.000, 4.000);
+PlayerTextDrawAlignment(playerid, Text_Player[playerid][10], 1);
+PlayerTextDrawColor(playerid, Text_Player[playerid][10], -1);
+PlayerTextDrawSetShadow(playerid, Text_Player[playerid][10], 0);
+PlayerTextDrawSetOutline(playerid, Text_Player[playerid][10], 0);
+PlayerTextDrawBackgroundColor(playerid, Text_Player[playerid][10], 255);
+PlayerTextDrawFont(playerid, Text_Player[playerid][10], 4);
+PlayerTextDrawSetProportional(playerid, Text_Player[playerid][10], 1);
+

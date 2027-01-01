@@ -1,0 +1,336 @@
+/* 
+    Author : Sambabee
+    YT : https://youtube.com/@sambabee?si=V-0PdwSzYgLsntSI
+    Discord : https://discord.gg/6qSperUkKC
+*/
+
+new PlayerText: notiftweetbabe[MAX_PLAYERS][26];
+
+notiftweetbabe[playerid][0] = CreatePlayerTextDraw(playerid, 513.000, 366.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][0], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][0], 38.500, 47.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][0], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][0], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][0], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][0], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][0], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][0], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][0], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][0], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][0], 1);
+
+notiftweetbabe[playerid][1] = CreatePlayerTextDraw(playerid, 399.000, 366.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][1], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][1], 38.500, 47.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][1], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][1], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][1], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][1], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][1], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][1], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][1], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][1], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][1], 1);
+
+notiftweetbabe[playerid][2] = CreatePlayerTextDraw(playerid, 406.000, 392.000, "ld_dual:white");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][2], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][2], 139.000, 60.500);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][2], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][2], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][2], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][2], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][2], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][2], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][2], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][2], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][2], 1);
+
+notiftweetbabe[playerid][3] = CreatePlayerTextDraw(playerid, 417.000, 374.000, "ld_dual:white");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][3], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][3], 114.000, 60.500);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][3], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][3], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][3], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][3], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][3], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][3], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][3], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][3], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][3], 1);
+
+notiftweetbabe[playerid][4] = CreatePlayerTextDraw(playerid, 512.000, 367.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][4], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][4], 38.500, 47.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][4], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][4], -92245249);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][4], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][4], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][4], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][4], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][4], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][4], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][4], 1);
+
+notiftweetbabe[playerid][5] = CreatePlayerTextDraw(playerid, 400.000, 367.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][5], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][5], 38.500, 47.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][5], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][5], -92245249);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][5], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][5], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][5], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][5], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][5], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][5], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][5], 1);
+
+notiftweetbabe[playerid][6] = CreatePlayerTextDraw(playerid, 407.000, 392.000, "ld_dual:white");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][6], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][6], 137.000, 60.500);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][6], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][6], -92245249);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][6], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][6], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][6], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][6], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][6], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][6], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][6], 1);
+
+notiftweetbabe[playerid][7] = CreatePlayerTextDraw(playerid, 420.000, 375.000, "ld_dual:white");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][7], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][7], 111.500, 60.500);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][7], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][7], -92245249);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][7], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][7], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][7], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][7], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][7], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][7], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][7], 1);
+
+notiftweetbabe[playerid][8] = CreatePlayerTextDraw(playerid, 419.000, 379.000, "4G+");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][8], 0.254, 1.100);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][8], 400.000, 17.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][8], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][8], -1);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][8], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][8], 0);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][8], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][8], 1);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][8], 1);
+
+notiftweetbabe[playerid][9] = CreatePlayerTextDraw(playerid, 440.000, 374.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][9], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][9], 22.000, 24.500);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][9], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][9], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][9], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][9], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][9], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][9], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][9], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][9], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][9], 1);
+
+notiftweetbabe[playerid][10] = CreatePlayerTextDraw(playerid, 485.000, 374.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][10], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][10], 22.000, 24.500);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][10], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][10], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][10], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][10], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][10], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][10], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][10], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][10], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][10], 1);
+
+notiftweetbabe[playerid][11] = CreatePlayerTextDraw(playerid, 451.000, 378.000, "ld_dual:white");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][11], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][11], 45.500, 16.100);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][11], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][11], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][11], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][11], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][11], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][11], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][11], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][11], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][11], 1);
+
+notiftweetbabe[playerid][12] = CreatePlayerTextDraw(playerid, 447.000, 382.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][12], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][12], 6.000, 8.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][12], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][12], 1296911871);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][12], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][12], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][12], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][12], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][12], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][12], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][12], 1);
+
+notiftweetbabe[playerid][13] = CreatePlayerTextDraw(playerid, 454.000, 384.500, "ld_dual:white");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][13], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][13], 40.500, 3.099);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][13], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][13], 1296911871);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][13], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][13], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][13], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][13], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][13], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][13], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][13], 1);
+
+notiftweetbabe[playerid][14] = CreatePlayerTextDraw(playerid, 429.000, 417.000, "ld_dual:white");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][14], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][14], 94.500, 27.500);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][14], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][14], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][14], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][14], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][14], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][14], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][14], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][14], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][14], 1);
+
+notiftweetbabe[playerid][15] = CreatePlayerTextDraw(playerid, 410.000, 410.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][15], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][15], 35.000, 41.500);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][15], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][15], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][15], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][15], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][15], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][15], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][15], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][15], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][15], 1);
+
+notiftweetbabe[playerid][16] = CreatePlayerTextDraw(playerid, 506.000, 410.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][16], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][16], 35.000, 41.500);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][16], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][16], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][16], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][16], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][16], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][16], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][16], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][16], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][16], 1);
+
+notiftweetbabe[playerid][17] = CreatePlayerTextDraw(playerid, 426.000, 398.000, "ld_dual:white");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][17], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][17], 96.000, 15.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][17], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][17], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][17], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][17], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][17], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][17], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][17], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][17], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][17], 1);
+
+notiftweetbabe[playerid][18] = CreatePlayerTextDraw(playerid, 416.000, 394.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][18], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][18], 20.500, 23.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][18], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][18], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][18], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][18], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][18], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][18], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][18], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][18], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][18], 1);
+
+notiftweetbabe[playerid][19] = CreatePlayerTextDraw(playerid, 513.000, 394.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][19], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][19], 20.500, 23.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][19], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][19], 255);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][19], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][19], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][19], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][19], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][19], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][19], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][19], 1);
+
+notiftweetbabe[playerid][20] = CreatePlayerTextDraw(playerid, 423.000, 399.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][20], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][20], 5.000, 7.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][20], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][20], -1);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][20], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][20], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][20], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][20], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][20], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][20], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][20], 1);
+
+notiftweetbabe[playerid][21] = CreatePlayerTextDraw(playerid, 421.000, 404.000, "ld_beat:chit");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][21], 0.600, 2.000);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][21], 9.500, 8.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][21], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][21], -1);
+PlayerTextDrawUseBox(playerid, notiftweetbabe[playerid][21], 1);
+PlayerTextDrawBoxColor(playerid, notiftweetbabe[playerid][21], 50);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][21], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][21], 1);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][21], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][21], 4);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][21], 1);
+
+notiftweetbabe[playerid][22] = CreatePlayerTextDraw(playerid, 422.000, 420.000, "X");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][22], 0.508, 2.049);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][22], 400.000, 17.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][22], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][22], -1);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][22], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][22], 0);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][22], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][22], 1);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][22], 1);
+
+notiftweetbabe[playerid][23] = CreatePlayerTextDraw(playerid, 512.000, 379.000, "19:45");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][23], 0.254, 1.100);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][23], 400.000, 17.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][23], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][23], -1);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][23], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][23], 0);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][23], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][23], 1);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][23], 1);
+
+notiftweetbabe[playerid][24] = CreatePlayerTextDraw(playerid, 437.000, 420.000, "Hallo Saya Ambabee\");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][24], 0.166, 1.049);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][24], 523.500, 17.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][24], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][24], -1);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][24], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][24], 0);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][24], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][24], 1);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][24], 1);
+
+notiftweetbabe[playerid][25] = CreatePlayerTextDraw(playerid, 433.000, 399.000, "Samba_Bee");
+PlayerTextDrawLetterSize(playerid, notiftweetbabe[playerid][25], 0.187, 1.049);
+PlayerTextDrawTextSize(playerid, notiftweetbabe[playerid][25], 523.500, 17.000);
+PlayerTextDrawAlignment(playerid, notiftweetbabe[playerid][25], 1);
+PlayerTextDrawColor(playerid, notiftweetbabe[playerid][25], -1);
+PlayerTextDrawSetShadow(playerid, notiftweetbabe[playerid][25], 0);
+PlayerTextDrawSetOutline(playerid, notiftweetbabe[playerid][25], 0);
+PlayerTextDrawBackgroundColor(playerid, notiftweetbabe[playerid][25], 255);
+PlayerTextDrawFont(playerid, notiftweetbabe[playerid][25], 1);
+PlayerTextDrawSetProportional(playerid, notiftweetbabe[playerid][25], 1);
+

@@ -1,0 +1,782 @@
+/* 
+    Author : Sambabee
+    YT : https://youtube.com/@sambabee?si=V-0PdwSzYgLsntSI
+    Discord : https://discord.gg/6qSperUkKC
+*/
+
+new PlayerText:Inv_CharBG[MAX_PLAYERS];
+new PlayerText:Inv_CharPreview[MAX_PLAYERS];
+new PlayerText:Inv_NameBar[MAX_PLAYERS];
+new PlayerText:Inv_NameText[MAX_PLAYERS];
+
+new PlayerText:Inv_WeightBG[MAX_PLAYERS];
+new PlayerText:Inv_WeightFill[MAX_PLAYERS];
+new PlayerText:Inv_WeightText[MAX_PLAYERS];
+
+new PlayerText:Inv_SlotBG[MAX_PLAYERS][20];
+new PlayerText:Inv_SlotBar[MAX_PLAYERS][20];
+new PlayerText:Inv_SlotModel[MAX_PLAYERS][20];
+new PlayerText:Inv_SlotAmount[MAX_PLAYERS][20];
+new PlayerText:Inv_SlotName[MAX_PLAYERS][20];
+
+new PlayerText:Inv_BtnAmount[MAX_PLAYERS];
+new PlayerText:Inv_BtnUse[MAX_PLAYERS];
+new PlayerText:Inv_BtnGive[MAX_PLAYERS];
+new PlayerText:Inv_BtnDrop[MAX_PLAYERS];
+new PlayerText:Inv_BtnClose[MAX_PLAYERS];
+
+Inv_CharBG[playerid] = CreatePlayerTextDraw(playerid, 136.0, 112.0, "_");
+PlayerTextDrawFont(playerid, Inv_CharBG[playerid], 1);
+PlayerTextDrawLetterSize(playerid, Inv_CharBG[playerid], 0.0, 21.8);
+PlayerTextDrawTextSize(playerid, Inv_CharBG[playerid], 242.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_CharBG[playerid], 1);
+PlayerTextDrawBoxColor(playerid, Inv_CharBG[playerid], 0x161616AA);
+
+Inv_CharPreview[playerid] = CreatePlayerTextDraw(playerid, 136.0, 112.0, "");
+PlayerTextDrawFont(playerid, Inv_CharPreview[playerid], 5);
+PlayerTextDrawTextSize(playerid, Inv_CharPreview[playerid], 106.0, 192.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_CharPreview[playerid], 0x00000000);
+PlayerTextDrawColor(playerid, Inv_CharPreview[playerid], 0xFFFFFFFF);
+PlayerTextDrawSetPreviewModel(playerid, Inv_CharPreview[playerid], 299);
+PlayerTextDrawSetPreviewRot(playerid, Inv_CharPreview[playerid], -10.0, 0.0, -15.0, 1.0);
+
+Inv_NameBar[playerid] = CreatePlayerTextDraw(playerid, 136.0, 308.0, "_");
+PlayerTextDrawFont(playerid, Inv_NameBar[playerid], 1);
+PlayerTextDrawLetterSize(playerid, Inv_NameBar[playerid], 0.0, 1.55);
+PlayerTextDrawTextSize(playerid, Inv_NameBar[playerid], 242.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_NameBar[playerid], 1);
+PlayerTextDrawBoxColor(playerid, Inv_NameBar[playerid], 0xFFD000FF);
+
+Inv_NameText[playerid] = CreatePlayerTextDraw(playerid, 189.0, 310.5, "Babe_Elboseng");
+PlayerTextDrawFont(playerid, Inv_NameText[playerid], 1);
+PlayerTextDrawLetterSize(playerid, Inv_NameText[playerid], 0.22, 1.0);
+PlayerTextDrawAlignment(playerid, Inv_NameText[playerid], 2);
+PlayerTextDrawColor(playerid, Inv_NameText[playerid], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_NameText[playerid], 0);
+
+Inv_WeightBG[playerid] = CreatePlayerTextDraw(playerid, 250.0, 114.0, "_");
+PlayerTextDrawFont(playerid, Inv_WeightBG[playerid], 1);
+PlayerTextDrawLetterSize(playerid, Inv_WeightBG[playerid], 0.0, 1.3);
+PlayerTextDrawTextSize(playerid, Inv_WeightBG[playerid], 502.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_WeightBG[playerid], 1);
+PlayerTextDrawBoxColor(playerid, Inv_WeightBG[playerid], 0x1A1A1AAA);
+
+Inv_WeightFill[playerid] = CreatePlayerTextDraw(playerid, 250.0, 114.0, "_");
+PlayerTextDrawFont(playerid, Inv_WeightFill[playerid], 1);
+PlayerTextDrawLetterSize(playerid, Inv_WeightFill[playerid], 0.0, 1.3);
+PlayerTextDrawTextSize(playerid, Inv_WeightFill[playerid], 350.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_WeightFill[playerid], 1);
+PlayerTextDrawBoxColor(playerid, Inv_WeightFill[playerid], 0xFFD000CC);
+
+Inv_WeightText[playerid] = CreatePlayerTextDraw(playerid, 376.0, 115.5, "1.20 / 20.00 KG");
+PlayerTextDrawFont(playerid, Inv_WeightText[playerid], 1);
+PlayerTextDrawLetterSize(playerid, Inv_WeightText[playerid], 0.20, 0.95);
+PlayerTextDrawAlignment(playerid, Inv_WeightText[playerid], 2);
+PlayerTextDrawColor(playerid, Inv_WeightText[playerid], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_WeightText[playerid], 1);
+PlayerTextDrawSetShadow(playerid, Inv_WeightText[playerid], 0);
+
+Inv_SlotBG[playerid][0] = CreatePlayerTextDraw(playerid, 250.0, 132.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][0], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][0], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][0], 296.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][0], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][0], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][0], 1);
+
+Inv_SlotBar[playerid][0] = CreatePlayerTextDraw(playerid, 250.0, 165.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][0], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][0], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][0], 296.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][0], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][0], 0xFFD000FF);
+
+Inv_SlotModel[playerid][0] = CreatePlayerTextDraw(playerid, 255.0, 133.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][0], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][0], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][0], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][0], 1212);
+
+Inv_SlotAmount[playerid][0] = CreatePlayerTextDraw(playerid, 294.0, 133.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][0], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][0], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][0], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][0], 1);
+
+Inv_SlotName[playerid][0] = CreatePlayerTextDraw(playerid, 273.0, 165.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][0], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][0], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][0], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][0], 0);
+
+Inv_SlotBG[playerid][1] = CreatePlayerTextDraw(playerid, 301.0, 132.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][1], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][1], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][1], 347.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][1], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][1], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][1], 1);
+
+Inv_SlotBar[playerid][1] = CreatePlayerTextDraw(playerid, 301.0, 165.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][1], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][1], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][1], 347.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][1], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][1], 0xFFD000FF);
+
+Inv_SlotModel[playerid][1] = CreatePlayerTextDraw(playerid, 306.0, 133.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][1], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][1], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][1], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][1], 11738);
+
+Inv_SlotAmount[playerid][1] = CreatePlayerTextDraw(playerid, 345.0, 133.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][1], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][1], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][1], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][1], 1);
+
+Inv_SlotName[playerid][1] = CreatePlayerTextDraw(playerid, 324.0, 165.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][1], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][1], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][1], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][1], 0);
+
+Inv_SlotBG[playerid][2] = CreatePlayerTextDraw(playerid, 352.0, 132.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][2], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][2], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][2], 398.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][2], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][2], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][2], 1);
+
+Inv_SlotBar[playerid][2] = CreatePlayerTextDraw(playerid, 352.0, 165.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][2], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][2], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][2], 398.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][2], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][2], 0xFFD000FF);
+
+Inv_SlotModel[playerid][2] = CreatePlayerTextDraw(playerid, 357.0, 133.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][2], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][2], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][2], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][2], 11738);
+
+Inv_SlotAmount[playerid][2] = CreatePlayerTextDraw(playerid, 396.0, 133.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][2], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][2], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][2], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][2], 1);
+
+Inv_SlotName[playerid][2] = CreatePlayerTextDraw(playerid, 375.0, 165.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][2], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][2], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][2], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][2], 0);
+
+Inv_SlotBG[playerid][3] = CreatePlayerTextDraw(playerid, 403.0, 132.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][3], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][3], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][3], 449.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][3], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][3], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][3], 1);
+
+Inv_SlotBar[playerid][3] = CreatePlayerTextDraw(playerid, 403.0, 165.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][3], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][3], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][3], 449.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][3], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][3], 0xFFD000FF);
+
+Inv_SlotModel[playerid][3] = CreatePlayerTextDraw(playerid, 408.0, 133.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][3], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][3], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][3], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][3], 11738);
+
+Inv_SlotAmount[playerid][3] = CreatePlayerTextDraw(playerid, 447.0, 133.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][3], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][3], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][3], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][3], 1);
+
+Inv_SlotName[playerid][3] = CreatePlayerTextDraw(playerid, 426.0, 165.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][3], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][3], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][3], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][3], 0);
+
+Inv_SlotBG[playerid][4] = CreatePlayerTextDraw(playerid, 454.0, 132.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][4], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][4], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][4], 500.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][4], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][4], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][4], 1);
+
+Inv_SlotBar[playerid][4] = CreatePlayerTextDraw(playerid, 454.0, 165.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][4], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][4], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][4], 500.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][4], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][4], 0xFFD000FF);
+
+Inv_SlotModel[playerid][4] = CreatePlayerTextDraw(playerid, 459.0, 133.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][4], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][4], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][4], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][4], 11738);
+
+Inv_SlotAmount[playerid][4] = CreatePlayerTextDraw(playerid, 498.0, 133.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][4], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][4], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][4], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][4], 1);
+
+Inv_SlotName[playerid][4] = CreatePlayerTextDraw(playerid, 477.0, 165.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][4], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][4], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][4], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][4], 0);
+
+Inv_SlotBG[playerid][5] = CreatePlayerTextDraw(playerid, 250.0, 179.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][5], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][5], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][5], 296.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][5], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][5], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][5], 1);
+
+Inv_SlotBar[playerid][5] = CreatePlayerTextDraw(playerid, 250.0, 212.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][5], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][5], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][5], 296.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][5], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][5], 0xFFD000FF);
+
+Inv_SlotModel[playerid][5] = CreatePlayerTextDraw(playerid, 255.0, 180.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][5], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][5], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][5], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][5], 11738);
+
+Inv_SlotAmount[playerid][5] = CreatePlayerTextDraw(playerid, 294.0, 180.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][5], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][5], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][5], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][5], 1);
+
+Inv_SlotName[playerid][5] = CreatePlayerTextDraw(playerid, 273.0, 212.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][5], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][5], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][5], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][5], 0);
+
+Inv_SlotBG[playerid][6] = CreatePlayerTextDraw(playerid, 301.0, 179.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][6], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][6], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][6], 347.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][6], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][6], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][6], 1);
+
+Inv_SlotBar[playerid][6] = CreatePlayerTextDraw(playerid, 301.0, 212.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][6], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][6], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][6], 347.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][6], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][6], 0xFFD000FF);
+
+Inv_SlotModel[playerid][6] = CreatePlayerTextDraw(playerid, 306.0, 180.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][6], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][6], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][6], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][6], 11738);
+
+Inv_SlotAmount[playerid][6] = CreatePlayerTextDraw(playerid, 345.0, 180.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][6], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][6], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][6], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][6], 1);
+
+Inv_SlotName[playerid][6] = CreatePlayerTextDraw(playerid, 324.0, 212.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][6], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][6], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][6], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][6], 0);
+
+Inv_SlotBG[playerid][7] = CreatePlayerTextDraw(playerid, 352.0, 179.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][7], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][7], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][7], 398.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][7], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][7], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][7], 1);
+
+Inv_SlotBar[playerid][7] = CreatePlayerTextDraw(playerid, 352.0, 212.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][7], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][7], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][7], 398.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][7], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][7], 0xFFD000FF);
+
+Inv_SlotModel[playerid][7] = CreatePlayerTextDraw(playerid, 357.0, 180.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][7], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][7], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][7], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][7], 11738);
+
+Inv_SlotAmount[playerid][7] = CreatePlayerTextDraw(playerid, 396.0, 180.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][7], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][7], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][7], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][7], 1);
+
+Inv_SlotName[playerid][7] = CreatePlayerTextDraw(playerid, 375.0, 212.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][7], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][7], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][7], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][7], 0);
+
+Inv_SlotBG[playerid][8] = CreatePlayerTextDraw(playerid, 403.0, 179.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][8], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][8], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][8], 449.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][8], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][8], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][8], 1);
+
+Inv_SlotBar[playerid][8] = CreatePlayerTextDraw(playerid, 403.0, 212.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][8], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][8], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][8], 449.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][8], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][8], 0xFFD000FF);
+
+Inv_SlotModel[playerid][8] = CreatePlayerTextDraw(playerid, 408.0, 180.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][8], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][8], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][8], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][8], 11738);
+
+Inv_SlotAmount[playerid][8] = CreatePlayerTextDraw(playerid, 447.0, 180.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][8], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][8], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][8], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][8], 1);
+
+Inv_SlotName[playerid][8] = CreatePlayerTextDraw(playerid, 426.0, 212.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][8], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][8], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][8], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][8], 0);
+
+Inv_SlotBG[playerid][9] = CreatePlayerTextDraw(playerid, 454.0, 179.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][9], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][9], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][9], 500.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][9], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][9], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][9], 1);
+
+Inv_SlotBar[playerid][9] = CreatePlayerTextDraw(playerid, 454.0, 212.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][9], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][9], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][9], 500.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][9], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][9], 0xFFD000FF);
+
+Inv_SlotModel[playerid][9] = CreatePlayerTextDraw(playerid, 459.0, 180.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][9], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][9], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][9], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][9], 11738);
+
+Inv_SlotAmount[playerid][9] = CreatePlayerTextDraw(playerid, 498.0, 180.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][9], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][9], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][9], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][9], 1);
+
+Inv_SlotName[playerid][9] = CreatePlayerTextDraw(playerid, 477.0, 212.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][9], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][9], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][9], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][9], 0);
+
+Inv_SlotBG[playerid][10] = CreatePlayerTextDraw(playerid, 250.0, 226.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][10], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][10], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][10], 296.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][10], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][10], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][10], 1);
+
+Inv_SlotBar[playerid][10] = CreatePlayerTextDraw(playerid, 250.0, 259.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][10], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][10], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][10], 296.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][10], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][10], 0xFFD000FF);
+
+Inv_SlotModel[playerid][10] = CreatePlayerTextDraw(playerid, 255.0, 227.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][10], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][10], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][10], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][10], 11738);
+
+Inv_SlotAmount[playerid][10] = CreatePlayerTextDraw(playerid, 294.0, 227.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][10], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][10], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][10], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][10], 1);
+
+Inv_SlotName[playerid][10] = CreatePlayerTextDraw(playerid, 273.0, 259.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][10], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][10], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][10], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][10], 0);
+
+Inv_SlotBG[playerid][11] = CreatePlayerTextDraw(playerid, 301.0, 226.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][11], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][11], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][11], 347.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][11], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][11], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][11], 1);
+
+Inv_SlotBar[playerid][11] = CreatePlayerTextDraw(playerid, 301.0, 259.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][11], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][11], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][11], 347.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][11], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][11], 0xFFD000FF);
+
+Inv_SlotModel[playerid][11] = CreatePlayerTextDraw(playerid, 306.0, 227.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][11], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][11], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][11], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][11], 11738);
+
+Inv_SlotAmount[playerid][11] = CreatePlayerTextDraw(playerid, 345.0, 227.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][11], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][11], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][11], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][11], 1);
+
+Inv_SlotName[playerid][11] = CreatePlayerTextDraw(playerid, 324.0, 259.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][11], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][11], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][11], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][11], 0);
+
+Inv_SlotBG[playerid][12] = CreatePlayerTextDraw(playerid, 352.0, 226.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][12], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][12], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][12], 398.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][12], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][12], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][12], 1);
+
+Inv_SlotBar[playerid][12] = CreatePlayerTextDraw(playerid, 352.0, 259.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][12], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][12], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][12], 398.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][12], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][12], 0xFFD000FF);
+
+Inv_SlotModel[playerid][12] = CreatePlayerTextDraw(playerid, 357.0, 227.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][12], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][12], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][12], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][12], 11738);
+
+Inv_SlotAmount[playerid][12] = CreatePlayerTextDraw(playerid, 396.0, 227.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][12], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][12], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][12], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][12], 1);
+
+Inv_SlotName[playerid][12] = CreatePlayerTextDraw(playerid, 375.0, 259.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][12], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][12], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][12], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][12], 0);
+
+Inv_SlotBG[playerid][13] = CreatePlayerTextDraw(playerid, 403.0, 226.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][13], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][13], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][13], 449.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][13], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][13], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][13], 1);
+
+Inv_SlotBar[playerid][13] = CreatePlayerTextDraw(playerid, 403.0, 259.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][13], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][13], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][13], 449.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][13], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][13], 0xFFD000FF);
+
+Inv_SlotModel[playerid][13] = CreatePlayerTextDraw(playerid, 408.0, 227.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][13], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][13], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][13], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][13], 11738);
+
+Inv_SlotAmount[playerid][13] = CreatePlayerTextDraw(playerid, 447.0, 227.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][13], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][13], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][13], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][13], 1);
+
+Inv_SlotName[playerid][13] = CreatePlayerTextDraw(playerid, 426.0, 259.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][13], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][13], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][13], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][13], 0);
+
+Inv_SlotBG[playerid][14] = CreatePlayerTextDraw(playerid, 454.0, 226.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][14], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][14], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][14], 500.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][14], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][14], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][14], 1);
+
+Inv_SlotBar[playerid][14] = CreatePlayerTextDraw(playerid, 454.0, 259.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][14], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][14], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][14], 500.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][14], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][14], 0xFFD000FF);
+
+Inv_SlotModel[playerid][14] = CreatePlayerTextDraw(playerid, 459.0, 227.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][14], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][14], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][14], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][14], 11738);
+
+Inv_SlotAmount[playerid][14] = CreatePlayerTextDraw(playerid, 498.0, 227.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][14], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][14], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][14], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][14], 1);
+
+Inv_SlotName[playerid][14] = CreatePlayerTextDraw(playerid, 477.0, 259.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][14], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][14], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][14], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][14], 0);
+
+Inv_SlotBG[playerid][15] = CreatePlayerTextDraw(playerid, 250.0, 273.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][15], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][15], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][15], 296.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][15], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][15], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][15], 1);
+
+Inv_SlotBar[playerid][15] = CreatePlayerTextDraw(playerid, 250.0, 306.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][15], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][15], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][15], 296.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][15], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][15], 0xFFD000FF);
+
+Inv_SlotModel[playerid][15] = CreatePlayerTextDraw(playerid, 255.0, 274.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][15], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][15], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][15], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][15], 11738);
+
+Inv_SlotAmount[playerid][15] = CreatePlayerTextDraw(playerid, 294.0, 274.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][15], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][15], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][15], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][15], 1);
+
+Inv_SlotName[playerid][15] = CreatePlayerTextDraw(playerid, 273.0, 306.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][15], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][15], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][15], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][15], 0);
+
+Inv_SlotBG[playerid][16] = CreatePlayerTextDraw(playerid, 301.0, 273.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][16], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][16], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][16], 347.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][16], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][16], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][16], 1);
+
+Inv_SlotBar[playerid][16] = CreatePlayerTextDraw(playerid, 301.0, 306.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][16], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][16], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][16], 347.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][16], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][16], 0xFFD000FF);
+
+Inv_SlotModel[playerid][16] = CreatePlayerTextDraw(playerid, 306.0, 274.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][16], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][16], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][16], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][16], 11738);
+
+Inv_SlotAmount[playerid][16] = CreatePlayerTextDraw(playerid, 345.0, 274.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][16], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][16], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][16], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][16], 1);
+
+Inv_SlotName[playerid][16] = CreatePlayerTextDraw(playerid, 324.0, 306.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][16], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][16], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][16], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][16], 0);
+
+Inv_SlotBG[playerid][17] = CreatePlayerTextDraw(playerid, 352.0, 273.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][17], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][17], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][17], 398.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][17], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][17], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][17], 1);
+
+Inv_SlotBar[playerid][17] = CreatePlayerTextDraw(playerid, 352.0, 306.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][17], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][17], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][17], 398.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][17], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][17], 0xFFD000FF);
+
+Inv_SlotModel[playerid][17] = CreatePlayerTextDraw(playerid, 357.0, 274.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][17], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][17], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][17], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][17], 11738);
+
+Inv_SlotAmount[playerid][17] = CreatePlayerTextDraw(playerid, 396.0, 274.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][17], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][17], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][17], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][17], 1);
+
+Inv_SlotName[playerid][17] = CreatePlayerTextDraw(playerid, 375.0, 306.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][17], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][17], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][17], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][17], 0);
+
+Inv_SlotBG[playerid][18] = CreatePlayerTextDraw(playerid, 403.0, 273.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][18], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][18], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][18], 449.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][18], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][18], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][18], 1);
+
+Inv_SlotBar[playerid][18] = CreatePlayerTextDraw(playerid, 403.0, 306.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][18], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][18], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][18], 449.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][18], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][18], 0xFFD000FF);
+
+Inv_SlotModel[playerid][18] = CreatePlayerTextDraw(playerid, 408.0, 274.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][18], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][18], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][18], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][18], 11738);
+
+Inv_SlotAmount[playerid][18] = CreatePlayerTextDraw(playerid, 447.0, 274.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][18], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][18], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][18], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][18], 1);
+
+Inv_SlotName[playerid][18] = CreatePlayerTextDraw(playerid, 426.0, 306.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][18], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][18], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][18], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][18], 0);
+
+Inv_SlotBG[playerid][19] = CreatePlayerTextDraw(playerid, 454.0, 273.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][19], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][19], 0.0, 4.45);
+PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][19], 500.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][19], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][19], 0x1E1E1E99);
+PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][19], 1);
+
+Inv_SlotBar[playerid][19] = CreatePlayerTextDraw(playerid, 454.0, 306.0, "_");
+PlayerTextDrawFont(playerid, Inv_SlotBar[playerid][19], 1);
+PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][19], 0.0, 0.9);
+PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][19], 500.0, 0.0);
+PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][19], 1);
+PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][19], 0xFFD000FF);
+
+Inv_SlotModel[playerid][19] = CreatePlayerTextDraw(playerid, 459.0, 274.0, "");
+PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][19], 5);
+PlayerTextDrawTextSize(playerid, Inv_SlotModel[playerid][19], 36.0, 30.0);
+PlayerTextDrawBackgroundColor(playerid, Inv_SlotModel[playerid][19], 0x00000000);
+PlayerTextDrawSetPreviewModel(playerid, Inv_SlotModel[playerid][19], 11738);
+
+Inv_SlotAmount[playerid][19] = CreatePlayerTextDraw(playerid, 498.0, 274.0, "1x");
+PlayerTextDrawLetterSize(playerid, Inv_SlotAmount[playerid][19], 0.16, 0.78);
+PlayerTextDrawAlignment(playerid, Inv_SlotAmount[playerid][19], 3);
+PlayerTextDrawColor(playerid, Inv_SlotAmount[playerid][19], 0xFFFFFFFF);
+PlayerTextDrawSetOutline(playerid, Inv_SlotAmount[playerid][19], 1);
+
+Inv_SlotName[playerid][19] = CreatePlayerTextDraw(playerid, 477.0, 306.2, "Bandage");
+PlayerTextDrawLetterSize(playerid, Inv_SlotName[playerid][19], 0.15, 0.75);
+PlayerTextDrawAlignment(playerid, Inv_SlotName[playerid][19], 2);
+PlayerTextDrawColor(playerid, Inv_SlotName[playerid][19], 0x111111FF);
+PlayerTextDrawSetShadow(playerid, Inv_SlotName[playerid][19], 0);
+
+Inv_BtnAmount[playerid] = CreatePlayerTextDraw(playerid, 250.0, 326.0, "AMOUNT");
+PlayerTextDrawFont(playerid, Inv_BtnAmount[playerid], 1);
+PlayerTextDrawLetterSize(playerid, Inv_BtnAmount[playerid], 0.18, 1.15);
+PlayerTextDrawTextSize(playerid, Inv_BtnAmount[playerid], 296.0, 15.0);
+PlayerTextDrawUseBox(playerid, Inv_BtnAmount[playerid], 1);
+PlayerTextDrawBoxColor(playerid, Inv_BtnAmount[playerid], 0x2B2B2BEE);
+PlayerTextDrawColor(playerid, Inv_BtnAmount[playerid], 0xFFD000FF);
+PlayerTextDrawSetSelectable(playerid, Inv_BtnAmount[playerid], 1);
+
+Inv_BtnUse[playerid] = CreatePlayerTextDraw(playerid, 301.0, 326.0, "  USE");
+PlayerTextDrawFont(playerid, Inv_BtnUse[playerid], 1);
+PlayerTextDrawLetterSize(playerid, Inv_BtnUse[playerid], 0.18, 1.15);
+PlayerTextDrawTextSize(playerid, Inv_BtnUse[playerid], 347.0, 15.0);
+PlayerTextDrawUseBox(playerid, Inv_BtnUse[playerid], 1);
+PlayerTextDrawBoxColor(playerid, Inv_BtnUse[playerid], 0xFFD000EE);
+PlayerTextDrawColor(playerid, Inv_BtnUse[playerid], 0x111111FF);
+PlayerTextDrawSetSelectable(playerid, Inv_BtnUse[playerid], 1);
+
+Inv_BtnGive[playerid] = CreatePlayerTextDraw(playerid, 352.0, 326.0, " GIVE");
+PlayerTextDrawFont(playerid, Inv_BtnGive[playerid], 1);
+PlayerTextDrawLetterSize(playerid, Inv_BtnGive[playerid], 0.18, 1.15);
+PlayerTextDrawTextSize(playerid, Inv_BtnGive[playerid], 398.0, 15.0);
+PlayerTextDrawUseBox(playerid, Inv_BtnGive[playerid], 1);
+PlayerTextDrawBoxColor(playerid, Inv_BtnGive[playerid], 0xD4AC0DEE);
+PlayerTextDrawColor(playerid, Inv_BtnGive[playerid], 0x111111FF);
+PlayerTextDrawSetSelectable(playerid, Inv_BtnGive[playerid], 1);
+
+Inv_BtnDrop[playerid] = CreatePlayerTextDraw(playerid, 403.0, 326.0, " DROP");
+PlayerTextDrawFont(playerid, Inv_BtnDrop[playerid], 1);
+PlayerTextDrawLetterSize(playerid, Inv_BtnDrop[playerid], 0.18, 1.15);
+PlayerTextDrawTextSize(playerid, Inv_BtnDrop[playerid], 449.0, 15.0);
+PlayerTextDrawUseBox(playerid, Inv_BtnDrop[playerid], 1);
+PlayerTextDrawBoxColor(playerid, Inv_BtnDrop[playerid], 0xC0392BEE);
+PlayerTextDrawColor(playerid, Inv_BtnDrop[playerid], 0xFFFFFFFF);
+PlayerTextDrawSetSelectable(playerid, Inv_BtnDrop[playerid], 1);
+
+Inv_BtnClose[playerid] = CreatePlayerTextDraw(playerid, 454.0, 326.0, "CLOSE");
+PlayerTextDrawFont(playerid, Inv_BtnClose[playerid], 1);
+PlayerTextDrawLetterSize(playerid, Inv_BtnClose[playerid], 0.18, 1.15);
+PlayerTextDrawTextSize(playerid, Inv_BtnClose[playerid], 500.0, 15.0);
+PlayerTextDrawUseBox(playerid, Inv_BtnClose[playerid], 1);
+PlayerTextDrawBoxColor(playerid, Inv_BtnClose[playerid], 0x1F1F1FEE);
+PlayerTextDrawColor(playerid, Inv_BtnClose[playerid], 0xFFFFFFFF);
+PlayerTextDrawSetSelectable(playerid, Inv_BtnClose[playerid], 1);

@@ -1,0 +1,671 @@
+/* 
+    Author : Sambabee
+    YT : https://youtube.com/@sambabee?si=V-0PdwSzYgLsntSI
+    Discord : https://discord.gg/6qSperUkKC
+*/
+
+
+new PlayerText: invoicesambabee[MAX_PLAYERS][66];
+
+invoicesambabee[playerid][0] = CreatePlayerTextDraw(playerid, 224.000, 87.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][0], 188.000, 308.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][0], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][0], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][0], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][0], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][0], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][0], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][0], 1);
+
+invoicesambabee[playerid][1] = CreatePlayerTextDraw(playerid, 225.000, 88.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][1], 186.000, 306.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][1], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][1], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][1], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][1], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][1], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][1], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][1], 1);
+
+invoicesambabee[playerid][2] = CreatePlayerTextDraw(playerid, 230.000, 94.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][2], 14.000, 18.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][2], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][2], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][2], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][2], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][2], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][2], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][2], 1);
+
+invoicesambabee[playerid][3] = CreatePlayerTextDraw(playerid, 232.000, 97.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][3], 10.000, 2.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][3], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][3], 336860415);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][3], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][3], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][3], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][3], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][3], 1);
+
+invoicesambabee[playerid][4] = CreatePlayerTextDraw(playerid, 232.000, 101.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][4], 10.000, 2.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][4], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][4], 336860415);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][4], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][4], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][4], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][4], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][4], 1);
+
+invoicesambabee[playerid][5] = CreatePlayerTextDraw(playerid, 232.000, 105.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][5], 10.000, 2.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][5], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][5], 336860415);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][5], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][5], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][5], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][5], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][5], 1);
+
+invoicesambabee[playerid][6] = CreatePlayerTextDraw(playerid, 248.000, 96.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][6], 1.000, 14.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][6], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][6], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][6], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][6], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][6], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][6], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][6], 1);
+
+invoicesambabee[playerid][7] = CreatePlayerTextDraw(playerid, 254.000, 97.000, "INVOICE");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][7], 0.200, 1.199);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][7], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][7], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][7], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][7], 4);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][7], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][7], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][7], 1);
+
+invoicesambabee[playerid][8] = CreatePlayerTextDraw(playerid, 230.000, 123.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][8], 176.000, 1.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][8], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][8], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][8], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][8], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][8], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][8], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][8], 1);
+
+invoicesambabee[playerid][9] = CreatePlayerTextDraw(playerid, 232.000, 128.000, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][9], 32.000, 36.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][9], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][9], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][9], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][9], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][9], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][9], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][9], 1);
+
+invoicesambabee[playerid][10] = CreatePlayerTextDraw(playerid, 233.000, 129.000, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][10], 30.000, 34.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][10], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][10], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][10], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][10], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][10], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][10], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][10], 1);
+
+invoicesambabee[playerid][11] = CreatePlayerTextDraw(playerid, 241.000, 144.000, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][11], 14.000, 10.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][11], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][11], -1);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][11], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][11], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][11], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][11], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][11], 1);
+
+invoicesambabee[playerid][12] = CreatePlayerTextDraw(playerid, 245.000, 138.000, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][12], 6.000, 7.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][12], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][12], -1);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][12], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][12], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][12], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][12], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][12], 1);
+
+invoicesambabee[playerid][13] = CreatePlayerTextDraw(playerid, 264.000, 131.000, "FROM");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][13], 0.170, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][13], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][13], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][13], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][13], 4);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][13], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][13], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][13], 1);
+
+invoicesambabee[playerid][14] = CreatePlayerTextDraw(playerid, 370.000, 131.000, "BILL ID");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][14], 0.170, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][14], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][14], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][14], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][14], 4);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][14], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][14], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][14], 1);
+
+invoicesambabee[playerid][15] = CreatePlayerTextDraw(playerid, 230.000, 174.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][15], 176.000, 30.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][15], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][15], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][15], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][15], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][15], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][15], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][15], 1);
+
+invoicesambabee[playerid][16] = CreatePlayerTextDraw(playerid, 231.000, 175.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][16], 174.000, 28.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][16], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][16], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][16], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][16], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][16], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][16], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][16], 1);
+
+invoicesambabee[playerid][17] = CreatePlayerTextDraw(playerid, 235.000, 178.000, "STATUS");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][17], 0.119, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][17], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][17], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][17], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][17], 4);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][17], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][17], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][17], 1);
+
+invoicesambabee[playerid][18] = CreatePlayerTextDraw(playerid, 235.000, 188.000, "UNPAID");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][18], 0.209, 1.199);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][18], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][18], -1);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][18], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][18], 2);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][18], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][18], 1);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][18], 1);
+
+invoicesambabee[playerid][19] = CreatePlayerTextDraw(playerid, 360.000, 178.000, "DUE AMMOUNT");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][19], 0.119, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][19], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][19], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][19], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][19], 4);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][19], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][19], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][19], 1);
+
+invoicesambabee[playerid][20] = CreatePlayerTextDraw(playerid, 236.000, 219.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][20], 15.000, 18.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][20], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][20], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][20], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][20], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][20], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][20], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][20], 1);
+
+invoicesambabee[playerid][21] = CreatePlayerTextDraw(playerid, 235.000, 222.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][21], 17.000, 2.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][21], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][21], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][21], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][21], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][21], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][21], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][21], 1);
+
+invoicesambabee[playerid][22] = CreatePlayerTextDraw(playerid, 239.000, 217.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][22], 3.000, 5.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][22], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][22], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][22], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][22], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][22], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][22], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][22], 1);
+
+invoicesambabee[playerid][23] = CreatePlayerTextDraw(playerid, 245.000, 217.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][23], 3.000, 5.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][23], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][23], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][23], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][23], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][23], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][23], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][23], 1);
+
+invoicesambabee[playerid][24] = CreatePlayerTextDraw(playerid, 238.000, 226.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][24], 3.000, 4.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][24], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][24], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][24], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][24], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][24], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][24], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][24], 1);
+
+invoicesambabee[playerid][25] = CreatePlayerTextDraw(playerid, 242.000, 226.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][25], 3.000, 4.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][25], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][25], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][25], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][25], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][25], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][25], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][25], 1);
+
+invoicesambabee[playerid][26] = CreatePlayerTextDraw(playerid, 246.000, 226.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][26], 3.000, 4.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][26], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][26], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][26], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][26], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][26], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][26], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][26], 1);
+
+invoicesambabee[playerid][27] = CreatePlayerTextDraw(playerid, 238.000, 231.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][27], 3.000, 4.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][27], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][27], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][27], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][27], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][27], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][27], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][27], 1);
+
+invoicesambabee[playerid][28] = CreatePlayerTextDraw(playerid, 242.000, 231.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][28], 3.000, 4.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][28], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][28], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][28], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][28], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][28], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][28], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][28], 1);
+
+invoicesambabee[playerid][29] = CreatePlayerTextDraw(playerid, 246.000, 231.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][29], 3.000, 4.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][29], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][29], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][29], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][29], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][29], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][29], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][29], 1);
+
+invoicesambabee[playerid][30] = CreatePlayerTextDraw(playerid, 255.000, 217.000, "DATE ISSUED");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][30], 0.128, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][30], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][30], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][30], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][30], 3);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][30], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][30], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][30], 1);
+
+invoicesambabee[playerid][31] = CreatePlayerTextDraw(playerid, 330.000, 214.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][31], 1.000, 30.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][31], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][31], 623191551);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][31], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][31], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][31], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][31], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][31], 1);
+
+invoicesambabee[playerid][32] = CreatePlayerTextDraw(playerid, 345.000, 217.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][32], 14.000, 10.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][32], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][32], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][32], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][32], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][32], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][32], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][32], 1);
+
+invoicesambabee[playerid][33] = CreatePlayerTextDraw(playerid, 347.000, 218.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][33], 14.000, 2.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][33], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][33], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][33], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][33], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][33], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][33], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][33], 1);
+
+invoicesambabee[playerid][34] = CreatePlayerTextDraw(playerid, 346.000, 224.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][34], 2.000, 2.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][34], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][34], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][34], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][34], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][34], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][34], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][34], 1);
+
+invoicesambabee[playerid][35] = CreatePlayerTextDraw(playerid, 366.000, 217.000, "PAYMENT");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][35], 0.128, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][35], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][35], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][35], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][35], 3);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][35], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][35], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][35], 1);
+
+invoicesambabee[playerid][36] = CreatePlayerTextDraw(playerid, 367.000, 232.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][36], 26.000, 11.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][36], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][36], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][36], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][36], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][36], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][36], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][36], 1);
+
+invoicesambabee[playerid][37] = CreatePlayerTextDraw(playerid, 360.000, 229.000, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][37], 12.000, 17.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][37], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][37], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][37], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][37], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][37], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][37], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][37], 1);
+
+invoicesambabee[playerid][38] = CreatePlayerTextDraw(playerid, 387.000, 229.000, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][38], 12.000, 17.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][38], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][38], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][38], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][38], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][38], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][38], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][38], 1);
+
+invoicesambabee[playerid][39] = CreatePlayerTextDraw(playerid, 373.000, 233.000, "BANK");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][39], 0.128, 0.898);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][39], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][39], 255);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][39], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][39], 1);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][39], 16423679);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][39], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][39], 1);
+
+invoicesambabee[playerid][40] = CreatePlayerTextDraw(playerid, 230.000, 268.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][40], 176.000, 1.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][40], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][40], 623191551);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][40], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][40], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][40], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][40], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][40], 1);
+
+invoicesambabee[playerid][41] = CreatePlayerTextDraw(playerid, 238.000, 280.000, "AMMOUNT");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][41], 0.128, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][41], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][41], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][41], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][41], 3);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][41], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][41], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][41], 1);
+
+invoicesambabee[playerid][42] = CreatePlayerTextDraw(playerid, 399.000, 280.000, "TAX");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][42], 0.128, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][42], 3);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][42], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][42], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][42], 3);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][42], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][42], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][42], 1);
+
+invoicesambabee[playerid][43] = CreatePlayerTextDraw(playerid, 230.000, 314.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][43], 176.000, 1.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][43], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][43], 623191551);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][43], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][43], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][43], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][43], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][43], 1);
+
+invoicesambabee[playerid][44] = CreatePlayerTextDraw(playerid, 238.000, 322.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][44], 9.000, 12.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][44], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][44], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][44], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][44], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][44], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][44], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][44], 1);
+
+invoicesambabee[playerid][45] = CreatePlayerTextDraw(playerid, 239.000, 324.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][45], 7.000, 2.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][45], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][45], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][45], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][45], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][45], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][45], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][45], 1);
+
+invoicesambabee[playerid][46] = CreatePlayerTextDraw(playerid, 239.000, 327.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][46], 7.000, 2.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][46], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][46], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][46], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][46], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][46], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][46], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][46], 1);
+
+invoicesambabee[playerid][47] = CreatePlayerTextDraw(playerid, 239.000, 330.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][47], 7.000, 2.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][47], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][47], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][47], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][47], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][47], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][47], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][47], 1);
+
+invoicesambabee[playerid][48] = CreatePlayerTextDraw(playerid, 242.000, 338.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][48], 1.000, 16.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][48], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][48], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][48], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][48], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][48], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][48], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][48], 1);
+
+invoicesambabee[playerid][49] = CreatePlayerTextDraw(playerid, 243.000, 338.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][49], 162.000, 16.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][49], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][49], 623191551);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][49], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][49], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][49], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][49], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][49], 1);
+
+invoicesambabee[playerid][50] = CreatePlayerTextDraw(playerid, 251.000, 323.000, "DESCRIPTION");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][50], 0.128, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][50], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][50], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][50], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][50], 3);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][50], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][50], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][50], 1);
+
+invoicesambabee[playerid][51] = CreatePlayerTextDraw(playerid, 230.000, 365.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][51], 176.000, 1.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][51], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][51], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][51], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][51], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][51], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][51], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][51], 1);
+
+invoicesambabee[playerid][52] = CreatePlayerTextDraw(playerid, 340.000, 372.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][52], 44.000, 16.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][52], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][52], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][52], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][52], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][52], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][52], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][52], 1);
+
+invoicesambabee[playerid][53] = CreatePlayerTextDraw(playerid, 341.000, 373.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][53], 42.000, 14.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][53], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][53], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][53], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][53], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][53], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][53], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][53], 1);
+PlayerTextDrawSetSelectable(playerid, invoicesambabee[playerid][53], 1);
+
+invoicesambabee[playerid][54] = CreatePlayerTextDraw(playerid, 388.000, 372.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][54], 18.000, 16.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][54], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][54], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][54], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][54], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][54], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][54], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][54], 1);
+
+invoicesambabee[playerid][55] = CreatePlayerTextDraw(playerid, 389.000, 373.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, invoicesambabee[playerid][55], 16.000, 14.000);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][55], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][55], 421075455);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][55], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][55], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][55], 255);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][55], 4);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][55], 1);
+PlayerTextDrawSetSelectable(playerid, invoicesambabee[playerid][55], 1);
+
+invoicesambabee[playerid][56] = CreatePlayerTextDraw(playerid, 351.000, 375.000, "PAYBILL");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][56], 0.128, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][56], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][56], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][56], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][56], 3);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][56], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][56], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][56], 1);
+
+invoicesambabee[playerid][57] = CreatePlayerTextDraw(playerid, 395.000, 375.000, "X");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][57], 0.188, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][57], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][57], -602653441);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][57], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][57], 3);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][57], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][57], 2);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][57], 1);
+
+invoicesambabee[playerid][58] = CreatePlayerTextDraw(playerid, 264.000, 141.000, "Samba_Bee");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][58], 0.170, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][58], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][58], -1);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][58], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][58], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][58], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][58], 1);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][58], 1);
+
+invoicesambabee[playerid][59] = CreatePlayerTextDraw(playerid, 264.000, 151.000, "(Kepolisian)");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][59], 0.170, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][59], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][59], -1448498689);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][59], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][59], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][59], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][59], 1);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][59], 1);
+
+invoicesambabee[playerid][60] = CreatePlayerTextDraw(playerid, 397.000, 144.000, "12");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][60], 0.230, 1.199);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][60], 3);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][60], -1);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][60], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][60], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][60], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][60], 1);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][60], 1);
+
+invoicesambabee[playerid][61] = CreatePlayerTextDraw(playerid, 400.000, 188.000, "$5,000");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][61], 0.209, 1.199);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][61], 3);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][61], 16423679);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][61], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][61], 2);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][61], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][61], 1);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][61], 1);
+
+invoicesambabee[playerid][62] = CreatePlayerTextDraw(playerid, 255.000, 228.000, "25, Juli, 2026");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][62], 0.170, 0.999);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][62], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][62], -1);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][62], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][62], 0);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][62], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][62], 1);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][62], 1);
+
+invoicesambabee[playerid][63] = CreatePlayerTextDraw(playerid, 238.000, 291.000, "$5,000");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][63], 0.250, 1.399);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][63], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][63], -1);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][63], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][63], 3);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][63], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][63], 1);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][63], 1);
+
+invoicesambabee[playerid][64] = CreatePlayerTextDraw(playerid, 400.000, 291.000, "$100");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][64], 0.250, 1.399);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][64], 3);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][64], -1);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][64], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][64], 3);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][64], 421075455);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][64], 1);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][64], 1);
+
+invoicesambabee[playerid][65] = CreatePlayerTextDraw(playerid, 246.000, 342.000, "Jangan lupa bayar wokkk");
+PlayerTextDrawLetterSize(playerid, invoicesambabee[playerid][65], 0.128, 0.799);
+PlayerTextDrawAlignment(playerid, invoicesambabee[playerid][65], 1);
+PlayerTextDrawColor(playerid, invoicesambabee[playerid][65], -1);
+PlayerTextDrawSetShadow(playerid, invoicesambabee[playerid][65], 0);
+PlayerTextDrawSetOutline(playerid, invoicesambabee[playerid][65], 1);
+PlayerTextDrawBackgroundColor(playerid, invoicesambabee[playerid][65], 623191551);
+PlayerTextDrawFont(playerid, invoicesambabee[playerid][65], 1);
+PlayerTextDrawSetProportional(playerid, invoicesambabee[playerid][65], 1);
+

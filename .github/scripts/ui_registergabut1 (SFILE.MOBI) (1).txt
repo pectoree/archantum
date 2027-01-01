@@ -1,0 +1,335 @@
+/* 
+    Author : Sambabee
+    YT : https://youtube.com/@sambabee?si=V-0PdwSzYgLsntSI
+    Discord : https://discord.gg/6qSperUkKC
+*/
+
+new PlayerText:RegGabutSambabee[MAX_PLAYERS][42];
+
+RegGabutSambabee[playerid][0] = CreatePlayerTextDraw(playerid, 0.0, 0.0, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][0], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][0], 0x0000007A);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][0], 640.0, 480.0);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][0], 0.0, 53.5);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][0]);
+
+RegGabutSambabee[playerid][1] = CreatePlayerTextDraw(playerid, 232.0, 92.0, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][1], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][1], 0xE6B44CFF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][1], 408.0, 1.5);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][1], 0.0, 0.18);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][1]);
+
+RegGabutSambabee[playerid][2] = CreatePlayerTextDraw(playerid, 232.0, 93.5, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][2], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][2], 0x0E1117F2);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][2], 408.0, 296.0);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][2], 0.0, 32.8);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][2]);
+
+RegGabutSambabee[playerid][3] = CreatePlayerTextDraw(playerid, 320.0, 101.0, "NGAWI PRIDE // IDENTITY");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][3], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][3], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][3], 0.16, 0.72);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][3], 0xE6B44CFF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][3], 0);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][3]);
+
+RegGabutSambabee[playerid][4] = CreatePlayerTextDraw(playerid, 320.0, 112.0, "CREATE CHARACTER");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][4], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][4], 2);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][4], 0.25, 1.05);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][4], 0xFFF7E6FF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][4], 0);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][4]);
+
+RegGabutSambabee[playerid][5] = CreatePlayerTextDraw(playerid, 286.0, 127.0, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][5], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][5], 0xE6B44C80);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][5], 354.0, 1.0);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][5], 0.0, 0.10);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][5]);
+
+RegGabutSambabee[playerid][6] = CreatePlayerTextDraw(playerid, 244.0, 135.0, "FULL NAME");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][6], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][6], 0.15, 0.68);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][6], 0xE6B44CFF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][6], 0);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][6]);
+
+RegGabutSambabee[playerid][7] = CreatePlayerTextDraw(playerid, 244.0, 145.0, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][7], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][7], 0x1A1F29FF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][7], 396.0, 17.0);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][7], 0.0, 1.85);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][7], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][7]);
+
+RegGabutSambabee[playerid][8] = CreatePlayerTextDraw(playerid, 250.0, 149.0, "Ketik nama");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][8], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][8], 0.17, 0.80);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][8], 0xA8B0BEFF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][8], 0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][8], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][8]);
+
+RegGabutSambabee[playerid][9] = CreatePlayerTextDraw(playerid, 244.0, 170.0, "ORIGIN");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][9], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][9], 0.15, 0.68);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][9], 0xE6B44CFF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][9], 0);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][9]);
+
+RegGabutSambabee[playerid][10] = CreatePlayerTextDraw(playerid, 244.0, 180.0, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][10], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][10], 0x1A1F29FF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][10], 396.0, 17.0);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][10], 0.0, 1.85);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][10], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][10]);
+
+RegGabutSambabee[playerid][11] = CreatePlayerTextDraw(playerid, 250.0, 184.0, "Pilih asal...");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][11], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][11], 0.17, 0.80);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][11], 0xA8B0BEFF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][11], 0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][11], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][11]);
+
+RegGabutSambabee[playerid][12] = CreatePlayerTextDraw(playerid, 244.0, 205.0, "DATE OF BIRTH");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][12], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][12], 0.15, 0.68);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][12], 0xE6B44CFF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][12], 0);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][12]);
+
+RegGabutSambabee[playerid][13] = CreatePlayerTextDraw(playerid, 244.0, 215.0, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][13], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][13], 0x1A1F29FF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][13], 396.0, 17.0);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][13], 0.0, 1.85);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][13], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][13]);
+
+RegGabutSambabee[playerid][14] = CreatePlayerTextDraw(playerid, 250.0, 219.0, "hh/bb/tttt (umur)");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][14], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][14], 0.17, 0.80);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][14], 0xA8B0BEFF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][14], 0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][14], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][14]);
+
+RegGabutSambabee[playerid][15] = CreatePlayerTextDraw(playerid, 244.0, 240.0, "WEIGHT (KG)");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][15], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][15], 0.15, 0.68);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][15], 0xE6B44CFF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][15], 0);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][15]);
+
+RegGabutSambabee[playerid][16] = CreatePlayerTextDraw(playerid, 244.0, 250.0, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][16], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][16], 0x1A1F29FF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][16], 396.0, 17.0);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][16], 0.0, 1.85);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][16], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][16]);
+
+RegGabutSambabee[playerid][17] = CreatePlayerTextDraw(playerid, 250.0, 254.0, "Isi berat (kg)...");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][17], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][17], 0.17, 0.80);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][17], 0xA8B0BEFF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][17], 0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][17], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][17]);
+
+RegGabutSambabee[playerid][18] = CreatePlayerTextDraw(playerid, 244.0, 275.0, "HEIGHT (CM)");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][18], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][18], 0.15, 0.68);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][18], 0xE6B44CFF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][18], 0);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][18]);
+
+RegGabutSambabee[playerid][19] = CreatePlayerTextDraw(playerid, 244.0, 285.0, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][19], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][19], 0x1A1F29FF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][19], 396.0, 17.0);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][19], 0.0, 1.85);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][19], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][19]);
+
+RegGabutSambabee[playerid][20] = CreatePlayerTextDraw(playerid, 250.0, 289.0, "Isi tinggi (cm)...");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][20], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][20], 0.17, 0.80);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][20], 0xA8B0BEFF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][20], 0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][20], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][20]);
+
+RegGabutSambabee[playerid][21] = CreatePlayerTextDraw(playerid, 244.0, 315.0, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][21], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][21], 0xE6B44CFF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][21], 396.0, 26.0);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][21], 0.0, 2.9);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][21], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][21]);
+
+RegGabutSambabee[playerid][22] = CreatePlayerTextDraw(playerid, 320.0, 322.0, "REGISTER");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][22], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][22], 2);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][22], 0.22, 0.92);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][22], 0x0E1117FF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][22], 0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][22], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][22]);
+
+RegGabutSambabee[playerid][23] = CreatePlayerTextDraw(playerid, 108.0, 118.0, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][23], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][23], 0xE6B44C99);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][23], 216.0, 1.5);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][23], 0.0, 0.16);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][23]);
+
+RegGabutSambabee[playerid][24] = CreatePlayerTextDraw(playerid, 108.0, 119.5, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][24], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][24], 0x101319EB);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][24], 216.0, 224.0);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][24], 0.0, 24.8);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][24]);
+
+RegGabutSambabee[playerid][25] = CreatePlayerTextDraw(playerid, 162.0, 128.0, "MALE");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][25], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][25], 2);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][25], 0.20, 0.90);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][25], 0xF5E6C4FF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][25], 0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][25], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][25]);
+
+RegGabutSambabee[playerid][26] = CreatePlayerTextDraw(playerid, 118.0, 144.0, "");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][26], 5);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][26], 88.0, 152.0);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][26], 0xFFFFFFFF);
+PlayerTextDrawBackgroundColor(playerid, RegGabutSambabee[playerid][26], 0x0A0C10FF);
+PlayerTextDrawSetPreviewModel(playerid, RegGabutSambabee[playerid][26], 59);
+PlayerTextDrawSetPreviewRot(playerid, RegGabutSambabee[playerid][26], 0.0, 0.0, 12.0, 1.0);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][26]);
+
+RegGabutSambabee[playerid][27] = CreatePlayerTextDraw(playerid, 124.0, 304.0, "<");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][27], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][27], 2);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][27], 0.25, 1.05);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][27], 0xE6B44CFF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][27], 14.0, 16.0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][27], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][27]);
+
+RegGabutSambabee[playerid][28] = CreatePlayerTextDraw(playerid, 162.0, 306.0, "SKIN 59");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][28], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][28], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][28], 0.17, 0.80);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][28], 0xC8B898FF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][28], 0);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][28]);
+
+RegGabutSambabee[playerid][29] = CreatePlayerTextDraw(playerid, 200.0, 304.0, ">");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][29], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][29], 2);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][29], 0.25, 1.05);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][29], 0xE6B44CFF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][29], 14.0, 16.0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][29], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][29]);
+
+RegGabutSambabee[playerid][30] = CreatePlayerTextDraw(playerid, 124.0, 323.0, "GESER");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][30], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][30], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][30], 0.14, 0.65);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][30], 0x9AA3B2FF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][30], 18.0, 12.0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][30], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][30]);
+
+RegGabutSambabee[playerid][31] = CreatePlayerTextDraw(playerid, 200.0, 323.0, "GESER");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][31], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][31], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][31], 0.14, 0.65);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][31], 0x9AA3B2FF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][31], 18.0, 12.0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][31], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][31]);
+
+RegGabutSambabee[playerid][32] = CreatePlayerTextDraw(playerid, 424.0, 118.0, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][32], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][32], 0xE6B44C99);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][32], 532.0, 1.5);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][32], 0.0, 0.16);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][32]);
+
+RegGabutSambabee[playerid][33] = CreatePlayerTextDraw(playerid, 424.0, 119.5, "_");
+PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][33], 1);
+PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][33], 0x101319EB);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][33], 532.0, 224.0);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][33], 0.0, 24.8);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][33]);
+
+RegGabutSambabee[playerid][34] = CreatePlayerTextDraw(playerid, 478.0, 128.0, "FEMALE");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][34], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][34], 2);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][34], 0.20, 0.90);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][34], 0xF5E6C4FF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][34], 0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][34], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][34]);
+
+RegGabutSambabee[playerid][35] = CreatePlayerTextDraw(playerid, 434.0, 144.0, "");
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][35], 5);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][35], 88.0, 152.0);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][35], 0xFFFFFFFF);
+PlayerTextDrawBackgroundColor(playerid, RegGabutSambabee[playerid][35], 0x0A0C10FF);
+PlayerTextDrawSetPreviewModel(playerid, RegGabutSambabee[playerid][35], 193);
+PlayerTextDrawSetPreviewRot(playerid, RegGabutSambabee[playerid][35], 0.0, 0.0, -12.0, 1.0);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][35]);
+
+RegGabutSambabee[playerid][36] = CreatePlayerTextDraw(playerid, 440.0, 304.0, "<");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][36], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][36], 2);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][36], 0.25, 1.05);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][36], 0xE6B44CFF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][36], 14.0, 16.0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][36], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][36]);
+
+RegGabutSambabee[playerid][37] = CreatePlayerTextDraw(playerid, 478.0, 306.0, "SKIN 193");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][37], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][37], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][37], 0.17, 0.80);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][37], 0xC8B898FF);
+PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][37], 0);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][37]);
+
+RegGabutSambabee[playerid][38] = CreatePlayerTextDraw(playerid, 516.0, 304.0, ">");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][38], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][38], 2);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][38], 0.25, 1.05);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][38], 0xE6B44CFF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][38], 14.0, 16.0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][38], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][38]);
+
+RegGabutSambabee[playerid][39] = CreatePlayerTextDraw(playerid, 440.0, 323.0, "GESER");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][39], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][39], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][39], 0.14, 0.65);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][39], 0x9AA3B2FF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][39], 18.0, 12.0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][39], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][39]);
+
+RegGabutSambabee[playerid][40] = CreatePlayerTextDraw(playerid, 516.0, 323.0, "GESER");
+PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][40], 2);
+PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][40], 1);
+PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][40], 0.14, 0.65);
+PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][40], 0x9AA3B2FF);
+PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][40], 18.0, 12.0);
+PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][40], 1);
+PlayerTextDrawShow(playerid, RegGabutSambabee[playerid][40]);
