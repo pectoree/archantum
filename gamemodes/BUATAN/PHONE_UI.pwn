@@ -6,6 +6,7 @@
 #define PHONE_UI_SMS_NUMBER 0x7E34
 #define PHONE_UI_SMS_BODY 0x7E35
 #define PHONE_UI_STORE 0x7E36
+#define PHONE_UI_SHARELOC 0x7E38
 
 #define PUI_MAIN_CALL 0
 #define PUI_MAIN_SMS 1
@@ -21,6 +22,7 @@
 #define PUI_MAIN_TWITTER 11
 #define PUI_MAIN_NEWS 12
 #define PUI_MAIN_FISHING 13
+#define PUI_MAIN_SHARELOC 14
 
 #define PUI_STORE_DANA 0
 #define PUI_STORE_INVOICE 1
@@ -378,6 +380,7 @@ stock PhoneUI_ShowMain(playerid)
         PhoneUI_AddMain(playerid,PUI_MAIN_NEWS,"News Agency");
     if(pData[playerid][pRadarIns]>0)
         PhoneUI_AddMain(playerid,PUI_MAIN_FISHING,"Fishing Radar");
+    PhoneUI_AddMain(playerid,PUI_MAIN_SHARELOC,"Share Location");
     return PhoneDevice_Show(playerid);
 }
 stock PhoneUI_AddStore(playerid,appid,const label[],bool:installed,list[])
@@ -548,6 +551,27 @@ stock PhoneUI_SendSMS(playerid,params[])
 }
 stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
+    if(dialogid==PHONE_UI_SHARELOC)
+    {
+        if(!response) return PhoneUI_ShowMain(playerid);
+        if(!PhoneUI_DeviceCheck(playerid)) return 1;
+        if(pData[playerid][pPhone]<=0) return Error(playerid,"Masukkan SIM card terlebih dahulu.");
+        if(GetSignalNearest(playerid)==0) return Error(playerid,"Ponsel tidak mendapatkan sinyal di wilayah ini.");
+        new otherid;
+        if(sscanf(inputtext,"u",otherid)) return ShowPlayerDialog(playerid,PHONE_UI_SHARELOC,DIALOG_STYLE_INPUT,
+            "Phone | Share Location","ID/nama pemain tidak valid. Masukkan tujuan lagi:","Share","Back");
+        if(otherid==INVALID_PLAYER_ID||!IsPlayerConnected(otherid)||!pData[otherid][IsLoggedIn])
+            return Error(playerid,"Pemain tujuan tidak online atau belum spawn.");
+        if(otherid==playerid) return Error(playerid,"Kamu tidak bisa membagikan lokasi ke diri sendiri.");
+        if(pData[otherid][pPhone]<=0||!pData[otherid][pUsePhone])
+            return Error(playerid,"Pemain tujuan tidak memiliki ponsel aktif.");
+        new Float:x,Float:y,Float:z;
+        GetPlayerPos(playerid,x,y,z);
+        SetPlayerRaceCheckpoint(otherid,1,x,y,z,0.0,0.0,0.0,3.5);
+        Info(otherid,"%s telah membagikan lokasi kepadamu.",ReturnName(playerid));
+        Info(playerid,"Lokasi berhasil dibagikan kepada %s.",ReturnName(otherid));
+        return 1;
+    }
     if(dialogid==PHONE_UI_MAIN)
     {
         if(!response) return 1;
@@ -614,6 +638,11 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             {
                 if(pData[playerid][pRadarIns]<1) return Error(playerid,"Fishing Radar is not installed.");
                 return ShowPlayerDialog(playerid,0x7F54,DIALOG_STYLE_LIST,"Fishing Radar","High Radar\\nCek Radar\\nFishing Point","Select","Back");
+            }
+            case PUI_MAIN_SHARELOC:
+            {
+                return ShowPlayerDialog(playerid,PHONE_UI_SHARELOC,DIALOG_STYLE_INPUT,
+                    "Phone | Share Location","Masukkan ID atau nama pemain tujuan:","Share","Back");
             }
         }
         return 1;
