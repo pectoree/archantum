@@ -135,7 +135,7 @@ public PhoneUI_WaterTick()
 }
 stock PhoneUI_Disconnect(playerid)
 {
-    PhoneDevice_Hide(playerid);
+    PhoneDevice_Reset(playerid);
     PhoneUIWaterSince[playerid]=0;
     PhoneUIWaterDamaged[playerid]=0;
     PhoneUI_HideMain(playerid);
