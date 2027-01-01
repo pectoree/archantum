@@ -837,11 +837,19 @@ stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             case 0: return ShowPlayerDialog(playerid,RADIAL_INPUT_HANDSHAKE,DIALOG_STYLE_INPUT,"Handshake",
                 "Masukkan ID pemain tujuan (jarak maksimal 5 meter):","Send","Cancel");
             case 1:
+            {
                 if(target==INVALID_PLAYER_ID) return Error(playerid,"Tidak ada pemain dalam jarak 3 meter.");
-                new params[16]; format(params,sizeof(params),"%d",target); return callcmd::drag(playerid,params);
+                new params[16];
+                format(params,sizeof(params),"%d",target);
+                return callcmd::drag(playerid,params);
+            }
             case 2:
+            {
                 if(target==INVALID_PLAYER_ID) return Error(playerid,"Tidak ada pemain dalam jarak 3 meter.");
-                new params[16]; format(params,sizeof(params),"%d",target); return callcmd::undrag(playerid,params);
+                new params[16];
+                format(params,sizeof(params),"%d",target);
+                return callcmd::undrag(playerid,params);
+            }
             case 3: return ShowPlayerDialog(playerid,RADIAL_INPUT_TARGET,DIALOG_STYLE_INPUT,"Give Money",
                 "Masukkan Player ID dan jumlah uang: ID JUMLAH","Continue","Cancel");
         }
@@ -875,7 +883,9 @@ stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==3)
             return ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Commercial License",
                 pData[playerid][pTruckLic]?"Commercial License: ACTIVE":"Commercial License: NOT OWNED","Close","");
-        if(listitem==4) return callcmd::mycert(playerid,"");
+        if(listitem==4)
+            return ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Certificates",
+                "Certificate status can be checked through the issuing faction's Service desk.","Close","");
         return 1;
     }
     if(dialogid==RADIAL_MENU_ACTION)
