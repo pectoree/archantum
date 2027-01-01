@@ -85,6 +85,7 @@ new FC_AddLockerWorld[MAX_PLAYERS], FC_AddLockerInterior[MAX_PLAYERS];
 new Text3D:FC_PointLabels[256];
 new FC_PointPickups[256], FC_PointLabelCount;
 new FC_InvoiceIds[MAX_PLAYERS][FC_MAX_LIST], FC_InvoiceCount[MAX_PLAYERS];
+new FC_InvoiceHistoryIds[MAX_PLAYERS][FC_MAX_LIST],FC_InvoiceHistoryCount[MAX_PLAYERS];
 new FC_PayId[MAX_PLAYERS], FC_PayAmount[MAX_PLAYERS];
 new FC_MemberIds[MAX_PLAYERS][FC_MAX_MEMBERS], FC_MemberCount[MAX_PLAYERS], FC_MemberTarget[MAX_PLAYERS];
 new FC_MemberActionIds[MAX_PLAYERS][3],FC_MemberActionCount[MAX_PLAYERS];
@@ -1843,21 +1844,30 @@ forward FactionCore_OnInvoiceList(playerid,dbid);
 public FactionCore_OnInvoiceList(playerid,dbid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=dbid) return 1;
-    new rows=cache_num_rows(),list[2048],line[192],fac[48],employee[32],service[64],created[32],stateText[20];
+    if(mysql_errno(g_SQL)) return Error(playerid,"Daftar invoice gagal dimuat.");
+    FC_InvoiceHistoryCount[playerid]=0;
+    new rows=cache_num_rows(),list[4096],line[256],fac[48],employee[32],service[64],stateText[20];
     if(!rows) return Error(playerid,"Belum ada invoice.");
-    format(list,sizeof(list),"ID\tFaction\tIssuer\tService\tAmount\n");
+    format(list,sizeof(list),"ID\\tFaction\\tStatus\\tAmount\\n");
     for(new i;i<rows&&i<FC_MAX_LIST;i++)
     {
         new id,amount,status;
-        cache_get_value_name_int(i,"id",id); cache_get_value_name_int(i,"amount",amount); cache_get_value_name_int(i,"status",status);
-        cache_get_value_name(i,"faction_name",fac,sizeof(fac)); cache_get_value_name(i,"employee",employee,sizeof(employee));
-        cache_get_value_name(i,"service",service,sizeof(service)); cache_get_value_name(i,"created_at",created,sizeof(created));
-        if(status==0) format(stateText,sizeof(stateText),"Waiting"); else if(status==1) format(stateText,sizeof(stateText),"Accepted");
-        else if(status==2) format(stateText,sizeof(stateText),"Paid"); else format(stateText,sizeof(stateText),"Cancelled");
-        format(line,sizeof(line),"%d\t%s\t%s\t%s\n",id,fac,employee,FormatMoney(amount)); strcat(list,line);
-        format(line,sizeof(line),"  %s | %s | %s\n",service,stateText,created); strcat(list,line);
+        cache_get_value_name_int(i,"id",id);
+        cache_get_value_name_int(i,"amount",amount);
+        cache_get_value_name_int(i,"status",status);
+        cache_get_value_name(i,"faction_name",fac,sizeof(fac));
+        cache_get_value_name(i,"employee",employee,sizeof(employee));
+        cache_get_value_name(i,"service",service,sizeof(service));
+        FC_InvoiceHistoryIds[playerid][i]=id;
+        if(status==0) format(stateText,sizeof(stateText),"Pending");
+        else if(status==1) format(stateText,sizeof(stateText),"Accepted");
+        else if(status==2) format(stateText,sizeof(stateText),"Paid");
+        else format(stateText,sizeof(stateText),"Cancelled");
+        format(line,sizeof(line),"%d\\t%s\\t%s\\t%s\\n",id,fac,stateText,FormatMoney(amount));
+        strcat(list,line);
+        FC_InvoiceHistoryCount[playerid]++;
     }
-    ShowPlayerDialog(playerid,FC_INV_LIST,DIALOG_STYLE_LIST,"MyInvoice",list,"Close",""); return 1;
+    return ShowPlayerDialog(playerid,FC_INV_LIST,DIALOG_STYLE_TABLIST_HEADERS,"MyInvoice",list,"Detail","Close");
 }
 
 stock FactionCore_ShowPendingInvoices(playerid)
@@ -1931,7 +1941,12 @@ public FactionCore_OnAcceptInvoice(playerid,invoiceid)
 {
     if(!IsPlayerConnected(playerid)) return 1;
     new accepted; if(cache_num_rows()) cache_get_value_name_int(0,"accepted",accepted);
-    if(accepted) { Info(playerid,"Invoice #%d diterima. Bayar melalui Bank atau ATM.",invoiceid); InfoTD_MSG(playerid,3500,"~g~INVOICE ACCEPTED"); }
+    if(accepted)
+    {
+        Info(playerid,"Invoice #%d diterima. Bayar melalui Bank atau ATM.",invoiceid);
+        InfoTD_MSG(playerid,3500,"~g~INVOICE ACCEPTED");
+        InvoiceUI_Open(playerid,invoiceid);
+    }
     else Error(playerid,"Invoice sudah tidak tersedia atau bukan milikmu.");
     return 1;
 }
@@ -2371,21 +2386,26 @@ stock FactionCore_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         mysql_format(g_SQL,query,sizeof(query),"CALL Faction_CreateInvoice(%d,%d,%d,%d,'%e')",pData[playerid][pID],pData[targetid][pID],pData[playerid][pFaction],FC_Amount[playerid],FC_Service[playerid]);
         mysql_tquery(g_SQL,query,"FactionCore_OnCreateInvoice","dddd",playerid,targetid,pData[playerid][pID],pData[targetid][pID]); return 1;
     }
+    if(dialogid==FC_INV_LIST)
+    {
+        if(!response) return 1;
+        if(listitem<0||listitem>=FC_InvoiceHistoryCount[playerid]||listitem>=FC_MAX_LIST)
+            return Error(playerid,"Pilihan invoice tidak valid.");
+        return InvoiceUI_Open(playerid,FC_InvoiceHistoryIds[playerid][listitem]);
+    }
     if(dialogid==FC_INV_ACCEPT)
     {
         if(!response) return 1;
-        if(listitem<0||listitem>=FC_InvoiceCount[playerid]||listitem>=FC_MAX_LIST) return Error(playerid,"Pilihan invoice tidak valid.");
-        new id=FC_InvoiceIds[playerid][listitem],query[256];
-        mysql_format(g_SQL,query,sizeof(query),"CALL Faction_AcceptInvoice(%d,%d)",pData[playerid][pID],id);
-        mysql_tquery(g_SQL,query,"FactionCore_OnAcceptInvoice","dd",playerid,id); return 1;
+        if(listitem<0||listitem>=FC_InvoiceCount[playerid]||listitem>=FC_MAX_LIST)
+            return Error(playerid,"Pilihan invoice tidak valid.");
+        return InvoiceUI_Open(playerid,FC_InvoiceIds[playerid][listitem]);
     }
     if(dialogid==FC_INV_PAY)
     {
         if(!response) return 1;
-        if(listitem<0||listitem>=FC_InvoiceCount[playerid]||listitem>=FC_MAX_LIST) return Error(playerid,"Pilihan invoice tidak valid.");
-        FC_PayId[playerid]=FC_InvoiceIds[playerid][listitem];
-        new query[256]; mysql_format(g_SQL,query,sizeof(query),"SELECT amount FROM faction_invoices WHERE id=%d AND receiver_id=%d AND status=1 LIMIT 1",FC_PayId[playerid],pData[playerid][pID]);
-        mysql_tquery(g_SQL,query,"FactionCore_OnPayConfirm","dd",playerid,FC_PayId[playerid]); return 1;
+        if(listitem<0||listitem>=FC_InvoiceCount[playerid]||listitem>=FC_MAX_LIST)
+            return Error(playerid,"Pilihan invoice tidak valid.");
+        return InvoiceUI_Open(playerid,FC_InvoiceIds[playerid][listitem]);
     }
     if(dialogid==FC_INV_CONFIRM)
     {

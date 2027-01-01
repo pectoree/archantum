@@ -95,6 +95,9 @@ forward Radial_Create();
 forward Radial_Show(playerid);
 forward Radial_HandleClick(playerid,Text:clickedid);
 forward Radial_Reset(playerid);
+forward InvoiceUI_Open(playerid,invoiceid);
+forward InvoiceUI_HandleClick(playerid,PlayerText:clicked);
+forward InvoiceUI_Disconnect(playerid);
 forward SpecUI_Show(playerid);
 forward SpecUI_Hide(playerid);
 forward SpecUI_Update(playerid,targetid);
@@ -1607,6 +1610,7 @@ public LoadLunarSystem(playerid)
 #include "FACTION\UI.pwn"
 #include "FACTION\CATALOG.pwn"
 #include "FACTION\CORE.pwn"
+#include "BUATAN\INVOICE_UI.pwn"
 #include "FACTION\PERMISSIONS.pwn"
 #include "FACTION\EDITOR.pwn"
 #include "FACTION\STORAGE.pwn"

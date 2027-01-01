@@ -1,5 +1,6 @@
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
+    if(InvoiceUI_HandleClick(playerid,playertextid)) return 1;
     if(SpecUI_HandleClick(playerid,playertextid)) return 1;
     // Model catalog page controls are handled before other player TextDraws.
     if(FactionCatalog_OnClick(playerid,_:playertextid)) return 1;
@@ -17,6 +18,7 @@ hook OnPlayerDisconnect(playerid,reason)
 {
     #pragma unused reason
     SpecUI_Disconnect(playerid);
+    InvoiceUI_Disconnect(playerid);
     Phonebook_Disconnect(playerid);
     FactionCatalog_Reset(playerid);
     FactionUI_Cancel(playerid);
