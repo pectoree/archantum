@@ -2937,60 +2937,10 @@ CMD:t(playerid, params[])
     return 1;
 }
 
-stock Phone_ShowMenu(playerid, const baseMenu[])
-{
-    new menu[512];
-    format(menu,sizeof(menu),"%s\nMyInvoice%s%s\nService%s",baseMenu,
-        pData[playerid][pBankRek]>0?"\nPaycheck":"",
-        pData[playerid][pRadarIns]>0?"\nFishing":"",
-        pData[playerid][pFaction]>0?"\nMyFaction":"");
-    return ShowPlayerDialog(playerid,DIALOG_PHONE,DIALOG_STYLE_LIST,"Phone",menu,"Select","Exit");
-}
-
 CMD:phone(playerid, params[])
 {
-	/*if(pData[playerid][pPhone] == 0) 
-		return Error(playerid, "Anda tidak memiliki Ponsel!");*/
-
-	if(Inventory_Count(playerid, "Phone") < 1)
-		return ShowNotifError(playerid, "Kamu tidak memilik phone!", 10000);
-	
-	if(pData[playerid][pUsePhone] == 0) 
-		return Error(playerid, "Handphone anda sedang dimatikan");
-
-	if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] < 1)
-	{
-		Phone_ShowMenu(playerid, "MyTax\nContacts\nArch Dana\nApp Store");
-	}
-	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] > 0)
-	{
-		Phone_ShowMenu(playerid, "MyTax\nContacts\nArch Dana\nApp Store\nAds Of News Agency");
-	}
-	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] < 1)
-	{
-		Phone_ShowMenu(playerid, "MyTax\nContacts\nArch Dana\nApp Store\nGps");
-	}
-	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] < 1)
-	{
-		Phone_ShowMenu(playerid, "MyTax\nContacts\nArch Dana\nApp Store\nTwitter");
-	}
-	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] < 1)
-	{
-		Phone_ShowMenu(playerid, "MyTax\nContacts\nArch Dana\nApp Store\nGps\nTwitter");
-	}
-	else if(pData[playerid][pGpsIns] < 1 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] > 0)
-	{
-		Phone_ShowMenu(playerid, "MyTax\nContacts\nArch Dana\nApp Store\nAds of News Agency\nTwitter");
-	}
-	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] < 1 && pData[playerid][pAonaIns] > 0)
-	{
-		Phone_ShowMenu(playerid, "MyTax\nContacts\nArch Dana\nApp Store\nAds of News Agency\nGps");
-	}
-	else if(pData[playerid][pGpsIns] > 0 && pData[playerid][pTwtIns] > 0 && pData[playerid][pAonaIns] > 0)
-	{
-		Phone_ShowMenu(playerid, "MyTax\nContacts\nArch Dana\nApp Store\nTwitter\nGps\nAds of New Agency");
-	}
-	return 1;
+    #pragma unused params
+    return PhoneUI_Open(playerid);
 }
 
 forward DownloadTwitter(playerid);
@@ -3132,47 +3082,7 @@ CMD:hu(playerid, params[])
 
 CMD:sms(playerid, params[])
 {
-	if(IsPlayerInRangeOfPoint(playerid, 50, 2184.32, -1023.32, 1018.68))
-		return Error(playerid, "Anda tidak dapat melakukan ini jika sedang berada di OOC Zone");
-
-	new ph, text[50];
-	//if(pData[playerid][pPhone] == 0) return Error(playerid, "Anda tidak memiliki Ponsel!");
-
-	if(Inventory_Count(playerid, "Phone") < 1)
-		return ShowNotifError(playerid, "Kamu tidak memilik phone!", 10000);
-	
-	if(pData[playerid][pPhoneCredit] <= 0) return Error(playerid, "Anda tidak memiliki Ponsel credits!");
-	if(pData[playerid][pInjured] != 0) return Error(playerid, "You cant do at this time.");
-
-	if(GetSignalNearest(playerid) == 0)
-		return Error(playerid, "Perangkat anda tidak mendapatkan sinyal di wilayah ini.");
-	
-	if(sscanf(params, "ds[50]", ph, text))
-        return Usage(playerid, "/sms [phone number] [message max 50 text]");
-	
-	foreach(new ii : Player)
-	{
-		if(pData[ii][pPhone] == ph)
-		{
-			if(pData[ii][pUsePhone] == 0) return Error(playerid, "Tidak dapat SMS, Ponsel tersebut yang dituju sedang Offline");
-
-			if(GetSignalNearest(ii) == 0) return Error(playerid, "Ponsel tersebut sedang mengalami gangguan sinyal");
-
-			if(IsPlayerInRangeOfPoint(ii, 20, 2179.9531,-1009.7586,1021.6880))
-				return Error(playerid, "Anda tidak dapat melakukan ini, orang yang dituju sedang berada di OOC Zone");
-
-			if(ii == INVALID_PLAYER_ID || !IsPlayerConnected(ii)) return Error(playerid, "This number is not actived!");
-			SendClientMessageEx(playerid, COLOR_YELLOW, "[SMS to %d]"WHITE_E" %s", ph, text);
-			SendClientMessageEx(ii, COLOR_YELLOW, "[SMS from %d]"WHITE_E" %s", pData[playerid][pPhone], text);
-			Info(ii, "Gunakan "LB_E"'@<text>' "WHITE_E"untuk membalas SMS!");
-			PlayerPlaySound(ii, 6003, 0,0,0);
-			pData[ii][pSMS] = pData[playerid][pPhone];
-			
-			pData[playerid][pPhoneCredit] -= 1;
-			return 1;
-		}
-	}
-	return 1;
+    return PhoneUI_SendSMS(playerid,params);
 }
 
 CMD:setfreq(playerid, params[])

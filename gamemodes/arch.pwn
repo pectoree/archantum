@@ -101,6 +101,10 @@ forward InvoiceUI_Disconnect(playerid);
 forward InventoryUI_Open(playerid);
 forward InventoryUI_HandleClick(playerid,PlayerText:clicked);
 forward InventoryUI_Disconnect(playerid);
+forward PhoneUI_Init();
+forward PhoneUI_Open(playerid);
+forward PhoneUI_SendSMS(playerid,params[]);
+forward PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
 forward SpecUI_Show(playerid);
 forward SpecUI_Hide(playerid);
 forward SpecUI_Update(playerid,targetid);
@@ -1628,6 +1632,7 @@ public LoadLunarSystem(playerid)
 #include "CMD\PLAYER.pwn"
 #include "FACTION\SACF.pwn"
 #include "BUATAN\PHONEBOOK.pwn"
+#include "BUATAN\PHONE_UI.pwn"
 
 #include "DATA\REPORT.pwn"
 #include "DATA\ASK.pwn"
@@ -1986,6 +1991,7 @@ public PDialog_OnGameModeInit()
 	}
 	print("MySQL connection is successful.");
 	PhoneApps_Init();
+	PhoneUI_Init();
 
 	Interior_LoadInstances();
 

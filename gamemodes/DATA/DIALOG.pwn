@@ -15710,10 +15710,10 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					if(pData[playerid][pTwtIns] > 0)
 						return Error(playerid, "You have twitter installed");
 
-					if(pData[playerid][pPhoneCredit] <= 6) 
+					if(pData[playerid][pPhoneCredit] < 6) 
 						return Error(playerid, "Phone Credit Not Enaugh!");
 
-					SetTimerEx("DownloadArchwitter", 10000, false, "i", playerid);
+					SetTimerEx("DownloadTwitter", 10000, false, "i", playerid);
 					GameTextForPlayer(playerid, "Downloading...", 10000, 4);
 				}
 				case 1:
@@ -15721,7 +15721,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					if(pData[playerid][pGpsIns] > 0)
 						return Error(playerid, "You have gps installed");
 
-					if(pData[playerid][pPhoneCredit] <= 8) 
+					if(pData[playerid][pPhoneCredit] < 8) 
 						return Error(playerid, "Phone Credit Not Enaugh!");
 
 					SetTimerEx("DownloadGps", 10000, false, "i", playerid);
@@ -15732,7 +15732,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					if(pData[playerid][pAonaIns] > 0)
 						return Error(playerid, "You have gps installed");
 
-					if(pData[playerid][pPhoneCredit] <= 3) 
+					if(pData[playerid][pPhoneCredit] < 8) 
 						return Error(playerid, "Phone Credit Not Enaugh!");
 
 					SetTimerEx("DownloadAona", 10000, false, "i", playerid);
