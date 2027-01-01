@@ -235,6 +235,11 @@ jobs:
             "gamemodes/DATA/TEXTDRAWCLICK.pwn",
             "gamemodes/FACTION/SERVICES.pwn",
             "gamemodes/arch.pwn"
+            "gamemodes/BUATAN/INVENTORY_UI.pwn",
+            "gamemodes/BUATAN/INVOICE_UI.pwn",
+            "gamemodes/BUATAN/SPEC_UI.pwn",
+            "gamemodes/FACTION/UI.pwn",
+            "gamemodes/BUATAN/PAYTOLL.pwn",
           )
           foreach ($file in $files) {
             if (-not (Test-Path $file)) { throw "Patch source is missing: $file" }
@@ -375,6 +380,11 @@ jobs:
             "pawno/include/mSelection.inc",
             "gamemodes/DATA/TEXTDRAWCLICK.pwn",
             "gamemodes/FACTION/CATALOG.pwn"
+            "gamemodes/BUATAN/INVOICE_UI.pwn",
+            "gamemodes/BUATAN/SPEC_UI.pwn",
+            "gamemodes/FACTION/UI.pwn",
+            "gamemodes/BUATAN/LOGIN_UI.pwn",
+            "gamemodes/BUATAN/RADIAL_UI.pwn",
           )
           foreach ($file in $files) {
             if (-not (Test-Path $file)) { throw "UI source file is missing: $file" }

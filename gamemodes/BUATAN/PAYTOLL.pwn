@@ -54,7 +54,7 @@ stock Paytoll_CreatePlayerUI(playerid)
     PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][0], 0.0, 0.0);
     PlayerTextDrawTextSize(playerid, PaytollPanel[playerid][0], 320.0, 79.0);
     PlayerTextDrawUseBox(playerid, PaytollPanel[playerid][0], 1);
-    PlayerTextDrawBoxColor(playerid, PaytollPanel[playerid][0], 0x111722E8);
+    PlayerTextDrawBoxColor(playerid, PaytollPanel[playerid][0], 0x0E1117F2);
     PlayerTextDrawColor(playerid, PaytollPanel[playerid][0], -1);
     PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][0], 0);
 
@@ -62,7 +62,7 @@ stock Paytoll_CreatePlayerUI(playerid)
     PlayerTextDrawAlignment(playerid, PaytollPanel[playerid][1], 2);
     PlayerTextDrawFont(playerid, PaytollPanel[playerid][1], 2);
     PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][1], 0.22, 1.0);
-    PlayerTextDrawColor(playerid, PaytollPanel[playerid][1], 0xE6B44CFF);
+    PlayerTextDrawColor(playerid, PaytollPanel[playerid][1], 0xD69E36FF);
     PlayerTextDrawSetOutline(playerid, PaytollPanel[playerid][1], 1);
     PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][1], 0);
 
@@ -70,7 +70,7 @@ stock Paytoll_CreatePlayerUI(playerid)
     PlayerTextDrawAlignment(playerid, PaytollPanel[playerid][2], 2);
     PlayerTextDrawFont(playerid, PaytollPanel[playerid][2], 1);
     PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][2], 0.18, 0.85);
-    PlayerTextDrawColor(playerid, PaytollPanel[playerid][2], 0xE7EAF0FF);
+    PlayerTextDrawColor(playerid, PaytollPanel[playerid][2], 0xF5F7FAFF);
     PlayerTextDrawSetOutline(playerid, PaytollPanel[playerid][2], 1);
     PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][2], 0);
 
@@ -79,7 +79,7 @@ stock Paytoll_CreatePlayerUI(playerid)
     PlayerTextDrawFont(playerid, PaytollPanel[playerid][3], 2);
     PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][3], 0.20, 1.0);
     PlayerTextDrawTextSize(playerid, PaytollPanel[playerid][3], 170.0, 20.0);
-    PlayerTextDrawColor(playerid, PaytollPanel[playerid][3], 0xFFFFFFFF);
+    PlayerTextDrawColor(playerid, PaytollPanel[playerid][3], 0xF5F7FAFF);
     PlayerTextDrawUseBox(playerid, PaytollPanel[playerid][3], 1);
     PlayerTextDrawBoxColor(playerid, PaytollPanel[playerid][3], 0x345B45FF);
     PlayerTextDrawSetOutline(playerid, PaytollPanel[playerid][3], 0);
@@ -103,7 +103,7 @@ stock PaytollUI_Show(playerid,gateid)
     format(title,sizeof(title),"PUBLIC TOLL  |  %s",PaytollGateName[gateid]);
     PlayerTextDrawSetString(playerid,PaytollPanel[playerid][1],title);
     for(new i;i<4;i++) PlayerTextDrawShow(playerid,PaytollPanel[playerid][i]);
-    SelectTextDraw(playerid,0xE6B44CFF);
+    SelectTextDraw(playerid,0xD69E36FF);
     return 1;
 }
 
