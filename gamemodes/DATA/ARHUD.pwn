@@ -978,9 +978,7 @@ stock ARHUD_UpdateSpeed(playerid)
 
     new Float:fuelHeight=80.0*(fuel/100.0);
     new Float:healthHeight=75.0*(vehicleHealth/1000.0);
-    PlayerTextDrawSetPos(playerid,ArchSpeed[playerid][6],557.0,435.0-fuelHeight);
     PlayerTextDrawTextSize(playerid,ArchSpeed[playerid][6],16.0,fuelHeight);
-    PlayerTextDrawSetPos(playerid,ArchSpeed[playerid][7],581.0,435.0-healthHeight);
     PlayerTextDrawTextSize(playerid,ArchSpeed[playerid][7],16.0,healthHeight);
     return 1;
 }
