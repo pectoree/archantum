@@ -1,6 +1,8 @@
 // Archantum HUD: player-local HBE and speedometer.
 new PlayerText:ArchHBE[MAX_PLAYERS][26];
 new PlayerText:ArchSpeed[MAX_PLAYERS][15];
+new PlayerText:Sanbabee1[MAX_PLAYERS][5];
+new PlayerText:UI_STATSSAMBA[MAX_PLAYERS][32];
 new bool:ArchHUDCreated[MAX_PLAYERS];
 new bool:ArchSpeedVisible[MAX_PLAYERS];
 
@@ -511,6 +513,410 @@ stock ARHUD_Create(playerid)
     PlayerTextDrawBackgroundColor(playerid, ArchSpeed[playerid][14], 255);
     PlayerTextDrawFont(playerid, ArchSpeed[playerid][14], 4);
     PlayerTextDrawSetProportional(playerid, ArchSpeed[playerid][14], 1);
+Sanbabee1[playerid][0] = CreatePlayerTextDraw(playerid, 318.000, 21.000, "-");
+PlayerTextDrawLetterSize(playerid, Sanbabee1[playerid][0], 2.119, 3.799);
+PlayerTextDrawAlignment(playerid, Sanbabee1[playerid][0], 2);
+PlayerTextDrawColor(playerid, Sanbabee1[playerid][0], 12582911);
+PlayerTextDrawSetShadow(playerid, Sanbabee1[playerid][0], 1);
+PlayerTextDrawSetOutline(playerid, Sanbabee1[playerid][0], 1);
+PlayerTextDrawBackgroundColor(playerid, Sanbabee1[playerid][0], 12582911);
+PlayerTextDrawFont(playerid, Sanbabee1[playerid][0], 1);
+PlayerTextDrawSetProportional(playerid, Sanbabee1[playerid][0], 1);
+
+Sanbabee1[playerid][1] = CreatePlayerTextDraw(playerid, 330.000, 51.000, "A L T E R");
+PlayerTextDrawLetterSize(playerid, Sanbabee1[playerid][1], 0.329, 1.799);
+PlayerTextDrawAlignment(playerid, Sanbabee1[playerid][1], 2);
+PlayerTextDrawColor(playerid, Sanbabee1[playerid][1], 12582911);
+PlayerTextDrawSetShadow(playerid, Sanbabee1[playerid][1], 1);
+PlayerTextDrawSetOutline(playerid, Sanbabee1[playerid][1], 1);
+PlayerTextDrawBackgroundColor(playerid, Sanbabee1[playerid][1], 384101601);
+PlayerTextDrawFont(playerid, Sanbabee1[playerid][1], 2);
+PlayerTextDrawSetProportional(playerid, Sanbabee1[playerid][1], 1);
+
+Sanbabee1[playerid][2] = CreatePlayerTextDraw(playerid, 341.000, 13.000, "\\");
+PlayerTextDrawLetterSize(playerid, Sanbabee1[playerid][2], 1.369, 2.399);
+PlayerTextDrawAlignment(playerid, Sanbabee1[playerid][2], 2);
+PlayerTextDrawColor(playerid, Sanbabee1[playerid][2], 12582911);
+PlayerTextDrawSetShadow(playerid, Sanbabee1[playerid][2], 1);
+PlayerTextDrawSetOutline(playerid, Sanbabee1[playerid][2], 1);
+PlayerTextDrawBackgroundColor(playerid, Sanbabee1[playerid][2], 12582911);
+PlayerTextDrawFont(playerid, Sanbabee1[playerid][2], 1);
+PlayerTextDrawSetProportional(playerid, Sanbabee1[playerid][2], 1);
+
+Sanbabee1[playerid][3] = CreatePlayerTextDraw(playerid, 332.000, 15.000, "/");
+PlayerTextDrawLetterSize(playerid, Sanbabee1[playerid][3], 0.879, 1.999);
+PlayerTextDrawAlignment(playerid, Sanbabee1[playerid][3], 2);
+PlayerTextDrawColor(playerid, Sanbabee1[playerid][3], 12582911);
+PlayerTextDrawSetShadow(playerid, Sanbabee1[playerid][3], 1);
+PlayerTextDrawSetOutline(playerid, Sanbabee1[playerid][3], 1);
+PlayerTextDrawBackgroundColor(playerid, Sanbabee1[playerid][3], 12582911);
+PlayerTextDrawFont(playerid, Sanbabee1[playerid][3], 1);
+PlayerTextDrawSetProportional(playerid, Sanbabee1[playerid][3], 1);
+
+Sanbabee1[playerid][4] = CreatePlayerTextDraw(playerid, 319.000, 7.000, "/");
+PlayerTextDrawLetterSize(playerid, Sanbabee1[playerid][4], 1.399, 4.799);
+PlayerTextDrawAlignment(playerid, Sanbabee1[playerid][4], 2);
+PlayerTextDrawColor(playerid, Sanbabee1[playerid][4], 12582911);
+PlayerTextDrawSetShadow(playerid, Sanbabee1[playerid][4], 1);
+PlayerTextDrawSetOutline(playerid, Sanbabee1[playerid][4], 1);
+PlayerTextDrawBackgroundColor(playerid, Sanbabee1[playerid][4], 12582911);
+PlayerTextDrawFont(playerid, Sanbabee1[playerid][4], 2);
+PlayerTextDrawSetProportional(playerid, Sanbabee1[playerid][4], 1);
+
+UI_STATSSAMBA[playerid][0] = CreatePlayerTextDraw(playerid, 534.000000, 152.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][0], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][0], 88.000000, 21.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][0], 0x0A1118D0);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][0], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][0], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][0], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][0], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][0], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][0], 0);
+
+    UI_STATSSAMBA[playerid][1] = CreatePlayerTextDraw(playerid, 534.000000, 152.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][1], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][1], 2.500000, 21.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][1], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][1], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][1], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][1], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][1], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][1], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][1], 0);
+
+    UI_STATSSAMBA[playerid][2] = CreatePlayerTextDraw(playerid, 540.000000, 153.500000, "Nama");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][2], 1);
+    PlayerTextDrawLetterSize(playerid, UI_STATSSAMBA[playerid][2], 0.145000, 0.780000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][2], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][2], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][2], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][2], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][2], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][2], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][2], 0);
+
+    UI_STATSSAMBA[playerid][3] = CreatePlayerTextDraw(playerid, 540.000000, 161.500000, "Babe_Elboseng");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][3], 1);
+    PlayerTextDrawLetterSize(playerid, UI_STATSSAMBA[playerid][3], 0.165000, 0.880000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][3], 0xFFFFFFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][3], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][3], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][3], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][3], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][3], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][3], 0);
+
+    UI_STATSSAMBA[playerid][4] = CreatePlayerTextDraw(playerid, 610.500000, 154.000000, "LD_BEAT:chit");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][4], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][4], 7.000000, 7.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][4], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][4], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][4], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][4], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][4], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][4], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][4], 0);
+
+    UI_STATSSAMBA[playerid][5] = CreatePlayerTextDraw(playerid, 607.500000, 160.500000, "LD_BEAT:chit");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][5], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][5], 13.000000, 11.500000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][5], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][5], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][5], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][5], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][5], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][5], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][5], 0);
+
+    UI_STATSSAMBA[playerid][6] = CreatePlayerTextDraw(playerid, 606.500000, 167.500000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][6], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][6], 15.000000, 5.500000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][6], 0x0A1118FF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][6], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][6], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][6], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][6], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][6], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][6], 0);
+
+    UI_STATSSAMBA[playerid][7] = CreatePlayerTextDraw(playerid, 623.500000, 155.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][7], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][7], 1.500000, 15.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][7], 0x00E5FF66);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][7], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][7], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][7], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][7], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][7], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][7], 0);
+
+
+    UI_STATSSAMBA[playerid][8] = CreatePlayerTextDraw(playerid, 534.000000, 177.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][8], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][8], 88.000000, 21.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][8], 0x0A1118D0);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][8], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][8], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][8], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][8], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][8], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][8], 0);
+
+    UI_STATSSAMBA[playerid][9] = CreatePlayerTextDraw(playerid, 534.000000, 177.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][9], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][9], 2.500000, 21.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][9], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][9], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][9], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][9], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][9], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][9], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][9], 0);
+
+    UI_STATSSAMBA[playerid][10] = CreatePlayerTextDraw(playerid, 540.000000, 178.500000, "Jobs");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][10], 1);
+    PlayerTextDrawLetterSize(playerid, UI_STATSSAMBA[playerid][10], 0.145000, 0.780000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][10], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][10], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][10], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][10], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][10], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][10], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][10], 0);
+
+    UI_STATSSAMBA[playerid][11] = CreatePlayerTextDraw(playerid, 540.000000, 186.500000, "Pengangguran");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][11], 1);
+    PlayerTextDrawLetterSize(playerid, UI_STATSSAMBA[playerid][11], 0.165000, 0.880000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][11], 0xFFFFFFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][11], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][11], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][11], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][11], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][11], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][11], 0);
+
+    UI_STATSSAMBA[playerid][12] = CreatePlayerTextDraw(playerid, 610.500000, 180.500000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][12], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][12], 6.000000, 2.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][12], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][12], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][12], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][12], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][12], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][12], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][12], 0);
+
+    UI_STATSSAMBA[playerid][13] = CreatePlayerTextDraw(playerid, 606.500000, 182.500000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][13], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][13], 14.000000, 11.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][13], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][13], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][13], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][13], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][13], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][13], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][13], 0);
+
+    UI_STATSSAMBA[playerid][14] = CreatePlayerTextDraw(playerid, 613.500000, 180.500000, "v");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][14], 1);
+    PlayerTextDrawLetterSize(playerid, UI_STATSSAMBA[playerid][14], 0.360000, 1.050000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][14], 0x0A1118FF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][14], 2);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][14], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][14], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][14], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][14], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][14], 0);
+
+    UI_STATSSAMBA[playerid][15] = CreatePlayerTextDraw(playerid, 623.500000, 180.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][15], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][15], 1.500000, 15.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][15], 0x00E5FF66);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][15], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][15], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][15], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][15], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][15], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][15], 0);
+
+
+    UI_STATSSAMBA[playerid][16] = CreatePlayerTextDraw(playerid, 534.000000, 202.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][16], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][16], 88.000000, 21.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][16], 0x0A1118D0);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][16], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][16], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][16], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][16], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][16], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][16], 0);
+
+    UI_STATSSAMBA[playerid][17] = CreatePlayerTextDraw(playerid, 534.000000, 202.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][17], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][17], 2.500000, 21.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][17], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][17], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][17], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][17], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][17], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][17], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][17], 0);
+
+    UI_STATSSAMBA[playerid][18] = CreatePlayerTextDraw(playerid, 540.000000, 203.500000, "Ping");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][18], 1);
+    PlayerTextDrawLetterSize(playerid, UI_STATSSAMBA[playerid][18], 0.145000, 0.780000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][18], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][18], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][18], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][18], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][18], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][18], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][18], 0);
+
+    UI_STATSSAMBA[playerid][19] = CreatePlayerTextDraw(playerid, 540.000000, 211.500000, "18");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][19], 1);
+    PlayerTextDrawLetterSize(playerid, UI_STATSSAMBA[playerid][19], 0.165000, 0.880000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][19], 0xFFFFFFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][19], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][19], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][19], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][19], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][19], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][19], 0);
+
+    UI_STATSSAMBA[playerid][20] = CreatePlayerTextDraw(playerid, 607.500000, 214.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][20], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][20], 3.000000, 5.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][20], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][20], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][20], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][20], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][20], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][20], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][20], 0);
+
+    UI_STATSSAMBA[playerid][21] = CreatePlayerTextDraw(playerid, 612.000000, 210.500000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][21], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][21], 3.000000, 8.500000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][21], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][21], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][21], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][21], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][21], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][21], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][21], 0);
+
+    UI_STATSSAMBA[playerid][22] = CreatePlayerTextDraw(playerid, 616.500000, 206.500000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][22], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][22], 3.000000, 12.500000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][22], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][22], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][22], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][22], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][22], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][22], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][22], 0);
+
+    UI_STATSSAMBA[playerid][23] = CreatePlayerTextDraw(playerid, 623.500000, 205.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][23], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][23], 1.500000, 15.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][23], 0x00E5FF66);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][23], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][23], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][23], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][23], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][23], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][23], 0);
+
+
+    UI_STATSSAMBA[playerid][24] = CreatePlayerTextDraw(playerid, 534.000000, 227.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][24], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][24], 88.000000, 21.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][24], 0x0A1118D0);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][24], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][24], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][24], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][24], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][24], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][24], 0);
+
+    UI_STATSSAMBA[playerid][25] = CreatePlayerTextDraw(playerid, 534.000000, 227.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][25], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][25], 2.500000, 21.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][25], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][25], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][25], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][25], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][25], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][25], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][25], 0);
+
+    UI_STATSSAMBA[playerid][26] = CreatePlayerTextDraw(playerid, 540.000000, 228.500000, "Time");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][26], 1);
+    PlayerTextDrawLetterSize(playerid, UI_STATSSAMBA[playerid][26], 0.145000, 0.780000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][26], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][26], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][26], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][26], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][26], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][26], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][26], 0);
+
+    UI_STATSSAMBA[playerid][27] = CreatePlayerTextDraw(playerid, 540.000000, 236.500000, "20:28");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][27], 1);
+    PlayerTextDrawLetterSize(playerid, UI_STATSSAMBA[playerid][27], 0.165000, 0.880000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][27], 0xFFFFFFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][27], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][27], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][27], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][27], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][27], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][27], 0);
+
+    UI_STATSSAMBA[playerid][28] = CreatePlayerTextDraw(playerid, 606.500000, 230.500000, "LD_BEAT:chit");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][28], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][28], 14.000000, 14.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][28], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][28], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][28], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][28], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][28], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][28], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][28], 0);
+
+    UI_STATSSAMBA[playerid][29] = CreatePlayerTextDraw(playerid, 608.500000, 232.500000, "LD_BEAT:chit");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][29], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][29], 10.000000, 10.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][29], 0x0A1118FF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][29], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][29], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][29], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][29], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][29], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][29], 0);
+
+    UI_STATSSAMBA[playerid][30] = CreatePlayerTextDraw(playerid, 611.500000, 232.500000, "/");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][30], 1);
+    PlayerTextDrawLetterSize(playerid, UI_STATSSAMBA[playerid][30], 0.260000, 0.900000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][30], 0x00E5FFFF);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][30], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][30], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][30], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][30], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][30], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][30], 0);
+
+    UI_STATSSAMBA[playerid][31] = CreatePlayerTextDraw(playerid, 623.500000, 230.000000, "LD_SPAC:white");
+    PlayerTextDrawFont(playerid, UI_STATSSAMBA[playerid][31], 4);
+    PlayerTextDrawTextSize(playerid, UI_STATSSAMBA[playerid][31], 1.500000, 15.000000);
+    PlayerTextDrawColor(playerid, UI_STATSSAMBA[playerid][31], 0x00E5FF66);
+    PlayerTextDrawAlignment(playerid, UI_STATSSAMBA[playerid][31], 1);
+    PlayerTextDrawSetOutline(playerid, UI_STATSSAMBA[playerid][31], 0);
+    PlayerTextDrawSetShadow(playerid, UI_STATSSAMBA[playerid][31], 0);
+    PlayerTextDrawBackgroundColor(playerid, UI_STATSSAMBA[playerid][31], 255);
+    PlayerTextDrawSetProportional(playerid, UI_STATSSAMBA[playerid][31], 1);
+    PlayerTextDrawSetSelectable(playerid, UI_STATSSAMBA[playerid][31], 0);
     ArchHUDCreated[playerid]=true;
     ARHUD_HideLegacy(playerid);
     ARHUD_DestroyLegacy(playerid);
@@ -524,6 +930,8 @@ stock ARHUD_Show(playerid)
     if(pData[playerid][pHBEMode]<=0) return ARHUD_Hide(playerid);
     ARHUD_HideLegacy(playerid);
     for(new i;i<26;i++) PlayerTextDrawShow(playerid,ArchHBE[playerid][i]);
+    for(new i;i<5;i++) PlayerTextDrawShow(playerid,Sanbabee1[playerid][i]);
+    for(new i;i<32;i++) PlayerTextDrawShow(playerid,UI_STATSSAMBA[playerid][i]);
     TextDrawShowForPlayer(playerid,TextDate);
     TextDrawShowForPlayer(playerid,TextTime);
     ARHUD_Update(playerid);
@@ -532,7 +940,11 @@ stock ARHUD_Show(playerid)
 stock ARHUD_Hide(playerid)
 {
     if(ArchHUDCreated[playerid])
+    {
         for(new i;i<26;i++) PlayerTextDrawHide(playerid,ArchHBE[playerid][i]);
+        for(new i;i<5;i++) PlayerTextDrawHide(playerid,Sanbabee1[playerid][i]);
+        for(new i;i<32;i++) PlayerTextDrawHide(playerid,UI_STATSSAMBA[playerid][i]);
+    }
     ARHUD_HideSpeed(playerid);
     TextDrawHideForPlayer(playerid,TextDate);
     TextDrawHideForPlayer(playerid,TextTime);
@@ -566,6 +978,20 @@ stock ARHUD_Update(playerid)
     format(value,sizeof(value),"%d",stress);
     PlayerTextDrawSetString(playerid,ArchHBE[playerid][25],value);
     PlayerTextDrawTextSize(playerid,ArchHBE[playerid][3],57.0*float(hp)/100.0,3.0);
+    PlayerTextDrawSetString(playerid,UI_STATSSAMBA[playerid][3],pData[playerid][pName]);
+    new statsValue[64], jobLabel[32], hour, minute, second;
+    if(pData[playerid][pJob] > 0)
+        format(jobLabel,sizeof(jobLabel),"Pekerjaan #%d",pData[playerid][pJob]);
+    else if(pData[playerid][pJob2] > 0)
+        format(jobLabel,sizeof(jobLabel),"Pekerjaan #%d",pData[playerid][pJob2]);
+    else
+        format(jobLabel,sizeof(jobLabel),"Pengangguran");
+    PlayerTextDrawSetString(playerid,UI_STATSSAMBA[playerid][11],jobLabel);
+    format(statsValue,sizeof(statsValue),"%d",GetPlayerPing(playerid));
+    PlayerTextDrawSetString(playerid,UI_STATSSAMBA[playerid][19],statsValue);
+    gettime(hour,minute,second);
+    format(statsValue,sizeof(statsValue),"%02d:%02d",hour,minute);
+    PlayerTextDrawSetString(playerid,UI_STATSSAMBA[playerid][27],statsValue);
     PlayerTextDrawTextSize(playerid,ArchHBE[playerid][7],57.0*float(ap)/100.0,3.0);
     return 1;
 }

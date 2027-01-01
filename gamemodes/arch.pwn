@@ -1555,6 +1555,8 @@ public LoadLunarSystem(playerid)
 #include "BUATAN\DEALER.pwn"
 #include "BUATAN\RENTAL.pwn"
 #include "DATA\PRIVATE_VEHICLE.pwn"
+#include "DATA\ANNOUNCEMENT.pwn"
+#include "DATA\AUTO_TOW.pwn"
 #include "DATA\ACTOR.pwn"
 #include "BUATAN\VEHICLE_TOYS.pwn"
 #include "DATA\HELP_DESCRIPTION.pwn"
@@ -5511,6 +5513,9 @@ public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
         return callcmd::atm(playerid, "");
     if((newkeys & KEY_SECONDARY_ATTACK) && pData[playerid][pInjured] == 0)
     {
+        // Mobile action button fallback: collect nearby world inventory drops.
+        if(Inventory_TryPickupNearbyDrop(playerid))
+            return 1;
         if(Backpack_TryInteractDropped(playerid))
             return 1;
     }

@@ -1,5 +1,16 @@
-// Paginated 11-slot model catalog using the supplied skin.txt layout.
-#define MODEL_CATALOG_PAGE_SIZE 11
+// Paginated 12-slot catalog aligned to the supplied skin.txt 6x2 layout.
+#define MODEL_CATALOG_PAGE_SIZE 12
+
+static const Float:ModelCatalogSlotX[MODEL_CATALOG_PAGE_SIZE] =
+{
+    113.3, 184.4, 253.3, 323.1, 393.1, 463.3,
+    113.3, 183.1, 253.0, 323.1, 393.1, 463.1
+};
+static const Float:ModelCatalogSlotY[MODEL_CATALOG_PAGE_SIZE] =
+{
+    116.6, 116.2, 116.6, 116.6, 116.6, 116.4,
+    224.9, 224.9, 224.9, 224.9, 224.9, 224.9
+};
 
 new bool:ModelCatalogOpen[MAX_PLAYERS],bool:ModelCatalogCreated[MAX_PLAYERS];
 new ModelCatalogType[MAX_PLAYERS],ModelCatalogPage[MAX_PLAYERS],ModelCatalogSelected[MAX_PLAYERS];
@@ -48,8 +59,8 @@ stock ModelCatalog_Create(playerid)
 
     for(new i;i<MODEL_CATALOG_PAGE_SIZE;i++)
     {
-        new Float:x=113.1+(float(i%6)*70.0);
-        new Float:y=116.6+(float(i/6)*108.3);
+        new Float:x=ModelCatalogSlotX[i];
+        new Float:y=ModelCatalogSlotY[i];
         ModelCatalogSlotBG[playerid][i]=CreatePlayerTextDraw(playerid,x,y,"_");
         PlayerTextDrawLetterSize(playerid,ModelCatalogSlotBG[playerid][i],0.0,9.35);
         PlayerTextDrawTextSize(playerid,ModelCatalogSlotBG[playerid][i],x+63.0,y+100.0);

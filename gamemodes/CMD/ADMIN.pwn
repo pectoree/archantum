@@ -2393,10 +2393,20 @@ CMD:ann(playerid, params[])
 	if(iTemp % 2 == 1)
 		return Error(playerid, "You either have an extra ~ or one is missing in the announcement!");
 	
-	new str[512];
-	format(str, sizeof(str), "~w~%s", params);
-	GameTextForAll(str, 6500, 3);
+	Announcement_Show(params, pData[playerid][pAdminname]);
 	return true;
+}
+
+CMD:ainsurance(playerid, params[])
+{
+    if(pData[playerid][pAdmin] < 5)
+        return PermissionError(playerid);
+
+    new minutes;
+    if(sscanf(params, "d", minutes))
+        return Usage(playerid, "/ainsurance [menit sebelum Auto Tow]");
+
+    return AutoTow_Start(playerid, minutes);
 }
 
 stock World_GetWeatherName(weatherid, name[], nameSize)

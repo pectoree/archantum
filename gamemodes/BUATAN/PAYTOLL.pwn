@@ -5,7 +5,7 @@ new PaytollAreaid[PAYTOLL_COUNT];
 new bool:PaytollGateBusy[PAYTOLL_COUNT];
 new PaytollPlayerGate[MAX_PLAYERS];
 new bool:PaytollPanelActive[MAX_PLAYERS];
-new PlayerText:PaytollPanel[MAX_PLAYERS][4];
+new PlayerText:PaytollPanel[MAX_PLAYERS][32];
 
 static const Float:PaytollGateX[PAYTOLL_COUNT] =
 {
@@ -29,6 +29,42 @@ static const PaytollGateName[PAYTOLL_COUNT][32] =
     "Grey Bridge 1", "Grey Bridge 2"
 };
 
+static const PaytollAsset[32][112] =
+{
+    "404.000|135.000|LD_SPAC:white|116.000|223.000|0|0|1|-65281|0|0|255|4|1|0",
+    "405.000|136.000|LD_SPAC:white|114.000|221.000|0|0|1|5375|0|0|255|4|1|0",
+    "412.000|146.000|LD_SPAC:white|99.000|33.000|0|0|1|-65281|0|0|255|4|1|0",
+    "461.000|152.000|GERBANG TOLL|0|0|0.240|1.999|2|5375|0|0|150|2|1|0",
+    "412.000|192.000|LD_SPAC:white|49.000|79.000|0|0|1|-65281|0|0|255|4|1|0",
+    "462.000|269.000|LD_SPAC:white|49.000|79.000|0|0|1|-65281|0|0|255|4|1|0",
+    "423.000|207.000|LD_SPAC:white|27.000|47.000|0|0|1|-2139062017|0|0|255|4|1|0",
+    "427.000|234.000|LD_SPAC:white|19.000|8.000|0|0|1|-1061109505|0|0|255|4|1|0",
+    "429.000|238.000|LD_SPAC:white|15.000|14.000|0|0|1|-167773441|0|0|255|4|1|0",
+    "429.000|238.000|LD_SPAC:white|15.000|-1.000|0|0|1|255|0|0|255|4|1|0",
+    "426.000|216.000|LD_SPAC:white|21.000|-3.000|0|0|1|-1061109505|0|0|255|4|1|0",
+    "439.000|221.000|LD_SPAC:white|8.000|-3.000|0|0|1|-1061109505|0|0|255|4|1|0",
+    "426.000|228.000|LD_BEAT:chit|5.000|5.000|0|0|1|16711935|0|0|255|4|1|0",
+    "430.000|243.000|LD_SPAC:white|13.000|1.000|0|0|1|1768516095|0|0|255|4|1|0",
+    "430.000|245.000|LD_SPAC:white|13.000|1.000|0|0|1|1768516095|0|0|255|4|1|0",
+    "468.000|277.000|LD_SPAC:white|37.000|63.000|0|0|1|-2139062017|0|0|255|4|1|0",
+    "470.000|300.000|LD_BEAT:chit|33.000|40.000|0|0|1|-65281|0|0|255|4|1|1",
+    "474.000|304.000|LD_BEAT:chit|25.000|32.000|0|0|1|-2139062017|0|0|255|4|1|0",
+    "494.000|279.000|LD_BEAT:chit|5.000|6.000|0|0|1|16711935|0|0|255|4|1|0",
+    "499.000|279.000|LD_BEAT:chit|5.000|6.000|0|0|1|-16776961|0|0|255|4|1|0",
+    "486.000|287.000|Bayar Toll|0|0|0.119|0.799|2|-65281|0|0|150|1|1|0",
+    "483.000|296.000|LD_BEAT:down|6.000|7.000|0|0|1|-1|0|0|255|4|1|0",
+    "462.000|248.000|LD_SPAC:white|49.000|20.000|0|0|1|-65281|0|0|255|4|1|0",
+    "463.000|249.000|LD_SPAC:white|47.000|17.600|0|0|1|255|0|0|255|4|1|0",
+    "486.000|252.399|$5.00|0|0|0.129|0.999|2|16711935|0|0|150|2|1|0",
+    "485.000|178.000|LD_SPAC:white|3.000|70.599|0|0|1|-65281|0|0|255|4|1|0",
+    "434.000|270.000|LD_SPAC:white|3.000|38.599|0|0|1|-65281|0|0|255|4|1|0",
+    "434.000|307.000|LD_SPAC:white|28.000|3.599|0|0|1|-65281|0|0|255|4|1|0",
+    "423.000|217.000|LD_SPAC:white|-1.000|33.599|0|0|1|255|0|0|255|4|1|0",
+    "451.000|216.000|LD_SPAC:white|-1.000|34.599|0|0|1|255|0|0|255|4|1|0",
+    "468.000|283.000|LD_SPAC:white|-1.000|50.599|0|0|1|255|0|0|255|4|1|0",
+    "506.000|283.000|LD_SPAC:white|-1.000|50.599|0|0|1|255|0|0|255|4|1|0"
+};
+
 CreatePaytollAreaid()
 {
     PaytollAreaid[0] = CreateDynamicSphere(1811.87, 816.24, 10.80, 10.0, 0);
@@ -48,42 +84,29 @@ stock Paytoll_CreatePlayerUI(playerid)
 {
     PaytollPlayerGate[playerid] = -1;
     PaytollPanelActive[playerid] = false;
-
-    PaytollPanel[playerid][0] = CreatePlayerTextDraw(playerid, 160.0, 350.0, "_");
-    PlayerTextDrawFont(playerid, PaytollPanel[playerid][0], 1);
-    PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][0], 0.0, 0.0);
-    PlayerTextDrawTextSize(playerid, PaytollPanel[playerid][0], 320.0, 79.0);
-    PlayerTextDrawUseBox(playerid, PaytollPanel[playerid][0], 1);
-    PlayerTextDrawBoxColor(playerid, PaytollPanel[playerid][0], 0x0E1117F2);
-    PlayerTextDrawColor(playerid, PaytollPanel[playerid][0], -1);
-    PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][0], 0);
-
-    PaytollPanel[playerid][1] = CreatePlayerTextDraw(playerid, 320.0, 356.0, "PUBLIC TOLL");
-    PlayerTextDrawAlignment(playerid, PaytollPanel[playerid][1], 2);
-    PlayerTextDrawFont(playerid, PaytollPanel[playerid][1], 2);
-    PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][1], 0.22, 1.0);
-    PlayerTextDrawColor(playerid, PaytollPanel[playerid][1], 0xD69E36FF);
-    PlayerTextDrawSetOutline(playerid, PaytollPanel[playerid][1], 1);
-    PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][1], 0);
-
-    PaytollPanel[playerid][2] = CreatePlayerTextDraw(playerid, 320.0, 376.0, "ONE-TIME PAYMENT  |  $5.00");
-    PlayerTextDrawAlignment(playerid, PaytollPanel[playerid][2], 2);
-    PlayerTextDrawFont(playerid, PaytollPanel[playerid][2], 1);
-    PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][2], 0.18, 0.85);
-    PlayerTextDrawColor(playerid, PaytollPanel[playerid][2], 0xF5F7FAFF);
-    PlayerTextDrawSetOutline(playerid, PaytollPanel[playerid][2], 1);
-    PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][2], 0);
-
-    PaytollPanel[playerid][3] = CreatePlayerTextDraw(playerid, 320.0, 399.0, "PAY $5.00  |  PRESS H");
-    PlayerTextDrawAlignment(playerid, PaytollPanel[playerid][3], 2);
-    PlayerTextDrawFont(playerid, PaytollPanel[playerid][3], 2);
-    PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][3], 0.20, 1.0);
-    PlayerTextDrawTextSize(playerid, PaytollPanel[playerid][3], 170.0, 20.0);
-    PlayerTextDrawColor(playerid, PaytollPanel[playerid][3], 0xF5F7FAFF);
-    PlayerTextDrawUseBox(playerid, PaytollPanel[playerid][3], 1);
-    PlayerTextDrawBoxColor(playerid, PaytollPanel[playerid][3], 0x345B45FF);
-    PlayerTextDrawSetOutline(playerid, PaytollPanel[playerid][3], 0);
-    PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][3], 1);
+    for(new i; i < 32; i++)
+    {
+        new Float:x, Float:y, Float:sizeX, Float:sizeY, Float:letterX, Float:letterY;
+        new text[32], alignment, color, shadow, outline, background, font, proportional, selectable;
+        if(sscanf(PaytollAsset[i], "p<|>ffs[32]ffffdddddddd",
+            x, y, text, sizeX, sizeY, letterX, letterY, alignment,
+            color, shadow, outline, background, font, proportional, selectable))
+        {
+            printf("[PAYTOLL] TextDraw asset parse failed at index %d.", i);
+            continue;
+        }
+        PaytollPanel[playerid][i] = CreatePlayerTextDraw(playerid, x, y, text);
+        PlayerTextDrawTextSize(playerid, PaytollPanel[playerid][i], sizeX, sizeY);
+        PlayerTextDrawLetterSize(playerid, PaytollPanel[playerid][i], letterX, letterY);
+        PlayerTextDrawAlignment(playerid, PaytollPanel[playerid][i], alignment);
+        PlayerTextDrawColor(playerid, PaytollPanel[playerid][i], color);
+        PlayerTextDrawSetShadow(playerid, PaytollPanel[playerid][i], shadow);
+        PlayerTextDrawSetOutline(playerid, PaytollPanel[playerid][i], outline);
+        PlayerTextDrawBackgroundColor(playerid, PaytollPanel[playerid][i], background);
+        PlayerTextDrawFont(playerid, PaytollPanel[playerid][i], font);
+        PlayerTextDrawSetProportional(playerid, PaytollPanel[playerid][i], proportional);
+        PlayerTextDrawSetSelectable(playerid, PaytollPanel[playerid][i], selectable);
+    }
     return 1;
 }
 
@@ -102,7 +125,7 @@ stock PaytollUI_Show(playerid,gateid)
     new title[64];
     format(title,sizeof(title),"PUBLIC TOLL  |  %s",PaytollGateName[gateid]);
     PlayerTextDrawSetString(playerid,PaytollPanel[playerid][1],title);
-    for(new i;i<4;i++) PlayerTextDrawShow(playerid,PaytollPanel[playerid][i]);
+    for(new i;i<32;i++) PlayerTextDrawShow(playerid,PaytollPanel[playerid][i]);
     SelectTextDraw(playerid,0xD69E36FF);
     return 1;
 }
@@ -112,7 +135,7 @@ stock PaytollUI_Hide(playerid)
     if(playerid<0||playerid>=MAX_PLAYERS) return 0;
     if(PaytollPanelActive[playerid] && IsPlayerConnected(playerid))
     {
-        for(new i;i<4;i++) PlayerTextDrawHide(playerid,PaytollPanel[playerid][i]);
+        for(new i;i<32;i++) PlayerTextDrawHide(playerid,PaytollPanel[playerid][i]);
         CancelSelectTextDraw(playerid);
     }
     PaytollPanelActive[playerid]=false;
@@ -125,7 +148,7 @@ stock Paytoll_Disconnect(playerid)
     PaytollUI_Hide(playerid);
     if(IsPlayerConnected(playerid))
     {
-        for(new i;i<4;i++) PlayerTextDrawDestroy(playerid,PaytollPanel[playerid][i]);
+        for(new i;i<32;i++) PlayerTextDrawDestroy(playerid,PaytollPanel[playerid][i]);
     }
     return 1;
 }
@@ -133,7 +156,7 @@ stock Paytoll_Disconnect(playerid)
 stock Paytoll_HandleClick(playerid,PlayerText:clickedid)
 {
     if(!PaytollPanelActive[playerid]) return 0;
-    if(clickedid==PaytollPanel[playerid][3])
+    if(clickedid==PaytollPanel[playerid][16])
     {
         PaytollUI_Hide(playerid);
         return OpenPaytoll(playerid);
