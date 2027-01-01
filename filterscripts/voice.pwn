@@ -1,8 +1,6 @@
 #pragma warning disable 239, 214
-#include <open.mp>
+#include <a_samp>
 #include <sampvoice>
-#include <sscanf2>
-#include <Pawn.CMD>
 new SV_LSTREAM:lstream[MAX_PLAYERS] = { SV_NULL, ... };
 new SV_GSTREAM:phoneStream[MAX_PLAYERS] = { SV_NULL, ... };
 stock Voice_CreateLocalStream(playerid)
