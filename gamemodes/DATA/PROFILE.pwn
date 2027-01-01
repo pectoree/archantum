@@ -292,7 +292,7 @@ stock Profile_ShowCard(playerid, targetid, cardtype)
 
 stock Profile_BeginCreate(playerid, const charname[])
 {
-    if(!IsValidRoleplayName(charname) || strlen(charname) > MAX_PLAYER_NAME)
+    if(!isnull(charname) && (!IsValidRoleplayName(charname) || strlen(charname) > MAX_PLAYER_NAME))
         return Error(playerid, "Nama harus mengikuti format Full_Name.");
     format(ProfileCreateName[playerid], MAX_PLAYER_NAME, "%s", charname);
     RegisterUI_SetName(playerid,charname);

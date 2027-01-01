@@ -23,7 +23,7 @@ stock RegisterUI_Create(playerid)
     
     RegGabutSambabee[playerid][1] = CreatePlayerTextDraw(playerid, 232.0, 92.0, "_");
     PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][1], 1);
-    PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][1], 0xE6B44CFF);
+    PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][1], 0xD69E36FF);
     PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][1], 408.0, 1.5);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][1], 0.0, 0.18);
     
@@ -37,7 +37,7 @@ stock RegisterUI_Create(playerid)
     PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][3], 2);
     PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][3], 1);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][3], 0.16, 0.72);
-    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][3], 0xE6B44CFF);
+    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][3], 0xD69E36FF);
     PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][3], 0);
     
     RegGabutSambabee[playerid][4] = CreatePlayerTextDraw(playerid, 320.0, 112.0, "CREATE CHARACTER");
@@ -49,14 +49,14 @@ stock RegisterUI_Create(playerid)
     
     RegGabutSambabee[playerid][5] = CreatePlayerTextDraw(playerid, 286.0, 127.0, "_");
     PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][5], 1);
-    PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][5], 0xE6B44C80);
+    PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][5], 0xD69E3680);
     PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][5], 354.0, 1.0);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][5], 0.0, 0.10);
     
     RegGabutSambabee[playerid][6] = CreatePlayerTextDraw(playerid, 244.0, 135.0, "FULL NAME");
     PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][6], 1);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][6], 0.15, 0.68);
-    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][6], 0xE6B44CFF);
+    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][6], 0xD69E36FF);
     PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][6], 0);
     
     RegGabutSambabee[playerid][7] = CreatePlayerTextDraw(playerid, 244.0, 145.0, "_");
@@ -76,7 +76,7 @@ stock RegisterUI_Create(playerid)
     RegGabutSambabee[playerid][9] = CreatePlayerTextDraw(playerid, 244.0, 170.0, "ORIGIN");
     PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][9], 1);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][9], 0.15, 0.68);
-    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][9], 0xE6B44CFF);
+    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][9], 0xD69E36FF);
     PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][9], 0);
     
     RegGabutSambabee[playerid][10] = CreatePlayerTextDraw(playerid, 244.0, 180.0, "_");
@@ -96,7 +96,7 @@ stock RegisterUI_Create(playerid)
     RegGabutSambabee[playerid][12] = CreatePlayerTextDraw(playerid, 244.0, 205.0, "DATE OF BIRTH");
     PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][12], 1);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][12], 0.15, 0.68);
-    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][12], 0xE6B44CFF);
+    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][12], 0xD69E36FF);
     PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][12], 0);
     
     RegGabutSambabee[playerid][13] = CreatePlayerTextDraw(playerid, 244.0, 215.0, "_");
@@ -116,7 +116,7 @@ stock RegisterUI_Create(playerid)
     RegGabutSambabee[playerid][15] = CreatePlayerTextDraw(playerid, 244.0, 240.0, "WEIGHT (KG)");
     PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][15], 1);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][15], 0.15, 0.68);
-    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][15], 0xE6B44CFF);
+    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][15], 0xD69E36FF);
     PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][15], 0);
     
     RegGabutSambabee[playerid][16] = CreatePlayerTextDraw(playerid, 244.0, 250.0, "_");
@@ -136,7 +136,7 @@ stock RegisterUI_Create(playerid)
     RegGabutSambabee[playerid][18] = CreatePlayerTextDraw(playerid, 244.0, 275.0, "HEIGHT (CM)");
     PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][18], 1);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][18], 0.15, 0.68);
-    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][18], 0xE6B44CFF);
+    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][18], 0xD69E36FF);
     PlayerTextDrawSetShadow(playerid, RegGabutSambabee[playerid][18], 0);
     
     RegGabutSambabee[playerid][19] = CreatePlayerTextDraw(playerid, 244.0, 285.0, "_");
@@ -155,7 +155,7 @@ stock RegisterUI_Create(playerid)
     
     RegGabutSambabee[playerid][21] = CreatePlayerTextDraw(playerid, 244.0, 315.0, "_");
     PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][21], 1);
-    PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][21], 0xE6B44CFF);
+    PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][21], 0xD69E36FF);
     PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][21], 396.0, 26.0);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][21], 0.0, 2.9);
     PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][21], 1);
@@ -170,7 +170,7 @@ stock RegisterUI_Create(playerid)
     
     RegGabutSambabee[playerid][23] = CreatePlayerTextDraw(playerid, 108.0, 118.0, "_");
     PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][23], 1);
-    PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][23], 0xE6B44C99);
+    PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][23], 0xD69E3699);
     PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][23], 216.0, 1.5);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][23], 0.0, 0.16);
     
@@ -194,13 +194,13 @@ stock RegisterUI_Create(playerid)
     PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][26], 0xFFFFFFFF);
     PlayerTextDrawBackgroundColor(playerid, RegGabutSambabee[playerid][26], 0x0A0C10FF);
     PlayerTextDrawSetPreviewModel(playerid, RegGabutSambabee[playerid][26], 59);
-    PlayerTextDrawSetPreviewRot(playerid, RegGabutSambabee[playerid][26], 0.0, 0.0, 12.0, 1.0);
+    PlayerTextDrawSetPreviewRot(playerid, RegGabutSambabee[playerid][26], 0.0, 0.0, 0.0, 1.35);
     
     RegGabutSambabee[playerid][27] = CreatePlayerTextDraw(playerid, 124.0, 304.0, "<");
     PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][27], 2);
     PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][27], 2);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][27], 0.25, 1.05);
-    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][27], 0xE6B44CFF);
+    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][27], 0xD69E36FF);
     PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][27], 14.0, 16.0);
     PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][27], 1);
     
@@ -215,7 +215,7 @@ stock RegisterUI_Create(playerid)
     PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][29], 2);
     PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][29], 2);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][29], 0.25, 1.05);
-    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][29], 0xE6B44CFF);
+    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][29], 0xD69E36FF);
     PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][29], 14.0, 16.0);
     PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][29], 1);
     
@@ -237,7 +237,7 @@ stock RegisterUI_Create(playerid)
     
     RegGabutSambabee[playerid][32] = CreatePlayerTextDraw(playerid, 424.0, 118.0, "_");
     PlayerTextDrawUseBox(playerid, RegGabutSambabee[playerid][32], 1);
-    PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][32], 0xE6B44C99);
+    PlayerTextDrawBoxColor(playerid, RegGabutSambabee[playerid][32], 0xD69E3699);
     PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][32], 532.0, 1.5);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][32], 0.0, 0.16);
     
@@ -261,13 +261,13 @@ stock RegisterUI_Create(playerid)
     PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][35], 0xFFFFFFFF);
     PlayerTextDrawBackgroundColor(playerid, RegGabutSambabee[playerid][35], 0x0A0C10FF);
     PlayerTextDrawSetPreviewModel(playerid, RegGabutSambabee[playerid][35], 193);
-    PlayerTextDrawSetPreviewRot(playerid, RegGabutSambabee[playerid][35], 0.0, 0.0, -12.0, 1.0);
+    PlayerTextDrawSetPreviewRot(playerid, RegGabutSambabee[playerid][35], 0.0, 0.0, 0.0, 1.35);
     
     RegGabutSambabee[playerid][36] = CreatePlayerTextDraw(playerid, 440.0, 304.0, "<");
     PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][36], 2);
     PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][36], 2);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][36], 0.25, 1.05);
-    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][36], 0xE6B44CFF);
+    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][36], 0xD69E36FF);
     PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][36], 14.0, 16.0);
     PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][36], 1);
     
@@ -282,7 +282,7 @@ stock RegisterUI_Create(playerid)
     PlayerTextDrawAlignment(playerid, RegGabutSambabee[playerid][38], 2);
     PlayerTextDrawFont(playerid, RegGabutSambabee[playerid][38], 2);
     PlayerTextDrawLetterSize(playerid, RegGabutSambabee[playerid][38], 0.25, 1.05);
-    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][38], 0xE6B44CFF);
+    PlayerTextDrawColor(playerid, RegGabutSambabee[playerid][38], 0xD69E36FF);
     PlayerTextDrawTextSize(playerid, RegGabutSambabee[playerid][38], 14.0, 16.0);
     PlayerTextDrawSetSelectable(playerid, RegGabutSambabee[playerid][38], 1);
     
@@ -310,7 +310,10 @@ stock RegisterUI_Refresh(playerid)
 {
     new value[96];
     PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][3], "ARCHANTUM // IDENTITY");
-    PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][8], RegisterUIName[playerid]);
+    if(RegisterUIName[playerid][0])
+        PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][8], RegisterUIName[playerid]);
+    else
+        PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][8], "Tap to enter name");
     if(pData[playerid][pOrigin][0]) PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][11], pData[playerid][pOrigin]);
     else PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][11], "Choose origin...");
     if(pData[playerid][pAge][0]) PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][14], pData[playerid][pAge]);
@@ -329,8 +332,8 @@ stock RegisterUI_Refresh(playerid)
     PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][28],value);
     format(value,sizeof(value),"SKIN %d",RegisterFemaleSkins[RegisterFemaleSkinIndex[playerid]]);
     PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][37],value);
-    PlayerTextDrawColor(playerid,RegGabutSambabee[playerid][25],pData[playerid][pGender]==1?0xE6B44CFF:0xF5E6C4FF);
-    PlayerTextDrawColor(playerid,RegGabutSambabee[playerid][34],pData[playerid][pGender]==2?0xE6B44CFF:0xF5E6C4FF);
+    PlayerTextDrawColor(playerid,RegGabutSambabee[playerid][25],pData[playerid][pGender]==1?0xD69E36FF:0xF5E6C4FF);
+    PlayerTextDrawColor(playerid,RegGabutSambabee[playerid][34],pData[playerid][pGender]==2?0xD69E36FF:0xF5E6C4FF);
     return 1;
 }
 
@@ -340,7 +343,7 @@ stock RegisterUI_Show(playerid)
     RegisterUI_Create(playerid);
     RegisterUI_Refresh(playerid);
     for(new i; i < 41; i++) PlayerTextDrawShow(playerid,RegGabutSambabee[playerid][i]);
-    SelectTextDraw(playerid,0xE6B44CFF);
+    SelectTextDraw(playerid,0xD69E36FF);
     return 1;
 }
 
@@ -361,11 +364,30 @@ stock RegisterUI_Reset(playerid)
     return 1;
 }
 
+stock RegisterUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
+{
+    #pragma unused listitem
+    if(dialogid!=REGISTER_UI_NAME_DIALOG) return 0;
+    if(!response) return RegisterUI_Show(playerid);
+    if(!IsValidRoleplayName(inputtext)||strlen(inputtext)>MAX_PLAYER_NAME)
+    {
+        Error(playerid,"Invalid name. Use First_Last and keep it within the character name limit.");
+        RegisterUI_Show(playerid);
+        return ShowPlayerDialog(playerid,REGISTER_UI_NAME_DIALOG,DIALOG_STYLE_INPUT,
+            "Character Name","Enter a valid roleplay name in First_Last format:","Save","Back");
+    }
+    RegisterUI_SetName(playerid,inputtext);
+    RegisterUI_Refresh(playerid);
+    Info(playerid,"Character name set to %s.",RegisterUIName[playerid]);
+    return 1;
+}
+
 stock RegisterUI_HandleClick(playerid,PlayerText:clicked)
 {
     if(!RegisterUICreated[playerid]) return 0;
     if(clicked==RegGabutSambabee[playerid][7]||clicked==RegGabutSambabee[playerid][8])
-        return Info(playerid,"Nama karakter: %s. Nama diambil dari akun UCP.",RegisterUIName[playerid]),1;
+        return ShowPlayerDialog(playerid,REGISTER_UI_NAME_DIALOG,DIALOG_STYLE_INPUT,
+            "Character Name","Enter your roleplay name in First_Last format:","Save","Back");
     if(clicked==RegGabutSambabee[playerid][10]||clicked==RegGabutSambabee[playerid][11])
         return Profile_CountryOpen(playerid);
     if(clicked==RegGabutSambabee[playerid][13]||clicked==RegGabutSambabee[playerid][14])
@@ -402,6 +424,9 @@ stock RegisterUI_HandleClick(playerid,PlayerText:clicked)
     }
     if(clicked==RegGabutSambabee[playerid][22])
     {
+        if(!IsValidRoleplayName(RegisterUIName[playerid])||strlen(RegisterUIName[playerid])>MAX_PLAYER_NAME)
+            return ShowPlayerDialog(playerid,REGISTER_UI_NAME_DIALOG,DIALOG_STYLE_INPUT,
+                "Character Name","Enter your roleplay name in First_Last format:","Save","Back");
         if(!pData[playerid][pAge][0]) return Error(playerid,"Tanggal lahir wajib diisi.");
         if(!pData[playerid][pOrigin][0]) return Error(playerid,"Origin wajib dipilih.");
         if(pData[playerid][pWeight]<20||pData[playerid][pWeight]>300) return Error(playerid,"Berat karakter belum valid.");
@@ -409,9 +434,9 @@ stock RegisterUI_HandleClick(playerid,PlayerText:clicked)
         if(pData[playerid][pGender]<1||pData[playerid][pGender]>2) return Error(playerid,"Pilih gender terlebih dahulu.");
         if(pData[playerid][pSkin]<1) pData[playerid][pSkin]=(pData[playerid][pGender]==2?193:59);
         format(pData[playerid][pEthnic],24,"Other");
+        SetPVarInt(playerid,"NewCharFirstSpawnPending",1);
         RegisterUI_Hide(playerid);
         MySQL_CheckCharacterCreate(playerid,RegisterUIName[playerid]);
-        ShowPlayerDialog(playerid,DIALOG_FIRST_SPAWN,DIALOG_STYLE_LIST,"First Spawn","Market Station\nUnity Station\nGlen Park","Select","Cancel");
         return 1;
     }
     return 0;

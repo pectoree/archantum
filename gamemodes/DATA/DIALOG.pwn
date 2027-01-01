@@ -10,6 +10,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
         if(!response) return 1;
         return StarterPack_Claim(playerid,listitem+1);
     }
+    if(RegisterUI_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
     if(Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
     if(PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
     if(PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
@@ -187,9 +188,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			}
 			else
 			{
-				new lstring[524];
-				format(lstring, sizeof(lstring), ""WHITE_E"Contoh Nama: Steven_Dreschler, Nick_Raymond, dll.\n\nMasukan nama character yang ingin kamu buat:");
-				ShowPlayerDialog(playerid, UCP_CHARACTER_CREATE, DIALOG_STYLE_INPUT, "Create Character", lstring, "Create", "Cancel");
+				return Profile_BeginCreate(playerid,"");
 			}			
 		}
 		else return KickEx(playerid);
@@ -197,29 +196,8 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == UCP_CHARACTER_CREATE)
 	{
-		if(response)
-		{
-			if(!IsValidRoleplayName(inputtext))
-			{
-				Error(playerid, "Nama tidak sesuai dengan format Roleplay name.");
-
-		        new lstring[524];
-				format(lstring, sizeof(lstring), ""WHITE_E"Contoh Nama: Steven_Dreschler, Nick_Raymond, dll.\n\n"RED_E"ERROR: "WHITE_E"Nama tidak sesuai dengan format UCP name.\n\nMasukan nama character yang ingin kamu buat:");
-				ShowPlayerDialog(playerid, UCP_CHARACTER_CREATE, DIALOG_STYLE_INPUT, "Create Character", lstring, "Create", "Cancel");
-				return 1;
-			}
-			if(strlen(inputtext) > MAX_PLAYER_NAME)
-			{
-				new lstring[524];
-				format(lstring, sizeof(lstring), ""WHITE_E"Contoh Nama: Steven_Dreschler, Nick_Raymond, dll.\n\n"RED_E"ERROR: "WHITE_E"Panjang nama tidak boleh lebih dari %d character.\n\nMasukan nama character yang ingin kamu buat:", MAX_PLAYER_NAME);
-				ShowPlayerDialog(playerid, UCP_CHARACTER_CREATE, DIALOG_STYLE_INPUT, "Create Character", lstring, "Create", "Cancel");
-				return 1;
-			}
-
-			Profile_BeginCreate(playerid, inputtext);
-		}
-		else return MySQL_LoadUcpCharacter(playerid);
-		return 1;
+		if(response) return Profile_BeginCreate(playerid,"");
+		return MySQL_LoadUcpCharacter(playerid);
 	}
 	if(dialogid == DIALOG_PASSWORD)
 	{

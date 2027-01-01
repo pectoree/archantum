@@ -9,6 +9,7 @@
 #pragma warning disable 239, 214
 
 #define SAMP_COMPAT
+#define REGISTER_UI_NAME_DIALOG 0x7E91
 #include <a_samp>
 
 // SA-MP has no native timer-handle query. Timer IDs returned by SetTimer/SetTimerEx are positive; 0 means no timer assigned.
@@ -90,6 +91,7 @@ forward RegisterUI_Show(playerid);
 forward RegisterUI_Hide(playerid);
 forward RegisterUI_Reset(playerid);
 forward RegisterUI_HandleClick(playerid,PlayerText:clicked);
+forward RegisterUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
 forward MySQL_CheckCharacterCreate(playerid,const charname[]);
 forward Radial_Create();
 forward Radial_Show(playerid);

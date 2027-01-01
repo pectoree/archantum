@@ -357,6 +357,9 @@ jobs:
           $files = @(
             "gamemodes/arch.pwn",
             "gamemodes/BUATAN/PHONE_UI.pwn",
+            "gamemodes/BUATAN/REGISTER_UI.pwn",
+            "gamemodes/DATA/PROFILE.pwn",
+            "gamemodes/DATA/DIALOG.pwn",
             "gamemodes/BUATAN/PAYTOLL.pwn",
             "gamemodes/DATA/TEXTDRAW.pwn",
             "gamemodes/DATA/TEXTDRAWCLICK.pwn",
