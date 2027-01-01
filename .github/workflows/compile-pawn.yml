@@ -295,7 +295,12 @@ jobs:
             "gamemodes/arch.pwn",
             "gamemodes/CMD/PLAYER.pwn",
             "gamemodes/DATA/DIALOG.pwn",
-            "gamemodes/BUATAN/PHONE_UI.pwn"
+            "gamemodes/DATA/FUNCTION.pwn",
+            "gamemodes/DATA/NATIVE.pwn",
+            "gamemodes/BUATAN/PHONE_UI.pwn",
+            "gamemodes/BUATAN/PHONEBOOK.pwn",
+            "gamemodes/BUATAN/PHONE_APPS.pwn",
+            "database/migrations/20270101_phone_settings.sql"
           )
           foreach ($file in $files) {
             if (-not (Test-Path $file)) { throw "Phone source file is missing: $file" }
@@ -319,9 +324,14 @@ jobs:
             "Phone launcher: stable dialog IDs; default Calling, SMS, Contacts and Selfie apps; persistent app installation table.",
             "SMS: persistent inbox/history for sender and online receiver; reply and contact-name resolution through phonebook.",
             "Legacy App Store: Archwitter callback corrected; Archwitter/GPS/News credit balance checks corrected.",
-            "Selfie limitation: calls existing camera animation only; no screenshot file is captured or stored.",
+            "Water damage: 15 seconds of swimming/submersion wipes installed apps and SMS history; Contacts are preserved by character ID.",
+            "Archwitter notifications: separate persistent /settings toggle; delivery requires installed Archwitter and an active phone.",
+            "GPS app: opens the /gps command and its GPS menu.",
+            "Selfie limitation: calls the existing camera animation only; no screenshot file is captured or stored.",
             "SMS limitation: delivery currently requires the recipient to be online with an active phone and signal.",
-            "Pending: phone water-damage wipe timer, Twitter notification preference in /settings, Android/PC runtime verification.",
+            "Database migration: database/migrations/20270101_phone_settings.sql included; PhoneUI_Init also queues MariaDB ADD COLUMN IF NOT EXISTS.",
+            "Phone, Contacts, Public Service and MyFaction interface strings updated to English.",
+            "Pending: Android/PC runtime verification, water animation edge cases and production database migration verification.",
             "Hosting: NOT DEPLOYED. Upload gamemodes/arch.amx manually only after reviewing the server backup/restart plan.",
             "Compiler log:",
             $compileLog.Trim()

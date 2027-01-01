@@ -52,6 +52,7 @@ new PhoneUIWaterTimer;
 forward PhoneUI_OnAppsLoaded(playerid,playerdbid);
 forward PhoneUI_OnInstall(playerid,playerdbid,appid);
 forward PhoneUI_OnInboxLoaded(playerid,playerdbid);
+forward PhoneUI_ResetInstalled(playerid);
 forward PhoneUI_WaterTick();
 
 stock PhoneUI_Init()
@@ -369,7 +370,7 @@ stock PhoneUI_SendSMS(playerid,params[])
             return Error(playerid,"The recipient is in the OOC Zone.");
         SendClientMessageEx(playerid,COLOR_YELLOW,"[SMS to %d]"WHITE_E" %s",ph,text);
         SendClientMessageEx(ii,COLOR_YELLOW,"[SMS from %d]"WHITE_E" %s",pData[playerid][pPhone],text);
-        Info(ii,"Pesan tersimpan di aplikasi SMS. Buka Phone > SMS untuk melihat riwayat.");
+        Info(ii,"Message saved to your SMS Inbox. Open Phone > SMS to view the conversation.");
         PlayerPlaySound(ii,6003,0,0,0);
         pData[ii][pSMS]=pData[playerid][pPhone];
         pData[playerid][pPhoneCredit]--;

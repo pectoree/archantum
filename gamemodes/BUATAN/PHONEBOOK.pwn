@@ -171,7 +171,7 @@ stock Phonebook_Airdrop(playerid)
         pData[playerid][pName],playerid,pData[playerid][pPhone]);
     ShowPlayerDialog(target,PHONEBOOK_AIRDROP,DIALOG_STYLE_MSGBOX,
         "Phone | Airdrop",message,"Accept","Decline");
-    Info(playerid,"Permintaan Airdrop dikirim ke %s.",pData[target][pName]);
+    Info(playerid,"Airdrop request sent to %s.",pData[target][pName]);
     return 1;
 }
 stock Phonebook_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
@@ -248,7 +248,7 @@ stock Phonebook_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return Phonebook_ShowActions(playerid,PhonebookSelected[playerid]);
         if(isnull(inputtext)||strlen(inputtext)>50)
             return ShowPlayerDialog(playerid,PHONEBOOK_SMS,DIALOG_STYLE_INPUT,
-                "Contacts | SMS","Pesan harus 1-50 karakter.","Send","Cancel");
+                "Contacts | SMS","Message must contain 1-50 characters.","Send","Cancel");
         new index=PhonebookSelected[playerid],params[180];
         if(index<0||index>=PhonebookContactCount[playerid]) return DisplayContact(playerid);
         format(params,sizeof(params),"%d %s",PhonebookContactNumbers[playerid][index],inputtext);
@@ -358,7 +358,7 @@ CMD:phonebook(playerid,params[])
 				}
 				case 1:
 				{
-					ShowPlayerDialog(playerid, DIALOG_ADDCT, DIALOG_STYLE_INPUT, "Add Contact", "Tulis nomor kontak baru yang ingin kamu tambahkan:", "Add", "No");
+					ShowPlayerDialog(playerid, DIALOG_ADDCT, DIALOG_STYLE_INPUT, "Add Contact", "Enter the new contact number:", "Add", "No");
 				}
 			}
 		}
@@ -369,13 +369,13 @@ CMD:phonebook(playerid,params[])
 		if(!response)
 			return 1;
 		{
-			ShowPlayerDialog(playerid, DIALOG_ADDCT, DIALOG_STYLE_INPUT, "Add Contact", "Tulis nomor kontak baru yang ingin kamu tambahkan:", "Add", "No");
+			ShowPlayerDialog(playerid, DIALOG_ADDCT, DIALOG_STYLE_INPUT, "Add Contact", "Enter the new contact number:", "Add", "No");
 		}
 	}
 	if(dialogid == DIALOG_ADDCT)
 	{
 		if(Player_ContactCount(playerid) + 1 > 6)
-			return Error(playerid, "Kamu tidak dapat menyimpan lebih dari 6 contact");
+			return Error(playerid, "You cannot save more than 6 contacts.");
 
 		if(response)
 		{
@@ -383,19 +383,19 @@ CMD:phonebook(playerid,params[])
 			if(sscanf(inputtext, "d", number))
             {
 				new mstr[512];
-				format(mstr,sizeof(mstr),"NOTE: Nomor Contact tidak di perbolehkan kosong!");
+				format(mstr,sizeof(mstr),"NOTE: Contact number cannot be empty!");
 				ShowPlayerDialog(playerid, DIALOG_ADDCT, DIALOG_STYLE_INPUT,"Add Contact", mstr,"Change","Back");
 			}
 			else if(number < 1 || number > 9999)
 			{
 				new mstr[512];
-				format(mstr,sizeof(mstr),"NOTE: Nomor Contact harus 1 sampai 4 karakter.");
+				format(mstr,sizeof(mstr),"NOTE: Contact number must contain 1 to 4 characters.");
 				ShowPlayerDialog(playerid, DIALOG_ADDCT, DIALOG_STYLE_INPUT,"Add Contact", mstr,"Change","Back");
 			}
 			else
 			{
 				AddPlayerContact(playerid, "No Name", number);
-				Info(playerid, "Nomor Contact (%d) berhasil ditambahkan", number);
+				Info(playerid, "Contact number (%d) added successfully.", number);
 			}
 		}
 		return 1;
@@ -430,7 +430,7 @@ CMD:phonebook(playerid,params[])
 					    {
 							cache_get_value_name(i, "cname", cname);
 
-							format(string, sizeof(string), "Contact Name: %s\ntulis nama baru yang ingin anda ubah untuk contact ini", cname);
+							format(string, sizeof(string), "Contact Name: %s\nEnter the new name for this contact", cname);
 						}
 						ShowPlayerDialog(playerid, DIALOG_EDITNAMECT, DIALOG_STYLE_INPUT, "Edit Contact Name", string, "Yes", "No");
 					}
@@ -449,7 +449,7 @@ CMD:phonebook(playerid,params[])
 					    {
 							cache_get_value_name_int(i, "cnumber", cnumber);
 							
-							format(string, sizeof(string), "Contact Number: %d\ntulis nomor baru yang ingin anda ubah untuk contact ini", cnumber);
+							format(string, sizeof(string), "Contact Number: %d\nEnter the new number for this contact", cnumber);
 						}
 						ShowPlayerDialog(playerid, DIALOG_EDITNUMBERCT, DIALOG_STYLE_INPUT, "Edit Contact Number", string, "Yes", "No");
 					}
@@ -469,15 +469,15 @@ CMD:phonebook(playerid,params[])
 							cache_get_value_name_int(i, "cnumber", cnumber);
 
 							new ph = cnumber;
-							if(ph == pData[playerid][pPhone]) return Error(playerid, "Nomor sedang sibuk!");
+							if(ph == pData[playerid][pPhone]) return Error(playerid, "This number is busy!");
 							foreach(new ii : Player)
 							{
 								if(pData[ii][pPhone] == ph)
 								{
 									if(pData[ii][IsLoggedIn] == false || !IsPlayerConnected(ii)) return Error(playerid, "This number is not actived!");
-									if(pData[ii][pUsePhone] == 0) return Error(playerid, "Tidak dapat menelepon, Ponsel tersebut yang dituju sedang Offline");
+									if(pData[ii][pUsePhone] == 0) return Error(playerid, "Cannot call: the recipient's phone is offline.");
 									if(IsPlayerInRangeOfPoint(ii, 20, 2179.9531,-1009.7586,1021.6880))
-										return Error(playerid, "Anda tidak dapat melakukan ini, orang yang dituju sedang berada di OOC Zone");
+										return Error(playerid, "You cannot do this while the recipient is in the OOC Zone.");
 
 									if(pData[ii][pCall] == INVALID_PLAYER_ID)
 									{
@@ -493,7 +493,7 @@ CMD:phonebook(playerid,params[])
 									}
 									else
 									{
-										Error(playerid, "Nomor ini sedang sibuk.");
+										Error(playerid, "This number is busy.");
 										return 1;
 									}
 								}
@@ -514,7 +514,7 @@ CMD:phonebook(playerid,params[])
 						for(new i; i < rows; ++i)
 					    {
 							cache_get_value_name_int(i, "cnumber", cnumber);
-							format(string, sizeof(string), "SMS To: %d\n\nTulis pesan yang ingin kamu kirim ke nomor diatas", cnumber);
+							format(string, sizeof(string), "SMS To: %d\n\nWrite the message you want to send to the number above", cnumber);
 						}
 						ShowPlayerDialog(playerid, DIALOG_SENDMSGCT, DIALOG_STYLE_INPUT, "SMS Contact", string, "Send", "Cancel");
 					}
@@ -525,7 +525,7 @@ CMD:phonebook(playerid,params[])
 					mysql_format(g_SQL, query, sizeof(query), "DELETE FROM phonebook WHERE id='%d'", dbid);
 					mysql_query(g_SQL, query);
 
-					Info(playerid, "Succes deleted contact in db: %d", dbid);
+					Info(playerid, "Contact deleted: %d", dbid);
 				}
 			}
 		}
@@ -536,10 +536,10 @@ CMD:phonebook(playerid,params[])
 		new dbid = GetPVarInt(playerid, "ClickedContact");
 
 		if(pData[playerid][pPhone] == 0) 
-			return Error(playerid, "Anda tidak memiliki Ponsel!");
+			return Error(playerid, "You do not have a phone!");
 
 		if(pData[playerid][pPhoneCredit] <= 0) 
-			return Error(playerid, "Anda tidak memiliki Ponsel credits!");
+			return Error(playerid, "You do not have enough phone credits!");
 
 		if(pData[playerid][pInjured] != 0) 
 			return Error(playerid, "You cant do at this time.");
@@ -549,14 +549,14 @@ CMD:phonebook(playerid,params[])
 			if(isnull(inputtext))
 			{
 				new mstr[512];
-				format(mstr,sizeof(mstr),"NOTE: Pesan sms tidak boleh kosong!");
+				format(mstr,sizeof(mstr),"NOTE: SMS message cannot be empty!");
 				ShowPlayerDialog(playerid, DIALOG_SENDMSGCT, DIALOG_STYLE_INPUT,"SMS Contact", mstr, "Send","Cancel");
 				return 1;
 			}
 			if(strlen(inputtext) < 1 || strlen(inputtext) > 50)
 			{
 				new mstr[512];
-				format(mstr,sizeof(mstr),"NOTE: Pesan tidak boleh kurang dari 1 dan lebih dari 50 karakter!.");
+				format(mstr,sizeof(mstr),"NOTE: Message must contain 1 to 50 characters.");
 				ShowPlayerDialog(playerid, DIALOG_SENDMSGCT, DIALOG_STYLE_INPUT,"SMS Contact", mstr, "Send","Cancel");
 				return 1;
 			}
@@ -578,10 +578,10 @@ CMD:phonebook(playerid,params[])
 						if(pData[ii][pPhone] == ph)
 						{
 							if(pData[ii][pUsePhone] == 0) 
-								return Error(playerid, "Tidak dapat SMS, Ponsel tersebut yang dituju sedang Offline");
+								return Error(playerid, "Cannot send SMS: the recipient's phone is offline.");
 
 							if(IsPlayerInRangeOfPoint(ii, 20, 2179.9531,-1009.7586,1021.6880))
-								return Error(playerid, "Anda tidak dapat melakukan ini, orang yang dituju sedang berada di OOC Zone");
+								return Error(playerid, "You cannot do this while the recipient is in the OOC Zone.");
 
 							if(ii == INVALID_PLAYER_ID || !IsPlayerConnected(ii)) return Error(playerid, "This number is not actived!");
 							SendClientMessageEx(playerid, COLOR_YELLOW, "[SMS to %d]"WHITE_E" %s", ph, ColouredText(inputtext));
@@ -607,7 +607,7 @@ CMD:phonebook(playerid,params[])
 			if(isnull(inputtext))
 			{
 				new mstr[512];
-				format(mstr,sizeof(mstr),"NOTE: Nama Contact tidak di perbolehkan kosong!");
+				format(mstr,sizeof(mstr),"NOTE: Contact name cannot be empty!");
 				ShowPlayerDialog(playerid, DIALOG_EDITNAMECT, DIALOG_STYLE_INPUT,"Change Contact Name", mstr,"Change","Back");
 				return 1;
 			}
@@ -622,7 +622,7 @@ CMD:phonebook(playerid,params[])
 			mysql_format(g_SQL, query, sizeof(query), "UPDATE phonebook SET cname='%s' WHERE id='%d'", ColouredText(inputtext), dbid);
 			mysql_query(g_SQL, query);
 
-			Info(playerid, "Nama contact berhasil diubah menjadi: %s", ColouredText(inputtext));
+			Info(playerid, "Contact name changed to: %s", ColouredText(inputtext));
 		}
 		return 1;
 	}
@@ -633,12 +633,12 @@ CMD:phonebook(playerid,params[])
 		{
 			if(sscanf(inputtext, "d", number))
             {
-				format(mstr,sizeof(mstr),"NOTE: Nomor Contact tidak di perbolehkan kosong!");
+				format(mstr,sizeof(mstr),"NOTE: Contact number cannot be empty!");
 				ShowPlayerDialog(playerid, DIALOG_EDITNUMBERCT, DIALOG_STYLE_INPUT,"Change Contact Name", mstr,"Change","Back");
 			}
 			else if(number < 0 || number > 9999)
 			{
-				format(mstr,sizeof(mstr),"NOTE: Nomor Contact harus 1 sampai 4 karakter.");
+				format(mstr,sizeof(mstr),"NOTE: Contact number must contain 1 to 4 characters.");
 				ShowPlayerDialog(playerid, DIALOG_EDITNUMBERCT, DIALOG_STYLE_INPUT,"Change Contact Name", mstr,"Change","Back");
 			}
 			else
@@ -647,7 +647,7 @@ CMD:phonebook(playerid,params[])
 				mysql_format(g_SQL, query, sizeof(query), "UPDATE phonebook SET cnumber='%d' WHERE id='%d'", strval(inputtext), dbid);
 				mysql_query(g_SQL, query);
 
-				Info(playerid, "Nomor contact berhasil diubah menjadi: %d", strval(inputtext));
+				Info(playerid, "Contact number changed to: %d", strval(inputtext));
 			}
 		}
 	}

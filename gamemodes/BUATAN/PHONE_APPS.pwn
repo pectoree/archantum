@@ -194,7 +194,7 @@ public PhoneApps_OnSubmit(playerid,playerdbid,factionid,kind)
     if(mysql_errno(g_SQL)) return Error(playerid,"Report/Question could not be sent. No phone credit was deducted.");
     if(pData[playerid][pPhoneCredit]>0) pData[playerid][pPhoneCredit]--;
     PhoneApps_NotifyFaction(factionid,pData[playerid][pName],kind==1?("report"):("ask"));
-    Info(playerid,"%s berhasil dikirim ke faction. Kredit telepon tersisa: %d.",kind==1?("Report"):("Ask"),pData[playerid][pPhoneCredit]);
+    Info(playerid,"%s sent to the faction. Remaining phone credits: %d.",kind==1?("Report"):("Ask"),pData[playerid][pPhoneCredit]);
     return 1;
 }
 stock PhoneApps_ReplyAuth(playerid,recordid)
