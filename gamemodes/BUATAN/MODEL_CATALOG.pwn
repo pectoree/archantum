@@ -1,6 +1,4 @@
 // Paginated 12-slot model catalog using the supplied skin.txt layout.
-#define MODEL_CATALOG_SKIN 1
-#define MODEL_CATALOG_VEHICLE 2
 #define MODEL_CATALOG_PAGE_SIZE 12
 
 new bool:ModelCatalogOpen[MAX_PLAYERS],bool:ModelCatalogCreated[MAX_PLAYERS];
