@@ -119,7 +119,7 @@ stock Inventory_GetSlotCapacity(playerid)
         return MAX_INVENTORY_BASE+MAX_BACKPACK_SLOTS;
     return MAX_INVENTORY_BASE;
 }
-stock Inventory_BackpackExtraSlotsUsed(playerid)
+stock Inv_BagExtraUsed(playerid)
 {
     for(new i=MAX_INVENTORY_BASE;i<MAX_INVENTORY;i++)
         if(InventoryData[playerid][i][invExists]) return 1;
@@ -209,7 +209,7 @@ stock Inventory_Remove(playerid, item[], quantity = 1)
         return 0;
     if((!strcmp(item,"Backpack",true)||!strcmp(item,"Tas",true)) &&
         (quantity==-1||quantity>=currentQuantity) &&
-        Inventory_BackpackExtraSlotsUsed(playerid))
+        Inv_BagExtraUsed(playerid))
         return Error(playerid,"Kosongkan slot 31-35 sebelum melepas Backpack.");
 
     new query[192], inventoryId = InventoryData[playerid][itemid][invID];
