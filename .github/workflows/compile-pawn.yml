@@ -356,6 +356,7 @@ jobs:
           $packageRoot = Join-Path $PWD "build/ui-update"
           $files = @(
             "gamemodes/arch.pwn",
+            "gamemodes/BUATAN/PHONE_UI.pwn",
             "gamemodes/BUATAN/PAYTOLL.pwn",
             "gamemodes/DATA/TEXTDRAW.pwn",
             "gamemodes/DATA/TEXTDRAWCLICK.pwn",

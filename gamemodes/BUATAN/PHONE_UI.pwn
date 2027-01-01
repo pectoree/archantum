@@ -48,12 +48,20 @@ new PhoneUISmsDate[MAX_PLAYERS][PUI_SMS_LIMIT][24];
 new PhoneUISmsReplyPhone[MAX_PLAYERS];
 new PhoneUIWaterSince[MAX_PLAYERS],PhoneUIWaterDamaged[MAX_PLAYERS];
 new PhoneUIWaterTimer;
+new bool:PhoneUIMainCreated[MAX_PLAYERS],bool:PhoneUIMainOpen[MAX_PLAYERS];
+new PhoneUIMainPage[MAX_PLAYERS];
+new PhoneUIAppLabel[MAX_PLAYERS][16][24];
+new PlayerText:PhoneUIBackground[MAX_PLAYERS],PlayerText:PhoneUITitle[MAX_PLAYERS];
+new PlayerText:PhoneUIAppButton[MAX_PLAYERS][12];
+new PlayerText:PhoneUIPageLabel[MAX_PLAYERS],PlayerText:PhoneUIPagePrev[MAX_PLAYERS];
+new PlayerText:PhoneUIPageNext[MAX_PLAYERS],PlayerText:PhoneUIClose[MAX_PLAYERS];
 
 forward PhoneUI_OnAppsLoaded(playerid,playerdbid);
 forward PhoneUI_OnInstall(playerid,playerdbid,appid);
 forward PhoneUI_OnInboxLoaded(playerid,playerdbid);
 forward PhoneUI_ResetInstalled(playerid);
 forward PhoneUI_WaterTick();
+forward PhoneUI_HideMain(playerid);
 
 stock PhoneUI_Init()
 {
@@ -128,6 +136,10 @@ stock PhoneUI_Disconnect(playerid)
 {
     PhoneUIWaterSince[playerid]=0;
     PhoneUIWaterDamaged[playerid]=0;
+    PhoneUI_HideMain(playerid);
+    PhoneUIMainCreated[playerid]=false;
+    PhoneUIMainOpen[playerid]=false;
+    PhoneUIMainPage[playerid]=0;
     PhoneUIAppCount[playerid]=0;
     PhoneUIStoreCount[playerid]=0;
     PhoneUISmsCount[playerid]=0;
@@ -179,44 +191,191 @@ stock PhoneUI_Open(playerid)
     mysql_tquery(g_SQL,query,"PhoneUI_OnAppsLoaded","dd",playerid,pData[playerid][pID]);
     return 1;
 }
-stock PhoneUI_AddMain(playerid,appid,const label[],list[])
+stock PhoneUI_AddMain(playerid,appid,const label[])
 {
     if(PhoneUIAppCount[playerid]>=16) return 0;
-    PhoneUIAppMap[playerid][PhoneUIAppCount[playerid]++]=appid;
-    new line[96];
-    format(line,sizeof(line),"%s\n",label);
-    strcat(list,line,2048);
+    new index=PhoneUIAppCount[playerid]++;
+    PhoneUIAppMap[playerid][index]=appid;
+    format(PhoneUIAppLabel[playerid][index],24,"%s",label);
     return 1;
 }
+
+stock PhoneUI_CreateMain(playerid)
+{
+    if(PhoneUIMainCreated[playerid]) return 1;
+
+    PhoneUIBackground[playerid]=CreatePlayerTextDraw(playerid,184.0,82.0,"_");
+    PlayerTextDrawFont(playerid,PhoneUIBackground[playerid],1);
+    PlayerTextDrawLetterSize(playerid,PhoneUIBackground[playerid],0.0,35.0);
+    PlayerTextDrawTextSize(playerid,PhoneUIBackground[playerid],456.0,397.0);
+    PlayerTextDrawUseBox(playerid,PhoneUIBackground[playerid],1);
+    PlayerTextDrawBoxColor(playerid,PhoneUIBackground[playerid],0x0E1117F2);
+    PlayerTextDrawSetShadow(playerid,PhoneUIBackground[playerid],0);
+
+    PhoneUITitle[playerid]=CreatePlayerTextDraw(playerid,202.0,99.0,"ARCHANTUM PHONE");
+    PlayerTextDrawFont(playerid,PhoneUITitle[playerid],2);
+    PlayerTextDrawLetterSize(playerid,PhoneUITitle[playerid],0.22,1.0);
+    PlayerTextDrawColor(playerid,PhoneUITitle[playerid],0xD69E36FF);
+    PlayerTextDrawSetShadow(playerid,PhoneUITitle[playerid],0);
+
+    for(new i;i<12;i++)
+    {
+        new Float:x=204.0+(float(i%3)*84.0);
+        new Float:y=132.0+(float(i/3)*62.0);
+        PhoneUIAppButton[playerid][i]=CreatePlayerTextDraw(playerid,x+5.0,y+10.0,"APP");
+        PlayerTextDrawFont(playerid,PhoneUIAppButton[playerid][i],1);
+        PlayerTextDrawLetterSize(playerid,PhoneUIAppButton[playerid][i],0.15,0.95);
+        PlayerTextDrawTextSize(playerid,PhoneUIAppButton[playerid][i],x+76.0,y+49.0);
+        PlayerTextDrawUseBox(playerid,PhoneUIAppButton[playerid][i],1);
+        PlayerTextDrawBoxColor(playerid,PhoneUIAppButton[playerid][i],0x202A36FF);
+        PlayerTextDrawColor(playerid,PhoneUIAppButton[playerid][i],0xF5F7FAFF);
+        PlayerTextDrawSetShadow(playerid,PhoneUIAppButton[playerid][i],0);
+        PlayerTextDrawSetSelectable(playerid,PhoneUIAppButton[playerid][i],1);
+    }
+
+    PhoneUIPagePrev[playerid]=CreatePlayerTextDraw(playerid,228.0,380.0,"<");
+    PlayerTextDrawFont(playerid,PhoneUIPagePrev[playerid],2);
+    PlayerTextDrawLetterSize(playerid,PhoneUIPagePrev[playerid],0.22,1.0);
+    PlayerTextDrawTextSize(playerid,PhoneUIPagePrev[playerid],244.0,397.0);
+    PlayerTextDrawColor(playerid,PhoneUIPagePrev[playerid],0xD69E36FF);
+    PlayerTextDrawSetSelectable(playerid,PhoneUIPagePrev[playerid],1);
+
+    PhoneUIPageLabel[playerid]=CreatePlayerTextDraw(playerid,320.0,382.0,"PAGE 1 / 1");
+    PlayerTextDrawAlignment(playerid,PhoneUIPageLabel[playerid],2);
+    PlayerTextDrawFont(playerid,PhoneUIPageLabel[playerid],1);
+    PlayerTextDrawLetterSize(playerid,PhoneUIPageLabel[playerid],0.15,0.8);
+    PlayerTextDrawColor(playerid,PhoneUIPageLabel[playerid],0xD7DDE6FF);
+    PlayerTextDrawSetShadow(playerid,PhoneUIPageLabel[playerid],0);
+
+    PhoneUIPageNext[playerid]=CreatePlayerTextDraw(playerid,396.0,380.0,">");
+    PlayerTextDrawFont(playerid,PhoneUIPageNext[playerid],2);
+    PlayerTextDrawLetterSize(playerid,PhoneUIPageNext[playerid],0.22,1.0);
+    PlayerTextDrawTextSize(playerid,PhoneUIPageNext[playerid],412.0,397.0);
+    PlayerTextDrawColor(playerid,PhoneUIPageNext[playerid],0xD69E36FF);
+    PlayerTextDrawSetSelectable(playerid,PhoneUIPageNext[playerid],1);
+
+    PhoneUIClose[playerid]=CreatePlayerTextDraw(playerid,434.0,98.0,"X");
+    PlayerTextDrawFont(playerid,PhoneUIClose[playerid],2);
+    PlayerTextDrawLetterSize(playerid,PhoneUIClose[playerid],0.18,0.85);
+    PlayerTextDrawTextSize(playerid,PhoneUIClose[playerid],450.0,115.0);
+    PlayerTextDrawColor(playerid,PhoneUIClose[playerid],0xD69E36FF);
+    PlayerTextDrawSetSelectable(playerid,PhoneUIClose[playerid],1);
+
+    PhoneUIMainCreated[playerid]=true;
+    return 1;
+}
+
+stock PhoneUI_HideMain(playerid)
+{
+    if(!PhoneUIMainCreated[playerid]) return 0;
+    PlayerTextDrawHide(playerid,PhoneUIBackground[playerid]);
+    PlayerTextDrawHide(playerid,PhoneUITitle[playerid]);
+    for(new i;i<12;i++) PlayerTextDrawHide(playerid,PhoneUIAppButton[playerid][i]);
+    PlayerTextDrawHide(playerid,PhoneUIPagePrev[playerid]);
+    PlayerTextDrawHide(playerid,PhoneUIPageNext[playerid]);
+    PlayerTextDrawHide(playerid,PhoneUIPageLabel[playerid]);
+    PlayerTextDrawHide(playerid,PhoneUIClose[playerid]);
+    if(PhoneUIMainOpen[playerid]) CancelSelectTextDraw(playerid);
+    PhoneUIMainOpen[playerid]=false;
+    return 1;
+}
+
+stock PhoneUI_RenderMain(playerid)
+{
+    if(!PhoneUI_DeviceCheck(playerid)) return 1;
+    PhoneUI_CreateMain(playerid);
+    new pageCount=(PhoneUIAppCount[playerid]+11)/12;
+    if(pageCount<1) pageCount=1;
+    if(PhoneUIMainPage[playerid]>=pageCount) PhoneUIMainPage[playerid]=pageCount-1;
+    if(PhoneUIMainPage[playerid]<0) PhoneUIMainPage[playerid]=0;
+
+    for(new i;i<12;i++)
+    {
+        PlayerTextDrawHide(playerid,PhoneUIAppButton[playerid][i]);
+        new appIndex=(PhoneUIMainPage[playerid]*12)+i;
+        if(appIndex<PhoneUIAppCount[playerid])
+        {
+            PlayerTextDrawSetString(playerid,PhoneUIAppButton[playerid][i],PhoneUIAppLabel[playerid][appIndex]);
+            PlayerTextDrawShow(playerid,PhoneUIAppButton[playerid][i]);
+        }
+    }
+    new pageText[24];
+    format(pageText,sizeof(pageText),"PAGE %d / %d",PhoneUIMainPage[playerid]+1,pageCount);
+    PlayerTextDrawSetString(playerid,PhoneUIPageLabel[playerid],pageText);
+    PlayerTextDrawShow(playerid,PhoneUIBackground[playerid]);
+    PlayerTextDrawShow(playerid,PhoneUITitle[playerid]);
+    PlayerTextDrawShow(playerid,PhoneUIPagePrev[playerid]);
+    PlayerTextDrawShow(playerid,PhoneUIPageNext[playerid]);
+    PlayerTextDrawShow(playerid,PhoneUIPageLabel[playerid]);
+    PlayerTextDrawShow(playerid,PhoneUIClose[playerid]);
+    PhoneUIMainOpen[playerid]=true;
+    SelectTextDraw(playerid,0xD69E36FF);
+    return 1;
+}
+
+stock PhoneUI_CloseMain(playerid)
+{
+    if(!PhoneUIMainOpen[playerid]) return 0;
+    return PhoneUI_HideMain(playerid);
+}
+
+stock PhoneUI_HandleClick(playerid,PlayerText:clicked)
+{
+    if(!PhoneUIMainOpen[playerid]) return 0;
+    if(clicked==PhoneUIClose[playerid]) return PhoneUI_HideMain(playerid);
+    if(clicked==PhoneUIPagePrev[playerid])
+    {
+        if(PhoneUIMainPage[playerid]>0) PhoneUIMainPage[playerid]--;
+        return PhoneUI_RenderMain(playerid);
+    }
+    if(clicked==PhoneUIPageNext[playerid])
+    {
+        new pageCount=(PhoneUIAppCount[playerid]+11)/12;
+        if(PhoneUIMainPage[playerid]<pageCount-1) PhoneUIMainPage[playerid]++;
+        return PhoneUI_RenderMain(playerid);
+    }
+    for(new i;i<12;i++)
+    {
+        if(clicked==PhoneUIAppButton[playerid][i])
+        {
+            new appIndex=(PhoneUIMainPage[playerid]*12)+i;
+            if(appIndex>=PhoneUIAppCount[playerid]) return 1;
+            PhoneUI_HideMain(playerid);
+            return PhoneUI_HandleDialog(playerid,PHONE_UI_MAIN,1,appIndex,"");
+        }
+    }
+    return 0;
+}
+
 stock PhoneUI_ShowMain(playerid)
 {
     if(!PhoneUI_DeviceCheck(playerid)) return 1;
-    new list[2048];
     PhoneUIAppCount[playerid]=0;
-    PhoneUI_AddMain(playerid,PUI_MAIN_CALL,"Calling",list);
-    PhoneUI_AddMain(playerid,PUI_MAIN_SMS,"SMS",list);
-    PhoneUI_AddMain(playerid,PUI_MAIN_CONTACTS,"Contacts",list);
-    PhoneUI_AddMain(playerid,PUI_MAIN_SELFIE,"Selfie",list);
-    PhoneUI_AddMain(playerid,PUI_MAIN_STORE,"App Store",list);
+    PhoneUIMainPage[playerid]=0;
+    PhoneUI_AddMain(playerid,PUI_MAIN_CALL,"Calling");
+    PhoneUI_AddMain(playerid,PUI_MAIN_SMS,"SMS");
+    PhoneUI_AddMain(playerid,PUI_MAIN_CONTACTS,"Contacts");
+    PhoneUI_AddMain(playerid,PUI_MAIN_SELFIE,"Selfie");
+    PhoneUI_AddMain(playerid,PUI_MAIN_STORE,"App Store");
     if(PhoneUIInstalled[playerid][PUI_INST_DANA]&&pData[playerid][pBankRek]>0)
-        PhoneUI_AddMain(playerid,PUI_MAIN_DANA,"Arch Dana",list);
+        PhoneUI_AddMain(playerid,PUI_MAIN_DANA,"Arch Dana");
     if(PhoneUIInstalled[playerid][PUI_INST_INVOICE])
-        PhoneUI_AddMain(playerid,PUI_MAIN_INVOICE,"Invoice",list);
+        PhoneUI_AddMain(playerid,PUI_MAIN_INVOICE,"Invoice");
     if(PhoneUIInstalled[playerid][PUI_INST_MYTAX])
-        PhoneUI_AddMain(playerid,PUI_MAIN_MYTAX,"MyTax",list);
+        PhoneUI_AddMain(playerid,PUI_MAIN_MYTAX,"MyTax");
     if(PhoneUIInstalled[playerid][PUI_INST_SERVICE])
-        PhoneUI_AddMain(playerid,PUI_MAIN_SERVICE,"Service",list);
+        PhoneUI_AddMain(playerid,PUI_MAIN_SERVICE,"Service");
     if(PhoneUIInstalled[playerid][PUI_INST_MYFACTION]&&pData[playerid][pFaction]>0)
-        PhoneUI_AddMain(playerid,PUI_MAIN_MYFACTION,"MyFaction",list);
+        PhoneUI_AddMain(playerid,PUI_MAIN_MYFACTION,"MyFaction");
     if(pData[playerid][pGpsIns]>0)
-        PhoneUI_AddMain(playerid,PUI_MAIN_GPS,"GPS",list);
+        PhoneUI_AddMain(playerid,PUI_MAIN_GPS,"GPS");
     if(pData[playerid][pTwtIns]>0)
-        PhoneUI_AddMain(playerid,PUI_MAIN_TWITTER,"Archwitter",list);
+        PhoneUI_AddMain(playerid,PUI_MAIN_TWITTER,"Archwitter");
     if(pData[playerid][pAonaIns]>0)
-        PhoneUI_AddMain(playerid,PUI_MAIN_NEWS,"News Agency",list);
+        PhoneUI_AddMain(playerid,PUI_MAIN_NEWS,"News Agency");
     if(pData[playerid][pRadarIns]>0)
-        PhoneUI_AddMain(playerid,PUI_MAIN_FISHING,"Fishing Radar",list);
-    return ShowPlayerDialog(playerid,PHONE_UI_MAIN,DIALOG_STYLE_LIST,"Archantum Phone",list,"Open","Close");
+        PhoneUI_AddMain(playerid,PUI_MAIN_FISHING,"Fishing Radar");
+    return PhoneUI_RenderMain(playerid);
 }
 stock PhoneUI_AddStore(playerid,appid,const label[],bool:installed,list[])
 {

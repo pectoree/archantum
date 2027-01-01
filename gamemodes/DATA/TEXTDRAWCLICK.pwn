@@ -1,5 +1,6 @@
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
+    if(PhoneUI_HandleClick(playerid,playertextid)) return 1;
     if(InventoryUI_HandleClick(playerid,playertextid)) return 1;
     if(InvoiceUI_HandleClick(playerid,playertextid)) return 1;
     if(SpecUI_HandleClick(playerid,playertextid)) return 1;

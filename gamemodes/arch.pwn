@@ -105,6 +105,8 @@ forward PhoneUI_Init();
 forward PhoneUI_OpenGPS(playerid);
 forward PhoneUI_Disconnect(playerid);
 forward PhoneUI_Open(playerid);
+forward PhoneUI_HandleClick(playerid,PlayerText:clicked);
+forward PhoneUI_CloseMain(playerid);
 forward PhoneUI_SendSMS(playerid,params[]);
 forward PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
 forward SpecUI_Show(playerid);
@@ -3907,6 +3909,7 @@ public OnPlayerEditAttachedObject(playerid, response, index, modelid, boneid, Fl
 
 public PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
+    if(clickedid==Text:INVALID_TEXT_DRAW && PhoneUI_CloseMain(playerid)) return 1;
     if(Radial_HandleClick(playerid,clickedid)) return 1;
     if(clickedid==Text:INVALID_TEXT_DRAW)
     {
