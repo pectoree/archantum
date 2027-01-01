@@ -2,10 +2,9 @@
 new Text:PhoneMeiza[183];
 new bool:PhoneDeviceReady;
 new bool:PhoneDeviceVisible[MAX_PLAYERS],bool:PhoneDevicePlayerCreated[MAX_PLAYERS],bool:PhoneDeviceAttached[MAX_PLAYERS];
-new PlayerText:PhoneDeviceAppLabel[MAX_PLAYERS][12];
-new PlayerText:PhoneDevicePrev[MAX_PLAYERS];
-new PlayerText:PhoneDeviceNext[MAX_PLAYERS];
-new PlayerText:PhoneDevicePage[MAX_PLAYERS];
+new PlayerText:PhoneDeviceAppIcon[MAX_PLAYERS][20];
+new PlayerText:PhoneDeviceAppLabel[MAX_PLAYERS][20];
+new PhoneDevicePowerLastTick[MAX_PLAYERS];
 
 stock PhoneDevice_Init()
 {
@@ -1870,40 +1869,63 @@ stock PhoneDevice_Init()
     return 1;
 }
 
+stock PhoneDevice_AppTexture(appid, texture[], length)
+{
+    switch(appid)
+    {
+        case PUI_MAIN_AIRDROP: format(texture,length,"HUD:radar_airYard");
+        case PUI_MAIN_SERVICE: format(texture,length,"HUD:radar_fire");
+        case PUI_MAIN_DANA: format(texture,length,"HUD:radar_cash");
+        case PUI_MAIN_TWITTER: format(texture,length,"HUD:radar_centre");
+        case PUI_MAIN_GOJEK: format(texture,length,"HUD:radar_truck");
+        case PUI_MAIN_GPS: format(texture,length,"HUD:radar_waypoint");
+        case PUI_MAIN_SETTINGS: format(texture,length,"HUD:radar_modGarage");
+        case PUI_MAIN_YELLOW: format(texture,length,"HUD:radar_qmark");
+        case PUI_MAIN_CALL: format(texture,length,"HUD:radar_ammugun");
+        case PUI_MAIN_CONTACTS: format(texture,length,"HUD:radar_barbers");
+        case PUI_MAIN_SMS: format(texture,length,"HUD:radar_dateDrink");
+        case PUI_MAIN_SELFIE: format(texture,length,"HUD:radar_tshirt");
+        case PUI_MAIN_STORE: format(texture,length,"HUD:radar_saveGame");
+        case PUI_MAIN_INVOICE: format(texture,length,"HUD:radar_propertyG");
+        case PUI_MAIN_MYTAX: format(texture,length,"HUD:radar_school");
+        case PUI_MAIN_MYFACTION: format(texture,length,"HUD:radar_triads");
+        case PUI_MAIN_NEWS: format(texture,length,"HUD:radar_diner");
+        case PUI_MAIN_FISHING: format(texture,length,"HUD:radar_boatyard");
+        case PUI_MAIN_SHARELOC: format(texture,length,"HUD:radar_flag");
+        default: format(texture,length,"HUD:radar_qmark");
+    }
+    return 1;
+}
+
 stock PhoneDevice_CreatePlayer(playerid)
 {
     if(PhoneDevicePlayerCreated[playerid]) return 1;
-    new Float:x[12]={517.0,540.0,562.5,585.0,517.0,540.0,562.5,585.0,518.0,541.0,564.0,587.0};
-    new Float:y[12]={185.0,185.0,185.0,185.0,220.0,220.0,220.0,220.0,391.0,391.0,391.0,391.0};
-    for(new i;i<12;i++)
+    new Float:iconX[20]={500.0,527.0,554.0,581.0,500.0,527.0,554.0,581.0,500.0,527.0,554.0,581.0,500.0,527.0,554.0,581.0,500.0,527.0,554.0,581.0};
+    new Float:iconY[20]={155.0,155.0,155.0,155.0,197.0,197.0,197.0,197.0,239.0,239.0,239.0,239.0,281.0,281.0,281.0,281.0,323.0,323.0,323.0,323.0};
+    for(new i;i<20;i++)
     {
-        PhoneDeviceAppLabel[playerid][i]=CreatePlayerTextDraw(playerid,x[i],y[i],"");
+        PhoneDeviceAppIcon[playerid][i]=CreatePlayerTextDraw(playerid,iconX[i],iconY[i],"HUD:radar_qmark");
+        PlayerTextDrawTextSize(playerid,PhoneDeviceAppIcon[playerid][i],18.0,18.0);
+        PlayerTextDrawAlignment(playerid,PhoneDeviceAppIcon[playerid][i],1);
+        PlayerTextDrawColor(playerid,PhoneDeviceAppIcon[playerid][i],0xFFFFFFFF);
+        PlayerTextDrawSetShadow(playerid,PhoneDeviceAppIcon[playerid][i],0);
+        PlayerTextDrawSetOutline(playerid,PhoneDeviceAppIcon[playerid][i],0);
+        PlayerTextDrawBackgroundColor(playerid,PhoneDeviceAppIcon[playerid][i],0x00000000);
+        PlayerTextDrawFont(playerid,PhoneDeviceAppIcon[playerid][i],4);
+        PlayerTextDrawSetProportional(playerid,PhoneDeviceAppIcon[playerid][i],1);
+        PlayerTextDrawSetSelectable(playerid,PhoneDeviceAppIcon[playerid][i],1);
+
+        PhoneDeviceAppLabel[playerid][i]=CreatePlayerTextDraw(playerid,iconX[i]+9.0,iconY[i]+19.0,"");
         PlayerTextDrawAlignment(playerid,PhoneDeviceAppLabel[playerid][i],2);
         PlayerTextDrawFont(playerid,PhoneDeviceAppLabel[playerid][i],1);
-        PlayerTextDrawLetterSize(playerid,PhoneDeviceAppLabel[playerid][i],0.075,0.42);
+        PlayerTextDrawLetterSize(playerid,PhoneDeviceAppLabel[playerid][i],0.105,0.42);
         PlayerTextDrawColor(playerid,PhoneDeviceAppLabel[playerid][i],0xFFFFFFFF);
         PlayerTextDrawSetShadow(playerid,PhoneDeviceAppLabel[playerid][i],1);
         PlayerTextDrawSetOutline(playerid,PhoneDeviceAppLabel[playerid][i],1);
+        PlayerTextDrawBackgroundColor(playerid,PhoneDeviceAppLabel[playerid][i],0x00000000);
+        PlayerTextDrawSetProportional(playerid,PhoneDeviceAppLabel[playerid][i],1);
         PlayerTextDrawSetSelectable(playerid,PhoneDeviceAppLabel[playerid][i],0);
     }
-    PhoneDevicePrev[playerid]=CreatePlayerTextDraw(playerid,512.0,341.0,"< PREV");
-    PlayerTextDrawFont(playerid,PhoneDevicePrev[playerid],1);
-    PlayerTextDrawLetterSize(playerid,PhoneDevicePrev[playerid],0.10,0.5);
-    PlayerTextDrawTextSize(playerid,PhoneDevicePrev[playerid],548.0,357.0);
-    PlayerTextDrawColor(playerid,PhoneDevicePrev[playerid],0xD69E36FF);
-    PlayerTextDrawSetSelectable(playerid,PhoneDevicePrev[playerid],1);
-    PhoneDevicePage[playerid]=CreatePlayerTextDraw(playerid,550.0,341.0,"1/1");
-    PlayerTextDrawAlignment(playerid,PhoneDevicePage[playerid],2);
-    PlayerTextDrawFont(playerid,PhoneDevicePage[playerid],1);
-    PlayerTextDrawLetterSize(playerid,PhoneDevicePage[playerid],0.10,0.5);
-    PlayerTextDrawColor(playerid,PhoneDevicePage[playerid],0xFFFFFFFF);
-    PhoneDeviceNext[playerid]=CreatePlayerTextDraw(playerid,588.0,341.0,"NEXT >");
-    PlayerTextDrawAlignment(playerid,PhoneDeviceNext[playerid],2);
-    PlayerTextDrawFont(playerid,PhoneDeviceNext[playerid],1);
-    PlayerTextDrawLetterSize(playerid,PhoneDeviceNext[playerid],0.10,0.5);
-    PlayerTextDrawTextSize(playerid,PhoneDeviceNext[playerid],608.0,357.0);
-    PlayerTextDrawColor(playerid,PhoneDeviceNext[playerid],0xD69E36FF);
-    PlayerTextDrawSetSelectable(playerid,PhoneDeviceNext[playerid],1);
     PhoneDevicePlayerCreated[playerid]=true;
     return 1;
 }
@@ -1912,48 +1934,33 @@ stock PhoneDevice_Render(playerid)
 {
     if(!PhoneDeviceReady) PhoneDevice_Init();
     PhoneDevice_CreatePlayer(playerid);
-    new pageCount=(PhoneUIAppCount[playerid]+11)/12;
-    if(pageCount<1) pageCount=1;
-    if(PhoneUIMainPage[playerid]>=pageCount) PhoneUIMainPage[playerid]=pageCount-1;
-    if(PhoneUIMainPage[playerid]<0) PhoneUIMainPage[playerid]=0;
-    for(new i;i<12;i++)
+
+    // Replace the previous repeated artwork with one unique sprite per app.
+    for(new i=27;i<=122;i++) TextDrawHideForPlayer(playerid,PhoneMeiza[i]);
+    for(new i=134;i<183;i++)
     {
-        new appIndex=(PhoneUIMainPage[playerid]*12)+i;
-        if(appIndex<PhoneUIAppCount[playerid] && (PhoneUIMainPage[playerid]>0 || i>=8))
+        TextDrawHideForPlayer(playerid,PhoneMeiza[i]);
+        TextDrawSetSelectable(PhoneMeiza[i],0);
+    }
+    TextDrawSetSelectable(PhoneMeiza[133],1);
+
+    for(new i;i<20;i++)
+    {
+        if(i<PhoneUIAppCount[playerid])
         {
-            PlayerTextDrawSetString(playerid,PhoneDeviceAppLabel[playerid][i],PhoneUIAppLabel[playerid][appIndex]);
+            new texture[40],appid=PhoneUIAppMap[playerid][i];
+            PhoneDevice_AppTexture(appid,texture,sizeof(texture));
+            PlayerTextDrawSetString(playerid,PhoneDeviceAppIcon[playerid][i],texture);
+            PlayerTextDrawSetString(playerid,PhoneDeviceAppLabel[playerid][i],PhoneUIAppLabel[playerid][i]);
+            PlayerTextDrawShow(playerid,PhoneDeviceAppIcon[playerid][i]);
             PlayerTextDrawShow(playerid,PhoneDeviceAppLabel[playerid][i]);
         }
-        else PlayerTextDrawHide(playerid,PhoneDeviceAppLabel[playerid][i]);
+        else
+        {
+            PlayerTextDrawHide(playerid,PhoneDeviceAppIcon[playerid][i]);
+            PlayerTextDrawHide(playerid,PhoneDeviceAppLabel[playerid][i]);
+        }
     }
-    if(PhoneUIMainPage[playerid]==0)
-    {
-        TextDrawShowForPlayer(playerid,PhoneMeiza[80]);
-        TextDrawShowForPlayer(playerid,PhoneMeiza[81]);
-        TextDrawShowForPlayer(playerid,PhoneMeiza[82]);
-        TextDrawShowForPlayer(playerid,PhoneMeiza[83]);
-        TextDrawShowForPlayer(playerid,PhoneMeiza[84]);
-        TextDrawShowForPlayer(playerid,PhoneMeiza[154]);
-        TextDrawShowForPlayer(playerid,PhoneMeiza[173]);
-        TextDrawShowForPlayer(playerid,PhoneMeiza[181]);
-    }
-    else
-    {
-        TextDrawHideForPlayer(playerid,PhoneMeiza[80]);
-        TextDrawHideForPlayer(playerid,PhoneMeiza[81]);
-        TextDrawHideForPlayer(playerid,PhoneMeiza[82]);
-        TextDrawHideForPlayer(playerid,PhoneMeiza[83]);
-        TextDrawHideForPlayer(playerid,PhoneMeiza[84]);
-        TextDrawHideForPlayer(playerid,PhoneMeiza[154]);
-        TextDrawHideForPlayer(playerid,PhoneMeiza[173]);
-        TextDrawHideForPlayer(playerid,PhoneMeiza[181]);
-    }
-    new pageText[16];
-    format(pageText,sizeof(pageText),"%d/%d",PhoneUIMainPage[playerid]+1,pageCount);
-    PlayerTextDrawSetString(playerid,PhoneDevicePage[playerid],pageText);
-    PlayerTextDrawShow(playerid,PhoneDevicePrev[playerid]);
-    PlayerTextDrawShow(playerid,PhoneDevicePage[playerid]);
-    PlayerTextDrawShow(playerid,PhoneDeviceNext[playerid]);
     PhoneUIMainOpen[playerid]=true;
     PhoneDeviceVisible[playerid]=true;
     SelectTextDraw(playerid,0xD69E36FF);
@@ -1978,10 +1985,11 @@ stock PhoneDevice_Hide(playerid)
 {
     if(!PhoneDeviceVisible[playerid]) return 0;
     for(new i;i<183;i++) TextDrawHideForPlayer(playerid,PhoneMeiza[i]);
-    for(new i;i<12;i++) PlayerTextDrawHide(playerid,PhoneDeviceAppLabel[playerid][i]);
-    PlayerTextDrawHide(playerid,PhoneDevicePrev[playerid]);
-    PlayerTextDrawHide(playerid,PhoneDevicePage[playerid]);
-    PlayerTextDrawHide(playerid,PhoneDeviceNext[playerid]);
+    for(new i;i<20;i++)
+    {
+        PlayerTextDrawHide(playerid,PhoneDeviceAppIcon[playerid][i]);
+        PlayerTextDrawHide(playerid,PhoneDeviceAppLabel[playerid][i]);
+    }
     CancelSelectTextDraw(playerid);
     if(PhoneDeviceAttached[playerid] && IsPlayerAttachedObjectSlotUsed(playerid,9))
         RemovePlayerAttachedObject(playerid,9);
@@ -2001,26 +2009,25 @@ stock PhoneDevice_Hide(playerid)
 stock PhoneDevice_HandleClick(playerid,Text:clickedid)
 {
     if(!PhoneDeviceVisible[playerid]) return 0;
-    if(clickedid==PhoneMeiza[133]) return PhoneUI_CloseMain(playerid);
-    new slot=-1;
-    if(clickedid==PhoneMeiza[134]) slot=0;
-    else if(clickedid==PhoneMeiza[135]) slot=1;
-    else if(clickedid==PhoneMeiza[136]) slot=2;
-    else if(clickedid==PhoneMeiza[137]) slot=3;
-    else if(clickedid==PhoneMeiza[138] || clickedid==PhoneMeiza[84]) slot=4;
-    else if(clickedid==PhoneMeiza[148]) slot=5;
-    else if(clickedid==PhoneMeiza[170]) slot=6;
-    else if(clickedid==PhoneMeiza[182]) slot=7;
-    else if(clickedid==PhoneMeiza[139]) slot=8;
-    else if(clickedid==PhoneMeiza[140]) slot=9;
-    else if(clickedid==PhoneMeiza[141]) slot=10;
-    else if(clickedid==PhoneMeiza[171]) slot=11;
-    if(slot<0) return 0;
-    new appIndex=(PhoneUIMainPage[playerid]*12)+slot;
-    if(appIndex>=PhoneUIAppCount[playerid]) return 1;
-    // The supplied phone stays visible while the selected application is open,
-    // matching the original tdphone interaction and allowing another app tap.
-    return PhoneUI_HandleDialog(playerid,PHONE_UI_MAIN,1,appIndex,"");
+    if(clickedid==PhoneMeiza[133])
+    {
+        new tick=GetTickCount();
+        if(PhoneDevicePowerLastTick[playerid] && tick>=PhoneDevicePowerLastTick[playerid] &&
+            tick-PhoneDevicePowerLastTick[playerid]<=1500)
+        {
+            PhoneDevicePowerLastTick[playerid]=0;
+            new body[192];
+            if(pData[playerid][pUsePhone])
+                format(body,sizeof(body),"Ponsel akan dimatikan.\nServer tidak menerima durasi tekan 5 detik, jadi Power memakai ketukan ganda.\n\nLanjutkan?");
+            else
+                format(body,sizeof(body),"Ponsel akan dinyalakan.\nServer tidak menerima durasi tekan 5 detik, jadi Power memakai ketukan ganda.\n\nLanjutkan?");
+            return ShowPlayerDialog(playerid,PHONE_UI_POWER,DIALOG_STYLE_MSGBOX,"Phone | Power",body,"Power","Batal");
+        }
+        PhoneDevicePowerLastTick[playerid]=tick;
+        Info(playerid,"Ketuk tombol Power sekali lagi untuk membuka petunjuk daya.");
+        return 1;
+    }
+    return 0;
 }
 
 stock PhoneDevice_Reset(playerid)
@@ -2028,32 +2035,31 @@ stock PhoneDevice_Reset(playerid)
     if(PhoneDeviceVisible[playerid]) PhoneDevice_Hide(playerid);
     if(PhoneDevicePlayerCreated[playerid])
     {
-        for(new i;i<12;i++) PlayerTextDrawDestroy(playerid,PhoneDeviceAppLabel[playerid][i]);
-        PlayerTextDrawDestroy(playerid,PhoneDevicePrev[playerid]);
-        PlayerTextDrawDestroy(playerid,PhoneDevicePage[playerid]);
-        PlayerTextDrawDestroy(playerid,PhoneDeviceNext[playerid]);
+        for(new i;i<20;i++)
+        {
+            PlayerTextDrawDestroy(playerid,PhoneDeviceAppIcon[playerid][i]);
+            PlayerTextDrawDestroy(playerid,PhoneDeviceAppLabel[playerid][i]);
+        }
     }
     PhoneDevicePlayerCreated[playerid]=false;
     PhoneDeviceVisible[playerid]=false;
     PhoneUIMainOpen[playerid]=false;
     PhoneUIMainPage[playerid]=0;
     PhoneDeviceAttached[playerid]=false;
+    PhoneDevicePowerLastTick[playerid]=0;
     return 1;
 }
 
 stock PhoneDevice_HandlePlayerClick(playerid,PlayerText:clicked)
 {
     if(!PhoneDeviceVisible[playerid]) return 0;
-    if(clicked==PhoneDevicePrev[playerid])
+    for(new i;i<20;i++)
     {
-        if(PhoneUIMainPage[playerid]>0) PhoneUIMainPage[playerid]--;
-        return PhoneDevice_Render(playerid);
-    }
-    if(clicked==PhoneDeviceNext[playerid])
-    {
-        new pageCount=(PhoneUIAppCount[playerid]+11)/12;
-        if(PhoneUIMainPage[playerid]<pageCount-1) PhoneUIMainPage[playerid]++;
-        return PhoneDevice_Render(playerid);
+        if(clicked==PhoneDeviceAppIcon[playerid][i])
+        {
+            if(i>=PhoneUIAppCount[playerid]) return 1;
+            return PhoneUI_HandleDialog(playerid,PHONE_UI_MAIN,1,i,"");
+        }
     }
     return 0;
 }
