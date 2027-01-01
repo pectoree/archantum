@@ -942,7 +942,19 @@ stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 
 #else
 stock Radial_Create() { return 1; }
-stock Radial_Show(playerid) { #pragma unused playerid return 1; }
-stock Radial_HandleClick(playerid,Text:clickedid) { #pragma unused playerid,clickedid return 0; }
-stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[]) { #pragma unused playerid,dialogid,response,listitem,inputtext return 0; }
+stock Radial_Show(playerid)
+{
+    #pragma unused playerid
+    return 1;
+}
+stock Radial_HandleClick(playerid,Text:clickedid)
+{
+    #pragma unused playerid,clickedid
+    return 0;
+}
+stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
+{
+    #pragma unused playerid,dialogid,response,listitem,inputtext
+    return 0;
+}
 #endif
