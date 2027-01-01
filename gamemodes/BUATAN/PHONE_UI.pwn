@@ -10,6 +10,7 @@
 #define PHONE_UI_SETTINGS 0x7E39
 #define PHONE_UI_YELLOW 0x7E3A
 #define PHONE_UI_ABOUT 0x7E3B
+#define PHONE_UI_POWER 0x7E3F
 #define PHONE_UI_AIRDROP_TARGET 0x7E3C
 #define PHONE_UI_AIRDROP_ITEMS 0x7E3D
 #define PHONE_UI_AIRDROP_AMOUNT 0x7E3E
@@ -40,7 +41,10 @@
 #define PUI_STORE_MYTAX 2
 #define PUI_STORE_SERVICE 3
 #define PUI_STORE_MYFACTION 4
-#define PUI_STORE_LEGACY 5
+#define PUI_STORE_TWITTER 5
+#define PUI_STORE_GPS 6
+#define PUI_STORE_NEWS 7
+#define PUI_STORE_FISHING 8
 #define PUI_INST_DANA 0
 #define PUI_INST_INVOICE 1
 #define PUI_INST_MYTAX 2
@@ -50,7 +54,7 @@
 #define PUI_SMS_LIMIT 20
 
 new PhoneUIAppMap[MAX_PLAYERS][20],PhoneUIAppCount[MAX_PLAYERS];
-new PhoneUIStoreMap[MAX_PLAYERS][6],PhoneUIStoreCount[MAX_PLAYERS];
+new PhoneUIStoreMap[MAX_PLAYERS][9],PhoneUIStoreCount[MAX_PLAYERS];
 new bool:PhoneUIInstalled[MAX_PLAYERS][5];
 new PhoneUISmsCount[MAX_PLAYERS],PhoneUISmsSelected[MAX_PLAYERS];
 new PhoneUISmsPhone[MAX_PLAYERS][PUI_SMS_LIMIT];
@@ -168,7 +172,7 @@ stock PhoneUI_Disconnect(playerid)
     return 1;
 }
 
-stock PhoneUI_DeviceCheck(playerid)
+stock PhoneUI_BaseCheck(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn])
         return Error(playerid,"You must be logged in to use your phone.");
@@ -178,8 +182,13 @@ stock PhoneUI_DeviceCheck(playerid)
         return Error(playerid,"You do not have a Phone in your inventory.");
     if(pData[playerid][pPhone]<=0)
         return Error(playerid,"Masukkan SIM card aktif sebelum menggunakan Phone.");
+    return 1;
+}
+stock PhoneUI_DeviceCheck(playerid)
+{
+    if(!PhoneUI_BaseCheck(playerid)) return 0;
     if(!pData[playerid][pUsePhone])
-        return Error(playerid,"Your phone is turned off.");
+        return Error(playerid,"Ponsel sedang mati. Tekan tombol Power pada perangkat.");
     return 1;
 }
 stock PhoneUI_ResetInstalled(playerid)
@@ -292,14 +301,13 @@ stock PhoneUI_ShowAirdropItems(playerid)
 
 stock PhoneUI_ShowMain(playerid)
 {
-    if(!PhoneUI_DeviceCheck(playerid)) return 1;
+    if(!PhoneUI_BaseCheck(playerid)) return 1;
     PhoneUIAppCount[playerid]=0;
     PhoneUIMainPage[playerid]=0;
-    // Home app order follows the 12 clickable icons in the supplied tdphone layout.
-    PhoneUI_AddMain(playerid,PUI_MAIN_AIRDROP,"AidDrop");
+    PhoneUI_AddMain(playerid,PUI_MAIN_AIRDROP,"Airdrop");
     PhoneUI_AddMain(playerid,PUI_MAIN_SERVICE,"Service");
     PhoneUI_AddMain(playerid,PUI_MAIN_DANA,"Dana");
-    PhoneUI_AddMain(playerid,PUI_MAIN_TWITTER,"Twitter");
+    PhoneUI_AddMain(playerid,PUI_MAIN_TWITTER,"Archwitter");
     PhoneUI_AddMain(playerid,PUI_MAIN_GOJEK,"Gojek");
     PhoneUI_AddMain(playerid,PUI_MAIN_GPS,"Maps");
     PhoneUI_AddMain(playerid,PUI_MAIN_SETTINGS,"Settings");
@@ -308,29 +316,22 @@ stock PhoneUI_ShowMain(playerid)
     PhoneUI_AddMain(playerid,PUI_MAIN_CONTACTS,"Contacts");
     PhoneUI_AddMain(playerid,PUI_MAIN_SMS,"SMS");
     PhoneUI_AddMain(playerid,PUI_MAIN_SELFIE,"Selfie");
-
-    // App Store and secondary apps are on page two of this same phone.
-    PhoneUI_AddMain(playerid,PUI_MAIN_STORE,"App Store");
-    if(PhoneUIInstalled[playerid][PUI_INST_INVOICE])
-        PhoneUI_AddMain(playerid,PUI_MAIN_INVOICE,"Invoice");
-    if(PhoneUIInstalled[playerid][PUI_INST_MYTAX])
-        PhoneUI_AddMain(playerid,PUI_MAIN_MYTAX,"MyTax");
-    if(PhoneUIInstalled[playerid][PUI_INST_MYFACTION]&&pData[playerid][pFaction]>0)
-        PhoneUI_AddMain(playerid,PUI_MAIN_MYFACTION,"MyFaction");
-    if(pData[playerid][pAonaIns]>0)
-        PhoneUI_AddMain(playerid,PUI_MAIN_NEWS,"News Agency");
-    if(pData[playerid][pRadarIns]>0)
-        PhoneUI_AddMain(playerid,PUI_MAIN_FISHING,"Fishing Radar");
-    PhoneUI_AddMain(playerid,PUI_MAIN_SHARELOC,"Share Location");
+    PhoneUI_AddMain(playerid,PUI_MAIN_STORE,"AppStore");
+    PhoneUI_AddMain(playerid,PUI_MAIN_INVOICE,"Invoice");
+    PhoneUI_AddMain(playerid,PUI_MAIN_MYTAX,"MyTax");
+    PhoneUI_AddMain(playerid,PUI_MAIN_MYFACTION,"MyFaction");
+    PhoneUI_AddMain(playerid,PUI_MAIN_NEWS,"News");
+    PhoneUI_AddMain(playerid,PUI_MAIN_FISHING,"Fishing");
+    PhoneUI_AddMain(playerid,PUI_MAIN_SHARELOC,"Share");
     return PhoneDevice_Show(playerid);
 }
 stock PhoneUI_AddStore(playerid,appid,const label[],bool:installed,list[])
 {
-    if(PhoneUIStoreCount[playerid]>=6) return 0;
+    if(PhoneUIStoreCount[playerid]>=9) return 0;
     PhoneUIStoreMap[playerid][PhoneUIStoreCount[playerid]++]=appid;
     new status[20],line[128];
     if(installed) format(status,sizeof(status),"Installed");
-    else format(status,sizeof(status),"Download");
+    else format(status,sizeof(status),"Belum terinstal");
     format(line,sizeof(line),"%s\t%s\n",label,status);
     strcat(list,line,1024);
     return 1;
@@ -347,33 +348,42 @@ stock PhoneUI_ShowStore(playerid)
     PhoneUI_AddStore(playerid,PUI_STORE_SERVICE,"Service",PhoneUIInstalled[playerid][PUI_INST_SERVICE],list);
     if(pData[playerid][pFaction]>0)
         PhoneUI_AddStore(playerid,PUI_STORE_MYFACTION,"MyFaction",PhoneUIInstalled[playerid][PUI_INST_MYFACTION],list);
-    PhoneUI_AddStore(playerid,PUI_STORE_LEGACY,"Legacy Apps (GPS / Archwitter / News / Fishing)",false,list);
+    PhoneUI_AddStore(playerid,PUI_STORE_TWITTER,"Archwitter",pData[playerid][pTwtIns]>0,list);
+    PhoneUI_AddStore(playerid,PUI_STORE_GPS,"GPS",pData[playerid][pGpsIns]>0,list);
+    PhoneUI_AddStore(playerid,PUI_STORE_NEWS,"News Agency",pData[playerid][pAonaIns]>0,list);
+    PhoneUI_AddStore(playerid,PUI_STORE_FISHING,"Fishing Radar",pData[playerid][pRadarIns]>0,list);
     return ShowPlayerDialog(playerid,PHONE_UI_STORE,DIALOG_STYLE_TABLIST_HEADERS,"App Store",list,"Install","Back");
-}
-stock PhoneUI_ShowLegacyStore(playerid)
-{
-    new list[512],twt[24],gps[24],ads[24],radar[24];
-    if(pData[playerid][pTwtIns]>0) format(twt,sizeof(twt),"Installed");
-    else format(twt,sizeof(twt),"Download");
-    if(pData[playerid][pGpsIns]>0) format(gps,sizeof(gps),"Installed");
-    else format(gps,sizeof(gps),"Download");
-    if(pData[playerid][pAonaIns]>0) format(ads,sizeof(ads),"Installed");
-    else format(ads,sizeof(ads),"Download");
-    if(pData[playerid][pRadarIns]>0) format(radar,sizeof(radar),"Installed");
-    else format(radar,sizeof(radar),"Download");
-    format(list,sizeof(list),
-        "Application\tStatus\nArchwitter (6 credits)\t%s\nGPS (8 credits)\t%s\nNews Agency (8 credits)\t%s\nFishing Radar (5 credits)\t%s",
-        twt,gps,ads,radar);
-    return ShowPlayerDialog(playerid,DIALOG_APPSTORE,DIALOG_STYLE_TABLIST_HEADERS,"Legacy App Store",list,"Download","Back");
 }
 stock PhoneUI_Install(playerid,appid)
 {
-    if(appid==PUI_STORE_LEGACY) return PhoneUI_ShowLegacyStore(playerid);
     if(appid==PUI_STORE_DANA&&pData[playerid][pBankRek]<1)
         return Error(playerid,"Arch Dana requires an active bank account.");
     if(appid==PUI_STORE_MYFACTION&&pData[playerid][pFaction]<1)
         return Error(playerid,"MyFaction is available to faction members only.");
-    if(appid<0||appid>=5) return Error(playerid,"Invalid application.");
+    if(appid<0||appid>8) return Error(playerid,"Invalid application.");
+    if(appid>=PUI_STORE_TWITTER)
+    {
+        new bool:installed=false,credit=0;
+        switch(appid)
+        {
+            case PUI_STORE_TWITTER: installed=pData[playerid][pTwtIns]>0,credit=6;
+            case PUI_STORE_GPS: installed=pData[playerid][pGpsIns]>0,credit=8;
+            case PUI_STORE_NEWS: installed=pData[playerid][pAonaIns]>0,credit=8;
+            case PUI_STORE_FISHING: installed=pData[playerid][pRadarIns]>0,credit=5;
+        }
+        if(installed) return Error(playerid,"Aplikasi sudah terinstal.");
+        if(pData[playerid][pPhoneCredit]<credit)
+            return Error(playerid,"Kredit telepon tidak cukup untuk mengunduh aplikasi.");
+        switch(appid)
+        {
+            case PUI_STORE_TWITTER: SetTimerEx("DownloadTwitter",10000,false,"i",playerid);
+            case PUI_STORE_GPS: SetTimerEx("DownloadGps",10000,false,"i",playerid);
+            case PUI_STORE_NEWS: SetTimerEx("DownloadAona",10000,false,"i",playerid);
+            case PUI_STORE_FISHING: SetTimerEx("DownloadRadar",10000,false,"dd",playerid,pData[playerid][pID]);
+        }
+        GameTextForPlayer(playerid,"Downloading...",10000,4);
+        return 1;
+    }
     if(PhoneUIInstalled[playerid][appid]) return Error(playerid,"This app is already installed.");
     new key[24],query[256];
     switch(appid)
@@ -612,6 +622,18 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         }
         return PhoneUI_ShowSettings(playerid);
     }
+    if(dialogid==PHONE_UI_POWER)
+    {
+        if(!response) return PhoneUI_ShowMain(playerid);
+        pData[playerid][pUsePhone] = !pData[playerid][pUsePhone];
+        if(pData[playerid][pUsePhone])
+        {
+            Info(playerid,"Ponsel berhasil dinyalakan.");
+            return PhoneUI_ShowMain(playerid);
+        }
+        Info(playerid,"Ponsel berhasil dimatikan.");
+        return 1;
+    }
     if(dialogid==PHONE_UI_ABOUT)
     {
         if(response) return PhoneUI_ShowSettings(playerid);
@@ -627,7 +649,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             case 2:
             {
                 if(!PhoneUIInstalled[playerid][PUI_INST_SERVICE])
-                    return PhoneUI_ShowStore(playerid);
+                    return Info(playerid,"APK Service belum terinstal. Buka App Store untuk memasangnya.");
                 return PhoneApps_PublicOpen(playerid);
             }
         }
@@ -658,6 +680,8 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return 1;
         if(listitem<0||listitem>=PhoneUIAppCount[playerid]) return 1;
+        if(!pData[playerid][pUsePhone] && PhoneUIAppMap[playerid][listitem]!=PUI_MAIN_SETTINGS)
+            return Info(playerid,"Ponsel sedang mati. Gunakan tombol Power pada sisi perangkat.");
         switch(PhoneUIAppMap[playerid][listitem])
         {
             case PUI_MAIN_AIRDROP:
@@ -701,15 +725,19 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
                 if(pData[playerid][pBankRek]<1)
                     return Error(playerid,"Arch Dana requires an active bank account.");
                 if(!PhoneUIInstalled[playerid][PUI_INST_DANA])
-                    return PhoneUI_ShowStore(playerid);
+                    return Info(playerid,"APK Arch Dana belum terinstal. Buka App Store untuk memasangnya.");
                 return PhoneUI_OpenBank(playerid);
             }
             case PUI_MAIN_INVOICE:
             {
+                if(!PhoneUIInstalled[playerid][PUI_INST_INVOICE])
+                    return Info(playerid,"APK Invoice belum terinstal. Buka App Store untuk memasangnya.");
                 return FactionCore_ShowInvoices(playerid);
             }
             case PUI_MAIN_MYTAX:
             {
+                if(!PhoneUIInstalled[playerid][PUI_INST_MYTAX])
+                    return Info(playerid,"APK MyTax belum terinstal. Buka App Store untuk memasangnya.");
                 return ShowPlayerDialog(playerid,MYTAX_MENU,DIALOG_STYLE_LIST,"MyTax Application","Business Tax\nHouse Tax\nDealer Tax\nVending Tax","Select","Back");
             }
             case PUI_MAIN_SERVICE:
@@ -723,27 +751,27 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
                 if(pData[playerid][pFaction]<1)
                     return Error(playerid,"MyFaction is only available to faction members.");
                 if(!PhoneUIInstalled[playerid][PUI_INST_MYFACTION])
-                    return PhoneUI_ShowStore(playerid);
+                    return Info(playerid,"APK MyFaction belum terinstal. Buka App Store untuk memasangnya.");
                 return PhoneApps_FactionMenu(playerid);
             }
             case PUI_MAIN_GPS:
             {
-                if(pData[playerid][pGpsIns]<1) return PhoneUI_ShowLegacyStore(playerid);
+                if(pData[playerid][pGpsIns]<1) return Info(playerid,"APK GPS belum terinstal. Buka App Store untuk memasangnya.");
                 return callcmd::gps(playerid,"");
             }
             case PUI_MAIN_TWITTER:
             {
-                if(pData[playerid][pTwtIns]<1) return PhoneUI_ShowLegacyStore(playerid);
+                if(pData[playerid][pTwtIns]<1) return Info(playerid,"APK Archwitter belum terinstal. Buka App Store untuk memasangnya.");
                 return PhoneUI_OpenArchwitter(playerid);
             }
             case PUI_MAIN_NEWS:
             {
-                if(pData[playerid][pAonaIns]<1) return Error(playerid,"News Agency is not installed.");
+                if(pData[playerid][pAonaIns]<1) return Info(playerid,"APK News Agency belum terinstal. Buka App Store untuk memasangnya.");
                 return ShowAdsLog(playerid);
             }
             case PUI_MAIN_FISHING:
             {
-                if(pData[playerid][pRadarIns]<1) return Error(playerid,"Fishing Radar is not installed.");
+                if(pData[playerid][pRadarIns]<1) return Info(playerid,"APK Fishing Radar belum terinstal. Buka App Store untuk memasangnya.");
                 return ShowPlayerDialog(playerid,0x7F54,DIALOG_STYLE_LIST,"Fishing Radar","High Radar\nCek Radar\nFishing Point","Select","Back");
             }
             case PUI_MAIN_SHARELOC:
