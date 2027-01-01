@@ -275,7 +275,7 @@ stock ARHUD_Create(playerid)
     PlayerTextDrawFont(playerid, ArchHBE[playerid][15], 4);
     PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][15], 1);
 
-    ArchHBE[playerid][16] = CreatePlayerTextDraw(playerid, 186.000, 423.000, "HUD:radar_burgerShot");
+    ArchHBE[playerid][16] = CreatePlayerTextDraw(playerid, 186.000, 400.000, "HUD:radar_burgerShot");
     PlayerTextDrawTextSize(playerid, ArchHBE[playerid][16], 7.000, 6.000);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][16], 1);
     PlayerTextDrawColor(playerid, ArchHBE[playerid][16], 0xD69E36FF);
@@ -285,7 +285,7 @@ stock ARHUD_Create(playerid)
     PlayerTextDrawFont(playerid, ArchHBE[playerid][16], 4);
     PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][16], 1);
 
-    ArchHBE[playerid][17] = CreatePlayerTextDraw(playerid, 209.000, 422.000, "HUD:radar_diner");
+    ArchHBE[playerid][17] = CreatePlayerTextDraw(playerid, 209.000, 399.000, "HUD:radar_diner");
     PlayerTextDrawTextSize(playerid, ArchHBE[playerid][17], 7.000, 8.000);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][17], 1);
     PlayerTextDrawColor(playerid, ArchHBE[playerid][17], 0xD69E36FF);
@@ -295,7 +295,7 @@ stock ARHUD_Create(playerid)
     PlayerTextDrawFont(playerid, ArchHBE[playerid][17], 4);
     PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][17], 1);
 
-    ArchHBE[playerid][18] = CreatePlayerTextDraw(playerid, 231.000, 422.000, "HUD:radar_waypoint");
+    ArchHBE[playerid][18] = CreatePlayerTextDraw(playerid, 231.000, 399.000, "HUD:radar_waypoint");
     PlayerTextDrawTextSize(playerid, ArchHBE[playerid][18], 8.000, 11.000);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][18], 1);
     PlayerTextDrawColor(playerid, ArchHBE[playerid][18], 0xD69E36FF);
@@ -345,7 +345,7 @@ stock ARHUD_Create(playerid)
     PlayerTextDrawFont(playerid, ArchHBE[playerid][22], 1);
     PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][22], 1);
 
-    ArchHBE[playerid][23] = CreatePlayerTextDraw(playerid, 186.000, 438.000, "100");
+    ArchHBE[playerid][23] = CreatePlayerTextDraw(playerid, 186.000, 421.000, "100");
     PlayerTextDrawLetterSize(playerid, ArchHBE[playerid][23], 0.150, 0.699);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][23], 1);
     PlayerTextDrawColor(playerid, ArchHBE[playerid][23], 0xF5F7FAFF);
@@ -355,7 +355,7 @@ stock ARHUD_Create(playerid)
     PlayerTextDrawFont(playerid, ArchHBE[playerid][23], 1);
     PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][23], 1);
 
-    ArchHBE[playerid][24] = CreatePlayerTextDraw(playerid, 209.000, 439.000, "100");
+    ArchHBE[playerid][24] = CreatePlayerTextDraw(playerid, 209.000, 422.000, "100");
     PlayerTextDrawLetterSize(playerid, ArchHBE[playerid][24], 0.150, 0.699);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][24], 1);
     PlayerTextDrawColor(playerid, ArchHBE[playerid][24], 0xF5F7FAFF);
@@ -365,7 +365,7 @@ stock ARHUD_Create(playerid)
     PlayerTextDrawFont(playerid, ArchHBE[playerid][24], 1);
     PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][24], 1);
 
-    ArchHBE[playerid][25] = CreatePlayerTextDraw(playerid, 231.000, 439.000, "100");
+    ArchHBE[playerid][25] = CreatePlayerTextDraw(playerid, 231.000, 422.000, "100");
     PlayerTextDrawLetterSize(playerid, ArchHBE[playerid][25], 0.150, 0.699);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][25], 1);
     PlayerTextDrawColor(playerid, ArchHBE[playerid][25], 0xF5F7FAFF);
