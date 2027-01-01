@@ -58,7 +58,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_NameBar[playerid], 0.0, 1.55);
     PlayerTextDrawTextSize(playerid, Inv_NameBar[playerid], 242.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_NameBar[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_NameBar[playerid], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_NameBar[playerid], 0xD69E36FF);
     
     Inv_NameText[playerid] = CreatePlayerTextDraw(playerid, 189.0, 310.5, "Babe_Elboseng");
     PlayerTextDrawFont(playerid, Inv_NameText[playerid], 1);
@@ -79,7 +79,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_WeightFill[playerid], 0.0, 1.3);
     PlayerTextDrawTextSize(playerid, Inv_WeightFill[playerid], 350.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_WeightFill[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_WeightFill[playerid], 0xFFD000CC);
+    PlayerTextDrawBoxColor(playerid, Inv_WeightFill[playerid], 0xD69E36CC);
     
     Inv_WeightText[playerid] = CreatePlayerTextDraw(playerid, 376.0, 115.5, "1.20 / 20.00 KG");
     PlayerTextDrawFont(playerid, Inv_WeightText[playerid], 1);
@@ -92,7 +92,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][0] = CreatePlayerTextDraw(playerid, 250.0, 132.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][0], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][0], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][0], 296.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][0], 296.0, 165.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][0], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][0], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][0], 1);
@@ -102,7 +102,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][0], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][0], 296.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][0], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][0], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][0], 0xD69E36FF);
     
     Inv_SlotModel[playerid][0] = CreatePlayerTextDraw(playerid, 255.0, 133.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][0], 5);
@@ -125,7 +125,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][1] = CreatePlayerTextDraw(playerid, 301.0, 132.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][1], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][1], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][1], 347.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][1], 347.0, 165.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][1], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][1], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][1], 1);
@@ -135,7 +135,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][1], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][1], 347.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][1], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][1], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][1], 0xD69E36FF);
     
     Inv_SlotModel[playerid][1] = CreatePlayerTextDraw(playerid, 306.0, 133.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][1], 5);
@@ -158,7 +158,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][2] = CreatePlayerTextDraw(playerid, 352.0, 132.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][2], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][2], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][2], 398.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][2], 398.0, 165.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][2], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][2], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][2], 1);
@@ -168,7 +168,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][2], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][2], 398.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][2], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][2], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][2], 0xD69E36FF);
     
     Inv_SlotModel[playerid][2] = CreatePlayerTextDraw(playerid, 357.0, 133.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][2], 5);
@@ -191,7 +191,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][3] = CreatePlayerTextDraw(playerid, 403.0, 132.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][3], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][3], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][3], 449.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][3], 449.0, 165.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][3], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][3], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][3], 1);
@@ -201,7 +201,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][3], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][3], 449.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][3], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][3], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][3], 0xD69E36FF);
     
     Inv_SlotModel[playerid][3] = CreatePlayerTextDraw(playerid, 408.0, 133.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][3], 5);
@@ -224,7 +224,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][4] = CreatePlayerTextDraw(playerid, 454.0, 132.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][4], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][4], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][4], 500.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][4], 500.0, 165.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][4], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][4], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][4], 1);
@@ -234,7 +234,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][4], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][4], 500.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][4], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][4], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][4], 0xD69E36FF);
     
     Inv_SlotModel[playerid][4] = CreatePlayerTextDraw(playerid, 459.0, 133.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][4], 5);
@@ -257,7 +257,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][5] = CreatePlayerTextDraw(playerid, 250.0, 179.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][5], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][5], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][5], 296.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][5], 296.0, 212.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][5], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][5], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][5], 1);
@@ -267,7 +267,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][5], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][5], 296.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][5], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][5], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][5], 0xD69E36FF);
     
     Inv_SlotModel[playerid][5] = CreatePlayerTextDraw(playerid, 255.0, 180.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][5], 5);
@@ -290,7 +290,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][6] = CreatePlayerTextDraw(playerid, 301.0, 179.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][6], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][6], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][6], 347.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][6], 347.0, 212.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][6], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][6], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][6], 1);
@@ -300,7 +300,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][6], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][6], 347.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][6], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][6], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][6], 0xD69E36FF);
     
     Inv_SlotModel[playerid][6] = CreatePlayerTextDraw(playerid, 306.0, 180.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][6], 5);
@@ -323,7 +323,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][7] = CreatePlayerTextDraw(playerid, 352.0, 179.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][7], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][7], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][7], 398.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][7], 398.0, 212.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][7], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][7], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][7], 1);
@@ -333,7 +333,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][7], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][7], 398.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][7], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][7], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][7], 0xD69E36FF);
     
     Inv_SlotModel[playerid][7] = CreatePlayerTextDraw(playerid, 357.0, 180.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][7], 5);
@@ -356,7 +356,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][8] = CreatePlayerTextDraw(playerid, 403.0, 179.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][8], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][8], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][8], 449.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][8], 449.0, 212.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][8], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][8], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][8], 1);
@@ -366,7 +366,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][8], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][8], 449.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][8], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][8], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][8], 0xD69E36FF);
     
     Inv_SlotModel[playerid][8] = CreatePlayerTextDraw(playerid, 408.0, 180.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][8], 5);
@@ -389,7 +389,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][9] = CreatePlayerTextDraw(playerid, 454.0, 179.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][9], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][9], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][9], 500.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][9], 500.0, 212.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][9], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][9], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][9], 1);
@@ -399,7 +399,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][9], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][9], 500.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][9], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][9], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][9], 0xD69E36FF);
     
     Inv_SlotModel[playerid][9] = CreatePlayerTextDraw(playerid, 459.0, 180.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][9], 5);
@@ -422,7 +422,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][10] = CreatePlayerTextDraw(playerid, 250.0, 226.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][10], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][10], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][10], 296.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][10], 296.0, 259.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][10], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][10], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][10], 1);
@@ -432,7 +432,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][10], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][10], 296.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][10], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][10], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][10], 0xD69E36FF);
     
     Inv_SlotModel[playerid][10] = CreatePlayerTextDraw(playerid, 255.0, 227.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][10], 5);
@@ -455,7 +455,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][11] = CreatePlayerTextDraw(playerid, 301.0, 226.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][11], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][11], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][11], 347.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][11], 347.0, 259.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][11], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][11], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][11], 1);
@@ -465,7 +465,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][11], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][11], 347.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][11], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][11], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][11], 0xD69E36FF);
     
     Inv_SlotModel[playerid][11] = CreatePlayerTextDraw(playerid, 306.0, 227.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][11], 5);
@@ -488,7 +488,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][12] = CreatePlayerTextDraw(playerid, 352.0, 226.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][12], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][12], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][12], 398.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][12], 398.0, 259.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][12], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][12], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][12], 1);
@@ -498,7 +498,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][12], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][12], 398.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][12], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][12], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][12], 0xD69E36FF);
     
     Inv_SlotModel[playerid][12] = CreatePlayerTextDraw(playerid, 357.0, 227.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][12], 5);
@@ -521,7 +521,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][13] = CreatePlayerTextDraw(playerid, 403.0, 226.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][13], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][13], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][13], 449.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][13], 449.0, 259.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][13], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][13], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][13], 1);
@@ -531,7 +531,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][13], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][13], 449.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][13], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][13], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][13], 0xD69E36FF);
     
     Inv_SlotModel[playerid][13] = CreatePlayerTextDraw(playerid, 408.0, 227.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][13], 5);
@@ -554,7 +554,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][14] = CreatePlayerTextDraw(playerid, 454.0, 226.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][14], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][14], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][14], 500.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][14], 500.0, 259.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][14], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][14], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][14], 1);
@@ -564,7 +564,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][14], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][14], 500.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][14], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][14], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][14], 0xD69E36FF);
     
     Inv_SlotModel[playerid][14] = CreatePlayerTextDraw(playerid, 459.0, 227.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][14], 5);
@@ -587,7 +587,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][15] = CreatePlayerTextDraw(playerid, 250.0, 273.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][15], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][15], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][15], 296.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][15], 296.0, 306.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][15], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][15], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][15], 1);
@@ -597,7 +597,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][15], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][15], 296.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][15], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][15], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][15], 0xD69E36FF);
     
     Inv_SlotModel[playerid][15] = CreatePlayerTextDraw(playerid, 255.0, 274.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][15], 5);
@@ -620,7 +620,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][16] = CreatePlayerTextDraw(playerid, 301.0, 273.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][16], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][16], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][16], 347.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][16], 347.0, 306.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][16], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][16], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][16], 1);
@@ -630,7 +630,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][16], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][16], 347.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][16], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][16], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][16], 0xD69E36FF);
     
     Inv_SlotModel[playerid][16] = CreatePlayerTextDraw(playerid, 306.0, 274.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][16], 5);
@@ -653,7 +653,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][17] = CreatePlayerTextDraw(playerid, 352.0, 273.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][17], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][17], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][17], 398.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][17], 398.0, 306.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][17], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][17], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][17], 1);
@@ -663,7 +663,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][17], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][17], 398.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][17], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][17], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][17], 0xD69E36FF);
     
     Inv_SlotModel[playerid][17] = CreatePlayerTextDraw(playerid, 357.0, 274.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][17], 5);
@@ -686,7 +686,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][18] = CreatePlayerTextDraw(playerid, 403.0, 273.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][18], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][18], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][18], 449.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][18], 449.0, 306.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][18], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][18], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][18], 1);
@@ -696,7 +696,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][18], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][18], 449.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][18], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][18], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][18], 0xD69E36FF);
     
     Inv_SlotModel[playerid][18] = CreatePlayerTextDraw(playerid, 408.0, 274.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][18], 5);
@@ -719,7 +719,7 @@ stock InventoryUI_Create(playerid)
     Inv_SlotBG[playerid][19] = CreatePlayerTextDraw(playerid, 454.0, 273.0, "_");
     PlayerTextDrawFont(playerid, Inv_SlotBG[playerid][19], 1);
     PlayerTextDrawLetterSize(playerid, Inv_SlotBG[playerid][19], 0.0, 4.45);
-    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][19], 500.0, 0.0);
+    PlayerTextDrawTextSize(playerid, Inv_SlotBG[playerid][19], 500.0, 306.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBG[playerid][19], 1);
     PlayerTextDrawBoxColor(playerid, Inv_SlotBG[playerid][19], 0x1E1E1E99);
     PlayerTextDrawSetSelectable(playerid, Inv_SlotBG[playerid][19], 1);
@@ -729,7 +729,7 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawLetterSize(playerid, Inv_SlotBar[playerid][19], 0.0, 0.9);
     PlayerTextDrawTextSize(playerid, Inv_SlotBar[playerid][19], 500.0, 0.0);
     PlayerTextDrawUseBox(playerid, Inv_SlotBar[playerid][19], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][19], 0xFFD000FF);
+    PlayerTextDrawBoxColor(playerid, Inv_SlotBar[playerid][19], 0xD69E36FF);
     
     Inv_SlotModel[playerid][19] = CreatePlayerTextDraw(playerid, 459.0, 274.0, "");
     PlayerTextDrawFont(playerid, Inv_SlotModel[playerid][19], 5);
@@ -752,34 +752,34 @@ stock InventoryUI_Create(playerid)
     Inv_BtnAmount[playerid] = CreatePlayerTextDraw(playerid, 250.0, 326.0, "AMOUNT");
     PlayerTextDrawFont(playerid, Inv_BtnAmount[playerid], 1);
     PlayerTextDrawLetterSize(playerid, Inv_BtnAmount[playerid], 0.18, 1.15);
-    PlayerTextDrawTextSize(playerid, Inv_BtnAmount[playerid], 296.0, 15.0);
+    PlayerTextDrawTextSize(playerid, Inv_BtnAmount[playerid], 296.0, 341.0);
     PlayerTextDrawUseBox(playerid, Inv_BtnAmount[playerid], 1);
     PlayerTextDrawBoxColor(playerid, Inv_BtnAmount[playerid], 0x2B2B2BEE);
-    PlayerTextDrawColor(playerid, Inv_BtnAmount[playerid], 0xFFD000FF);
+    PlayerTextDrawColor(playerid, Inv_BtnAmount[playerid], 0xD69E36FF);
     PlayerTextDrawSetSelectable(playerid, Inv_BtnAmount[playerid], 1);
     
     Inv_BtnUse[playerid] = CreatePlayerTextDraw(playerid, 301.0, 326.0, "  USE");
     PlayerTextDrawFont(playerid, Inv_BtnUse[playerid], 1);
     PlayerTextDrawLetterSize(playerid, Inv_BtnUse[playerid], 0.18, 1.15);
-    PlayerTextDrawTextSize(playerid, Inv_BtnUse[playerid], 347.0, 15.0);
+    PlayerTextDrawTextSize(playerid, Inv_BtnUse[playerid], 347.0, 341.0);
     PlayerTextDrawUseBox(playerid, Inv_BtnUse[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_BtnUse[playerid], 0xFFD000EE);
+    PlayerTextDrawBoxColor(playerid, Inv_BtnUse[playerid], 0xD69E36EE);
     PlayerTextDrawColor(playerid, Inv_BtnUse[playerid], 0x111111FF);
     PlayerTextDrawSetSelectable(playerid, Inv_BtnUse[playerid], 1);
     
     Inv_BtnGive[playerid] = CreatePlayerTextDraw(playerid, 352.0, 326.0, " GIVE");
     PlayerTextDrawFont(playerid, Inv_BtnGive[playerid], 1);
     PlayerTextDrawLetterSize(playerid, Inv_BtnGive[playerid], 0.18, 1.15);
-    PlayerTextDrawTextSize(playerid, Inv_BtnGive[playerid], 398.0, 15.0);
+    PlayerTextDrawTextSize(playerid, Inv_BtnGive[playerid], 398.0, 341.0);
     PlayerTextDrawUseBox(playerid, Inv_BtnGive[playerid], 1);
-    PlayerTextDrawBoxColor(playerid, Inv_BtnGive[playerid], 0xD4AC0DEE);
+    PlayerTextDrawBoxColor(playerid, Inv_BtnGive[playerid], 0xD69E36EE);
     PlayerTextDrawColor(playerid, Inv_BtnGive[playerid], 0x111111FF);
     PlayerTextDrawSetSelectable(playerid, Inv_BtnGive[playerid], 1);
     
     Inv_BtnDrop[playerid] = CreatePlayerTextDraw(playerid, 403.0, 326.0, " DROP");
     PlayerTextDrawFont(playerid, Inv_BtnDrop[playerid], 1);
     PlayerTextDrawLetterSize(playerid, Inv_BtnDrop[playerid], 0.18, 1.15);
-    PlayerTextDrawTextSize(playerid, Inv_BtnDrop[playerid], 449.0, 15.0);
+    PlayerTextDrawTextSize(playerid, Inv_BtnDrop[playerid], 449.0, 341.0);
     PlayerTextDrawUseBox(playerid, Inv_BtnDrop[playerid], 1);
     PlayerTextDrawBoxColor(playerid, Inv_BtnDrop[playerid], 0xC0392BEE);
     PlayerTextDrawColor(playerid, Inv_BtnDrop[playerid], 0xFFFFFFFF);
@@ -788,7 +788,7 @@ stock InventoryUI_Create(playerid)
     Inv_BtnClose[playerid] = CreatePlayerTextDraw(playerid, 454.0, 326.0, "CLOSE");
     PlayerTextDrawFont(playerid, Inv_BtnClose[playerid], 1);
     PlayerTextDrawLetterSize(playerid, Inv_BtnClose[playerid], 0.18, 1.15);
-    PlayerTextDrawTextSize(playerid, Inv_BtnClose[playerid], 500.0, 15.0);
+    PlayerTextDrawTextSize(playerid, Inv_BtnClose[playerid], 500.0, 341.0);
     PlayerTextDrawUseBox(playerid, Inv_BtnClose[playerid], 1);
     PlayerTextDrawBoxColor(playerid, Inv_BtnClose[playerid], 0x1F1F1FEE);
     PlayerTextDrawColor(playerid, Inv_BtnClose[playerid], 0xFFFFFFFF);
@@ -885,7 +885,7 @@ stock InventoryUI_Render(playerid)
             PlayerTextDrawSetPreviewModel(playerid,Inv_SlotModel[playerid][i],InventoryData[playerid][slot][invModel]);
             PlayerTextDrawSetPreviewRot(playerid,Inv_SlotModel[playerid][i],-10.0,0.0,-15.0,1.0);
             PlayerTextDrawShow(playerid,Inv_SlotModel[playerid][i]);
-            PlayerTextDrawBoxColor(playerid,Inv_SlotBar[playerid][i],0xFFD000FF);
+            PlayerTextDrawBoxColor(playerid,Inv_SlotBar[playerid][i],0xD69E36FF);
         }
         else
         {
@@ -895,7 +895,7 @@ stock InventoryUI_Render(playerid)
             PlayerTextDrawBoxColor(playerid,Inv_SlotBar[playerid][i],0x25252599);
         }
         if(slot==InventoryUI_SelectedSlot[playerid])
-            PlayerTextDrawBoxColor(playerid,Inv_SlotBG[playerid][i],0xFFD00077);
+            PlayerTextDrawBoxColor(playerid,Inv_SlotBG[playerid][i],0xD69E3677);
         else
             PlayerTextDrawBoxColor(playerid,Inv_SlotBG[playerid][i],0x1E1E1E99);
     }
@@ -932,7 +932,7 @@ stock InventoryUI_Open(playerid)
     InventoryUI_Create(playerid);
     InventoryUI_OpenState[playerid]=true;
     InventoryUI_Render(playerid);
-    SelectTextDraw(playerid,0xFFD000FF);
+    SelectTextDraw(playerid,0xD69E36FF);
     return 1;
 }
 stock InventoryUI_SelectSlot(playerid,slot)
@@ -1034,13 +1034,13 @@ stock InventoryUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     if(!response)
     {
         InventoryUI_Render(playerid);
-        SelectTextDraw(playerid,0xFFD000FF);
+        SelectTextDraw(playerid,0xD69E36FF);
         return 1;
     }
     if(!InventoryUI_RequireSelection(playerid))
     {
         InventoryUI_Render(playerid);
-        SelectTextDraw(playerid,0xFFD000FF);
+        SelectTextDraw(playerid,0xD69E36FF);
         return 1;
     }
     new amount;
@@ -1051,7 +1051,7 @@ stock InventoryUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     InventoryUI_Amount[playerid]=amount;
     Info(playerid,"Jumlah untuk Drop diatur ke %d.",amount);
     InventoryUI_Render(playerid);
-    SelectTextDraw(playerid,0xFFD000FF);
+    SelectTextDraw(playerid,0xD69E36FF);
     return 1;
 }
 stock InventoryUI_Disconnect(playerid)

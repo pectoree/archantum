@@ -359,6 +359,7 @@ jobs:
             "gamemodes/arch.pwn",
             "gamemodes/BUATAN/PHONE_UI.pwn",
             "gamemodes/BUATAN/REGISTER_UI.pwn",
+            "gamemodes/BUATAN/INVENTORY_UI.pwn",
             "gamemodes/DATA/PROFILE.pwn",
             "gamemodes/DATA/DIALOG.pwn",
             "gamemodes/DATA/FUNCTION.pwn",
