@@ -62,6 +62,7 @@ public SV_VOID:OnPlayerActivationKeyRelease(SV_UINT:playerid,SV_UINT:keyid)
 }
 public OnPlayerConnect(playerid)
 {
+    SetPVarInt(playerid,"phone_call",INVALID_PLAYER_ID);
     if(SvGetVersion(playerid)==SV_NULL) SendClientMessage(playerid,-1,"Could not find plugin sampvoice.");
     else if(SvHasMicro(playerid)==SV_FALSE) SendClientMessage(playerid,-1,"The microphone could not be found.");
     else Voice_CreateLocalStream(playerid);

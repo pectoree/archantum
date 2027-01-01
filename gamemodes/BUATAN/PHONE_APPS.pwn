@@ -120,7 +120,7 @@ public PhoneApps_OnSubmit(playerid,playerdbid,factionid,kind)
     Info(playerid,"%s berhasil dikirim ke faction. Kredit telepon tersisa: %d.",kind==1?("Report"):("Ask"),pData[playerid][pPhoneCredit]);
     return 1;
 }
-stock PhoneApps_RequestReplyPermission(playerid,recordid)
+stock PhoneApps_ReplyAuth(playerid,recordid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]||pData[playerid][pFaction]<1||!pData[playerid][pOnDuty])
         return Error(playerid,"Untuk membalas, kamu harus anggota faction dan sedang On Duty.");
@@ -141,7 +141,7 @@ public PhoneApps_OnReplyPermission(playerid,playerdbid,recordid)
 public PhoneApps_OnReplySaved(playerid,playerdbid,recordid,ownerdb,factionid)
 {
     if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
-    if(mysql_errno(g_SQL)||mysql_affected_rows(g_SQL)<=0) return Error(playerid,"Balasan gagal disimpan. Periksa apakah laporan sudah ditutup.");
+    if(mysql_errno(g_SQL)||cache_affected_rows()<1) return Error(playerid,"Balasan gagal disimpan. Periksa apakah laporan sudah ditutup.");
     Info(playerid,"Balasan MyFaction berhasil dikirim.");
     foreach(new i:Player) if(IsPlayerConnected(i)&&pData[i][IsLoggedIn]&&pData[i][pID]==ownerdb)
     {
@@ -201,7 +201,7 @@ stock PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return PhoneApps_LoadInbox(playerid);
         new selected=PhoneAppsInboxSelected[playerid];
         if(selected<0||selected>=PhoneAppsInboxCount[playerid]) return PhoneApps_LoadInbox(playerid);
-        return PhoneApps_RequestReplyPermission(playerid,PhoneAppsInboxIds[playerid][selected]);
+        return PhoneApps_ReplyAuth(playerid,PhoneAppsInboxIds[playerid][selected]);
     }
     if(dialogid==PAPP_REPLY_INPUT)
     {
