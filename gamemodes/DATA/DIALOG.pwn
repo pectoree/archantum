@@ -15570,7 +15570,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         format(bankMenu,sizeof(bankMenu),"Check Balance\nTransfer Money\nPaycheck App");
                     else
                         format(bankMenu,sizeof(bankMenu),"Check Balance\nTransfer Money");
-                    ShowPlayerDialog(playerid,DIALOG_MBANK,DIALOG_STYLE_LIST,"{bab8a2}MBanking",bankMenu,"Select","Back");
+                    ShowPlayerDialog(playerid,DIALOG_MBANK,DIALOG_STYLE_LIST,"{bab8a2}Arch Dana",bankMenu,"Select","Back");
 				}
 				case 3:
 				{
@@ -15602,7 +15602,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					new radar[64];
 					if(pData[playerid][pRadarIns] < 1) radar = ""RED_E"Install";
 					else radar = ""LG_E"Terinstall";
-					format(string, sizeof(string),"Aplikasi\tStatus\n{7fffd4}Twitter ( 6Mb )\t%s\n{bab8a2}Gps ( 8Mb )\t%s\n{fcba03}Ads Of News Agency ( 3Mb )\t%s\n{ff4444}Fishing APK ( 5Mb )\t%s", twitter, gps, ads, radar);
+					format(string, sizeof(string),"Aplikasi\tStatus\n{7fffd4}Archwitter ( 6Mb )\t%s\n{bab8a2}Gps ( 8Mb )\t%s\n{fcba03}Ads Of News Agency ( 3Mb )\t%s\n{ff4444}Fishing APK ( 5Mb )\t%s", twitter, gps, ads, radar);
 					ShowPlayerDialog(playerid, DIALOG_APPSTORE, DIALOG_STYLE_TABLIST_HEADERS, "App Store",string,"Download","Back");
 				}
 				case 4:
@@ -15615,7 +15615,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					{
 						new str[128];
 						format(str, sizeof(str), "Set Username\nPost Message");
-						ShowPlayerDialog(playerid, TWITTER_MENU, DIALOG_STYLE_LIST, "Twitter Application", str, "Select", "No");
+						ShowPlayerDialog(playerid, TWITTER_MENU, DIALOG_STYLE_LIST, "Archwitter Application", str, "Select", "No");
 					}
 					else if(pData[playerid][pGpsIns] == 0 && pData[playerid][pTwtIns] == 0 && pData[playerid][pAonaIns] == 1)
 					{
@@ -15637,7 +15637,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					{
 						new str[128];
 						format(str, sizeof(str), "Set Username\nPost Message");
-						ShowPlayerDialog(playerid, TWITTER_MENU, DIALOG_STYLE_LIST, "Twitter Application", str, "Select", "No");
+						ShowPlayerDialog(playerid, TWITTER_MENU, DIALOG_STYLE_LIST, "Archwitter Application", str, "Select", "No");
 					}
 				}
 				case 5:
@@ -15646,13 +15646,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					{
 						new str[128];
 						format(str, sizeof(str), "Set Username\nPost Message");
-						ShowPlayerDialog(playerid, TWITTER_MENU, DIALOG_STYLE_LIST, "Twitter Application", str, "Select", "No");
+						ShowPlayerDialog(playerid, TWITTER_MENU, DIALOG_STYLE_LIST, "Archwitter Application", str, "Select", "No");
 					}
 					if(pData[playerid][pGpsIns] == 0 && pData[playerid][pTwtIns] == 1 && pData[playerid][pAonaIns] == 1)
 					{
 						new str[128];
 						format(str, sizeof(str), "Set Username\nPost Message");
-						ShowPlayerDialog(playerid, TWITTER_MENU, DIALOG_STYLE_LIST, "Twitter Application", str, "Select", "No");
+						ShowPlayerDialog(playerid, TWITTER_MENU, DIALOG_STYLE_LIST, "Archwitter Application", str, "Select", "No");
 					}
 					if(pData[playerid][pGpsIns] == 1 && pData[playerid][pTwtIns] == 0 && pData[playerid][pAonaIns] == 1)
 					{
@@ -15712,7 +15712,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 					if(pData[playerid][pPhoneCredit] <= 6) 
 						return Error(playerid, "Phone Credit Not Enaugh!");
 
-					SetTimerEx("DownloadTwitter", 10000, false, "i", playerid);
+					SetTimerEx("DownloadArchwitter", 10000, false, "i", playerid);
 					GameTextForPlayer(playerid, "Downloading...", 10000, 4);
 				}
 				case 1:
@@ -15763,11 +15763,11 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				{
 					new str[200];
 					format(str, sizeof(str), "{F6F6F6}You have "LB_E"%s {F6F6F6}in your bank account.", FormatMoney(pData[playerid][pBankMoney]));
-					ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""LB_E"MBanking", str, "Close", "");
+					ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX, ""LB_E"Arch Dana", str, "Close", "");
 				}
 				case 1:
 				{
-					ShowPlayerDialog(playerid, DIALOG_BANKREKENING, DIALOG_STYLE_INPUT, ""LB_E"MBanking", "Masukan jumlah uang:", "Transfer", "Cancel");
+					ShowPlayerDialog(playerid, DIALOG_BANKREKENING, DIALOG_STYLE_INPUT, ""LB_E"Arch Dana", "Masukan jumlah uang:", "Transfer", "Cancel");
 				}
 				case 2:
                 {
@@ -16576,13 +16576,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			{
 				case 0:
 				{
-					format(str, sizeof(str), "Username mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pTwittername]);
-					ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Twitter Name", str, "Yes", "No");
+					format(str, sizeof(str), "Username mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pArchwittername]);
+					ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Archwitter Name", str, "Yes", "No");
 				}
 				case 1:
 				{
 					format(str, sizeof(str), "Masukan text postingan yang akan dikirim:");
-					ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Twitter Post", str, "Yes", "No");
+					ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Archwitter Post", str, "Yes", "No");
 				}
 			}
 		}
@@ -16598,14 +16598,14 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			new str[254];
 			if(isnull(inputtext))
 			{
-				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nUsername mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pTwittername]);
-				ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Twitter Name", str, "Yes", "No");
+				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nUsername mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pArchwittername]);
+				ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Archwitter Name", str, "Yes", "No");
 				return 1;
 			}
 			if(strlen(inputtext) > 15)
 			{
-				format(str, sizeof(str), "ERROR: Panjang text tidak boleh lebih dari 15 character!\n\nUsername mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pTwittername]);
-				ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Twitter Name", str, "Yes", "No");
+				format(str, sizeof(str), "ERROR: Panjang text tidak boleh lebih dari 15 character!\n\nUsername mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pArchwittername]);
+				ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Archwitter Name", str, "Yes", "No");
 				return 1;
 			}
 
@@ -16613,7 +16613,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			
 			new query[512];
 			mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM players WHERE twittername = '%s'", inputtext);
-			mysql_tquery(g_SQL, query, "ChangeTwitterName", "ds", playerid, inputtext);
+			mysql_tquery(g_SQL, query, "ChangeArchwitterName", "ds", playerid, inputtext);
 		}
 		return 1;
 	}
@@ -16628,19 +16628,19 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			if(isnull(inputtext))
 			{
 				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nMasukan text postingan yang akan dikirim:");
-				ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Twitter Post", str, "Yes", "No");
+				ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Archwitter Post", str, "Yes", "No");
 				return 1;
 			}
-			if(!strcmp(pData[playerid][pTwittername], "None"))
+			if(!strcmp(pData[playerid][pArchwittername], "None"))
 			{
 				format(str, sizeof(str), "ERROR: Kamu belum mengatur username twitter mu!\n\nMasukan text postingan yang akan dikirim:");
-				ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Twitter Post", str, "Yes", "No");
+				ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Archwitter Post", str, "Yes", "No");
 				return 1;
 			}
 			if(strlen(inputtext) > 50)
 			{
 				format(str, sizeof(str), "ERROR: Panjang text tidak boleh lebih dari 50 character!\n\nMasukan text postingan yang akan dikirim:");
-				ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Twitter Post", str, "Yes", "No");
+				ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Archwitter Post", str, "Yes", "No");
 				return 1;
 			}
 
@@ -16652,7 +16652,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				{
 					if(pData[i][pPhone] != 0 && pData[i][pUsePhone] != 0)
 					{
-						SendClientMessageEx(i, COLOR_WHITEP, ""LB_E"[TWITTER] @%s: %s", pData[playerid][pTwittername], inputtext);
+						SendClientMessageEx(i, COLOR_WHITEP, ""LB_E"[TWITTER] @%s: %s", pData[playerid][pArchwittername], inputtext);
 					}
 				}
 			}
