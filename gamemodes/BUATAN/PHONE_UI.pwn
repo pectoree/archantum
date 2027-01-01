@@ -1,5 +1,5 @@
 // Archantum Phone launcher, persistent installs and SMS inbox.
-#define PHONE_UI_MAIN 0x7E30
+#define PHONE_UI_MAIN 0x7E37
 #define PHONE_UI_CALL_NUMBER 0x7E31
 #define PHONE_UI_SMS_LIST 0x7E32
 #define PHONE_UI_SMS_DETAIL 0x7E33

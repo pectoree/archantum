@@ -389,10 +389,18 @@ function AssignPlayerData(playerid)
 
 function OnPlayerRegister(playerid)
 {
+	if(!IsPlayerConnected(playerid)) return 1;
 	if(pData[playerid][IsLoggedIn] == true)
 		return Error(playerid, "You already logged in!");
-		
-	pData[playerid][pID] = cache_insert_id();
+
+	new insertedId=cache_insert_id();
+	if(insertedId<1)
+	{
+		DeletePVar(playerid,"NewCharFirstSpawnPending");
+		RegisterUI_Show(playerid);
+		return Error(playerid,"Character registration failed. Please retry.");
+	}
+	pData[playerid][pID] = insertedId;
 	new profileSerial = (pData[playerid][pID] % 90000) + 10000;
 	format(pData[playerid][pArchIdNo], 8, "%05d", profileSerial);
 	new profileQuery[160];
@@ -433,6 +441,12 @@ function OnPlayerRegister(playerid)
 	
 	SetSpawnInfo(playerid, NO_TEAM, 0, pData[playerid][pPosX], pData[playerid][pPosY], pData[playerid][pPosZ], pData[playerid][pPosA], 0, 0, 0, 0, 0, 0);
 	SpawnPlayer(playerid);
+	if(GetPVarInt(playerid,"NewCharFirstSpawnPending")==1)
+	{
+		DeletePVar(playerid,"NewCharFirstSpawnPending");
+		ShowPlayerDialog(playerid,DIALOG_FIRST_SPAWN,DIALOG_STYLE_LIST,
+			"First Spawn","Market Station\nUnity Station\nGlen Park","Select","Cancel");
+	}
 
 	LoadLunarSystem(playerid);
 

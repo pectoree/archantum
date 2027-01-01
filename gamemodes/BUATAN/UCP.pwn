@@ -96,24 +96,33 @@ function SpawnUcpCharacter(playerid)
 MySQL_CheckCharacterCreate(playerid, const charname[])
 {
 	new query[524];
-	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM players WHERE username = '%s'", charname);
+	mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM players WHERE username = '%e' LIMIT 1", charname);
 	mysql_tquery(g_SQL, query, "CheckCharacterCreate", "ds", playerid, charname);
 	return 1;
 }
 
 function CheckCharacterCreate(playerid, const charname[])
 {
+	if(!IsPlayerConnected(playerid)) return 1;
+	if(mysql_errno(g_SQL))
+	{
+		DeletePVar(playerid,"NewCharFirstSpawnPending");
+		Error(playerid,"Database check failed. Please enter the character name again.");
+		RegisterUI_Show(playerid);
+		return 1;
+	}
 	if(cache_num_rows())
 	{
-		new lstring[524];
-		format(lstring, sizeof(lstring), ""WHITE_E"Contoh Nama: Steven_Dreschler, Nick_Raymond, dll.\n\n"RED_E"ERROR: "WHITE_E"Akun dengan nama %s sudah pernah mendaftar!\n\nMasukan nama character yang ingin kamu buat:", charname);
-		ShowPlayerDialog(playerid, UCP_CHARACTER_CREATE, DIALOG_STYLE_INPUT, "Create Character", lstring, "Create", "Cancel");
+		DeletePVar(playerid,"NewCharFirstSpawnPending");
+		Error(playerid,"The character name %s is already registered.",charname);
+		RegisterUI_Show(playerid);
+		return ShowPlayerDialog(playerid,REGISTER_UI_NAME_DIALOG,DIALOG_STYLE_INPUT,
+			"Character Name","That name is already in use. Enter another First_Last name:","Save","Back");
 	}
 	else
 	{
 		new query[842], PlayerIP[16], country[MAX_COUNTRY_LENGTH], city[MAX_CITY_LENGTH];
 		GetPlayerName(playerid, pData[playerid][pUcp], MAX_PLAYER_NAME);
-
 		SetPlayerName(playerid, charname);
 		GetPlayerName(playerid, pData[playerid][pName], MAX_PLAYER_NAME);
 		GetPlayerIp(playerid, PlayerIP, sizeof(PlayerIP));
