@@ -252,7 +252,9 @@ function HarvestPlant(playerid)
 				ClearAnimations(playerid);
 				StopLoopingAnim(playerid);
 				SetPlayerSpecialAction(playerid, 0);
-				return Error(playerid, overFarmLimit ? "Muatan hasil Farm sudah mencapai batas 60 kg. Keluarkan hasil panen dahulu." : "Inventory penuh atau berat umum melebihi kapasitas 80 kg. Tanaman belum dipanen.");
+				if(overFarmLimit)
+                    return Error(playerid,"Muatan hasil Farm sudah mencapai batas 60 kg. Keluarkan hasil panen dahulu.");
+                return Error(playerid,"Inventory penuh atau berat umum melebihi kapasitas 80 kg. Tanaman belum dipanen.");
 			}
 			if(Inventory_Add(playerid, harvestItem, harvestModel, kg) == -1)
 			{
