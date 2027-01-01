@@ -1050,6 +1050,14 @@ CMD:spec(playerid, params[])
     return SpecUI_SetTarget(playerid, otherid);
 }
 
+CMD:unspec(playerid, params[])
+{
+    #pragma unused params
+    if(pData[playerid][pAdmin] < 1 && pData[playerid][pHelper] < 2)
+        return PermissionError(playerid);
+    return SpecUI_Stop(playerid);
+}
+
 CMD:overdosespec(playerid, params[])
 {
     if(pData[playerid][pAdmin] < 1)

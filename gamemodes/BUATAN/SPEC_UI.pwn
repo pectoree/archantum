@@ -332,8 +332,9 @@ stock SpecUI_SetTarget(playerid,targetid)
     if(pData[playerid][pAdmin]<pData[targetid][pAdmin])
         return Error(playerid,"Kamu tidak dapat spectate admin dengan level lebih tinggi.");
 
+    new bool:wasSpectating=(GetPlayerState(playerid)==PLAYER_STATE_SPECTATING);
     new oldtarget=pData[playerid][pSpec];
-    if(GetPlayerState(playerid)!=PLAYER_STATE_SPECTATING)
+    if(!wasSpectating)
     {
         GetPlayerPos(playerid,pData[playerid][pPosX],pData[playerid][pPosY],pData[playerid][pPosZ]);
         GetPlayerFacingAngle(playerid,pData[playerid][pPosA]);
@@ -354,7 +355,7 @@ stock SpecUI_SetTarget(playerid,targetid)
     else
         PlayerSpectatePlayer(playerid,targetid);
 
-    if(oldtarget!=targetid||GetPlayerState(playerid)!=PLAYER_STATE_SPECTATING)
+    if(!wasSpectating||oldtarget!=targetid)
         pData[targetid][playerSpectated]++;
     pData[playerid][pSpec]=targetid;
     SpecUI_Show(playerid);
@@ -437,10 +438,14 @@ hook OnPlayerDisconnect(playerid,reason)
         if(viewer!=playerid&&pData[viewer][pSpec]==playerid)
             SpecUI_Stop(viewer);
     }
+    new targetid=pData[playerid][pSpec];
+    if(targetid>=0&&targetid<MAX_PLAYERS&&IsPlayerConnected(targetid)&&pData[targetid][playerSpectated]>0)
+        pData[targetid][playerSpectated]--;
     if(SpecUI_Timer[playerid]>0) KillTimer(SpecUI_Timer[playerid]);
     SpecUI_Timer[playerid]=0;
     SpecUI_Open[playerid]=false;
     SpecUI_Created[playerid]=false;
     pData[playerid][pSpec]=-1;
+    pData[playerid][playerSpectated]=0;
     return 1;
 }
