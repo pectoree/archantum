@@ -1,0 +1,249 @@
+/* 
+    Author : Sambabee
+    YT : https://youtube.com/@sambabee?si=V-0PdwSzYgLsntSI
+    Discord : https://discord.gg/6qSperUkKC
+*/
+
+new PlayerText: WARGABARUSAMBABEE[MAX_PLAYERS][24];
+
+WARGABARUSAMBABEE[playerid][0] = CreatePlayerTextDraw(playerid, 405.000, 386.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][0], 214.000, 58.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][0], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][0], -849584897);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][0], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][0], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][0], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][0], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][0], 1);
+
+WARGABARUSAMBABEE[playerid][1] = CreatePlayerTextDraw(playerid, 400.000, 383.799, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][1], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][1], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][1], -849584897);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][1], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][1], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][1], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][1], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][1], 1);
+
+WARGABARUSAMBABEE[playerid][2] = CreatePlayerTextDraw(playerid, 400.000, 433.299, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][2], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][2], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][2], -849584897);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][2], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][2], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][2], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][2], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][2], 1);
+
+WARGABARUSAMBABEE[playerid][3] = CreatePlayerTextDraw(playerid, 613.000, 433.299, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][3], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][3], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][3], -849584897);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][3], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][3], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][3], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][3], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][3], 1);
+
+WARGABARUSAMBABEE[playerid][4] = CreatePlayerTextDraw(playerid, 613.000, 383.799, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][4], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][4], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][4], -849584897);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][4], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][4], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][4], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][4], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][4], 1);
+
+WARGABARUSAMBABEE[playerid][5] = CreatePlayerTextDraw(playerid, 402.000, 390.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][5], 219.199, 51.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][5], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][5], -849584897);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][5], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][5], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][5], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][5], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][5], 1);
+
+WARGABARUSAMBABEE[playerid][6] = CreatePlayerTextDraw(playerid, 405.000, 366.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][6], 57.000, 18.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][6], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][6], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][6], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][6], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][6], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][6], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][6], 1);
+
+WARGABARUSAMBABEE[playerid][7] = CreatePlayerTextDraw(playerid, 400.000, 363.898, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][7], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][7], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][7], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][7], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][7], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][7], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][7], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][7], 1);
+
+WARGABARUSAMBABEE[playerid][8] = CreatePlayerTextDraw(playerid, 400.000, 373.000, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][8], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][8], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][8], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][8], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][8], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][8], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][8], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][8], 1);
+
+WARGABARUSAMBABEE[playerid][9] = CreatePlayerTextDraw(playerid, 457.000, 373.000, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][9], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][9], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][9], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][9], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][9], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][9], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][9], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][9], 1);
+
+WARGABARUSAMBABEE[playerid][10] = CreatePlayerTextDraw(playerid, 457.000, 363.890, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][10], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][10], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][10], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][10], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][10], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][10], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][10], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][10], 1);
+
+WARGABARUSAMBABEE[playerid][11] = CreatePlayerTextDraw(playerid, 401.600, 370.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][11], 63.700, 9.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][11], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][11], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][11], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][11], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][11], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][11], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][11], 1);
+
+WARGABARUSAMBABEE[playerid][12] = CreatePlayerTextDraw(playerid, 434.000, 369.000, "Warga Baru");
+PlayerTextDrawLetterSize(playerid, WARGABARUSAMBABEE[playerid][12], 0.180, 1.098);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][12], 2);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][12], -1);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][12], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][12], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][12], 150);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][12], 1);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][12], 1);
+
+WARGABARUSAMBABEE[playerid][13] = CreatePlayerTextDraw(playerid, 510.000, 399.000, "Kamu harus menunggu sampai waktu rehabilitasmu selesai, Kamu");
+PlayerTextDrawLetterSize(playerid, WARGABARUSAMBABEE[playerid][13], 0.170, 0.898);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][13], 2);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][13], -1);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][13], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][13], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][13], 150);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][13], 1);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][13], 1);
+
+WARGABARUSAMBABEE[playerid][14] = CreatePlayerTextDraw(playerid, 510.000, 406.000, "tidak dapat menggunakan benda tajam ataupun senjata selama");
+PlayerTextDrawLetterSize(playerid, WARGABARUSAMBABEE[playerid][14], 0.170, 0.898);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][14], 2);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][14], -1);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][14], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][14], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][14], 150);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][14], 1);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][14], 1);
+
+WARGABARUSAMBABEE[playerid][15] = CreatePlayerTextDraw(playerid, 510.000, 414.000, "kamu masih dalam rehabilitas. Pastikan kamu sudah membaca");
+PlayerTextDrawLetterSize(playerid, WARGABARUSAMBABEE[playerid][15], 0.170, 0.898);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][15], 2);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][15], -1);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][15], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][15], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][15], 150);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][15], 1);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][15], 1);
+
+WARGABARUSAMBABEE[playerid][16] = CreatePlayerTextDraw(playerid, 510.000, 421.000, "semua panduan warga baru di discord.");
+PlayerTextDrawLetterSize(playerid, WARGABARUSAMBABEE[playerid][16], 0.170, 0.898);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][16], 2);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][16], -1);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][16], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][16], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][16], 150);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][16], 1);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][16], 1);
+
+WARGABARUSAMBABEE[playerid][17] = CreatePlayerTextDraw(playerid, 471.000, 366.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][17], 110.000, 18.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][17], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][17], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][17], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][17], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][17], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][17], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][17], 1);
+
+WARGABARUSAMBABEE[playerid][18] = CreatePlayerTextDraw(playerid, 466.000, 363.898, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][18], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][18], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][18], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][18], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][18], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][18], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][18], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][18], 1);
+
+WARGABARUSAMBABEE[playerid][19] = CreatePlayerTextDraw(playerid, 466.000, 373.200, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][19], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][19], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][19], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][19], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][19], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][19], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][19], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][19], 1);
+
+WARGABARUSAMBABEE[playerid][20] = CreatePlayerTextDraw(playerid, 576.000, 373.200, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][20], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][20], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][20], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][20], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][20], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][20], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][20], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][20], 1);
+
+WARGABARUSAMBABEE[playerid][21] = CreatePlayerTextDraw(playerid, 576.000, 363.799, "LD_BEAT:chit");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][21], 10.000, 13.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][21], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][21], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][21], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][21], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][21], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][21], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][21], 1);
+
+WARGABARUSAMBABEE[playerid][22] = CreatePlayerTextDraw(playerid, 467.700, 370.000, "LD_SPAC:white");
+PlayerTextDrawTextSize(playerid, WARGABARUSAMBABEE[playerid][22], 116.598, 8.000);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][22], 1);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][22], 255);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][22], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][22], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][22], 255);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][22], 4);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][22], 1);
+
+WARGABARUSAMBABEE[playerid][23] = CreatePlayerTextDraw(playerid, 525.000, 370.398, "5 Hari 22 Jam 24 Menit 30 Detik");
+PlayerTextDrawLetterSize(playerid, WARGABARUSAMBABEE[playerid][23], 0.170, 0.898);
+PlayerTextDrawAlignment(playerid, WARGABARUSAMBABEE[playerid][23], 2);
+PlayerTextDrawColor(playerid, WARGABARUSAMBABEE[playerid][23], -1);
+PlayerTextDrawSetShadow(playerid, WARGABARUSAMBABEE[playerid][23], 0);
+PlayerTextDrawSetOutline(playerid, WARGABARUSAMBABEE[playerid][23], 0);
+PlayerTextDrawBackgroundColor(playerid, WARGABARUSAMBABEE[playerid][23], 150);
+PlayerTextDrawFont(playerid, WARGABARUSAMBABEE[playerid][23], 1);
+PlayerTextDrawSetProportional(playerid, WARGABARUSAMBABEE[playerid][23], 1);
+
+
