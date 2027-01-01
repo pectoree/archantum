@@ -1338,6 +1338,7 @@ main()
 #include "DISCORD\DFUNCTIONS.pwn"
 #include "BUATAN\AREA.pwn"
 #include "DATA\TEXTDRAW.pwn"
+#include "DATA\ARHUD.pwn"
 
 //---------[ Textdraw ]----------
 
@@ -3124,6 +3125,8 @@ public PDialog_OnPlayerConnect(playerid)
 	FishRadar_OnPlayerConnect(playerid);
 	ResetVariables(playerid);
 	CreatePlayerTextDraws(playerid);
+    ARHUD_Reset(playerid);
+    ARHUD_Create(playerid);
 	LoginUI_Create(playerid);
     Paytoll_CreatePlayerUI(playerid);
 	TextDrawShowForPlayer(playerid, TextDate);
@@ -3412,64 +3415,9 @@ SetPlayerSpawn(playerid)
 		else
 		{
 			SetPlayerColor(playerid, COLOR_WHITE);
-			if(pData[playerid][pHBEMode] == 1) //simple
-			{
-				PlayerTextDrawHide(playerid, MthirstBOX[playerid]);
-				PlayerTextDrawHide(playerid, MhungerBOX[playerid]);
-				PlayerTextDrawHide(playerid, MhungerSTR[playerid]);
-				PlayerTextDrawHide(playerid, MthirstSTR[playerid]);
-				PlayerTextDrawHide(playerid, MpidSTR[playerid]);
-				PlayerTextDrawHide(playerid, MpmoneySTR[playerid]);
-				PlayerTextDrawHide(playerid, MpgoldSTR[playerid]);
-				PlayerTextDrawHide(playerid, MpnameSTR[playerid]);
-				PlayerTextDrawHide(playerid, StressHudBox[playerid]);
-				PlayerTextDrawHide(playerid, StressHudSTR[playerid]);
-				PlayerTextDrawHide(playerid, StressHudLabel[playerid]);
-				PlayerTextDrawHide(playerid, StressHudIcon[playerid]);
-				for(new txd; txd < 14; txd++) TextDrawHideForPlayer(playerid, ModernHBE[txd]);
-				for(new txd; txd < 11; txd++)
-				{
-					TextDrawShowForPlayer(playerid, FivemHBEV2[txd]);
-				}
-				PlayerTextDrawShow(playerid, FHHealthBar[playerid]);
-				PlayerTextDrawShow(playerid, FHArmorBar[playerid]);
-				PlayerTextDrawShow(playerid, FHHungerBar[playerid]);
-				PlayerTextDrawShow(playerid, FHThirstBar[playerid]);
-				PlayerTextDrawShow(playerid, FHBurgerIcon[playerid]);
-				PlayerTextDrawShow(playerid, FHDrinkIcon[playerid]);
-				PlayerTextDrawShow(playerid, FHHealthIcon[playerid]);
-				PlayerTextDrawShow(playerid, FHArmorIcon[playerid]);
-				PlayerTextDrawShow(playerid, FHStressBG[playerid]);
-				PlayerTextDrawShow(playerid, FHStressBar[playerid]);
-				PlayerTextDrawShow(playerid, FHStressIcon[playerid]);
-			}
-			if(pData[playerid][pHBEMode] == 2) //modern
-			{
-				for(new txd; txd < 11; txd++) TextDrawHideForPlayer(playerid, FivemHBEV2[txd]);
-				PlayerTextDrawHide(playerid, FHStressBG[playerid]);
-				PlayerTextDrawHide(playerid, FHStressBar[playerid]);
-				PlayerTextDrawHide(playerid, FHStressIcon[playerid]);
-				PlayerTextDrawShow(playerid, MthirstBOX[playerid]);
-				PlayerTextDrawShow(playerid, MhungerBOX[playerid]);
-				PlayerTextDrawShow(playerid, MhungerSTR[playerid]);
-				PlayerTextDrawShow(playerid, MthirstSTR[playerid]);
-				PlayerTextDrawShow(playerid, MpidSTR[playerid]);
-				PlayerTextDrawShow(playerid, MpmoneySTR[playerid]);
-				PlayerTextDrawShow(playerid, MpgoldSTR[playerid]);
-				PlayerTextDrawShow(playerid, StressHudBox[playerid]);
-				PlayerTextDrawShow(playerid, StressHudSTR[playerid]);
-				// Stress percent is centered inside the bar, matching hunger and thirst.
-				PlayerTextDrawShow(playerid, StressHudIcon[playerid]);
-				PlayerTextDrawShow(playerid, MpnameSTR[playerid]);
-				for(new txd; txd < 14; txd++)
-				{
-					TextDrawShowForPlayer(playerid, ModernHBE[txd]);
-				}
-			}
-			else
-			{
-				
-			}
+			ARHUD_HideLegacy(playerid);
+            if(pData[playerid][pHBEMode]>0) ARHUD_Show(playerid);
+            else ARHUD_Hide(playerid);
 			for(new txd; txd < 4; txd++)
 			{
 				TextDrawShowForPlayer(playerid, REALITYTD[txd]);
@@ -6128,6 +6076,7 @@ public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
 		
         HidePlayerProgressBar(playerid, pData[playerid][fuelbar]);
         HidePlayerProgressBar(playerid, pData[playerid][damagebar]);
+        ARHUD_HideSpeed(playerid);
 	}
 	else if(newstate == PLAYER_STATE_DRIVER)
     {
@@ -6210,36 +6159,9 @@ public EVF_OnPlayerStateChange(playerid, newstate, oldstate)
         {
             Info(playerid, "Anda tidak memiliki surat izin mengemudi, berhati-hatilah.");
         }
-		if(pData[playerid][pHBEMode] == 1)
-		{
-			PlayerTextDrawShow(playerid, FVLocationStr[playerid]);
-			PlayerTextDrawShow(playerid, FVFuelStr[playerid]);
-			PlayerTextDrawShow(playerid, FVSpeedStr[playerid]);
-			for(new txd; txd < 3; txd++)
-			{
-				TextDrawShowForPlayer(playerid, FivemVehicle[txd]);
-			}
-			TextDrawShowForPlayer(playerid, FVTimeStr);
-		}
-		else if(pData[playerid][pHBEMode] == 2)
-		{
-			PlayerTextDrawShow(playerid, MVhealthTD[playerid]);
-			PlayerTextDrawShow(playerid, MVfuelTD[playerid]);
-			PlayerTextDrawShow(playerid, MVfuelStr[playerid]);
-			PlayerTextDrawShow(playerid, MVhealthStr[playerid]);
-			PlayerTextDrawShow(playerid, MVkompasTD[playerid]);
-			PlayerTextDrawShow(playerid, MVlockTD[playerid]);
-			PlayerTextDrawShow(playerid, MVnameTD[playerid]);
-			PlayerTextDrawShow(playerid, MVspeedTD[playerid]);
-			for(new txd; txd < 15; txd++)
-			{
-				TextDrawShowForPlayer(playerid, MVehicleSpd[txd]);
-			}
-		}
-		else
-		{
-		
-		}
+		if(pData[playerid][pHBEMode]>0) ARHUD_ShowSpeed(playerid);
+        else ARHUD_HideSpeed(playerid);
+        ARHUD_HideLegacySpeed(playerid);
 		new Float:health;
         GetVehicleHealth(GetPlayerVehicleID(playerid), health);
         VehicleHealthSecurityData[GetPlayerVehicleID(playerid)] = health;
@@ -6622,6 +6544,7 @@ public EVF_OnVehicleSpawn(vehicleid)
 
 ptask PlayerVehicleUpdate[200](playerid)
 {
+    if(GetPlayerState(playerid)==PLAYER_STATE_DRIVER) ARHUD_UpdateSpeed(playerid);
 	new vehicleid = GetPlayerVehicleID(playerid);
 	if(IsValidVehicle(vehicleid))
 	{
@@ -6838,6 +6761,7 @@ stock ModifyVehicleSpeed(vehicleid,mph) //Miles Per Hour
 
 ptask PlayerUpdate[999](playerid)
 {
+    ARHUD_Update(playerid);
 	//Anti-Cheat Vehicle health hack
 	for(new v, j = GetVehiclePoolSize(); v <= j; v++) if(GetVehicleModel(v))
     {

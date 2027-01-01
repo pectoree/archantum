@@ -11,8 +11,8 @@ new Text:REALITYTD[4];
 
 new TD_Random_Messages_Intro[ ][ ] =
 {
-	"~b~rchantum",
-	"~w~rchantum"
+	"~y~AR~w~CHANTUM",
+	"~w~ARCHANTUM"
 };
 
 function TDUpdates()
@@ -1478,10 +1478,10 @@ CreateTextDraw()
 	TextDrawColor(TextTime, 0xFFFFFFFF);
 	
 	//Server Name
-	SOIRP_TXD = TextDrawCreate(25.777742, 421.119964, "~y~Relative ~w~Roleplay");
+	SOIRP_TXD = TextDrawCreate(25.777742, 421.119964, "~y~ARCHANTUM ~w~ROLEPLAY");
 	TextDrawLetterSize(SOIRP_TXD, 0.269998, 1.405864);
 	TextDrawAlignment(SOIRP_TXD, 1);
-	TextDrawColor(SOIRP_TXD, 0xFF0000FF);
+	TextDrawColor(SOIRP_TXD, 0xD69E36FF);
 	TextDrawSetShadow(SOIRP_TXD, 0);
 	TextDrawSetOutline(SOIRP_TXD, 1);
 	TextDrawBackgroundColor(SOIRP_TXD, 0x000000FF);

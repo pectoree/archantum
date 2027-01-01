@@ -408,7 +408,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				}
 				case 2:
 				{	
-					ShowPlayerDialog(playerid, DIALOG_HBEMODE, DIALOG_STYLE_LIST, "HBE Mode", ""LG_E"Simple\n"LG_E"Modern\n"RED_E"Disable", "Set", "Close");
+					ShowPlayerDialog(playerid, DIALOG_HBEMODE, DIALOG_STYLE_LIST, "HUD Mode", ""LG_E"Archantum HUD\n"RED_E"Disable", "Set", "Close");
 				}
 				case 3:
 				{
@@ -473,184 +473,18 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	}
 	if(dialogid == DIALOG_HBEMODE)
 	{
-		if(response)
+		if(!response) return 1;
+		if(listitem==0)
 		{
-			switch(listitem)
-			{
-				case 0:
-				{
-					PlayerTextDrawHide(playerid, MthirstBOX[playerid]);
-					PlayerTextDrawHide(playerid, MhungerBOX[playerid]);
-					PlayerTextDrawHide(playerid, MhungerSTR[playerid]);
-					PlayerTextDrawHide(playerid, MthirstSTR[playerid]);
-					PlayerTextDrawHide(playerid, MpidSTR[playerid]);
-					PlayerTextDrawHide(playerid, MpmoneySTR[playerid]);
-					PlayerTextDrawHide(playerid, MpgoldSTR[playerid]);
-					PlayerTextDrawHide(playerid, MpnameSTR[playerid]);
-					PlayerTextDrawHide(playerid, StressHudBox[playerid]);
-					PlayerTextDrawHide(playerid, StressHudSTR[playerid]);
-					PlayerTextDrawHide(playerid, StressHudLabel[playerid]);
-					PlayerTextDrawHide(playerid, StressHudIcon[playerid]);
-					for(new txd; txd < 14; txd++)
-					{
-						TextDrawHideForPlayer(playerid, ModernHBE[txd]);
-					}
-
-					PlayerTextDrawHide(playerid, MVhealthTD[playerid]);
-					PlayerTextDrawHide(playerid, MVfuelTD[playerid]);
-					PlayerTextDrawHide(playerid, MVfuelStr[playerid]);
-					PlayerTextDrawHide(playerid, MVhealthStr[playerid]);
-					PlayerTextDrawHide(playerid, MVhealthStr[playerid]);
-					PlayerTextDrawHide(playerid, MVEngineOnTD[playerid]);
-					PlayerTextDrawHide(playerid, MVEngineOffTD[playerid]);
-					PlayerTextDrawHide(playerid, MVkompasTD[playerid]);
-					PlayerTextDrawHide(playerid, MVlockTD[playerid]);
-					PlayerTextDrawHide(playerid, MVnameTD[playerid]);
-					PlayerTextDrawHide(playerid, MVspeedTD[playerid]);
-					for(new txd; txd < 15; txd++)
-					{
-						TextDrawHideForPlayer(playerid, MVehicleSpd[txd]);
-					}
-					
-					pData[playerid][pHBEMode] = 1;
-					
-					for(new txd; txd < 11; txd++)
-					{
-						TextDrawShowForPlayer(playerid, FivemHBEV2[txd]);
-					}
-					PlayerTextDrawShow(playerid, FHHealthBar[playerid]);
-					PlayerTextDrawShow(playerid, FHArmorBar[playerid]);
-					PlayerTextDrawShow(playerid, FHHungerBar[playerid]);
-					PlayerTextDrawShow(playerid, FHThirstBar[playerid]);
-					PlayerTextDrawShow(playerid, FHBurgerIcon[playerid]);
-					PlayerTextDrawShow(playerid, FHDrinkIcon[playerid]);
-					PlayerTextDrawShow(playerid, FHHealthIcon[playerid]);
-					PlayerTextDrawShow(playerid, FHArmorIcon[playerid]);
-
-					PlayerTextDrawShow(playerid, FHStressBG[playerid]);
-
-					PlayerTextDrawShow(playerid, FHStressBar[playerid]);
-
-					PlayerTextDrawShow(playerid, FHStressIcon[playerid]);
-
-
-					TextDrawShowForPlayer(playerid, TextDate);
-					TextDrawShowForPlayer(playerid, TextTime);
-				}
-				case 1:
-				{
-					for(new txd; txd < 11; txd++)
-					{
-						TextDrawHideForPlayer(playerid, FivemHBEV2[txd]);
-					}
-					PlayerTextDrawHide(playerid, FHHealthBar[playerid]);
-					PlayerTextDrawHide(playerid, FHArmorBar[playerid]);
-					PlayerTextDrawHide(playerid, FHHungerBar[playerid]);
-					PlayerTextDrawHide(playerid, FHThirstBar[playerid]);
-					PlayerTextDrawHide(playerid, FHBurgerIcon[playerid]);
-					PlayerTextDrawHide(playerid, FHDrinkIcon[playerid]);
-					PlayerTextDrawHide(playerid, FHHealthIcon[playerid]);
-					PlayerTextDrawHide(playerid, FHArmorIcon[playerid]);
-					
-					PlayerTextDrawHide(playerid, FHStressBG[playerid]);
-					
-					PlayerTextDrawHide(playerid, FHStressBar[playerid]);
-					
-					PlayerTextDrawHide(playerid, FHStressIcon[playerid]);
-					
-					pData[playerid][pHBEMode] = 2;
-
-					PlayerTextDrawShow(playerid, MthirstBOX[playerid]);
-					PlayerTextDrawShow(playerid, MhungerBOX[playerid]);
-					PlayerTextDrawShow(playerid, MhungerSTR[playerid]);
-					PlayerTextDrawShow(playerid, MthirstSTR[playerid]);
-					PlayerTextDrawShow(playerid, MpidSTR[playerid]);
-					PlayerTextDrawShow(playerid, MpmoneySTR[playerid]);
-					PlayerTextDrawShow(playerid, MpgoldSTR[playerid]);
-					PlayerTextDrawShow(playerid, MpnameSTR[playerid]);
-					PlayerTextDrawShow(playerid, StressHudBox[playerid]);
-					PlayerTextDrawShow(playerid, StressHudSTR[playerid]);
-					PlayerTextDrawShow(playerid, StressHudIcon[playerid]);
-					for(new txd; txd < 14; txd++)
-					{
-						TextDrawShowForPlayer(playerid, ModernHBE[txd]);
-					}
-
-					TextDrawShowForPlayer(playerid, TextDate);
-					TextDrawShowForPlayer(playerid, TextTime);
-					
-				}
-				case 2:
-				{
-					pData[playerid][pHBEMode] = 0;
-					
-					TextDrawHideForPlayer(playerid, TextDate);
-					TextDrawHideForPlayer(playerid, TextTime);
-
-					for(new txd; txd < 11; txd++)
-					{
-						TextDrawHideForPlayer(playerid, FivemHBEV2[txd]);
-					}
-					PlayerTextDrawHide(playerid, FHHealthBar[playerid]);
-					PlayerTextDrawHide(playerid, FHArmorBar[playerid]);
-					PlayerTextDrawHide(playerid, FHHungerBar[playerid]);
-					PlayerTextDrawHide(playerid, FHThirstBar[playerid]);
-					PlayerTextDrawHide(playerid, FHBurgerIcon[playerid]);
-					PlayerTextDrawHide(playerid, FHDrinkIcon[playerid]);
-					PlayerTextDrawHide(playerid, FHHealthIcon[playerid]);
-					PlayerTextDrawHide(playerid, FHArmorIcon[playerid]);
-
-					PlayerTextDrawHide(playerid, FHStressBG[playerid]);
-
-					PlayerTextDrawHide(playerid, FHStressBar[playerid]);
-
-					PlayerTextDrawHide(playerid, FHStressIcon[playerid]);
-
-
-					PlayerTextDrawHide(playerid, FVLocationStr[playerid]);
-					PlayerTextDrawHide(playerid, FVFuelStr[playerid]);
-					PlayerTextDrawHide(playerid, FVSpeedStr[playerid]);
-					for(new txd; txd < 3; txd++)
-					{
-						TextDrawHideForPlayer(playerid, FivemVehicle[txd]);
-					}
-					TextDrawHideForPlayer(playerid, FVTimeStr);
-
-					//
-					PlayerTextDrawHide(playerid, MthirstBOX[playerid]);
-					PlayerTextDrawHide(playerid, MhungerBOX[playerid]);
-					PlayerTextDrawHide(playerid, MhungerSTR[playerid]);
-					PlayerTextDrawHide(playerid, MthirstSTR[playerid]);
-					PlayerTextDrawHide(playerid, MpidSTR[playerid]);
-					PlayerTextDrawHide(playerid, MpmoneySTR[playerid]);
-					PlayerTextDrawHide(playerid, MpgoldSTR[playerid]);
-					PlayerTextDrawHide(playerid, MpnameSTR[playerid]);
-					PlayerTextDrawHide(playerid, StressHudBox[playerid]);
-					PlayerTextDrawHide(playerid, StressHudSTR[playerid]);
-					PlayerTextDrawHide(playerid, StressHudLabel[playerid]);
-					PlayerTextDrawHide(playerid, StressHudIcon[playerid]);
-					for(new txd; txd < 14; txd++)
-					{
-						TextDrawHideForPlayer(playerid, ModernHBE[txd]);
-					}
-
-					PlayerTextDrawHide(playerid, MVhealthTD[playerid]);
-					PlayerTextDrawHide(playerid, MVfuelTD[playerid]);
-					PlayerTextDrawHide(playerid, MVfuelStr[playerid]);
-					PlayerTextDrawHide(playerid, MVhealthStr[playerid]);
-					PlayerTextDrawHide(playerid, MVhealthStr[playerid]);
-					PlayerTextDrawHide(playerid, MVEngineOnTD[playerid]);
-					PlayerTextDrawHide(playerid, MVEngineOffTD[playerid]);
-					PlayerTextDrawHide(playerid, MVkompasTD[playerid]);
-					PlayerTextDrawHide(playerid, MVlockTD[playerid]);
-					PlayerTextDrawHide(playerid, MVnameTD[playerid]);
-					PlayerTextDrawHide(playerid, MVspeedTD[playerid]);
-					for(new txd; txd < 15; txd++)
-					{
-						TextDrawHideForPlayer(playerid, MVehicleSpd[txd]);
-					}
-				}
-			}
+			pData[playerid][pHBEMode]=1;
+			ARHUD_Show(playerid);
+			Info(playerid,"Archantum HUD enabled.");
+		}
+		else
+		{
+			pData[playerid][pHBEMode]=0;
+			ARHUD_Hide(playerid);
+			Info(playerid,"HUD disabled.");
 		}
 		return 1;
 	}
