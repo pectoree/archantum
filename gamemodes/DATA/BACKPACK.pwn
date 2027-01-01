@@ -246,6 +246,8 @@ stock Backpack_DropCarriedBag(playerid)
     if(InventoryData[playerid][slot][invQuantity] != 1 ||
         InventoryData[playerid][slot][invID] < 1)
         return Error(playerid, "Data Backpack tidak valid. Hubungi administrator.");
+    if(Inventory_BackpackExtraSlotsUsed(playerid))
+        return Error(playerid,"Kosongkan slot 31-35 sebelum menjatuhkan Backpack.");
 
     new dropSlot = Backpack_FindFreeDropSlot();
     if(dropSlot == -1)

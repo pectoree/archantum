@@ -862,7 +862,8 @@ stock InventoryUI_Render(playerid)
     PlayerTextDrawSetPreviewModel(playerid,Inv_CharPreview[playerid],GetPlayerSkin(playerid));
     PlayerTextDrawSetString(playerid,Inv_NameText[playerid],pData[playerid][pName]);
 
-    new pageCount=(MAX_INVENTORY+INV_UI_PAGE_SIZE-1)/INV_UI_PAGE_SIZE;
+    new capacity=Inventory_GetSlotCapacity(playerid);
+    new pageCount=(capacity+INV_UI_PAGE_SIZE-1)/INV_UI_PAGE_SIZE;
     if(InventoryUI_Page[playerid]>=pageCount) InventoryUI_Page[playerid]=pageCount-1;
     if(InventoryUI_Page[playerid]<0) InventoryUI_Page[playerid]=0;
 
@@ -874,7 +875,7 @@ stock InventoryUI_Render(playerid)
         PlayerTextDrawShow(playerid,Inv_SlotBar[playerid][i]);
         PlayerTextDrawShow(playerid,Inv_SlotAmount[playerid][i]);
         PlayerTextDrawShow(playerid,Inv_SlotName[playerid][i]);
-        if(slot<MAX_INVENTORY&&InventoryData[playerid][slot][invExists]&&InventoryData[playerid][slot][invQuantity]>0)
+        if(slot<Inventory_GetSlotCapacity(playerid)&&InventoryData[playerid][slot][invExists]&&InventoryData[playerid][slot][invQuantity]>0)
         {
             strunpack(name,InventoryData[playerid][slot][invItem]);
             format(shortName,sizeof(shortName),"%.16s",name);
@@ -936,7 +937,7 @@ stock InventoryUI_Open(playerid)
 }
 stock InventoryUI_SelectSlot(playerid,slot)
 {
-    if(slot<0||slot>=MAX_INVENTORY||!InventoryData[playerid][slot][invExists]||
+    if(slot<0||slot>=Inventory_GetSlotCapacity(playerid)||!InventoryData[playerid][slot][invExists]||
         InventoryData[playerid][slot][invQuantity]<1)
     {
         InventoryUI_SelectedSlot[playerid]=-1;
@@ -951,7 +952,7 @@ stock InventoryUI_SelectSlot(playerid,slot)
 stock InventoryUI_RequireSelection(playerid)
 {
     new slot=InventoryUI_SelectedSlot[playerid];
-    if(slot<0||slot>=MAX_INVENTORY||!InventoryData[playerid][slot][invExists]||
+    if(slot<0||slot>=Inventory_GetSlotCapacity(playerid)||!InventoryData[playerid][slot][invExists]||
         InventoryData[playerid][slot][invQuantity]<1)
         return Error(playerid,"Pilih item terlebih dahulu.");
     return 1;

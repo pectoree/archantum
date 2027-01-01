@@ -1,5 +1,7 @@
 
-#define MAX_INVENTORY 30
+#define MAX_INVENTORY 35
+#define MAX_INVENTORY_BASE 30
+#define MAX_BACKPACK_SLOTS 5
 
 enum inventoryData
 {
@@ -110,17 +112,26 @@ stock Inventory_GetItemID(playerid, item[])
 	return -1;
 }
 
+stock Inventory_GetSlotCapacity(playerid)
+{
+    if(Inventory_GetItemID(playerid,"Backpack")!=-1 ||
+        Inventory_GetItemID(playerid,"Tas")!=-1)
+        return MAX_INVENTORY_BASE+MAX_BACKPACK_SLOTS;
+    return MAX_INVENTORY_BASE;
+}
+stock Inventory_BackpackExtraSlotsUsed(playerid)
+{
+    for(new i=MAX_INVENTORY_BASE;i<MAX_INVENTORY;i++)
+        if(InventoryData[playerid][i][invExists]) return 1;
+    return 0;
+}
 stock Inventory_GetFreeID(playerid)
 {
-	if (Inventory_Items(playerid) >= MAX_INVENTORY)
-		return -1;
-
-	forex(i, MAX_INVENTORY)
-	{
-	    if (!InventoryData[playerid][i][invExists])
-	        return i;
-	}
-	return -1;
+    new capacity=Inventory_GetSlotCapacity(playerid);
+    if(Inventory_Items(playerid)>=capacity) return -1;
+    for(new i;i<capacity;i++)
+        if(!InventoryData[playerid][i][invExists]) return i;
+    return -1;
 }
 
 stock Inventory_Items(playerid)
@@ -196,6 +207,10 @@ stock Inventory_Remove(playerid, item[], quantity = 1)
     new currentQuantity = InventoryData[playerid][itemid][invQuantity];
     if(currentQuantity < 1)
         return 0;
+    if((!strcmp(item,"Backpack",true)||!strcmp(item,"Tas",true)) &&
+        (quantity==-1||quantity>=currentQuantity) &&
+        Inventory_BackpackExtraSlotsUsed(playerid))
+        return Error(playerid,"Kosongkan slot 31-35 sebelum melepas Backpack.");
 
     new query[192], inventoryId = InventoryData[playerid][itemid][invID];
     if(quantity == -1 || quantity >= currentQuantity)
@@ -681,7 +696,7 @@ function ShowInventory(playerid, targetid)
 
 	format(str, sizeof(str), "Name\tAmount\n");
 	format(str, sizeof(str), "%s\nMoney\t$%s", str, pData[targetid][pMoney]);
-    forex(i, MAX_INVENTORY)
+    forex(i, Inventory_GetSlotCapacity(targetid))
 	{
  		if (InventoryData[targetid][i][invExists])
         {
@@ -705,7 +720,7 @@ stock OpenInventory(playerid)
     new str[4096], itemName[64], title[96];
 
     format(str, sizeof(str), "Nama\tJumlah\tBerat/unit\tTotal gram\n");
-    for(new i = 0; i < MAX_INVENTORY; i++)
+    for(new i = 0; i < Inventory_GetSlotCapacity(playerid); i++)
     {
         if(!InventoryData[playerid][i][invExists])
         {

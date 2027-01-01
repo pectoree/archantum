@@ -211,6 +211,14 @@ function OnPlantCreated(playerid, id)
 	return 1;
 }
 
+stock Farmer_GetCargoWeight(playerid)
+{
+    return (Inventory_GetItemWeight("Potato")*Inventory_Count(playerid,"Potato") +
+        Inventory_GetItemWeight("Wheat")*Inventory_Count(playerid,"Wheat") +
+        Inventory_GetItemWeight("Orange")*Inventory_Count(playerid,"Orange") +
+        Inventory_GetItemWeight("Marijuana")*Inventory_Count(playerid,"Marijuana"));
+}
+
 function HarvestPlant(playerid)
 {
 	if(pData[playerid][pHarvestID] != -1)
@@ -231,7 +239,9 @@ function HarvestPlant(playerid)
 			}
 			// Validate both weight and available inventory row before deleting
 			// the plant, so a full inventory never destroys an unclaimed harvest.
-			if(!Inventory_CanAddItem(playerid, harvestItem, kg))
+			new bool:overFarmLimit=(Farmer_GetCargoWeight(playerid)+
+                Inventory_GetItemWeight(harvestItem)*kg>60000);
+			if(overFarmLimit||!Inventory_CanAddItem(playerid, harvestItem, kg))
 			{
 				KillTimer(pData[playerid][pHarvest]);
 				pData[playerid][pHarvestID] = -1;
@@ -242,7 +252,7 @@ function HarvestPlant(playerid)
 				ClearAnimations(playerid);
 				StopLoopingAnim(playerid);
 				SetPlayerSpecialAction(playerid, 0);
-				return Error(playerid, "Inventory penuh atau berat melebihi kapasitas 50 kg. Tanaman belum dipanen.");
+				return Error(playerid, overFarmLimit ? "Muatan hasil Farm sudah mencapai batas 60 kg. Keluarkan hasil panen dahulu." : "Inventory penuh atau berat umum melebihi kapasitas 80 kg. Tanaman belum dipanen.");
 			}
 			if(Inventory_Add(playerid, harvestItem, harvestModel, kg) == -1)
 			{

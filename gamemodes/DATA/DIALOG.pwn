@@ -18394,6 +18394,9 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			    return 0;
 
 			strunpack(string, InventoryData[playerid][itemid][invItem]);
+            if((!strcmp(string,"Backpack",true)||!strcmp(string,"Tas",true)) &&
+                Inventory_BackpackExtraSlotsUsed(playerid))
+                return Error(playerid,"Kosongkan slot 31-35 sebelum memberikan Backpack.");
 
 			if (InventoryData[playerid][itemid][invQuantity] == 1)
 			{
