@@ -4799,7 +4799,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			case 1:
 			{
 				new str[3500];
-				strcat(str, ""LG_E"PLAYER: /help /afk /drag /undrag /pay /stats /items /frisk /use /give /idcard /drivelic /togphone /reqloc /shareloc\n");
+				strcat(str, ""LG_E"PLAYER: /help /afk /drag /undrag /pay /stats /items /frisk /use /give /idcard /drivelic /reqloc /shareloc\n");
 				strcat(str, ""LG_E"PLAYER: /weapon /settings /ask /answer /mask /helmet /death /accept /deny /revive /buy /health /destroycp /phone\n");
 				strcat(str, ""LG_E"PLAYER: /handshake /animhelp /calculate /accent /gps /inventory(/inv) /fonline /setsuara\n");
 				strcat(str, ""LG_E"CHAT: /dcp(destroycp) /b /l /t /s /pm /togpm /vip /togvip /w /o /me /ame /do /ado /try /ab");
@@ -16484,6 +16484,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         pData[i][pUsePhone] != 0 && pData[i][pTwtIns] > 0 &&
                         pData[i][pTogTwitter] != 0 && Inventory_Count(i,"Phone") > 0)
 					{
+						PlayerPlaySound(i,5201,0.0,0.0,0.0);
 						SendClientMessageEx(i, COLOR_WHITEP, ""LB_E"[ARCHWITTER] @%s: %s", pData[playerid][pTwittername], inputtext);
 					}
 				}
