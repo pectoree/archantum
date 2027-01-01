@@ -1,5 +1,6 @@
 public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 {
+    if(ModelCatalog_HandleClick(playerid,playertextid)) return 1;
     if(PhoneDevice_HandlePlayerClick(playerid,playertextid)) return 1;
     if(PhoneUI_HandleClick(playerid,playertextid)) return 1;
     if(InventoryUI_HandleClick(playerid,playertextid)) return 1;
@@ -26,6 +27,7 @@ hook OnPlayerDisconnect(playerid,reason)
     InventoryUI_Disconnect(playerid);
     Phonebook_Disconnect(playerid);
     FactionCatalog_Reset(playerid);
+    ModelCatalog_Reset(playerid);
     FactionUI_Cancel(playerid);
     FactionColor_Cancel(playerid);
     RegisterUI_Reset(playerid);
