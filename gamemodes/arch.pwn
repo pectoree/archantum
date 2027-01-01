@@ -111,6 +111,11 @@ forward PhoneUI_HandleClick(playerid,PlayerText:clicked);
 forward PhoneUI_CloseMain(playerid);
 forward PhoneUI_SendSMS(playerid,params[]);
 forward PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
+forward PhoneDevice_Init();
+forward PhoneDevice_Show(playerid);
+forward PhoneDevice_Hide(playerid);
+forward PhoneDevice_HandleClick(playerid,Text:clickedid);
+forward PhoneDevice_HandlePlayerClick(playerid,PlayerText:clicked);
 forward SpecUI_Show(playerid);
 forward SpecUI_Hide(playerid);
 forward SpecUI_Update(playerid,targetid);
@@ -1641,6 +1646,7 @@ public LoadLunarSystem(playerid)
 #include "FACTION\SACF.pwn"
 #include "BUATAN\PHONEBOOK.pwn"
 #include "BUATAN\PHONE_UI.pwn"
+#include "BUATAN\PHONE_DEVICE.pwn"
 
 #include "DATA\REPORT.pwn"
 #include "DATA\ASK.pwn"
@@ -3863,6 +3869,7 @@ public OnPlayerEditAttachedObject(playerid, response, index, modelid, boneid, Fl
 public PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
     if(GetPVarInt(playerid,"mS_list_active")==1) return MP_OPCTD(playerid,clickedid);
+    if(PhoneDevice_HandleClick(playerid,clickedid)) return 1;
     if(clickedid==Text:INVALID_TEXT_DRAW && PhoneUI_CloseMain(playerid)) return 1;
     if(Radial_HandleClick(playerid,clickedid)) return 1;
     if(clickedid==Text:INVALID_TEXT_DRAW)
