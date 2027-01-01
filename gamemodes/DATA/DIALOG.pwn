@@ -12,6 +12,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
     }
     if(Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
     if(PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
+    if(PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
     if(Phonebook_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
     if(InventoryUI_HandleDialog(playerid,dialogid,response,listitem,inputtext)) return 1;
     if(AdminCoords_HandleDialog(playerid, dialogid, response, listitem, inputtext)) return 1;
