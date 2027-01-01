@@ -3783,3 +3783,22 @@ public Player_OnMyCertificates(playerid,playerdbid)
     return ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_TABLIST_HEADERS,
         "My Certificates",list,"Close","");
 }
+
+
+CMD:skinlist(playerid, params[])
+{
+    #pragma unused params
+    return ModelCatalog_Open(playerid,MODEL_CATALOG_SKIN);
+}
+
+CMD:vehlist(playerid, params[])
+{
+    #pragma unused params
+    return ModelCatalog_Open(playerid,MODEL_CATALOG_VEHICLE);
+}
+
+CMD:vehiclelist(playerid, params[])
+{
+    #pragma unused params
+    return ModelCatalog_Open(playerid,MODEL_CATALOG_VEHICLE);
+}
