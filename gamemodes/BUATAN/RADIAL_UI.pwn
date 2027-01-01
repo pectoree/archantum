@@ -775,7 +775,7 @@ stock Radial_Show(playerid)
     TextDrawSetString(RADIALKUNINGBEE[56],"DOCUMENT");
     TextDrawSetString(RADIALKUNINGBEE[59],"INVOICE");
     for(new i; i < 60; i++) TextDrawShowForPlayer(playerid,RADIALKUNINGBEE[i]);
-    SelectTextDraw(playerid,0xE6B44CFF);
+    SelectTextDraw(playerid,0xD69E36FF);
     RadialOpen[playerid]=true;
     return 1;
 }

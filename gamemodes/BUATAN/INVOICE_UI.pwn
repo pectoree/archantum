@@ -682,7 +682,7 @@ stock InvoiceUI_Show(playerid)
     InvoiceUI_Create(playerid);
     for(new i;i<66;i++) PlayerTextDrawShow(playerid,InvoiceUI_TD[playerid][i]);
     InvoiceUI_OpenState[playerid]=true;
-    SelectTextDraw(playerid,0x38BDF8FF);
+    SelectTextDraw(playerid,0xD69E36FF);
     return 1;
 }
 stock InvoiceUI_Hide(playerid)

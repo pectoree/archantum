@@ -421,7 +421,7 @@ stock LoginUI_Show(playerid)
     PlayerTextDrawSetString(playerid, ModernLogin[playerid][34], "********");
     PlayerTextDrawSetString(playerid, ModernLogin[playerid][35], "Forgot password?");
     for(new i; i < 40; i++) PlayerTextDrawShow(playerid, ModernLogin[playerid][i]);
-    SelectTextDraw(playerid, 0xFF0000FF);
+    SelectTextDraw(playerid, 0xD69E36FF);
     return 1;
 }
 
