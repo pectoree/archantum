@@ -1,4 +1,5 @@
 // Server announcement UI based on the supplied 8-TextDraw layout.
+// This source is packaged with the compiled UI and Auto Tow update.
 new Text:AnnouncementTD[8];
 new AnnouncementTimer;
 
