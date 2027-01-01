@@ -1919,12 +1919,34 @@ stock PhoneDevice_Render(playerid)
     for(new i;i<12;i++)
     {
         new appIndex=(PhoneUIMainPage[playerid]*12)+i;
-        if(appIndex<PhoneUIAppCount[playerid])
+        if(appIndex<PhoneUIAppCount[playerid] && (PhoneUIMainPage[playerid]>0 || i>=8))
         {
             PlayerTextDrawSetString(playerid,PhoneDeviceAppLabel[playerid][i],PhoneUIAppLabel[playerid][appIndex]);
             PlayerTextDrawShow(playerid,PhoneDeviceAppLabel[playerid][i]);
         }
         else PlayerTextDrawHide(playerid,PhoneDeviceAppLabel[playerid][i]);
+    }
+    if(PhoneUIMainPage[playerid]==0)
+    {
+        TextDrawShowForPlayer(playerid,PhoneMeiza[80]);
+        TextDrawShowForPlayer(playerid,PhoneMeiza[81]);
+        TextDrawShowForPlayer(playerid,PhoneMeiza[82]);
+        TextDrawShowForPlayer(playerid,PhoneMeiza[83]);
+        TextDrawShowForPlayer(playerid,PhoneMeiza[84]);
+        TextDrawShowForPlayer(playerid,PhoneMeiza[154]);
+        TextDrawShowForPlayer(playerid,PhoneMeiza[173]);
+        TextDrawShowForPlayer(playerid,PhoneMeiza[181]);
+    }
+    else
+    {
+        TextDrawHideForPlayer(playerid,PhoneMeiza[80]);
+        TextDrawHideForPlayer(playerid,PhoneMeiza[81]);
+        TextDrawHideForPlayer(playerid,PhoneMeiza[82]);
+        TextDrawHideForPlayer(playerid,PhoneMeiza[83]);
+        TextDrawHideForPlayer(playerid,PhoneMeiza[84]);
+        TextDrawHideForPlayer(playerid,PhoneMeiza[154]);
+        TextDrawHideForPlayer(playerid,PhoneMeiza[173]);
+        TextDrawHideForPlayer(playerid,PhoneMeiza[181]);
     }
     new pageText[16];
     format(pageText,sizeof(pageText),"%d/%d",PhoneUIMainPage[playerid]+1,pageCount);
@@ -1948,14 +1970,6 @@ stock PhoneDevice_Show(playerid)
     }
     ApplyAnimation(playerid,"CASINO","cards_loop",4.1,0,0,0,1,0,1);
     for(new i;i<183;i++) TextDrawShowForPlayer(playerid,PhoneMeiza[i]);
-    TextDrawHideForPlayer(playerid,PhoneMeiza[80]);
-    TextDrawHideForPlayer(playerid,PhoneMeiza[81]);
-    TextDrawHideForPlayer(playerid,PhoneMeiza[82]);
-    TextDrawHideForPlayer(playerid,PhoneMeiza[83]);
-    TextDrawHideForPlayer(playerid,PhoneMeiza[84]);
-    TextDrawHideForPlayer(playerid,PhoneMeiza[154]);
-    TextDrawHideForPlayer(playerid,PhoneMeiza[173]);
-    TextDrawHideForPlayer(playerid,PhoneMeiza[181]);
     return PhoneDevice_Render(playerid);
 }
 
@@ -1987,7 +2001,7 @@ stock PhoneDevice_HandleClick(playerid,Text:clickedid)
     else if(clickedid==PhoneMeiza[135]) slot=1;
     else if(clickedid==PhoneMeiza[136]) slot=2;
     else if(clickedid==PhoneMeiza[137]) slot=3;
-    else if(clickedid==PhoneMeiza[138]) slot=4;
+    else if(clickedid==PhoneMeiza[138] || clickedid==PhoneMeiza[84]) slot=4;
     else if(clickedid==PhoneMeiza[148]) slot=5;
     else if(clickedid==PhoneMeiza[170]) slot=6;
     else if(clickedid==PhoneMeiza[182]) slot=7;
