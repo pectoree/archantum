@@ -1,6 +1,7 @@
 // Archantum radial interaction menu, shown by N (also mapped by mobile key state where supported).
 new Text:RADIALKUNINGBEE[60];
 new bool:RadialCreated, bool:RadialOpen[MAX_PLAYERS];
+new RadialHandshakeTarget[MAX_PLAYERS];
 
 #define RADIAL_MENU_MAIN 0x7E30
 #define RADIAL_MENU_PLAYER 0x7E31
@@ -9,6 +10,8 @@ new bool:RadialCreated, bool:RadialOpen[MAX_PLAYERS];
 #define RADIAL_INPUT_TARGET 0x7E34
 #define RADIAL_INPUT_MONEY 0x7E35
 #define RADIAL_INPUT_HANDSHAKE 0x7E36
+#define RADIAL_HANDSHAKE_STYLE 0x7E37
+#define RADIAL_DOC_MENU 0x7E38
 
 stock Radial_Create()
 {
@@ -800,12 +803,12 @@ stock Radial_HandleClick(playerid,Text:clickedid)
     if(clickedid==RADIALKUNINGBEE[1]) { Radial_Hide(playerid); return 1; }
     if(clickedid==RADIALKUNINGBEE[2]) return Radial_ShowActionRoot(playerid);
     if(clickedid==RADIALKUNINGBEE[3]) { Radial_Hide(playerid); return callcmd::phone(playerid,""); }
-    if(clickedid==RADIALKUNINGBEE[4]) { Radial_Hide(playerid); return callcmd::v(playerid,""); }
+    if(clickedid==RADIALKUNINGBEE[4]) { Radial_Hide(playerid); return callcmd::apv(playerid,""); }
     if(clickedid==RADIALKUNINGBEE[5]) { Radial_Hide(playerid); return FactionCore_ShowInvoices(playerid); }
     if(clickedid==RADIALKUNINGBEE[6])
     {
         Radial_Hide(playerid);
-        return ShowPlayerDialog(playerid,DIALOG_PROFILE_CARD_MENU,DIALOG_STYLE_LIST,
+        return ShowPlayerDialog(playerid,RADIAL_DOC_MENU,DIALOG_STYLE_LIST,
             "Archantum | Documents","Arch ID Card\nArch Bank Card\nDriving License\nCommercial License\nCertificate","Select","Close");
     }
     if(clickedid==RADIALKUNINGBEE[7]) { Radial_Hide(playerid); return callcmd::inv(playerid,""); }
@@ -838,10 +841,10 @@ stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
                 "Masukkan ID pemain tujuan (jarak maksimal 5 meter):","Send","Cancel");
             case 1:
                 if(target==INVALID_PLAYER_ID) return Error(playerid,"Tidak ada pemain dalam jarak 3 meter.");
-                return callcmd::drag(playerid,ReturnPlayerName(target));
+                new params[16]; format(params,sizeof(params),"%d",target); return callcmd::drag(playerid,params);
             case 2:
                 if(target==INVALID_PLAYER_ID) return Error(playerid,"Tidak ada pemain dalam jarak 3 meter.");
-                return callcmd::undrag(playerid,ReturnPlayerName(target));
+                new params[16]; format(params,sizeof(params),"%d",target); return callcmd::undrag(playerid,params);
             case 3: return ShowPlayerDialog(playerid,RADIAL_INPUT_TARGET,DIALOG_STYLE_INPUT,"Give Money",
                 "Masukkan Player ID dan jumlah uang: ID JUMLAH","Continue","Cancel");
         }
@@ -858,6 +861,24 @@ stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(listitem==0) return callcmd::cuff(playerid,params);
         if(listitem==1) return callcmd::uncuff(playerid,params);
         if(listitem==2) return callcmd::revive(playerid,params);
+        return 1;
+    }
+    if(dialogid==RADIAL_DOC_MENU)
+    {
+        if(!response) return 1;
+        if(listitem==0||listitem==1)
+        {
+            SetPVarInt(playerid,"ProfileCardType",listitem+1);
+            return ShowPlayerDialog(playerid,DIALOG_PROFILE_CARD_ACTION,DIALOG_STYLE_LIST,
+                listitem==0?("Arch ID Card"):("Arch Bank Card"),"Show\nShow To","Select","Back");
+        }
+        if(listitem==2)
+            return ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Driving License",
+                pData[playerid][pDriveLic]?"Basic Driving License: ACTIVE":"Basic Driving License: NOT OWNED","Close","");
+        if(listitem==3)
+            return ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,"Commercial License",
+                pData[playerid][pTruckLic]?"Commercial License: ACTIVE":"Commercial License: NOT OWNED","Close","");
+        if(listitem==4) return callcmd::mycert(playerid,"");
         return 1;
     }
     if(dialogid==RADIAL_MENU_ACTION)
@@ -879,8 +900,19 @@ stock Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         new target=strval(inputtext);
         if(target<0||target>=MAX_PLAYERS||!IsPlayerConnected(target)||target==playerid||!NearPlayer(playerid,target,5.0))
             return Error(playerid,"Target handshake tidak valid atau terlalu jauh.");
-        return ShowPlayerDialog(playerid,RADIAL_MENU_ACTION,DIALOG_STYLE_LIST,"Handshake Style",
-            "Formal\nCasual\nFriendly\nProfessional\nQuick","Select","Cancel");
+        RadialHandshakeTarget[playerid]=target;
+        return ShowPlayerDialog(playerid,RADIAL_HANDSHAKE_STYLE,DIALOG_STYLE_LIST,"Handshake Style",
+            "Formal\nCasual\nFriendly\nProfessional\nQuick\nBusiness","Send","Cancel");
+    }
+    if(dialogid==RADIAL_HANDSHAKE_STYLE)
+    {
+        if(!response) return ShowPlayerDialog(playerid,RADIAL_MENU_PLAYER,DIALOG_STYLE_LIST,"Player Actions",
+            "Handshake\nDrag nearest player\nUndrag nearest player\nGive Money","Select","Back");
+        new target=RadialHandshakeTarget[playerid],params[24];
+        if(target<0||target>=MAX_PLAYERS||!IsPlayerConnected(target)||!NearPlayer(playerid,target,5.0))
+            return Error(playerid,"Target handshake sudah tidak valid atau terlalu jauh.");
+        format(params,sizeof(params),"%d %d",target,listitem+1);
+        return callcmd::shakehand(playerid,params);
     }
     if(dialogid==RADIAL_INPUT_TARGET)
     {

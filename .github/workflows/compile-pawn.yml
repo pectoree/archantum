@@ -206,6 +206,7 @@ jobs:
             "gamemodes/BUATAN/LOGIN_UI.pwn",
             "gamemodes/BUATAN/PHONE_APPS.pwn",
             "gamemodes/BUATAN/REGISTER_UI.pwn",
+            "gamemodes/BUATAN/RADIAL_UI.pwn",
             "gamemodes/BUATAN/UCP.pwn",
             "gamemodes/CMD/PLAYER.pwn",
             "gamemodes/DATA/DIALOG.pwn",

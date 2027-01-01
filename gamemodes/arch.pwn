@@ -90,6 +90,10 @@ forward RegisterUI_Hide(playerid);
 forward RegisterUI_Reset(playerid);
 forward RegisterUI_HandleClick(playerid,PlayerText:clicked);
 forward MySQL_CheckCharacterCreate(playerid,const charname[]);
+forward Radial_Create();
+forward Radial_Show(playerid);
+forward Radial_HandleClick(playerid,Text:clickedid);
+forward Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
 #include <PreviewModelDialog>
 
 //#include <nex-ac>
@@ -1542,6 +1546,7 @@ public LoadLunarSystem(playerid)
 #include "BUATAN\PHONE_APPS.pwn"
 #include "BUATAN\LOGIN_UI.pwn"
 #include "BUATAN\REGISTER_UI.pwn"
+#include "BUATAN\RADIAL_UI.pwn"
 #include "BUATAN\GARKOT.pwn"
 #include "BUATAN\SIGNAL.pwn"
 #include "BUATAN\INVENTORY.pwn"
@@ -3871,6 +3876,7 @@ public OnPlayerEditAttachedObject(playerid, response, index, modelid, boneid, Fl
 
 public PDialog_OnPlayerClickTextDraw(playerid, Text:clickedid)
 {
+    if(Radial_HandleClick(playerid,clickedid)) return 1;
     if(clickedid==Text:INVALID_TEXT_DRAW)
     {
         if(FactionUI_Cancel(playerid)) return 1;
@@ -5487,6 +5493,8 @@ public Sick_HideRedScreen(playerid)
 
 public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 {
+    if((newkeys & KEY_NO) && !(oldkeys & KEY_NO) && pData[playerid][IsLoggedIn])
+        return Radial_Show(playerid);
     FactionGarage_HandleKey(playerid, newkeys);
     if((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK) && pData[playerid][IsLoggedIn] && GetClosestATM(playerid) != -1)
         return callcmd::atm(playerid, "");
