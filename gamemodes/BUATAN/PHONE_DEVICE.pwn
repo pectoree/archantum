@@ -1881,9 +1881,9 @@ stock PhoneDevice_AppTexture(appid, texture[], length)
         case PUI_MAIN_GPS: format(texture,length,"HUD:radar_waypoint");
         case PUI_MAIN_SETTINGS: format(texture,length,"HUD:radar_modGarage");
         case PUI_MAIN_YELLOW: format(texture,length,"HUD:radar_qmark");
-        case PUI_MAIN_CALL: format(texture,length,"HUD:radar_ammugun");
+        case PUI_MAIN_CALL: format(texture,length,"HUD:radar_girlfriend");
         case PUI_MAIN_CONTACTS: format(texture,length,"HUD:radar_barbers");
-        case PUI_MAIN_SMS: format(texture,length,"HUD:radar_dateDrink");
+        case PUI_MAIN_SMS: format(texture,length,"HUD:radar_dateDisco");
         case PUI_MAIN_SELFIE: format(texture,length,"HUD:radar_tshirt");
         case PUI_MAIN_STORE: format(texture,length,"HUD:radar_saveGame");
         case PUI_MAIN_INVOICE: format(texture,length,"HUD:radar_propertyG");
