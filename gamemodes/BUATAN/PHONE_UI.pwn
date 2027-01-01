@@ -82,6 +82,7 @@ stock PhoneUI_WaterDamage(playerid)
     pData[playerid][pGpsIns]=0;
     pData[playerid][pAonaIns]=0;
     pData[playerid][pRadarIns]=0;
+    pData[playerid][pSMS]=0;
 
     new query[320];
     mysql_format(g_SQL,query,sizeof(query),"DELETE FROM arch_phone_apps WHERE owner_id=%d",pData[playerid][pID]);

@@ -522,6 +522,12 @@ CMD:gshop(playerid, params[])
 CMD:gps(playerid, params[])
 {
     #pragma unused params
+    if(!pData[playerid][IsLoggedIn])
+        return Error(playerid,"You must be logged in to use GPS.");
+    if(Inventory_Count(playerid,"Phone")<1)
+        return Error(playerid,"You do not have a Phone in your inventory.");
+    if(!pData[playerid][pUsePhone])
+        return Error(playerid,"Your phone is turned off.");
     if(pData[playerid][pGpsIns]<1)
         return Error(playerid,"GPS is not installed on your phone.");
     return PhoneUI_OpenGPS(playerid);

@@ -460,7 +460,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         PlayerTextDrawHide(playerid, FishRadarText[playerid]);
                         FishRadarVisible[playerid] = false;
                     }
-                    Info(playerid, "Fishing Radar %s.", FishRadarEnabled[playerid] ? ("diaktifkan") : ("dinonaktifkan"));
+                    Info(playerid, "Fishing Radar %s.", FishRadarEnabled[playerid] ? ("enabled") : ("disabled"));
                     return callcmd::settings(playerid);
                 }
                 case 9:
@@ -16069,7 +16069,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
 							new ph = cnumber;
 							if(GetSignalNearest(playerid) == 0)
-								return Error(playerid, "Ponsel anda tidak mendapatkan sinyal di wilayah ini.");
+								return Error(playerid, "Your phone has no signal in this area.");
 
 							if(ph == pData[playerid][pPhone]) 
 								return Error(playerid, "Nomor sedang sibuk!");
@@ -16146,7 +16146,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 
 							new ph = cnumber;
 							if(GetSignalNearest(playerid) == 0)
-								return Error(playerid, "Ponsel anda tidak mendapatkan sinyal di wilayah ini.");
+								return Error(playerid, "Your phone has no signal in this area.");
 
 							if(ph == pData[playerid][pPhone]) 
 								return Error(playerid, "Nomor sedang sibuk!");
@@ -16216,7 +16216,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			return Error(playerid, "You cant do at this time.");
 
 		if(GetSignalNearest(playerid) == 0)
-			return Error(playerid, "Ponsel anda tidak mendapatkan sinyal di wilayah ini.");
+			return Error(playerid, "Your phone has no signal in this area.");
 
 		if(response)
 		{
@@ -16583,7 +16583,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	if(dialogid == TWITTER_MENU)
 	{
 		if(GetSignalNearest(playerid) == 0)
-			return Error(playerid, "Ponsel anda tidak mendapatkan sinyal di wilayah ini.");
+			return Error(playerid, "Your phone has no signal in this area.");
 
 		new str[524];
 		if(response)
@@ -16592,12 +16592,12 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			{
 				case 0:
 				{
-					format(str, sizeof(str), "Username mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pTwittername]);
+					format(str, sizeof(str), "Current username: @%s\nEnter your preferred Archwitter username:", pData[playerid][pTwittername]);
 					ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Archwitter Name", str, "Yes", "No");
 				}
 				case 1:
 				{
-					format(str, sizeof(str), "Masukan text postingan yang akan dikirim:");
+					format(str, sizeof(str), "Write the post you want to publish:");
 					ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Archwitter Post", str, "Yes", "No");
 				}
 			}
@@ -16607,20 +16607,20 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	if(dialogid == TWITTER_NAME)
 	{
 		if(pData[playerid][pPhoneCredit] <= 0)
-			return Error(playerid, "Kamu tidak memiliki phone credit!");
+			return Error(playerid, "You do not have enough phone credits.");
 		
 		if(response)
 		{
 			new str[254];
 			if(isnull(inputtext))
 			{
-				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nUsername mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pTwittername]);
+				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nCurrent username: @%s\nEnter your preferred Archwitter username:", pData[playerid][pTwittername]);
 				ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Archwitter Name", str, "Yes", "No");
 				return 1;
 			}
 			if(strlen(inputtext) > 15)
 			{
-				format(str, sizeof(str), "ERROR: Panjang text tidak boleh lebih dari 15 character!\n\nUsername mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pTwittername]);
+				format(str, sizeof(str), "ERROR: Panjang text tidak boleh lebih dari 15 character!\n\nCurrent username: @%s\nEnter your preferred Archwitter username:", pData[playerid][pTwittername]);
 				ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Archwitter Name", str, "Yes", "No");
 				return 1;
 			}
@@ -16636,26 +16636,26 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 	if(dialogid == TWITTER_POST)
 	{
 		if(pData[playerid][pPhoneCredit] <= 0)
-			return Error(playerid, "Kamu tidak memiliki phone credit!");
+			return Error(playerid, "You do not have enough phone credits.");
 
 		if(response)
 		{
 			new str[128];
 			if(isnull(inputtext))
 			{
-				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nMasukan text postingan yang akan dikirim:");
+				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nWrite the post you want to publish:");
 				ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Archwitter Post", str, "Yes", "No");
 				return 1;
 			}
 			if(!strcmp(pData[playerid][pTwittername], "None"))
 			{
-				format(str, sizeof(str), "ERROR: Kamu belum mengatur username twitter mu!\n\nMasukan text postingan yang akan dikirim:");
+				format(str, sizeof(str), "ERROR: Kamu belum mengatur username twitter mu!\n\nWrite the post you want to publish:");
 				ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Archwitter Post", str, "Yes", "No");
 				return 1;
 			}
 			if(strlen(inputtext) > 50)
 			{
-				format(str, sizeof(str), "ERROR: Panjang text tidak boleh lebih dari 50 character!\n\nMasukan text postingan yang akan dikirim:");
+				format(str, sizeof(str), "ERROR: Panjang text tidak boleh lebih dari 50 character!\n\nWrite the post you want to publish:");
 				ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Archwitter Post", str, "Yes", "No");
 				return 1;
 			}
