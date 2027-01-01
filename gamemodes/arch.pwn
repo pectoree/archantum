@@ -1404,7 +1404,7 @@ public SaveLunarSystem(playerid)
         dini_IntSet(File, "Suspected", pData[playerid][pSuspect]);
         dini_IntSet(File, "GetLoc Timer", pData[playerid][pSuspectTimer]);
         // PHONE
-        dini_IntSet(File, "Phone Status", pData[playerid][pUsePhone]);
+        dini_IntSet(File, "Phone Status", 0);
         // KURIR
         dini_IntSet(File, "Patch Bomb", pData[playerid][pBomb]);
         // REPAIRKIT
@@ -1446,7 +1446,7 @@ public LoadLunarSystem(playerid)
         pData[playerid][pSuspect] = dini_Int( File, "Suspected");
         pData[playerid][pSuspectTimer] = dini_Int( File, "GetLoc Timer");
         // PHONE
-        pData[playerid][pUsePhone] = dini_Int( File, "Phone Status");
+        pData[playerid][pUsePhone] = 0;
         // BOMB ROB BANK
         pData[playerid][pBomb] = dini_Int( File, "Patch Bomb");
         // REPAIRKIT
@@ -1518,7 +1518,7 @@ public LoadLunarSystem(playerid)
         pData[playerid][pAskTime] = dini_Int( File, "AskTime");
         pData[playerid][pSuspect] = dini_Int( File, "Suspected");
         pData[playerid][pSuspectTimer] = dini_Int( File, "GetLoc Timer");
-        pData[playerid][pUsePhone] = dini_Int( File, "Phone Status");
+        pData[playerid][pUsePhone] = 0;
         pData[playerid][pBomb] = dini_Int( File, "Patch Bomb");
         pData[playerid][pRepairkit] = dini_Int( File, "Repairkit");
         pData[playerid][pDutyHour] = dini_Int(File, "Waktu Duty");
