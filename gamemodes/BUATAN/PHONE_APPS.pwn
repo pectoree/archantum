@@ -6,9 +6,13 @@
 #define PAPP_INBOX_LIST 0x7E14
 #define PAPP_INBOX_DETAIL 0x7E15
 #define PAPP_REPLY_INPUT 0x7E16
+#define PAPP_PUBLIC_HISTORY 0x7E17
+#define PAPP_PUBLIC_DETAIL 0x7E18
 #define PAPP_MAX_FACTIONS 40
 #define PAPP_MAX_INBOX 30
+#define PAPP_MAX_HISTORY 20
 forward PhoneApps_OnFactionList(playerid,playerdbid);
+forward PhoneApps_OnOwnerHistory(playerid,playerdbid);
 forward PhoneApps_OnInbox(playerid,playerdbid);
 forward PhoneApps_OnSubmit(playerid,playerdbid,factionid,kind);
 forward PhoneApps_OnReplyPermission(playerid,playerdbid,recordid);
@@ -21,6 +25,15 @@ new PhoneAppsInboxIds[MAX_PLAYERS][PAPP_MAX_INBOX],PhoneAppsInboxOwner[MAX_PLAYE
 new PhoneAppsInboxPhone[MAX_PLAYERS][PAPP_MAX_INBOX],PhoneAppsInboxKind[MAX_PLAYERS][PAPP_MAX_INBOX][8];
 new PhoneAppsInboxName[MAX_PLAYERS][PAPP_MAX_INBOX][48],PhoneAppsInboxBody[MAX_PLAYERS][PAPP_MAX_INBOX][301];
 new PhoneAppsInboxCount[MAX_PLAYERS],PhoneAppsInboxSelected[MAX_PLAYERS],PhoneAppsReplyRecord[MAX_PLAYERS];
+new PhoneAppsOwnerIds[MAX_PLAYERS][PAPP_MAX_HISTORY];
+new PhoneAppsOwnerFaction[MAX_PLAYERS][PAPP_MAX_HISTORY][48];
+new PhoneAppsOwnerKind[MAX_PLAYERS][PAPP_MAX_HISTORY][8];
+new PhoneAppsOwnerBody[MAX_PLAYERS][PAPP_MAX_HISTORY][301];
+new PhoneAppsOwnerReply[MAX_PLAYERS][PAPP_MAX_HISTORY][301];
+new PhoneAppsOwnerRepliedBy[MAX_PLAYERS][PAPP_MAX_HISTORY][48];
+new PhoneAppsOwnerDate[MAX_PLAYERS][PAPP_MAX_HISTORY][32];
+new PhoneAppsOwnerStatus[MAX_PLAYERS][PAPP_MAX_HISTORY];
+new PhoneAppsOwnerCount[MAX_PLAYERS],PhoneAppsOwnerSelected[MAX_PLAYERS];
 
 stock PhoneApps_Init()
 {
@@ -36,18 +49,23 @@ stock PhoneApps_Init()
     printf("[PHONE APPS] faction inbox table initialization queued.");
     return 1;
 }
-stock PhoneApps_CheckPublicAccess(playerid)
+stock PhoneApps_CheckDevice(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk menggunakan Service.");
     if(Inventory_Count(playerid,"Phone")<1||!pData[playerid][pUsePhone]) return Error(playerid,"Nyalakan ponsel dan pastikan kamu memiliki Phone.");
     if(pData[playerid][pPhone]<=0) return Error(playerid,"Kamu harus memasang SIM card terlebih dahulu.");
-    if(pData[playerid][pPhoneCredit]<=0) return Error(playerid,"Kredit telepon tidak cukup.");
     if(GetSignalNearest(playerid)==0) return Error(playerid,"Ponsel tidak mendapatkan sinyal di wilayah ini.");
+    return 1;
+}
+stock PhoneApps_CheckPublicAccess(playerid)
+{
+    if(!PhoneApps_CheckDevice(playerid)) return 0;
+    if(pData[playerid][pPhoneCredit]<=0) return Error(playerid,"Kredit telepon tidak cukup.");
     return 1;
 }
 stock PhoneApps_PublicOpen(playerid)
 {
-    if(!PhoneApps_CheckPublicAccess(playerid)) return 1;
+    if(!PhoneApps_CheckDevice(playerid)) return 1;
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),"SELECT id,name FROM factions WHERE is_active=1 ORDER BY name ASC LIMIT %d",PAPP_MAX_FACTIONS);
     mysql_tquery(g_SQL,query,"PhoneApps_OnFactionList","dd",playerid,pData[playerid][pID]);
@@ -66,10 +84,69 @@ public PhoneApps_OnFactionList(playerid,playerdbid)
         PhoneAppsFactionIds[playerid][i]=factionid;
         format(list,sizeof(list),"%s%s\n",list,name); PhoneAppsFactionCount[playerid]++;
     }
-    format(list,sizeof(list),"%sNearby service transactions\n",list);
-    if(!PhoneAppsFactionCount[playerid]) return Error(playerid,"Belum ada faction aktif yang terdaftar.");
+    format(list,sizeof(list),"%sNearby service transactions\nMy Reports / Replies\n",list);
     return ShowPlayerDialog(playerid,PAPP_PUBLIC_LIST,DIALOG_STYLE_LIST,"Service | Faction Directory",list,"Select","Close");
 }
+stock PhoneApps_LoadOwnerHistory(playerid)
+{
+    if(!PhoneApps_CheckDevice(playerid)) return 1;
+    new query[768];
+    mysql_format(g_SQL,query,sizeof(query),
+        "SELECT r.id,COALESCE(f.name,'Faction') AS faction_name,r.kind,r.body,r.status,COALESCE(r.reply,'') AS reply,COALESCE(r.replied_by,'') AS replied_by,r.created_at FROM arch_faction_inbox r LEFT JOIN factions f ON f.id=r.faction_id WHERE r.owner_id=%d ORDER BY r.id DESC LIMIT %d",
+        pData[playerid][pID],PAPP_MAX_HISTORY);
+    mysql_tquery(g_SQL,query,"PhoneApps_OnOwnerHistory","dd",playerid,pData[playerid][pID]);
+    return 1;
+}
+public PhoneApps_OnOwnerHistory(playerid,playerdbid)
+{
+    if(!IsPlayerConnected(playerid)||pData[playerid][pID]!=playerdbid) return 1;
+    if(mysql_errno(g_SQL)) return Error(playerid,"Riwayat Service gagal dimuat.");
+    PhoneAppsOwnerCount[playerid]=0;
+    new rows=cache_num_rows(),list[4096],line[192],statusText[20];
+    if(rows>PAPP_MAX_HISTORY) rows=PAPP_MAX_HISTORY;
+    for(new i;i<rows;i++)
+    {
+        cache_get_value_name_int(i,"id",PhoneAppsOwnerIds[playerid][i]);
+        cache_get_value_name(i,"faction_name",PhoneAppsOwnerFaction[playerid][i],48);
+        cache_get_value_name(i,"kind",PhoneAppsOwnerKind[playerid][i],8);
+        cache_get_value_name(i,"body",PhoneAppsOwnerBody[playerid][i],301);
+        cache_get_value_name_int(i,"status",PhoneAppsOwnerStatus[playerid][i]);
+        cache_get_value_name(i,"reply",PhoneAppsOwnerReply[playerid][i],301);
+        cache_get_value_name(i,"replied_by",PhoneAppsOwnerRepliedBy[playerid][i],48);
+        cache_get_value_name(i,"created_at",PhoneAppsOwnerDate[playerid][i],32);
+        if(PhoneAppsOwnerStatus[playerid][i]==0) format(statusText,sizeof(statusText),"Waiting");
+        else format(statusText,sizeof(statusText),"Replied");
+        format(line,sizeof(line),"%s\\t%s\\t%s\\t%s\\n",
+            PhoneAppsOwnerKind[playerid][i],PhoneAppsOwnerFaction[playerid][i],statusText,PhoneAppsOwnerDate[playerid][i]);
+        strcat(list,line);
+        PhoneAppsOwnerCount[playerid]++;
+    }
+    if(!PhoneAppsOwnerCount[playerid])
+        return ShowPlayerDialog(playerid,PAPP_PUBLIC_HISTORY,DIALOG_STYLE_MSGBOX,"Service | My Reports","Belum ada Report atau Ask yang pernah kamu kirim.","Refresh","Close");
+    format(line,sizeof(line),"Type\\tFaction\\tStatus\\tDate\\n%s",list);
+    return ShowPlayerDialog(playerid,PAPP_PUBLIC_HISTORY,DIALOG_STYLE_TABLIST_HEADERS,"Service | My Reports",line,"Detail","Close");
+}
+stock PhoneApps_ShowOwnerDetail(playerid,index)
+{
+    if(index<0||index>=PhoneAppsOwnerCount[playerid]) return PhoneApps_LoadOwnerHistory(playerid);
+    PhoneAppsOwnerSelected[playerid]=index;
+    new body[1400],statusText[24];
+    if(PhoneAppsOwnerStatus[playerid][index]==0) format(statusText,sizeof(statusText),"Waiting for reply");
+    else format(statusText,sizeof(statusText),"Replied");
+    format(body,sizeof(body),"Type: %s\\nFaction: %s\\nDate: %s\\nStatus: %s\\n\\nYour message:\\n%s",
+        PhoneAppsOwnerKind[playerid][index],PhoneAppsOwnerFaction[playerid][index],
+        PhoneAppsOwnerDate[playerid][index],statusText,PhoneAppsOwnerBody[playerid][index]);
+    if(PhoneAppsOwnerStatus[playerid][index]>0)
+    {
+        strcat(body,"\\n\\nReply by: ");
+        strcat(body,PhoneAppsOwnerRepliedBy[playerid][index]);
+        strcat(body,"\\nReply:\\n");
+        strcat(body,PhoneAppsOwnerReply[playerid][index]);
+    }
+    else strcat(body,"\\n\\nFaction belum mengirim balasan.");
+    return ShowPlayerDialog(playerid,PAPP_PUBLIC_DETAIL,DIALOG_STYLE_MSGBOX,"Service | Report Detail",body,"Back","Close");
+}
+
 stock PhoneApps_FactionMenu(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk membuka MyFaction.");
@@ -157,8 +234,9 @@ stock PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return 1;
         if(listitem==PhoneAppsFactionCount[playerid]) return FactionServices_OpenPoint(playerid);
+        if(listitem==PhoneAppsFactionCount[playerid]+1) return PhoneApps_LoadOwnerHistory(playerid);
         if(listitem<0||listitem>=PhoneAppsFactionCount[playerid]) return Error(playerid,"Pilihan faction tidak valid.");
-        if(!PhoneApps_CheckPublicAccess(playerid)) return 1;
+        if(!PhoneApps_CheckDevice(playerid)) return 1;
         PhoneAppsSelectedFaction[playerid]=PhoneAppsFactionIds[playerid][listitem];
         return ShowPlayerDialog(playerid,PAPP_PUBLIC_KIND,DIALOG_STYLE_LIST,"Service | Select Type","Report\nAsk","Continue","Back");
     }
@@ -169,6 +247,18 @@ stock PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!PhoneApps_CheckPublicAccess(playerid)) return 1;
         PhoneAppsSelectedKind[playerid]=listitem+1;
         return ShowPlayerDialog(playerid,PAPP_PUBLIC_INPUT,DIALOG_STYLE_INPUT,listitem==0?("Service | Report"):("Service | Ask"),"Tulis isi Report/Ask (6-300 karakter):","Send","Cancel");
+    }
+    if(dialogid==PAPP_PUBLIC_HISTORY)
+    {
+        if(!response) return 1;
+        if(!PhoneAppsOwnerCount[playerid]) return PhoneApps_LoadOwnerHistory(playerid);
+        if(listitem<0||listitem>=PhoneAppsOwnerCount[playerid]) return PhoneApps_LoadOwnerHistory(playerid);
+        return PhoneApps_ShowOwnerDetail(playerid,listitem);
+    }
+    if(dialogid==PAPP_PUBLIC_DETAIL)
+    {
+        if(!response) return 1;
+        return PhoneApps_LoadOwnerHistory(playerid);
     }
     if(dialogid==PAPP_PUBLIC_INPUT)
     {
