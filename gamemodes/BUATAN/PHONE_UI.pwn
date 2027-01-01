@@ -9,6 +9,7 @@
 #define PHONE_UI_SHARELOC 0x7E38
 #define PHONE_UI_SETTINGS 0x7E39
 #define PHONE_UI_YELLOW 0x7E3A
+#define PHONE_UI_ABOUT 0x7E3B
 
 #define PUI_MAIN_CALL 0
 #define PUI_MAIN_SMS 1
@@ -163,6 +164,8 @@ stock PhoneUI_DeviceCheck(playerid)
         return Error(playerid,"Selesaikan aktivitas terlebih dahulu sebelum menggunakan Phone.");
     if(Inventory_Count(playerid,"Phone")<1)
         return Error(playerid,"You do not have a Phone in your inventory.");
+    if(pData[playerid][pPhone]<=0)
+        return Error(playerid,"Masukkan SIM card aktif sebelum menggunakan Phone.");
     if(!pData[playerid][pUsePhone])
         return Error(playerid,"Your phone is turned off.");
     return 1;
@@ -244,6 +247,8 @@ stock PhoneUI_ShowMain(playerid)
         PhoneUI_AddMain(playerid,PUI_MAIN_INVOICE,"Invoice");
     if(PhoneUIInstalled[playerid][PUI_INST_MYTAX])
         PhoneUI_AddMain(playerid,PUI_MAIN_MYTAX,"MyTax");
+    if(PhoneUIInstalled[playerid][PUI_INST_MYFACTION]&&pData[playerid][pFaction]>0)
+        PhoneUI_AddMain(playerid,PUI_MAIN_MYFACTION,"MyFaction");
     if(pData[playerid][pAonaIns]>0)
         PhoneUI_AddMain(playerid,PUI_MAIN_NEWS,"News Agency");
     if(pData[playerid][pRadarIns]>0)
@@ -419,6 +424,11 @@ stock PhoneUI_SendSMS(playerid,params[])
 }
 stock PhoneUI_ShowSettings(playerid)
 {
+    return ShowPlayerDialog(playerid,PHONE_UI_SETTINGS,DIALOG_STYLE_LIST,
+        "Phone | Settings","About Phone\nTurn Off Phone\nApp Store","Select","Back");
+}
+stock PhoneUI_ShowAbout(playerid)
+{
     new power[8],sim[16],body[320],installed=0;
     if(pData[playerid][pUsePhone]) format(power,sizeof(power),"ON");
     else format(power,sizeof(power),"OFF");
@@ -426,10 +436,10 @@ stock PhoneUI_ShowSettings(playerid)
     else format(sim,sizeof(sim),"NO SIM");
     for(new i;i<5;i++) if(PhoneUIInstalled[playerid][i]) installed++;
     format(body,sizeof(body),
-        "Device: Archantum Phone\nPower: %s\nSIM: %s\nNumber: %d\nInstalled applications: %d",
-        power,sim,pData[playerid][pPhone],installed);
-    return ShowPlayerDialog(playerid,PHONE_UI_SETTINGS,DIALOG_STYLE_MSGBOX,
-        "Phone | Settings",body,"Back","");
+        "Device: Archantum Phone\nPower: %s\nSIM: %s\nNumber: %d\nCredit: %d\nInstalled applications: %d",
+        power,sim,pData[playerid][pPhone],pData[playerid][pPhoneCredit],installed);
+    return ShowPlayerDialog(playerid,PHONE_UI_ABOUT,DIALOG_STYLE_MSGBOX,
+        "Phone | About",body,"Back","");
 }
 
 stock PhoneUI_ShowYellow(playerid)
@@ -444,8 +454,24 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     if(dialogid==PHONE_UI_SETTINGS)
     {
-        if(response) return PhoneUI_ShowMain(playerid);
-        return 1;
+        if(!response) return PhoneUI_ShowMain(playerid);
+        switch(listitem)
+        {
+            case 0: return PhoneUI_ShowAbout(playerid);
+            case 1:
+            {
+                callcmd::togphone(playerid);
+                if(!pData[playerid][pUsePhone]) return PhoneDevice_Hide(playerid);
+                return PhoneUI_ShowSettings(playerid);
+            }
+            case 2: return PhoneUI_ShowStore(playerid);
+        }
+        return PhoneUI_ShowSettings(playerid);
+    }
+    if(dialogid==PHONE_UI_ABOUT)
+    {
+        if(response) return PhoneUI_ShowSettings(playerid);
+        return PhoneUI_ShowMain(playerid);
     }
     if(dialogid==PHONE_UI_YELLOW)
     {
@@ -540,7 +566,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             }
             case PUI_MAIN_MYTAX:
             {
-                return ShowPlayerDialog(playerid,MYTAX_MENU,DIALOG_STYLE_LIST,"MyTax Application","Business Tax\\nHouse Tax\\nDealer Tax\\nVending Tax","Select","Back");
+                return ShowPlayerDialog(playerid,MYTAX_MENU,DIALOG_STYLE_LIST,"MyTax Application","Business Tax\nHouse Tax\nDealer Tax\nVending Tax","Select","Back");
             }
             case PUI_MAIN_SERVICE:
             {
@@ -574,7 +600,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             case PUI_MAIN_FISHING:
             {
                 if(pData[playerid][pRadarIns]<1) return Error(playerid,"Fishing Radar is not installed.");
-                return ShowPlayerDialog(playerid,0x7F54,DIALOG_STYLE_LIST,"Fishing Radar","High Radar\\nCek Radar\\nFishing Point","Select","Back");
+                return ShowPlayerDialog(playerid,0x7F54,DIALOG_STYLE_LIST,"Fishing Radar","High Radar\nCek Radar\nFishing Point","Select","Back");
             }
             case PUI_MAIN_SHARELOC:
             {
