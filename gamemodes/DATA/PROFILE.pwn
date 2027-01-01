@@ -297,7 +297,7 @@ stock Profile_BeginCreate(playerid, const charname[])
     format(ProfileCreateName[playerid], MAX_PLAYER_NAME, "%s", charname);
     pData[playerid][pAge][0] = EOS;
     pData[playerid][pOrigin][0] = EOS;
-    pData[playerid][pEthnic][0] = EOS;
+    format(pData[playerid][pEthnic], 24, "Other");
     pData[playerid][pHeight] = 0;
     pData[playerid][pWeight] = 0;
     pData[playerid][pGender] = 0;
@@ -455,22 +455,7 @@ Profile_HandleDialog(playerid, dialogid, response, listitem, inputtext[])
             return 1;
         }
         pData[playerid][pHeight] = value;
-        ShowPlayerDialog(playerid, DIALOG_PROFILE_CREATE_ETHNIC, DIALOG_STYLE_LIST,
-            "Create Character | Ethnic Race", "White\nBlack\nNative American\nAsian", "Select", "Back");
-        return 1;
-    }
-    if(dialogid == DIALOG_PROFILE_CREATE_ETHNIC)
-    {
-        if(!response) return ShowPlayerDialog(playerid, DIALOG_PROFILE_CREATE_HEIGHT, DIALOG_STYLE_INPUT,
-            "Create Character | Height", "Masukkan tinggi karakter dalam cm (100-250):", "Next", "Back");
-        switch(listitem)
-        {
-            case 0: format(pData[playerid][pEthnic], 24, "White");
-            case 1: format(pData[playerid][pEthnic], 24, "Black");
-            case 2: format(pData[playerid][pEthnic], 24, "Native American");
-            case 3: format(pData[playerid][pEthnic], 24, "Asian");
-            default: return 1;
-        }
+        format(pData[playerid][pEthnic], 24, "Other");
         ShowPlayerDialog(playerid, DIALOG_GENDER, DIALOG_STYLE_LIST,
             "Gender", "1. Male/Laki-Laki\n2. Female/Perempuan", "Pilih", "Batal");
         return 1;

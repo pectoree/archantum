@@ -32,7 +32,7 @@ function LoadUcpAccount(playerid, race_check)
 		{
 			new lstring[512];
 			format(lstring, sizeof(lstring), ""WHITE_E"Akun ini sudah terverifikasi!"WHITE_E"\n\nUCP: "YELLOW_E"%s\n"WHITE_E"Attemps: "YELLOW_E"%d/3"WHITE_E"\n\nHarap login dengan password anda:", pData[playerid][pName], pData[playerid][pAttemps]);
-			ShowPlayerDialog(playerid, UCP_LOGIN, DIALOG_STYLE_PASSWORD, "Account Login", lstring, "Login", "Abort");
+			LoginUI_Show(playerid);
 		}
 		else
 		{

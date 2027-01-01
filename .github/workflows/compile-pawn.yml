@@ -203,9 +203,15 @@ jobs:
             "server.cfg",
             "database/migrations/20270101_phone_faction_inbox.sql",
             "filterscripts/voice.pwn",
+            "gamemodes/BUATAN/LOGIN_UI.pwn",
             "gamemodes/BUATAN/PHONE_APPS.pwn",
+            "gamemodes/BUATAN/UCP.pwn",
             "gamemodes/CMD/PLAYER.pwn",
             "gamemodes/DATA/DIALOG.pwn",
+            "gamemodes/DATA/FUNCTION.pwn",
+            "gamemodes/DATA/PROFILE.pwn",
+            "gamemodes/DATA/TEXTDRAW.pwn",
+            "gamemodes/DATA/TEXTDRAWCLICK.pwn",
             "gamemodes/FACTION/SERVICES.pwn",
             "gamemodes/arch.pwn"
           )
@@ -233,6 +239,7 @@ jobs:
             "Voice compile output:",
             $voiceCompileLog.Trim(),
             "Included: Service/MyFaction shared faction inbox, voice-only in-call chat suppression and private voice stream source.",
+            "Included: ModernLogin replaces the legacy R22 login panel with existing UCP password/PIN validation; character creation no longer asks Ethnic Race.",
             "Database migration: database/migrations/20270101_phone_faction_inbox.sql included; PhoneApps_Init also queues CREATE TABLE on server startup.",
             "Production hosting: NOT DEPLOYED (branch system/faction; production deploy remains restricted to main).",
             "Database migration status: NOT APPLIED to production database s9_vedusa.",

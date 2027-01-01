@@ -79,6 +79,10 @@ forward PhoneApps_Init();
 forward PhoneApps_PublicOpen(playerid);
 forward PhoneApps_FactionMenu(playerid);
 forward PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
+forward LoginUI_Create(playerid);
+forward LoginUI_Show(playerid);
+forward LoginUI_Hide(playerid);
+forward LoginUI_HandleClick(playerid, PlayerText:clicked);
 #include <PreviewModelDialog>
 
 //#include <nex-ac>
@@ -1529,6 +1533,7 @@ public LoadLunarSystem(playerid)
 #include "BUATAN\BILLS.pwn"
 #include "BUATAN\PHONEBOOK.pwn"
 #include "BUATAN\PHONE_APPS.pwn"
+#include "BUATAN\LOGIN_UI.pwn"
 #include "BUATAN\GARKOT.pwn"
 #include "BUATAN\SIGNAL.pwn"
 #include "BUATAN\INVENTORY.pwn"
@@ -3074,6 +3079,7 @@ public PDialog_OnPlayerConnect(playerid)
 	FishRadar_OnPlayerConnect(playerid);
 	ResetVariables(playerid);
 	CreatePlayerTextDraws(playerid);
+	LoginUI_Create(playerid);
 	TextDrawShowForPlayer(playerid, TextDate);
 	TextDrawShowForPlayer(playerid, TextTime);
 	Hideproggresbar(playerid);
@@ -3113,23 +3119,6 @@ public PDialog_OnPlayerConnect(playerid)
 	{
 		SendClientMessage(playerid, COLOR_WHITE, " ");
 	}
-
-	for(new txd; txd < 16; txd++)
-	{
-		PlayerTextDrawShow(playerid, R22TDON[playerid][txd]);
-		SelectTextDraw(playerid, 0xFF0000FF);
-	} 
-	new tstr[68];
-	PlayerTextDrawShow(playerid, R22TDON[playerid][5]);
-	format(tstr, sizeof(tstr), "%s", pData[playerid][pName]);
-	PlayerTextDrawSetString(playerid, R22TDON[playerid][5], tstr);
-	PlayerTextDrawShow(playerid, R22TDON[playerid][7]);
-	format(tstr, sizeof(tstr), "Memuat...");
-	PlayerTextDrawSetString(playerid, R22TDON[playerid][7], tstr);
-	PlayerTextDrawShow(playerid, R22TDON[playerid][9]);
-	format(tstr, sizeof(tstr), "Memuat...");
-	PlayerTextDrawSetString(playerid, R22TDON[playerid][9], tstr);
-	MySQL_LoadUcpLoginDates(playerid);
 
 	// Start UCP authentication; LoadUcpAccount displays the login or PIN dialog.
 	new ucpQuery[192];
