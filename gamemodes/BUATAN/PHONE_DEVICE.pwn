@@ -1969,6 +1969,7 @@ stock PhoneDevice_Show(playerid)
         PhoneDeviceAttached[playerid]=true;
     }
     ApplyAnimation(playerid,"CASINO","cards_loop",4.1,0,0,0,1,0,1);
+    ARHUD_Hide(playerid);
     for(new i;i<183;i++) TextDrawShowForPlayer(playerid,PhoneMeiza[i]);
     return PhoneDevice_Render(playerid);
 }
@@ -1985,6 +1986,11 @@ stock PhoneDevice_Hide(playerid)
     if(PhoneDeviceAttached[playerid] && IsPlayerAttachedObjectSlotUsed(playerid,9))
         RemovePlayerAttachedObject(playerid,9);
     PhoneDeviceAttached[playerid]=false;
+    if(pData[playerid][IsLoggedIn] && pData[playerid][pHBEMode]>0)
+    {
+        ARHUD_Show(playerid);
+        if(GetPlayerState(playerid)==PLAYER_STATE_DRIVER) ARHUD_ShowSpeed(playerid);
+    }
     ClearAnimations(playerid);
     ApplyAnimation(playerid,"BD_FIRE","BD_Fire1",4.1,0,1,1,1,1,1);
     PhoneDeviceVisible[playerid]=false;
