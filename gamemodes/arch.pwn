@@ -95,6 +95,14 @@ forward Radial_Create();
 forward Radial_Show(playerid);
 forward Radial_HandleClick(playerid,Text:clickedid);
 forward Radial_Reset(playerid);
+forward SpecUI_Show(playerid);
+forward SpecUI_Hide(playerid);
+forward SpecUI_Update(playerid,targetid);
+forward SpecUI_HandleClick(playerid,PlayerText:clicked);
+forward SpecUI_SetTarget(playerid,targetid);
+forward SpecUI_Stop(playerid);
+forward SpecUI_Switch(playerid,direction);
+forward SpecUI_Tick(playerid);
 forward Radial_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
 #include <PreviewModelDialog>
 
@@ -1629,6 +1637,7 @@ public LoadLunarSystem(playerid)
 #include "DATA\FUNCTION.pwn"
 #include "DATA\STRESS.pwn"
 #include "DATA\PROFILE.pwn"
+#include "BUATAN\SPEC_UI.pwn"
 #include "BUATAN\RADIAL_UI.pwn"
 
 // Discord activity updates are disabled on this build.
