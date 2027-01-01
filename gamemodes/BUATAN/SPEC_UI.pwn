@@ -430,9 +430,10 @@ stock SpecUI_HandleClick(playerid,PlayerText:clicked)
     return 0;
 }
 
-hook OnPlayerDisconnect(playerid,reason)
+
+
+stock SpecUI_Disconnect(playerid)
 {
-    #pragma unused reason
     foreach(new viewer:Player)
     {
         if(viewer!=playerid&&pData[viewer][pSpec]==playerid)

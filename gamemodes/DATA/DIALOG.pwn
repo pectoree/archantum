@@ -16576,7 +16576,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			{
 				case 0:
 				{
-					format(str, sizeof(str), "Username mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pArchwittername]);
+					format(str, sizeof(str), "Username mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pTwittername]);
 					ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Archwitter Name", str, "Yes", "No");
 				}
 				case 1:
@@ -16598,13 +16598,13 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			new str[254];
 			if(isnull(inputtext))
 			{
-				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nUsername mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pArchwittername]);
+				format(str, sizeof(str), "ERROR: Kotak penginputan tidak boleh kosong!\n\nUsername mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pTwittername]);
 				ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Archwitter Name", str, "Yes", "No");
 				return 1;
 			}
 			if(strlen(inputtext) > 15)
 			{
-				format(str, sizeof(str), "ERROR: Panjang text tidak boleh lebih dari 15 character!\n\nUsername mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pArchwittername]);
+				format(str, sizeof(str), "ERROR: Panjang text tidak boleh lebih dari 15 character!\n\nUsername mu sekarang: @%s\nMasukan nama twitter yang kamu inginkan:", pData[playerid][pTwittername]);
 				ShowPlayerDialog(playerid, TWITTER_NAME, DIALOG_STYLE_INPUT, "Archwitter Name", str, "Yes", "No");
 				return 1;
 			}
@@ -16613,7 +16613,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 			
 			new query[512];
 			mysql_format(g_SQL, query, sizeof(query), "SELECT * FROM players WHERE twittername = '%s'", inputtext);
-			mysql_tquery(g_SQL, query, "ChangeArchwitterName", "ds", playerid, inputtext);
+			mysql_tquery(g_SQL, query, "ChangeTwitterName", "ds", playerid, inputtext);
 		}
 		return 1;
 	}
@@ -16631,7 +16631,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Archwitter Post", str, "Yes", "No");
 				return 1;
 			}
-			if(!strcmp(pData[playerid][pArchwittername], "None"))
+			if(!strcmp(pData[playerid][pTwittername], "None"))
 			{
 				format(str, sizeof(str), "ERROR: Kamu belum mengatur username twitter mu!\n\nMasukan text postingan yang akan dikirim:");
 				ShowPlayerDialog(playerid, TWITTER_POST, DIALOG_STYLE_INPUT, "Archwitter Post", str, "Yes", "No");
@@ -16652,7 +16652,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 				{
 					if(pData[i][pPhone] != 0 && pData[i][pUsePhone] != 0)
 					{
-						SendClientMessageEx(i, COLOR_WHITEP, ""LB_E"[TWITTER] @%s: %s", pData[playerid][pArchwittername], inputtext);
+						SendClientMessageEx(i, COLOR_WHITEP, ""LB_E"[TWITTER] @%s: %s", pData[playerid][pTwittername], inputtext);
 					}
 				}
 			}

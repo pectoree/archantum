@@ -16,6 +16,8 @@ public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
 hook OnPlayerDisconnect(playerid,reason)
 {
     #pragma unused reason
+    SpecUI_Disconnect(playerid);
+    Phonebook_Disconnect(playerid);
     FactionCatalog_Reset(playerid);
     FactionUI_Cancel(playerid);
     FactionColor_Cancel(playerid);

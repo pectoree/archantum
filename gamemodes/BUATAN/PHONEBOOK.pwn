@@ -323,22 +323,7 @@ hook OnPlayerConnect(playerid)
     PhonebookSelected[playerid]=-1;
     return 1;
 }
-hook OnPlayerDisconnect(playerid,reason)
-{
-    #pragma unused reason
-    foreach(new i:Player)
-    {
-        if(PhonebookAirdropFrom[i]==playerid)
-        {
-            PhonebookAirdropFrom[i]=INVALID_PLAYER_ID;
-            PhonebookAirdropFromDB[i]=0;
-            Info(i,"Permintaan Airdrop dibatalkan karena pengirim terputus.");
-        }
-    }
-    PhonebookAirdropFrom[playerid]=INVALID_PLAYER_ID;
-    PhonebookAirdropFromDB[playerid]=0;
-    return 1;
-}
+
 CMD:phonebook(playerid,params[])
 {
     #pragma unused params
@@ -670,3 +655,19 @@ CMD:phonebook(playerid,params[])
 }
 
 */
+
+stock Phonebook_Disconnect(playerid)
+{
+    foreach(new i:Player)
+    {
+        if(PhonebookAirdropFrom[i]==playerid)
+        {
+            PhonebookAirdropFrom[i]=INVALID_PLAYER_ID;
+            PhonebookAirdropFromDB[i]=0;
+            Info(i,"Permintaan Airdrop dibatalkan karena pengirim terputus.");
+        }
+    }
+    PhonebookAirdropFrom[playerid]=INVALID_PLAYER_ID;
+    PhonebookAirdropFromDB[playerid]=0;
+    return 1;
+}
