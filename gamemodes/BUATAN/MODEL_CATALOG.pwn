@@ -83,6 +83,10 @@ stock ModelCatalog_Create(playerid)
 stock ModelCatalog_Render(playerid)
 {
     ModelCatalog_Create(playerid);
+    if(ModelCatalogType[playerid]==MODEL_CATALOG_SKIN)
+        PlayerTextDrawSetString(playerid,ModelCatalogTitle[playerid],"SKIN CATALOG");
+    else
+        PlayerTextDrawSetString(playerid,ModelCatalogTitle[playerid],"VEHICLE CATALOG");
     new min=ModelCatalog_Min(ModelCatalogType[playerid]);
     new max=ModelCatalog_Max(ModelCatalogType[playerid]);
     new total=(max-min)+1;
@@ -130,10 +134,6 @@ stock ModelCatalog_Open(playerid,type)
     ModelCatalogType[playerid]=type;
     ModelCatalogPage[playerid]=0;
     ModelCatalogSelected[playerid]=-1;
-    if(type==MODEL_CATALOG_SKIN)
-        PlayerTextDrawSetString(playerid,ModelCatalogTitle[playerid],"SKIN CATALOG");
-    else
-        PlayerTextDrawSetString(playerid,ModelCatalogTitle[playerid],"VEHICLE CATALOG");
     return ModelCatalog_Render(playerid);
 }
 stock ModelCatalog_Close(playerid)
