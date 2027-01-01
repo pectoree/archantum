@@ -222,7 +222,7 @@ public PhoneApps_OnReplySaved(playerid,playerdbid,recordid,ownerdb,factionid)
     Info(playerid,"MyFaction reply sent successfully.");
     foreach(new i:Player) if(IsPlayerConnected(i)&&pData[i][IsLoggedIn]&&pData[i][pID]==ownerdb)
     {
-        Info(i,"Faction telah membalas Report/Ask kamu. Buka kembali Service untuk melihat balasan."); break;
+        Info(i,"The faction replied to your Report/Question. Reopen Service to view the reply."); break;
     }
     #pragma unused recordid
     #pragma unused factionid
@@ -264,7 +264,7 @@ stock PhoneApps_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     {
         if(!response) return 1;
         if(!PhoneApps_CheckPublicAccess(playerid)) return 1;
-        if(strlen(inputtext)<6||strlen(inputtext)>300) return Error(playerid,"Isi Report/Ask harus 6 sampai 300 karakter.");
+        if(strlen(inputtext)<6||strlen(inputtext)>300) return Error(playerid,"Report/Question must contain 6-300 characters.");
         new query[1024];
         mysql_format(g_SQL,query,sizeof(query),"INSERT INTO arch_faction_inbox (owner_id,owner_name,phone_number,faction_id,kind,body) VALUES (%d,'%e',%d,%d,'%s','%e')",pData[playerid][pID],pData[playerid][pName],pData[playerid][pPhone],PhoneAppsSelectedFaction[playerid],PhoneAppsSelectedKind[playerid]==1?("report"):("ask"),inputtext);
         mysql_tquery(g_SQL,query,"PhoneApps_OnSubmit","dddd",playerid,pData[playerid][pID],PhoneAppsSelectedFaction[playerid],PhoneAppsSelectedKind[playerid]);

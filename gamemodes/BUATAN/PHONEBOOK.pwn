@@ -162,7 +162,7 @@ stock Phonebook_Airdrop(playerid)
     if(target==INVALID_PLAYER_ID)
         return Error(playerid,"No active phone with a SIM card is within 10 meters.");
     if(PhonebookAirdropFrom[target]!=INVALID_PLAYER_ID)
-        return Error(playerid,"Pemain terdekat sedang memiliki permintaan Airdrop lain.");
+        return Error(playerid,"The nearby player already has a pending Airdrop request.");
     PhonebookAirdropFrom[target]=playerid;
     PhonebookAirdropFromDB[target]=pData[playerid][pID];
     new message[256];
@@ -664,7 +664,7 @@ stock Phonebook_Disconnect(playerid)
         {
             PhonebookAirdropFrom[i]=INVALID_PLAYER_ID;
             PhonebookAirdropFromDB[i]=0;
-            Info(i,"Permintaan Airdrop dibatalkan karena pengirim terputus.");
+            Info(i,"Airdrop request cancelled because the sender disconnected.");
         }
     }
     PhonebookAirdropFrom[playerid]=INVALID_PLAYER_ID;
