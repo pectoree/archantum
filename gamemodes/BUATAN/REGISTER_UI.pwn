@@ -1,9 +1,16 @@
 // Archantum character registration TextDraw with live values and editable fields.
 new PlayerText:RegGabutSambabee[MAX_PLAYERS][42];
 new bool:RegisterUICreated[MAX_PLAYERS];
+new RegisterUIName[MAX_PLAYERS][MAX_PLAYER_NAME];
 new RegisterMaleSkinIndex[MAX_PLAYERS], RegisterFemaleSkinIndex[MAX_PLAYERS];
 static const RegisterMaleSkins[] = {59,60,66,67,68,72,73,78,79,82};
 static const RegisterFemaleSkins[] = {9,10,11,12,13,31,40,41,55,56};
+
+stock RegisterUI_SetName(playerid,const name[])
+{
+    format(RegisterUIName[playerid],MAX_PLAYER_NAME,"%s",name);
+    return 1;
+}
 
 stock RegisterUI_Create(playerid)
 {
@@ -303,9 +310,11 @@ stock RegisterUI_Refresh(playerid)
 {
     new value[96];
     PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][3], "ARCHANTUM // IDENTITY");
-    PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][8], ProfileCreateName[playerid]);
-    PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][11], pData[playerid][pOrigin][0] ? pData[playerid][pOrigin] : "Choose origin...");
-    PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][14], pData[playerid][pAge][0] ? pData[playerid][pAge] : "DD/MM/YYYY");
+    PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][8], RegisterUIName[playerid]);
+    if(pData[playerid][pOrigin][0]) PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][11], pData[playerid][pOrigin]);
+    else PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][11], "Choose origin...");
+    if(pData[playerid][pAge][0]) PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][14], pData[playerid][pAge]);
+    else PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][14], "DD/MM/YYYY");
     if(pData[playerid][pWeight] > 0) format(value,sizeof(value),"%d kg",pData[playerid][pWeight]);
     else format(value,sizeof(value),"Enter weight...");
     PlayerTextDrawSetString(playerid, RegGabutSambabee[playerid][17], value);
@@ -346,6 +355,7 @@ stock RegisterUI_Hide(playerid)
 stock RegisterUI_Reset(playerid)
 {
     RegisterUICreated[playerid]=false;
+    RegisterUIName[playerid][0]=EOS;
     RegisterMaleSkinIndex[playerid]=0;
     RegisterFemaleSkinIndex[playerid]=0;
     return 1;
@@ -355,7 +365,7 @@ stock RegisterUI_HandleClick(playerid,PlayerText:clicked)
 {
     if(!RegisterUICreated[playerid]) return 0;
     if(clicked==RegGabutSambabee[playerid][7]||clicked==RegGabutSambabee[playerid][8])
-        return Info(playerid,"Nama karakter: %s. Nama diambil dari akun UCP.",ProfileCreateName[playerid]),1;
+        return Info(playerid,"Nama karakter: %s. Nama diambil dari akun UCP.",RegisterUIName[playerid]),1;
     if(clicked==RegGabutSambabee[playerid][10]||clicked==RegGabutSambabee[playerid][11])
         return Profile_CountryOpen(playerid);
     if(clicked==RegGabutSambabee[playerid][13]||clicked==RegGabutSambabee[playerid][14])

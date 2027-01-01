@@ -295,6 +295,7 @@ stock Profile_BeginCreate(playerid, const charname[])
     if(!IsValidRoleplayName(charname) || strlen(charname) > MAX_PLAYER_NAME)
         return Error(playerid, "Nama harus mengikuti format Full_Name.");
     format(ProfileCreateName[playerid], MAX_PLAYER_NAME, "%s", charname);
+    RegisterUI_SetName(playerid,charname);
     pData[playerid][pAge][0] = EOS;
     pData[playerid][pOrigin][0] = EOS;
     format(pData[playerid][pEthnic], 24, "Other");
