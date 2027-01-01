@@ -1,0 +1,914 @@
+new PlayerText: HandphoneWhatsapp[MAX_PLAYERS][90];
+
+	//whatsapp
+	HandphoneWhatsapp[playerid][0] = CreatePlayerTextDraw(playerid, 523.000, 173.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][0], 22.000, 25.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][0], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][0], -2139062017);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][0], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][0], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][0], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][0], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][0], 1);
+
+	HandphoneWhatsapp[playerid][1] = CreatePlayerTextDraw(playerid, 602.000, 173.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][1], 22.000, 25.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][1], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][1], -2139062017);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][1], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][1], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][1], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][1], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][1], 1);
+
+	HandphoneWhatsapp[playerid][2] = CreatePlayerTextDraw(playerid, 602.000, 399.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][2], 22.000, 25.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][2], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][2], -2139062017);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][2], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][2], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][2], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][2], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][2], 1);
+
+	HandphoneWhatsapp[playerid][3] = CreatePlayerTextDraw(playerid, 523.000, 399.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][3], 22.000, 25.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][3], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][3], -2139062017);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][3], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][3], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][3], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][3], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][3], 1);
+
+	HandphoneWhatsapp[playerid][4] = CreatePlayerTextDraw(playerid, 535.000, 176.300, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][4], 78.000, 243.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][4], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][4], -2139062017);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][4], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][4], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][4], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][4], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][4], 1);
+
+	HandphoneWhatsapp[playerid][5] = CreatePlayerTextDraw(playerid, 526.500, 185.300, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][5], 93.800, 227.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][5], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][5], -2139062017);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][5], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][5], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][5], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][5], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][5], 1);
+
+	HandphoneWhatsapp[playerid][6] = CreatePlayerTextDraw(playerid, 528.000, 189.300, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][6], 16.000, 219.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][6], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][6], 572732671);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][6], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][6], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][6], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][6], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][6], 1);
+
+	HandphoneWhatsapp[playerid][7] = CreatePlayerTextDraw(playerid, 603.000, 189.300, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][7], 16.000, 219.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][7], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][7], 572732671);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][7], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][7], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][7], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][7], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][7], 1);
+
+	HandphoneWhatsapp[playerid][8] = CreatePlayerTextDraw(playerid, 524.000, 174.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][8], 22.000, 25.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][8], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][8], 572732671);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][8], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][8], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][8], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][8], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][8], 1);
+
+	HandphoneWhatsapp[playerid][9] = CreatePlayerTextDraw(playerid, 601.000, 174.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][9], 22.000, 25.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][9], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][9], 572732671);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][9], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][9], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][9], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][9], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][9], 1);
+
+	HandphoneWhatsapp[playerid][10] = CreatePlayerTextDraw(playerid, 601.000, 398.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][10], 22.000, 25.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][10], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][10], 572732671);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][10], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][10], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][10], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][10], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][10], 1);
+
+	HandphoneWhatsapp[playerid][11] = CreatePlayerTextDraw(playerid, 524.000, 398.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][11], 22.000, 25.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][11], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][11], 572732671);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][11], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][11], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][11], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][11], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][11], 1);
+
+	HandphoneWhatsapp[playerid][12] = CreatePlayerTextDraw(playerid, 535.000, 178.300, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][12], 78.000, 240.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][12], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][12], 572732671);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][12], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][12], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][12], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][12], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][12], 1);
+
+	HandphoneWhatsapp[playerid][13] = CreatePlayerTextDraw(playerid, 553.000, 407.000, "LD_SPAC:white");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][13], 42.000, 5.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][13], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][13], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][13], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][13], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][13], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][13], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][13], 1);
+	PlayerTextDrawSetSelectable(playerid, HandphoneWhatsapp[playerid][13], 1);
+
+	HandphoneWhatsapp[playerid][14] = CreatePlayerTextDraw(playerid, 569.000, 180.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][14], 8.000, 9.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][14], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][14], 255);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][14], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][14], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][14], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][14], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][14], 1);
+
+	HandphoneWhatsapp[playerid][15] = CreatePlayerTextDraw(playerid, 606.000, 183.000, "LD_SPAC:white");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][15], 6.000, 5.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][15], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][15], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][15], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][15], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][15], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][15], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][15], 1);
+
+	HandphoneWhatsapp[playerid][16] = CreatePlayerTextDraw(playerid, 603.000, 183.000, "LD_SPAC:white");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][16], 8.000, 5.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][16], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][16], 1018393087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][16], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][16], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][16], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][16], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][16], 1);
+
+	HandphoneWhatsapp[playerid][17] = CreatePlayerTextDraw(playerid, 605.000, 183.000, "92");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][17], 0.128, 0.499);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][17], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][17], 255);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][17], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][17], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][17], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][17], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][17], 1);
+
+	HandphoneWhatsapp[playerid][18] = CreatePlayerTextDraw(playerid, 535.000, 182.000, "23.00");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][18], 0.140, 0.699);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][18], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][18], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][18], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][18], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][18], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][18], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][18], 1);
+
+	HandphoneWhatsapp[playerid][19] = CreatePlayerTextDraw(playerid, 596.000, 182.000, "5G");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][19], 0.140, 0.699);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][19], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][19], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][19], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][19], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][19], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][19], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][19], 1);
+
+	HandphoneWhatsapp[playerid][20] = CreatePlayerTextDraw(playerid, 594.000, 183.000, "LD_SPAC:white");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][20], 1.000, 5.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][20], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][20], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][20], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][20], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][20], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][20], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][20], 1);
+
+	HandphoneWhatsapp[playerid][21] = CreatePlayerTextDraw(playerid, 592.000, 184.000, "LD_SPAC:white");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][21], 1.000, 4.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][21], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][21], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][21], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][21], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][21], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][21], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][21], 1);
+
+	HandphoneWhatsapp[playerid][22] = CreatePlayerTextDraw(playerid, 590.000, 186.000, "LD_SPAC:white");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][22], 1.000, 2.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][22], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][22], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][22], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][22], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][22], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][22], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][22], 1);
+
+	HandphoneWhatsapp[playerid][23] = CreatePlayerTextDraw(playerid, 526.500, 185.300, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][23], 0.800, 227.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][23], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][23], 1768516095);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][23], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][23], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][23], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][23], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][23], 1);
+
+	HandphoneWhatsapp[playerid][24] = CreatePlayerTextDraw(playerid, 619.500, 185.300, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][24], 0.800, 227.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][24], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][24], 1768516095);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][24], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][24], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][24], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][24], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][24], 1);
+
+	HandphoneWhatsapp[playerid][25] = CreatePlayerTextDraw(playerid, 535.500, 176.300, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][25], 76.800, 1.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][25], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][25], 1768516095);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][25], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][25], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][25], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][25], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][25], 1);
+
+	HandphoneWhatsapp[playerid][26] = CreatePlayerTextDraw(playerid, 535.500, 419.299, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][26], 76.800, 0.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][26], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][26], 1768516095);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][26], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][26], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][26], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][26], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][26], 1);
+
+	HandphoneWhatsapp[playerid][27] = CreatePlayerTextDraw(playerid, 534.000, 197.000, "Whatsapp");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][27], 0.216, 1.299);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][27], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][27], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][27], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][27], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][27], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][27], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][27], 1);
+
+	HandphoneWhatsapp[playerid][28] = CreatePlayerTextDraw(playerid, 604.000, 197.000, "+");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][28], 0.216, 1.299);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][28], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][28], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][28], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][28], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][28], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][28], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][28], 1);
+
+	HandphoneWhatsapp[playerid][29] = CreatePlayerTextDraw(playerid, 601.000, 196.300, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][29], 12.000, 13.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][29], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][29], 572732671);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][29], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][29], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][29], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][29], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][29], 1);
+	PlayerTextDrawSetSelectable(playerid, HandphoneWhatsapp[playerid][29], 1);
+
+	HandphoneWhatsapp[playerid][30] = CreatePlayerTextDraw(playerid, 539.000, 211.298, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][30], 68.000, 8.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][30], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][30], 1211993087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][30], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][30], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][30], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][30], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][30], 1);
+
+	HandphoneWhatsapp[playerid][31] = CreatePlayerTextDraw(playerid, 532.000, 209.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][31], 14.000, 13.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][31], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][31], 1211993087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][31], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][31], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][31], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][31], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][31], 1);
+
+	HandphoneWhatsapp[playerid][32] = CreatePlayerTextDraw(playerid, 600.000, 209.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][32], 14.000, 13.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][32], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][32], 1211993087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][32], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][32], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][32], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][32], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][32], 1);
+
+	HandphoneWhatsapp[playerid][33] = CreatePlayerTextDraw(playerid, 539.000, 211.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][33], 5.000, 6.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][33], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][33], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][33], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][33], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][33], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][33], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][33], 1);
+
+	HandphoneWhatsapp[playerid][34] = CreatePlayerTextDraw(playerid, 540.000, 212.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][34], 3.000, 4.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][34], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][34], 1211993087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][34], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][34], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][34], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][34], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][34], 1);
+
+	HandphoneWhatsapp[playerid][35] = CreatePlayerTextDraw(playerid, 544.000, 214.000, "/");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][35], -0.165, 0.398);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][35], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][35], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][35], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][35], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][35], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][35], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][35], 1);
+
+	HandphoneWhatsapp[playerid][36] = CreatePlayerTextDraw(playerid, 547.000, 211.000, "Search");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][36], 0.128, 0.799);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][36], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][36], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][36], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][36], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][36], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][36], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][36], 1);
+
+	HandphoneWhatsapp[playerid][37] = CreatePlayerTextDraw(playerid, 604.000, 396.000, ">");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][37], 0.140, 1.399);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][37], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][37], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][37], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][37], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][37], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][37], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][37], 1);
+
+	HandphoneWhatsapp[playerid][38] = CreatePlayerTextDraw(playerid, 538.000, 396.000, "<");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][38], 0.140, 1.399);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][38], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][38], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][38], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][38], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][38], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][38], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][38], 1);
+
+	HandphoneWhatsapp[playerid][39] = CreatePlayerTextDraw(playerid, 601.000, 397.299, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][39], 9.000, 10.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][39], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][39], 572732671);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][39], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][39], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][39], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][39], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][39], 1);
+	PlayerTextDrawSetSelectable(playerid, HandphoneWhatsapp[playerid][39], 1);
+
+	HandphoneWhatsapp[playerid][40] = CreatePlayerTextDraw(playerid, 535.000, 397.299, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][40], 9.000, 10.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][40], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][40], 572732671);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][40], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][40], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][40], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][40], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][40], 1);
+	PlayerTextDrawSetSelectable(playerid, HandphoneWhatsapp[playerid][40], 1);
+
+	HandphoneWhatsapp[playerid][41] = CreatePlayerTextDraw(playerid, 535.000, 224.298, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][41], 77.000, 22.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][41], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][41], 1211993087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][41], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][41], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][41], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][41], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][41], 1);
+	PlayerTextDrawSetSelectable(playerid, HandphoneWhatsapp[playerid][41], 1);
+
+	HandphoneWhatsapp[playerid][42] = CreatePlayerTextDraw(playerid, 535.000, 248.298, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][42], 77.000, 22.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][42], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][42], 1211993087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][42], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][42], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][42], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][42], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][42], 1);
+	PlayerTextDrawSetSelectable(playerid, HandphoneWhatsapp[playerid][42], 1);
+
+	HandphoneWhatsapp[playerid][43] = CreatePlayerTextDraw(playerid, 535.000, 272.298, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][43], 77.000, 22.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][43], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][43], 1211993087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][43], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][43], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][43], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][43], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][43], 1);
+	PlayerTextDrawSetSelectable(playerid, HandphoneWhatsapp[playerid][43], 1);
+
+	HandphoneWhatsapp[playerid][44] = CreatePlayerTextDraw(playerid, 535.000, 296.298, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][44], 77.000, 22.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][44], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][44], 1211993087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][44], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][44], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][44], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][44], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][44], 1);
+	PlayerTextDrawSetSelectable(playerid, HandphoneWhatsapp[playerid][44], 1);
+
+	HandphoneWhatsapp[playerid][45] = CreatePlayerTextDraw(playerid, 535.000, 320.298, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][45], 77.000, 22.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][45], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][45], 1211993087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][45], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][45], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][45], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][45], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][45], 1);
+	PlayerTextDrawSetSelectable(playerid, HandphoneWhatsapp[playerid][45], 1);
+
+	HandphoneWhatsapp[playerid][46] = CreatePlayerTextDraw(playerid, 535.000, 344.298, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][46], 77.000, 22.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][46], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][46], 1211993087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][46], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][46], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][46], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][46], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][46], 1);
+	PlayerTextDrawSetSelectable(playerid, HandphoneWhatsapp[playerid][46], 1);
+
+	HandphoneWhatsapp[playerid][47] = CreatePlayerTextDraw(playerid, 535.000, 369.298, "LD_BUM:blkdot");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][47], 77.000, 22.500);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][47], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][47], 1211993087);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][47], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][47], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][47], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][47], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][47], 1);
+	PlayerTextDrawSetSelectable(playerid, HandphoneWhatsapp[playerid][47], 1);
+
+	HandphoneWhatsapp[playerid][48] = CreatePlayerTextDraw(playerid, 599.000, 241.000, "Online");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][48], 0.108, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][48], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][48], 2147418367);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][48], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][48], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][48], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][48], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][48], 1);
+
+	HandphoneWhatsapp[playerid][49] = CreatePlayerTextDraw(playerid, 599.000, 265.000, "Online");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][49], 0.108, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][49], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][49], 2147418367);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][49], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][49], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][49], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][49], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][49], 1);
+
+	HandphoneWhatsapp[playerid][50] = CreatePlayerTextDraw(playerid, 599.000, 289.000, "Online");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][50], 0.108, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][50], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][50], 2147418367);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][50], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][50], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][50], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][50], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][50], 1);
+
+	HandphoneWhatsapp[playerid][51] = CreatePlayerTextDraw(playerid, 599.000, 313.000, "Online");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][51], 0.108, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][51], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][51], 2147418367);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][51], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][51], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][51], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][51], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][51], 1);
+
+	HandphoneWhatsapp[playerid][52] = CreatePlayerTextDraw(playerid, 599.000, 337.000, "Online");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][52], 0.108, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][52], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][52], 2147418367);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][52], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][52], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][52], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][52], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][52], 1);
+
+	HandphoneWhatsapp[playerid][53] = CreatePlayerTextDraw(playerid, 599.000, 361.000, "Online");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][53], 0.108, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][53], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][53], 2147418367);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][53], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][53], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][53], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][53], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][53], 1);
+
+	HandphoneWhatsapp[playerid][54] = CreatePlayerTextDraw(playerid, 599.000, 386.000, "Online");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][54], 0.108, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][54], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][54], 2147418367);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][54], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][54], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][54], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][54], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][54], 1);
+
+	HandphoneWhatsapp[playerid][55] = CreatePlayerTextDraw(playerid, 536.000, 225.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][55], 14.000, 19.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][55], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][55], 1887473919);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][55], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][55], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][55], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][55], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][55], 1);
+
+	HandphoneWhatsapp[playerid][56] = CreatePlayerTextDraw(playerid, 536.000, 249.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][56], 14.000, 19.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][56], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][56], 1887473919);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][56], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][56], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][56], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][56], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][56], 1);
+
+	HandphoneWhatsapp[playerid][57] = CreatePlayerTextDraw(playerid, 536.000, 273.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][57], 14.000, 19.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][57], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][57], 1887473919);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][57], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][57], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][57], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][57], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][57], 1);
+
+	HandphoneWhatsapp[playerid][58] = CreatePlayerTextDraw(playerid, 536.000, 297.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][58], 14.000, 19.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][58], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][58], 1887473919);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][58], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][58], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][58], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][58], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][58], 1);
+
+	HandphoneWhatsapp[playerid][59] = CreatePlayerTextDraw(playerid, 536.000, 321.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][59], 14.000, 19.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][59], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][59], 1887473919);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][59], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][59], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][59], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][59], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][59], 1);
+
+	HandphoneWhatsapp[playerid][60] = CreatePlayerTextDraw(playerid, 536.000, 345.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][60], 14.000, 19.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][60], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][60], 1887473919);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][60], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][60], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][60], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][60], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][60], 1);
+
+	HandphoneWhatsapp[playerid][61] = CreatePlayerTextDraw(playerid, 536.000, 370.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][61], 14.000, 19.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][61], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][61], 1887473919);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][61], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][61], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][61], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][61], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][61], 1);
+
+	HandphoneWhatsapp[playerid][62] = CreatePlayerTextDraw(playerid, 541.000, 230.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][62], 4.000, 4.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][62], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][62], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][62], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][62], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][62], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][62], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][62], 1);
+
+	HandphoneWhatsapp[playerid][63] = CreatePlayerTextDraw(playerid, 541.000, 254.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][63], 4.000, 4.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][63], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][63], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][63], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][63], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][63], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][63], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][63], 1);
+
+	HandphoneWhatsapp[playerid][64] = CreatePlayerTextDraw(playerid, 541.000, 278.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][64], 4.000, 4.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][64], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][64], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][64], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][64], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][64], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][64], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][64], 1);
+
+	HandphoneWhatsapp[playerid][65] = CreatePlayerTextDraw(playerid, 541.000, 302.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][65], 4.000, 4.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][65], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][65], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][65], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][65], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][65], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][65], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][65], 1);
+
+	HandphoneWhatsapp[playerid][66] = CreatePlayerTextDraw(playerid, 541.000, 326.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][66], 4.000, 4.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][66], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][66], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][66], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][66], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][66], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][66], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][66], 1);
+
+	HandphoneWhatsapp[playerid][67] = CreatePlayerTextDraw(playerid, 541.000, 350.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][67], 4.000, 4.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][67], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][67], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][67], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][67], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][67], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][67], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][67], 1);
+
+	HandphoneWhatsapp[playerid][68] = CreatePlayerTextDraw(playerid, 541.000, 375.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][68], 4.000, 4.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][68], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][68], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][68], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][68], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][68], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][68], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][68], 1);
+
+	HandphoneWhatsapp[playerid][69] = CreatePlayerTextDraw(playerid, 540.000, 234.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][69], 6.000, 5.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][69], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][69], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][69], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][69], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][69], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][69], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][69], 1);
+
+	HandphoneWhatsapp[playerid][70] = CreatePlayerTextDraw(playerid, 540.000, 258.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][70], 6.000, 5.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][70], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][70], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][70], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][70], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][70], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][70], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][70], 1);
+
+	HandphoneWhatsapp[playerid][71] = CreatePlayerTextDraw(playerid, 540.000, 282.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][71], 6.000, 5.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][71], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][71], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][71], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][71], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][71], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][71], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][71], 1);
+
+	HandphoneWhatsapp[playerid][72] = CreatePlayerTextDraw(playerid, 540.000, 306.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][72], 6.000, 5.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][72], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][72], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][72], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][72], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][72], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][72], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][72], 1);
+
+	HandphoneWhatsapp[playerid][73] = CreatePlayerTextDraw(playerid, 540.000, 330.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][73], 6.000, 5.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][73], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][73], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][73], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][73], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][73], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][73], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][73], 1);
+
+	HandphoneWhatsapp[playerid][74] = CreatePlayerTextDraw(playerid, 540.000, 354.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][74], 6.000, 5.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][74], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][74], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][74], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][74], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][74], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][74], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][74], 1);
+
+	HandphoneWhatsapp[playerid][75] = CreatePlayerTextDraw(playerid, 540.000, 379.000, "LD_BEAT:chit");
+	PlayerTextDrawTextSize(playerid, HandphoneWhatsapp[playerid][75], 6.000, 5.000);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][75], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][75], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][75], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][75], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][75], 255);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][75], 4);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][75], 1);
+
+	HandphoneWhatsapp[playerid][76] = CreatePlayerTextDraw(playerid, 551.000, 227.000, "Angga Ali");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][76], 0.128, 0.799);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][76], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][76], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][76], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][76], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][76], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][76], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][76], 1);
+
+	HandphoneWhatsapp[playerid][77] = CreatePlayerTextDraw(playerid, 551.000, 252.000, "Angga Ali");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][77], 0.128, 0.799);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][77], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][77], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][77], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][77], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][77], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][77], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][77], 1);
+
+	HandphoneWhatsapp[playerid][78] = CreatePlayerTextDraw(playerid, 551.000, 276.000, "Angga Ali");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][78], 0.128, 0.799);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][78], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][78], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][78], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][78], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][78], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][78], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][78], 1);
+
+	HandphoneWhatsapp[playerid][79] = CreatePlayerTextDraw(playerid, 551.000, 300.000, "Angga Ali");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][79], 0.128, 0.799);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][79], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][79], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][79], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][79], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][79], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][79], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][79], 1);
+
+	HandphoneWhatsapp[playerid][80] = CreatePlayerTextDraw(playerid, 551.000, 324.000, "Angga Ali");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][80], 0.128, 0.799);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][80], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][80], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][80], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][80], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][80], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][80], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][80], 1);
+
+	HandphoneWhatsapp[playerid][81] = CreatePlayerTextDraw(playerid, 551.000, 348.000, "Angga Ali");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][81], 0.128, 0.799);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][81], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][81], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][81], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][81], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][81], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][81], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][81], 1);
+
+	HandphoneWhatsapp[playerid][82] = CreatePlayerTextDraw(playerid, 551.000, 372.000, "Angga Ali");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][82], 0.128, 0.799);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][82], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][82], -1);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][82], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][82], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][82], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][82], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][82], 1);
+
+	HandphoneWhatsapp[playerid][83] = CreatePlayerTextDraw(playerid, 551.000, 235.000, "2 Belum Terbaca");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][83], 0.078, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][83], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][83], -1448498689);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][83], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][83], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][83], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][83], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][83], 1);
+
+	HandphoneWhatsapp[playerid][84] = CreatePlayerTextDraw(playerid, 551.000, 260.000, "2 Belum Terbaca");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][84], 0.078, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][84], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][84], -1448498689);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][84], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][84], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][84], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][84], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][84], 1);
+
+	HandphoneWhatsapp[playerid][85] = CreatePlayerTextDraw(playerid, 551.000, 284.000, "2 Belum Terbaca");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][85], 0.078, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][85], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][85], -1448498689);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][85], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][85], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][85], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][85], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][85], 1);
+
+	HandphoneWhatsapp[playerid][86] = CreatePlayerTextDraw(playerid, 551.000, 308.000, "2 Belum Terbaca");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][86], 0.078, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][86], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][86], -1448498689);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][86], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][86], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][86], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][86], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][86], 1);
+
+	HandphoneWhatsapp[playerid][87] = CreatePlayerTextDraw(playerid, 551.000, 332.000, "2 Belum Terbaca");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][87], 0.078, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][87], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][87], -1448498689);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][87], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][87], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][87], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][87], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][87], 1);
+
+	HandphoneWhatsapp[playerid][88] = CreatePlayerTextDraw(playerid, 551.000, 356.000, "2 Belum Terbaca");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][88], 0.078, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][88], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][88], -1448498689);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][88], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][88], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][88], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][88], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][88], 1);
+
+	HandphoneWhatsapp[playerid][89] = CreatePlayerTextDraw(playerid, 551.000, 380.000, "2 Belum Terbaca");
+	PlayerTextDrawLetterSize(playerid, HandphoneWhatsapp[playerid][89], 0.078, 0.597);
+	PlayerTextDrawAlignment(playerid, HandphoneWhatsapp[playerid][89], 1);
+	PlayerTextDrawColor(playerid, HandphoneWhatsapp[playerid][89], -1448498689);
+	PlayerTextDrawSetShadow(playerid, HandphoneWhatsapp[playerid][89], 0);
+	PlayerTextDrawSetOutline(playerid, HandphoneWhatsapp[playerid][89], 0);
+	PlayerTextDrawBackgroundColor(playerid, HandphoneWhatsapp[playerid][89], 150);
+	PlayerTextDrawFont(playerid, HandphoneWhatsapp[playerid][89], 1);
+	PlayerTextDrawSetProportional(playerid, HandphoneWhatsapp[playerid][89], 1);
+	
