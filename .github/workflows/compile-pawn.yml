@@ -214,36 +214,13 @@ jobs:
           $ErrorActionPreference = "Stop"
           $packageRoot = Join-Path $PWD "build/faction-patch"
           $files = @(
-            ".github/workflows/compile-pawn.yml",
-            "server.cfg",
-            "database/migrations/20270101_phone_faction_inbox.sql",
-            "filterscripts/voice.pwn",
-            "gamemodes/BUATAN/LOGIN_UI.pwn",
-            "gamemodes/BUATAN/PHONE_APPS.pwn",
-            "gamemodes/BUATAN/REGISTER_UI.pwn",
-            "gamemodes/BUATAN/RADIAL_UI.pwn",
-            "gamemodes/BUATAN/UCP.pwn",
-            "gamemodes/CMD/PLAYER.pwn",
-            "gamemodes/DATA/DIALOG.pwn",
-            "gamemodes/DATA/FUNCTION.pwn",
-            "gamemodes/DATA/PROFILE.pwn",
-            "gamemodes/DATA/PRIVATE_VEHICLE.pwn",
-            "gamemodes/DATA/TEXTDRAW.pwn",
-            "gamemodes/DATA/ARHUD.pwn",
-            "include/mSelection.inc",
-            "pawno/include/mSelection.inc",
-            "gamemodes/DATA/TEXTDRAWCLICK.pwn",
-            "gamemodes/FACTION/SERVICES.pwn",
-            "gamemodes/FACTION/CATALOG.pwn",
-            "gamemodes/arch.pwn",
-            "gamemodes/BUATAN/PHONE_UI.pwn",
-            "gamemodes/BUATAN/PHONE_DEVICE.pwn",
             "gamemodes/BUATAN/MODEL_CATALOG.pwn",
-            "gamemodes/BUATAN/INVENTORY_UI.pwn",
-            "gamemodes/BUATAN/INVOICE_UI.pwn",
-            "gamemodes/BUATAN/SPEC_UI.pwn",
-            "gamemodes/FACTION/UI.pwn",
-            "gamemodes/BUATAN/PAYTOLL.pwn"
+            "gamemodes/BUATAN/PAYTOLL.pwn",
+            "gamemodes/DATA/ARHUD.pwn",
+            "gamemodes/CMD/ADMIN.pwn",
+            "gamemodes/arch.pwn",
+            "gamemodes/DATA/ANNOUNCEMENT.pwn",
+            "gamemodes/DATA/AUTO_TOW.pwn"
           )
           foreach ($file in $files) {
             if (-not (Test-Path $file)) { throw "Patch source is missing: $file" }
@@ -258,22 +235,21 @@ jobs:
           $compileLog = Get-Content "build/gamemodes/arch.log" -Raw
           $voiceCompileLog = Get-Content "build/filterscripts/voice.log" -Raw
           @(
-            "Archantum faction update",
+            "Archantum UI and Auto Tow update",
             "Branch: $env:GITHUB_REF_NAME",
             "Commit: $env:GITHUB_SHA",
             "Workflow run: $env:GITHUB_RUN_ID",
             "Gamemode compile: SUCCESS (Pawn Community 3.10.10)",
-            "Voice filterscript compile: SUCCESS (Pawn Community 3.10.10)",
-            "Gamemode compile output:",
-            $compileLog.Trim(),
-            "Voice compile output:",
-            $voiceCompileLog.Trim(),
-            "Included: Service/MyFaction shared faction inbox, voice-only in-call chat suppression and private voice stream source.",
-            "Included: ModernLogin replaces the legacy R22 login panel; RegisterUI connects field dialogs, gender and skin previews; Ethnic Race prompt removed.",
-            "Database migration: database/migrations/20270101_phone_faction_inbox.sql included; PhoneApps_Init also queues CREATE TABLE on server startup.",
-            "Production hosting: NOT DEPLOYED (branch system/faction; production deploy remains restricted to main).",
-            "Database migration status: NOT APPLIED to production database s9_vedusa.",
-            "Runtime Android/PC, sampvoice plugin loading, phone call audio, SMS and faction inbox behavior: NOT VERIFIED."
+            "Source files: 7 project files plus compiled gamemodes/arch.amx.",
+            "Catalog: 12 PlayerTextDraw previews in a 6x2 grid; source skin.txt upload was truncated, only visible slot geometry could be matched.",
+            "Pickup: PC ALT+crouch retained; Android secondary-action fallback added; physical Android runtime test not performed.",
+            "HUD: Sambabee logo and 32-element stats TextDraw installed with dynamic player, job, ping and time fields.",
+            "Announcement: supplied 8 TextDraw design integrated into /ann with timed hide.",
+            "Auto Tow: supplied 17 TextDraw design, /ainsurance minute countdown, persistent vehicle state reused through existing Insurance claim path.",
+            "Toll: supplied 32 TextDraw design integrated with existing payment handler; price is current server cost.",
+            "Production hosting: NOT DEPLOYED from this branch; server restart and live deployment remain unverified.",
+            "Database migration: none required for these seven UI/vehicle-state changes.",
+            "Runtime Android/PC UI, toll payment, Auto Tow DB behavior and /claimpv: NOT VERIFIED in live server."
           ) | Set-Content (Join-Path $packageRoot "logs.txt") -Encoding utf8
           $patchZip = Join-Path $PWD "ARCHANTUM_FACTION_PATCH.zip"
           if (Test-Path $patchZip) { Remove-Item $patchZip -Force }
