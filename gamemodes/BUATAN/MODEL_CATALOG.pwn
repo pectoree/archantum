@@ -55,6 +55,7 @@ stock ModelCatalog_Create(playerid)
     ModelCatalogPrev[playerid]=CreatePlayerTextDraw(playerid,190.9,353.2,"<< Prev");
     PlayerTextDrawFont(playerid,ModelCatalogPrev[playerid],1);
     PlayerTextDrawLetterSize(playerid,ModelCatalogPrev[playerid],0.25,1.0);
+    PlayerTextDrawTextSize(playerid,ModelCatalogPrev[playerid],250.0,380.0);
     PlayerTextDrawColor(playerid,ModelCatalogPrev[playerid],0xD69E36FF);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogPrev[playerid],1);
 
@@ -67,12 +68,14 @@ stock ModelCatalog_Create(playerid)
     ModelCatalogNext[playerid]=CreatePlayerTextDraw(playerid,386.4,352.5,"Next >>");
     PlayerTextDrawFont(playerid,ModelCatalogNext[playerid],1);
     PlayerTextDrawLetterSize(playerid,ModelCatalogNext[playerid],0.25,1.0);
+    PlayerTextDrawTextSize(playerid,ModelCatalogNext[playerid],462.0,380.0);
     PlayerTextDrawColor(playerid,ModelCatalogNext[playerid],0xD69E36FF);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogNext[playerid],1);
 
     ModelCatalogClose[playerid]=CreatePlayerTextDraw(playerid,307.4,351.5,"X");
     PlayerTextDrawFont(playerid,ModelCatalogClose[playerid],1);
     PlayerTextDrawLetterSize(playerid,ModelCatalogClose[playerid],0.4,1.2);
+    PlayerTextDrawTextSize(playerid,ModelCatalogClose[playerid],330.0,380.0);
     PlayerTextDrawColor(playerid,ModelCatalogClose[playerid],0xF5F7FAFF);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogClose[playerid],1);
     ModelCatalogCreated[playerid]=true;
