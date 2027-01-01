@@ -1030,8 +1030,18 @@ stock InventoryUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
 {
     #pragma unused listitem
     if(dialogid!=INV_UI_AMOUNT) return 0;
-    if(!response) return InventoryUI_Open(playerid);
-    if(!InventoryUI_RequireSelection(playerid)) return InventoryUI_Open(playerid);
+    if(!response)
+    {
+        InventoryUI_Render(playerid);
+        SelectTextDraw(playerid,0xFFD000FF);
+        return 1;
+    }
+    if(!InventoryUI_RequireSelection(playerid))
+    {
+        InventoryUI_Render(playerid);
+        SelectTextDraw(playerid,0xFFD000FF);
+        return 1;
+    }
     new amount;
     if(sscanf(inputtext,"d",amount)||amount<1||
         amount>InventoryData[playerid][InventoryUI_SelectedSlot[playerid]][invQuantity])
@@ -1039,7 +1049,9 @@ stock InventoryUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             "Inventory | Amount","Jumlah tidak valid untuk item yang dipilih.","Set","Cancel");
     InventoryUI_Amount[playerid]=amount;
     Info(playerid,"Jumlah untuk Drop diatur ke %d.",amount);
-    return InventoryUI_Open(playerid);
+    InventoryUI_Render(playerid);
+    SelectTextDraw(playerid,0xFFD000FF);
+    return 1;
 }
 stock InventoryUI_Disconnect(playerid)
 {

@@ -98,6 +98,7 @@ forward Radial_Reset(playerid);
 forward InvoiceUI_Open(playerid,invoiceid);
 forward InvoiceUI_HandleClick(playerid,PlayerText:clicked);
 forward InvoiceUI_Disconnect(playerid);
+forward InventoryUI_Open(playerid);
 forward InventoryUI_HandleClick(playerid,PlayerText:clicked);
 forward InventoryUI_Disconnect(playerid);
 forward SpecUI_Show(playerid);
