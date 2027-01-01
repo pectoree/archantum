@@ -98,6 +98,8 @@ forward Radial_Reset(playerid);
 forward InvoiceUI_Open(playerid,invoiceid);
 forward InvoiceUI_HandleClick(playerid,PlayerText:clicked);
 forward InvoiceUI_Disconnect(playerid);
+forward InventoryUI_HandleClick(playerid,PlayerText:clicked);
+forward InventoryUI_Disconnect(playerid);
 forward SpecUI_Show(playerid);
 forward SpecUI_Hide(playerid);
 forward SpecUI_Update(playerid,targetid);
@@ -1561,6 +1563,7 @@ public LoadLunarSystem(playerid)
 #include "BUATAN\GARKOT.pwn"
 #include "BUATAN\SIGNAL.pwn"
 #include "BUATAN\INVENTORY.pwn"
+#include "BUATAN\INVENTORY_UI.pwn"
 #include "BUATAN\PAYTOLL.pwn"
 #include "BUATAN\BOOMBOX.pwn"
 #include "BUATAN\MDC.pwn"

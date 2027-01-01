@@ -176,8 +176,8 @@ stock Inventory_SetQuantity(playerid, item[], quantity)
 
 	new currentQuantity = InventoryData[playerid][itemid][invQuantity];
 	new addedWeight = Inventory_GetItemWeight(item) * (quantity - currentQuantity);
-	if(addedWeight > 0 && Inventory_GetWeight(playerid) + addedWeight > 50000)
-	    return Error(playerid, "Berat inventory melebihi kapasitas 50 kg.");
+	if(addedWeight > 0 && Inventory_GetWeight(playerid) + addedWeight > 80000)
+	    return Error(playerid, "Berat inventory melebihi kapasitas 80 kg.");
 
 	format(string, sizeof(string), "UPDATE `inventory` SET `invQuantity` = %d WHERE `ID` = '%d' AND `invID` = '%d'", quantity, pData[playerid][pID], InventoryData[playerid][itemid][invID]);
 	mysql_tquery(g_SQL, string);
@@ -568,7 +568,7 @@ stock Inventory_GetWeight(playerid)
 stock Inventory_CanAddWeight(playerid, item[], quantity)
 {
     if(quantity < 1) return 0;
-    return (Inventory_GetWeight(playerid) + (Inventory_GetItemWeight(item) * quantity) <= 50000);
+    return (Inventory_GetWeight(playerid) + (Inventory_GetItemWeight(item) * quantity) <= 80000);
 }
 
 stock Inventory_CanAddItem(playerid, item[], quantity)
@@ -625,7 +625,7 @@ stock Inventory_Add(playerid, item[], model, quantity = 1)
 
 	if(!Inventory_CanAddWeight(playerid, item, quantity))
 	{
-		Error(playerid, "Berat inventory melebihi kapasitas 50 kg.");
+		Error(playerid, "Berat inventory melebihi kapasitas 80 kg.");
 		return -1;
 	}
 
@@ -721,7 +721,7 @@ stock OpenInventory(playerid)
     }
 
     currentWeight = Inventory_GetWeight(playerid);
-    format(title, sizeof(title), "Inventory (%.3f / 50.000 kg)",
+    format(title, sizeof(title), "Inventory (%.3f / 80.000 kg)",
         float(currentWeight) / 1000.0);
     ShowPlayerDialog(playerid, DIALOG_INVENTORY, DIALOG_STYLE_TABLIST_HEADERS,
         title, str, "Select", "Close");
@@ -1057,9 +1057,9 @@ function OnPlayerUseItem(playerid, itemid, name[])
 
 CMD:inventory(playerid, params[])
 {
-	pData[playerid][pStorageSelect] = 0;
-	OpenInventory(playerid);
-	return 1;
+    #pragma unused params
+    pData[playerid][pStorageSelect] = 0;
+    return InventoryUI_Open(playerid);
 }
 
 CMD:setitem(playerid, params[])
