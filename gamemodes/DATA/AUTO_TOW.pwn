@@ -243,6 +243,7 @@ stock AutoTow_Start(playerid, minutes)
     format(msg, sizeof(msg), "Admin %s memulai Auto Tow. Kendaraan kosong akan masuk Insurance dalam %d menit.",
         pData[playerid][pAdminname], minutes);
     SendClientMessageToAll(0xFFA541FF, msg);
+    foreach(new onlineid : Player) PlayerPlaySound(onlineid,5201,0.0,0.0,0.0);
     return 1;
 }
 
@@ -354,5 +355,6 @@ public AutoTow_Tick()
     new msg[96];
     format(msg, sizeof(msg), "Auto Tow selesai: %d kendaraan dipindahkan ke Insurance.", moved);
     SendClientMessageToAll(0xFFA541FF, msg);
+    foreach(new onlineid : Player) PlayerPlaySound(onlineid,5201,0.0,0.0,0.0);
     return 1;
 }
