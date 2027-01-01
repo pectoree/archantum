@@ -494,7 +494,7 @@ stock Inventory_DropItem(playerid, inventorySlot, quantityToDrop)
     }
 
     SendClientMessageEx(playerid, COLOR_GREEN,
-        "Kamu menjatuhkan %s x%d. Jongkok lalu tekan tombol interaksi untuk mengambilnya.",
+        "Kamu menjatuhkan %s x%d. Tahan ALT sambil jongkok atau gunakan /takeitem untuk mengambilnya.",
         itemName, quantityToDrop);
     return 1;
 }
