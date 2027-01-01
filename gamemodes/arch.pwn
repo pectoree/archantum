@@ -5494,15 +5494,15 @@ public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
     if((newkeys & KEY_NO) && !(oldkeys & KEY_NO) && pData[playerid][IsLoggedIn])
         return Radial_Show(playerid);
     FactionGarage_HandleKey(playerid, newkeys);
-    if((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK) && pData[playerid][IsLoggedIn] && GetClosestATM(playerid) != -1)
+    if((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK) && !(newkeys & KEY_CROUCH) && pData[playerid][IsLoggedIn] && GetClosestATM(playerid) != -1)
         return callcmd::atm(playerid, "");
     if((newkeys & KEY_SECONDARY_ATTACK) && pData[playerid][pInjured] == 0)
     {
         if(Backpack_TryInteractDropped(playerid))
             return 1;
     }
-    // Inventory world drops require crouch + the normal interaction key.
-    if((newkeys & KEY_CROUCH) && (newkeys & KEY_SECONDARY_ATTACK) &&
+    // Inventory world drops: hold ALT (KEY_WALK) while crouching.
+    if((newkeys & KEY_WALK) && (newkeys & KEY_CROUCH) &&
         pData[playerid][pInjured] == 0)
     {
         if(Inventory_TryPickupNearbyDrop(playerid))
@@ -5780,7 +5780,7 @@ public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
 		}
 	}
 	// STREAMER MASK SYSTEM
-	if(PRESSED( KEY_WALK ))
+	if(PRESSED( KEY_WALK ) && !(newkeys & KEY_CROUCH))
 	{
 		if(pData[playerid][pMaskOn] == 1)
 		{
