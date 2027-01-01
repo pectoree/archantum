@@ -724,19 +724,4 @@ stock FactionCatalog_HandleDialog(playerid,dialogid,response,listitem,inputtext[
     return 0;
 }
 
-CMD:skinlist(playerid,params[])
-{
-    #pragma unused params
-    return FactionCatalog_OpenVisual(playerid,FCAT_PICK_SKIN);
-}
-CMD:vehiclelist(playerid,params[])
-{
-    #pragma unused params
-    return FactionCatalog_OpenVisual(playerid,FCAT_PICK_VEHICLE);
-}
-CMD:vehlist(playerid,params[])
-{
-    #pragma unused params
-    return FactionCatalog_OpenVisual(playerid,FCAT_PICK_VEHICLE);
-}
 
