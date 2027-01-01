@@ -15381,7 +15381,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
             if(listitem == serviceItem) return PhoneApps_PublicOpen(playerid);
             if(pData[playerid][pFaction] > 0 && listitem == serviceItem + 1)
                 return PhoneApps_FactionMenu(playerid);
-            			switch(listitem)
+			switch(listitem)
 			{
 				case 0:
 				{
