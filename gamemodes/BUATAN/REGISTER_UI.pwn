@@ -410,7 +410,7 @@ stock RegisterUI_HandleClick(playerid,PlayerText:clicked)
         if(pData[playerid][pSkin]<1) pData[playerid][pSkin]=(pData[playerid][pGender]==2?193:59);
         format(pData[playerid][pEthnic],24,"Other");
         RegisterUI_Hide(playerid);
-        MySQL_CheckCharacterCreate(playerid,ProfileCreateName[playerid]);
+        MySQL_CheckCharacterCreate(playerid,RegisterUIName[playerid]);
         ShowPlayerDialog(playerid,DIALOG_FIRST_SPAWN,DIALOG_STYLE_LIST,"First Spawn","Market Station\nUnity Station\nGlen Park","Select","Cancel");
         return 1;
     }
