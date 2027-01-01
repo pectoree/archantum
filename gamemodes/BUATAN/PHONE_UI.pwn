@@ -215,7 +215,7 @@ public PhoneUI_OnAppsLoaded(playerid,playerdbid)
 }
 stock PhoneUI_Open(playerid)
 {
-    if(!PhoneUI_DeviceCheck(playerid)) return 1;
+    if(!PhoneUI_BaseCheck(playerid)) return 1;
     if(pData[playerid][pID]<1) return Error(playerid,"Character data is not ready yet.");
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),
@@ -737,7 +737,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
             case PUI_MAIN_SERVICE:
             {
                 if(!PhoneUIInstalled[playerid][PUI_INST_SERVICE])
-                    return PhoneUI_ShowStore(playerid);
+                    return Info(playerid,"APK Service belum terinstal. Buka App Store untuk memasangnya.");
                 return PhoneApps_PublicOpen(playerid);
             }
             case PUI_MAIN_MYFACTION:
