@@ -248,7 +248,7 @@ stock AutoTow_Start(playerid, minutes)
 
 stock AutoTow_Execute()
 {
-    new moved, vehicleid, occupied, query[512];
+    new moved, vehicleid, occupied, query[2248], tempString[56];
     foreach(new i : PVehicles)
     {
         vehicleid = pvData[i][cVeh];
@@ -272,11 +272,38 @@ stock AutoTow_Execute()
         pvData[i][cClaimTime] = 0;
         pvData[i][cParkid] = -1;
 
-        mysql_format(g_SQL, query, sizeof(query),
-            "UPDATE vehicle SET x='%f',y='%f',z='%f',a='%f',health='%f',fuel=%d,int=%d,vw=%d,damage0=%d,damage1=%d,damage2=%d,damage3=%d,claim=1,claim_time=0,parkid=-1 WHERE id=%d",
-            pvData[i][cPosX], pvData[i][cPosY], pvData[i][cPosZ] + 0.1, pvData[i][cPosA],
-            pvData[i][cHealth], pvData[i][cFuel], pvData[i][cInt], pvData[i][cVw],
-            pvData[i][cDamage0], pvData[i][cDamage1], pvData[i][cDamage2], pvData[i][cDamage3], pvData[i][cID]);
+        mysql_format(g_SQL, query, sizeof(query), "UPDATE `vehicle` SET ");
+        mysql_format(g_SQL, query, sizeof(query), "%s`x`='%f', ", query, pvData[i][cPosX]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`y`='%f', ", query, pvData[i][cPosY]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`z`='%f', ", query, pvData[i][cPosZ] + 0.1);
+        mysql_format(g_SQL, query, sizeof(query), "%s`a`='%f', ", query, pvData[i][cPosA]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`health`='%f', ", query, pvData[i][cHealth]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`fuel`=%d, ", query, pvData[i][cFuel]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`int`=%d, ", query, pvData[i][cInt]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`price`=%d, ", query, pvData[i][cPrice]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`vw`=%d, ", query, pvData[i][cVw]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`model`=%d, ", query, pvData[i][cModel]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`name`='%e', ", query, pvData[i][cName]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`locked`=%d, `insu`=%d, ", query, pvData[i][cLocked], pvData[i][cInsu]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`claim`=1, `claim_time`=0, ", query);
+        mysql_format(g_SQL, query, sizeof(query), "%s`plate`='%e', `plate_time`=%d, ", query, pvData[i][cPlate], pvData[i][cPlateTime]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`ticket`=%d, `parkid`=-1, ", query, pvData[i][cTicket]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`color1`=%d, `color2`=%d, ", query, pvData[i][cColor1], pvData[i][cColor2]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`paintjob`=%d, `neon`=%d, ", query, pvData[i][cPaintJob], pvData[i][cNeon]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`damage0`=%d, `damage1`=%d, `damage2`=%d, `damage3`=%d, ",
+            query, pvData[i][cDamage0], pvData[i][cDamage1], pvData[i][cDamage2], pvData[i][cDamage3]);
+        for(new z; z < 17; z++)
+        {
+            format(tempString, sizeof(tempString), "mod%d", z);
+            mysql_format(g_SQL, query, sizeof(query), "%s`%s`=%d, ", query, tempString, pvData[i][cMod][z]);
+        }
+        mysql_format(g_SQL, query, sizeof(query), "%s`lumber`=%d, `product`=%d, ", query, pvData[i][cLumber], pvData[i][cProduct]);
+        for(new gun; gun < 5; gun++)
+            mysql_format(g_SQL, query, sizeof(query), "%s`Weapon%d`=%d, `Ammo%d`=%d, ", query, gun + 1, pvData[i][cGun][gun], gun + 1, pvData[i][cAmmo][gun]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`component`=%d, `material`=%d, `seed`=%d, ", query, pvData[i][cComponent], pvData[i][cMaterial], pvData[i][cSeed]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`marijuana`=%d, `money`=%d, `gasoil`=%d, ", query, pvData[i][cMarijuana], pvData[i][cMoney], pvData[i][cGasOil]);
+        mysql_format(g_SQL, query, sizeof(query), "%s`rental_remaining`=%d, `rental`=%d WHERE `id`=%d",
+            query, pvData[i][cRentRemaining], pvData[i][cRent], pvData[i][cID]);
         mysql_tquery(g_SQL, query);
 
         RemoveVehicleToys(vehicleid);
@@ -287,9 +314,7 @@ stock AutoTow_Execute()
         foreach(new pid : Player)
         {
             if(IsPlayerConnected(pid) && pData[pid][pID] == pvData[i][cOwner])
-            {
                 Info(pid, "Kendaraanmu dipindahkan ke Insurance oleh Auto Tow. Ambil melalui /claimpv di kantor asuransi.");
-            }
         }
     }
     return moved;
