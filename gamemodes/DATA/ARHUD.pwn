@@ -967,5 +967,20 @@ stock ARHUD_UpdateSpeed(playerid)
     format(speedText,sizeof(speedText),"%d",GetVehicleSpeed(vehicleid));
     PlayerTextDrawSetString(playerid,ArchSpeed[playerid][0],speedText);
     PlayerTextDrawSetString(playerid,ArchSpeed[playerid][1],"KM/H");
+
+    // Read live vehicle telemetry; do not leave the fuel/health bars permanently full.
+    new Float:fuel=GetVehicleFuel(vehicleid),Float:vehicleHealth;
+    GetVehicleHealth(vehicleid,vehicleHealth);
+    if(fuel<0.0) fuel=0.0;
+    if(fuel>100.0) fuel=100.0;
+    if(vehicleHealth<0.0) vehicleHealth=0.0;
+    if(vehicleHealth>1000.0) vehicleHealth=1000.0;
+
+    new Float:fuelHeight=80.0*(fuel/100.0);
+    new Float:healthHeight=75.0*(vehicleHealth/1000.0);
+    PlayerTextDrawSetPos(playerid,ArchSpeed[playerid][6],557.0,435.0-fuelHeight);
+    PlayerTextDrawTextSize(playerid,ArchSpeed[playerid][6],16.0,fuelHeight);
+    PlayerTextDrawSetPos(playerid,ArchSpeed[playerid][7],581.0,435.0-healthHeight);
+    PlayerTextDrawTextSize(playerid,ArchSpeed[playerid][7],16.0,healthHeight);
     return 1;
 }
