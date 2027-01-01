@@ -22,23 +22,17 @@
 #define PUI_MAIN_NEWS 12
 #define PUI_MAIN_FISHING 13
 
-enum E_PHONE_STORE_APP
-{
-    PUI_STORE_DANA,
-    PUI_STORE_INVOICE,
-    PUI_STORE_MYTAX,
-    PUI_STORE_SERVICE,
-    PUI_STORE_MYFACTION,
-    PUI_STORE_LEGACY
-};
-enum E_PHONE_INSTALLED_APP
-{
-    PUI_INST_DANA,
-    PUI_INST_INVOICE,
-    PUI_INST_MYTAX,
-    PUI_INST_SERVICE,
-    PUI_INST_MYFACTION
-};
+#define PUI_STORE_DANA 0
+#define PUI_STORE_INVOICE 1
+#define PUI_STORE_MYTAX 2
+#define PUI_STORE_SERVICE 3
+#define PUI_STORE_MYFACTION 4
+#define PUI_STORE_LEGACY 5
+#define PUI_INST_DANA 0
+#define PUI_INST_INVOICE 1
+#define PUI_INST_MYTAX 2
+#define PUI_INST_SERVICE 3
+#define PUI_INST_MYFACTION 4
 
 #define PUI_SMS_LIMIT 20
 
@@ -322,38 +316,66 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         switch(PhoneUIAppMap[playerid][listitem])
         {
             case PUI_MAIN_CALL:
+            {
                 return ShowPlayerDialog(playerid,PHONE_UI_CALL_NUMBER,DIALOG_STYLE_INPUT,"Phone | Calling","Masukkan nomor telepon tujuan:","Call","Back");
+            }
             case PUI_MAIN_SMS:
+            {
                 return PhoneUI_ShowInbox(playerid);
+            }
             case PUI_MAIN_CONTACTS:
+            {
                 return DisplayContact(playerid);
+            }
             case PUI_MAIN_SELFIE:
+            {
                 return callcmd::camera(playerid,"14");
+            }
             case PUI_MAIN_STORE:
+            {
                 return PhoneUI_ShowStore(playerid);
+            }
             case PUI_MAIN_DANA:
+            {
                 return PhoneUI_OpenBank(playerid);
+            }
             case PUI_MAIN_INVOICE:
+            {
                 return FactionCore_ShowInvoices(playerid);
+            }
             case PUI_MAIN_MYTAX:
-                return ShowPlayerDialog(playerid,MYTAX_MENU,DIALOG_STYLE_LIST,"MyTax Application","Business Tax\nHouse Tax\nDealer Tax\nVending Tax","Select","Back");
+            {
+                return ShowPlayerDialog(playerid,MYTAX_MENU,DIALOG_STYLE_LIST,"MyTax Application","Business Tax\\nHouse Tax\\nDealer Tax\\nVending Tax","Select","Back");
+            }
             case PUI_MAIN_SERVICE:
+            {
                 return PhoneApps_PublicOpen(playerid);
+            }
             case PUI_MAIN_MYFACTION:
+            {
                 if(pData[playerid][pFaction]<1) return Error(playerid,"MyFaction hanya tersedia untuk anggota faction.");
                 return PhoneApps_FactionMenu(playerid);
+            }
             case PUI_MAIN_GPS:
+            {
                 if(pData[playerid][pGpsIns]<1) return Error(playerid,"GPS belum terpasang.");
                 return PhoneUI_OpenGPS(playerid);
+            }
             case PUI_MAIN_TWITTER:
+            {
                 if(pData[playerid][pTwtIns]<1) return Error(playerid,"Archwitter belum terpasang.");
                 return PhoneUI_OpenArchwitter(playerid);
+            }
             case PUI_MAIN_NEWS:
+            {
                 if(pData[playerid][pAonaIns]<1) return Error(playerid,"News Agency belum terpasang.");
                 return ShowAdsLog(playerid);
+            }
             case PUI_MAIN_FISHING:
+            {
                 if(pData[playerid][pRadarIns]<1) return Error(playerid,"Fishing Radar belum terpasang.");
-                return ShowPlayerDialog(playerid,0x7F54,DIALOG_STYLE_LIST,"Fishing Radar","High Radar\nCek Radar\nFishing Point","Select","Back");
+                return ShowPlayerDialog(playerid,0x7F54,DIALOG_STYLE_LIST,"Fishing Radar","High Radar\\nCek Radar\\nFishing Point","Select","Back");
+            }
         }
         return 1;
     }
