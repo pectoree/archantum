@@ -285,3 +285,56 @@ jobs:
             build/compile.log
           if-no-files-found: error
           retention-days: 14
+
+      - name: Create Phone source update ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $packageRoot = Join-Path $PWD "build/phone-update"
+          $files = @(
+            "gamemodes/arch.pwn",
+            "gamemodes/CMD/PLAYER.pwn",
+            "gamemodes/DATA/DIALOG.pwn",
+            "gamemodes/BUATAN/PHONE_UI.pwn"
+          )
+          foreach ($file in $files) {
+            if (-not (Test-Path $file)) { throw "Phone source file is missing: $file" }
+            $destination = Join-Path $packageRoot $file
+            New-Item -ItemType Directory -Force -Path (Split-Path $destination -Parent) | Out-Null
+            Copy-Item $file $destination -Force
+          }
+          $amxTarget = Join-Path $packageRoot "gamemodes/arch.amx"
+          New-Item -ItemType Directory -Force -Path (Split-Path $amxTarget -Parent) | Out-Null
+          Copy-Item "build/gamemodes/arch.amx" $amxTarget -Force
+          $compileLog = Get-Content "build/gamemodes/arch.log" -Raw
+          @(
+            "Archantum Phone update",
+            "Branch: $env:GITHUB_REF_NAME",
+            "Commit: $env:GITHUB_SHA",
+            "Workflow run: $env:GITHUB_RUN_ID",
+            "Pawn compiler: 3.10.10",
+            "Gamemode compile: SUCCESS",
+            "Included source: arch.pwn, CMD/PLAYER.pwn, DATA/DIALOG.pwn, BUATAN/PHONE_UI.pwn",
+            "Included build: gamemodes/arch.amx",
+            "Phone launcher: stable dialog IDs; default Calling, SMS, Contacts and Selfie apps; persistent app installation table.",
+            "SMS: persistent inbox/history for sender and online receiver; reply and contact-name resolution through phonebook.",
+            "Legacy App Store: Archwitter callback corrected; Archwitter/GPS/News credit balance checks corrected.",
+            "Selfie limitation: calls existing camera animation only; no screenshot file is captured or stored.",
+            "SMS limitation: delivery currently requires the recipient to be online with an active phone and signal.",
+            "Pending: phone water-damage wipe timer, Twitter notification preference in /settings, Android/PC runtime verification.",
+            "Hosting: NOT DEPLOYED. Upload gamemodes/arch.amx manually only after reviewing the server backup/restart plan.",
+            "Compiler log:",
+            $compileLog.Trim()
+          ) | Set-Content (Join-Path $packageRoot "logs.txt") -Encoding utf8
+          $zipPath = Join-Path $PWD "ARCH_PHONE_UPDATE.zip"
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+          Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $zipPath -CompressionLevel Optimal
+          if (-not (Test-Path $zipPath)) { throw "Phone update ZIP was not created." }
+
+      - name: Upload Phone source update
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARCH_PHONE_UPDATE
+          path: ARCH_PHONE_UPDATE.zip
+          if-no-files-found: error
+          retention-days: 14
