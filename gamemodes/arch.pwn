@@ -2083,6 +2083,8 @@ public PDialog_OnGameModeInit()
 	mysql_tquery(g_SQL, "SELECT * FROM `fire`", "Fire_Load");
 	
 	CreateTextDraw();
+	Announcement_Init();
+	AutoTow_Init();
 	CreateGetPizza();
 	CreateServerPoint();
 	// Driving School office pickup replaced by faction Services.
@@ -2463,6 +2465,9 @@ public PDialog_OnGameModeInit()
 
 public PDialog_OnGameModeExit()
 {
+	if(AnnouncementTimer) KillTimer(AnnouncementTimer);
+	if(AutoTowTimer) KillTimer(AutoTowTimer);
+	if(AutoTowHideTimer) KillTimer(AutoTowHideTimer);
 	new count = 0, count1 = 0;
 	foreach(new gsid : GStation)
 	{

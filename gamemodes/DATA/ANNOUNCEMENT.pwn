@@ -97,15 +97,3 @@ public Announcement_Hide()
     AnnouncementTimer = 0;
     return 1;
 }
-
-hook OnGameModeInit()
-{
-    Announcement_Init();
-    return 1;
-}
-
-hook OnGameModeExit()
-{
-    if(AnnouncementTimer) KillTimer(AnnouncementTimer);
-    return 1;
-}

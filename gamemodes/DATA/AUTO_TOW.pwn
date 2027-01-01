@@ -331,16 +331,3 @@ public AutoTow_Tick()
     SendClientMessageToAll(0xFFA541FF, msg);
     return 1;
 }
-
-hook OnGameModeInit()
-{
-    AutoTow_Init();
-    return 1;
-}
-
-hook OnGameModeExit()
-{
-    if(AutoTowTimer) KillTimer(AutoTowTimer);
-    if(AutoTowHideTimer) KillTimer(AutoTowHideTimer);
-    return 1;
-}
