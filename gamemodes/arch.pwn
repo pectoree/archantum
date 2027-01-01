@@ -5514,24 +5514,24 @@ public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
     if((newkeys & KEY_NO) && !(oldkeys & KEY_NO) && pData[playerid][IsLoggedIn])
         return Radial_Show(playerid);
     FactionGarage_HandleKey(playerid, newkeys);
-    if((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK) && !(newkeys & KEY_CROUCH) && pData[playerid][IsLoggedIn] && GetClosestATM(playerid) != -1)
-        return callcmd::atm(playerid, "");
-    if((newkeys & KEY_SECONDARY_ATTACK) && pData[playerid][pInjured] == 0)
+
+    // ALT/WALK is the same mapped game control on desktop and Android clients.
+    // Handle its press edge before ATM interaction so a nearby dropped item
+    // can be collected with one tap; crouch is not required on mobile.
+    if((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK) &&
+        GetPlayerState(playerid) == PLAYER_STATE_ONFOOT &&
+        pData[playerid][pInjured] == 0)
     {
-        // Mobile action button fallback: collect nearby world inventory drops.
         if(Inventory_TryPickupNearbyDrop(playerid))
             return 1;
         if(Backpack_TryInteractDropped(playerid))
             return 1;
     }
-    // Inventory world drops: hold ALT (KEY_WALK) while crouching.
-    if((newkeys & KEY_WALK) && (newkeys & KEY_CROUCH) &&
-        (!(oldkeys & KEY_WALK) || !(oldkeys & KEY_CROUCH)) &&
-        pData[playerid][pInjured] == 0)
-    {
-        if(Inventory_TryPickupNearbyDrop(playerid))
-            return 1;
-    }
+
+    if((newkeys & KEY_WALK) && !(oldkeys & KEY_WALK) &&
+        !(newkeys & KEY_CROUCH) && pData[playerid][IsLoggedIn] &&
+        GetClosestATM(playerid) != -1)
+        return callcmd::atm(playerid, "");
 	if(pData[playerid][pSick] == 1 && GetPlayerState(playerid) == PLAYER_STATE_ONFOOT && (newkeys & KEY_SPRINT))
 	{
 		ApplyAnimation(playerid, "PED", "FALL_front", 4.1, 0, 1, 1, 0, 900, 1);
