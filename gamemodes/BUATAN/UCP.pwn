@@ -44,7 +44,7 @@ function LoadUcpCharacter(playerid)
 
 			format(str, sizeof(str), "%s%s\t%d\t%s\n", str, UcpData[playerid][i][ucpCharacter], UcpData[playerid][i][ucpLevel], UcpData[playerid][i][ucpLastLogin]);
 		}
-						if(count < 3)
+		if(count < 3)
 		{
 			format(str, sizeof(str), "%s"YELLOW_E"Create Character", str);
 		}
@@ -52,7 +52,7 @@ function LoadUcpCharacter(playerid)
 	}
 	else
 	{
-						format(str, sizeof(str), "%s"YELLOW_E"Create Character", str);
+		format(str, sizeof(str), "%s"YELLOW_E"Create Character", str);
 		ShowPlayerDialog(playerid, UCP_CHARACTER, DIALOG_STYLE_TABLIST_HEADERS, "Load Character", str, "Select", "");
 	}
 	return 1;

@@ -234,7 +234,9 @@ jobs:
             "pawno/include/mSelection.inc",
             "gamemodes/DATA/TEXTDRAWCLICK.pwn",
             "gamemodes/FACTION/SERVICES.pwn",
-            "gamemodes/arch.pwn"
+            "gamemodes/FACTION/CATALOG.pwn",
+            "gamemodes/arch.pwn",
+            "gamemodes/BUATAN/PHONE_UI.pwn",
             "gamemodes/BUATAN/INVENTORY_UI.pwn",
             "gamemodes/BUATAN/INVOICE_UI.pwn",
             "gamemodes/BUATAN/SPEC_UI.pwn",
@@ -379,7 +381,7 @@ jobs:
             "include/mSelection.inc",
             "pawno/include/mSelection.inc",
             "gamemodes/DATA/TEXTDRAWCLICK.pwn",
-            "gamemodes/FACTION/CATALOG.pwn"
+            "gamemodes/FACTION/CATALOG.pwn",
             "gamemodes/BUATAN/INVOICE_UI.pwn",
             "gamemodes/BUATAN/SPEC_UI.pwn",
             "gamemodes/FACTION/UI.pwn",

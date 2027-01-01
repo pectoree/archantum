@@ -477,12 +477,14 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
 		if(listitem==0)
 		{
 			pData[playerid][pHBEMode]=1;
+            UpdatePlayerData(playerid);
 			ARHUD_Show(playerid);
 			Info(playerid,"Archantum HUD enabled.");
 		}
 		else
 		{
 			pData[playerid][pHBEMode]=0;
+            UpdatePlayerData(playerid);
 			ARHUD_Hide(playerid);
 			Info(playerid,"HUD disabled.");
 		}
