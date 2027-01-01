@@ -106,9 +106,17 @@ jobs:
 
           Write-Host "Compiler: $env:PAWN_COMPILER"
           Write-Host "Includes: SA-MP a_samp.inc, repository includes, and pawno/include"
-          $compilerOutput = & $env:PAWN_COMPILER $source "-i$priorityInclude" "-i$repoInclude" "-i$pawnoInclude" "-o$output" 2>&1
-          $compilerExit = $LASTEXITCODE
-          $compilerOutput | Tee-Object -FilePath $log
+          $PSNativeCommandUseErrorActionPreference = $false
+          [System.IO.File]::WriteAllText($log, "")
+          $compilerExit = 1
+          try {
+            $compilerOutput = & $env:PAWN_COMPILER $source "-i$priorityInclude" "-i$repoInclude" "-i$pawnoInclude" "-o$output" 2>&1
+            $compilerExit = $LASTEXITCODE
+            $compilerOutput | Tee-Object -FilePath $log
+          } catch {
+            $_ | Out-String | Add-Content -Path $log
+            Write-Error "Pawn compiler process failed: $($_.Exception.Message)" -ErrorAction Continue
+          }
           $hasErrors = Select-String -Path $log -Pattern "error [0-9]{3}" -Quiet
           $hasOutput = (Test-Path $output) -and ((Get-Item $output).Length -gt 0)
           if ($compilerExit -ne 0 -or $hasErrors -or -not $hasOutput) {
@@ -128,9 +136,16 @@ jobs:
           $voiceSource = (Resolve-Path "filterscripts/voice.pwn").Path
           $voiceOutput = Join-Path (Get-Location) "build/filterscripts/voice.amx"
           $voiceLog = Join-Path (Get-Location) "build/filterscripts/voice.log"
-          $voiceCompilerOutput = & $env:PAWN_COMPILER $voiceSource "-i$priorityInclude" "-i$repoInclude" "-i$pawnoInclude" "-o$voiceOutput" 2>&1
-          $voiceCompilerExit = $LASTEXITCODE
-          $voiceCompilerOutput | Tee-Object -FilePath $voiceLog
+          [System.IO.File]::WriteAllText($voiceLog, "")
+          $voiceCompilerExit = 1
+          try {
+            $voiceCompilerOutput = & $env:PAWN_COMPILER $voiceSource "-i$priorityInclude" "-i$repoInclude" "-i$pawnoInclude" "-o$voiceOutput" 2>&1
+            $voiceCompilerExit = $LASTEXITCODE
+            $voiceCompilerOutput | Tee-Object -FilePath $voiceLog
+          } catch {
+            $_ | Out-String | Add-Content -Path $voiceLog
+            Write-Error "Voice compiler process failed: $($_.Exception.Message)" -ErrorAction Continue
+          }
           $voiceHasErrors = Select-String -Path $voiceLog -Pattern "error [0-9]{3}" -Quiet
           $voiceHasOutput = (Test-Path $voiceOutput) -and ((Get-Item $voiceOutput).Length -gt 0)
           if ($voiceCompilerExit -ne 0 -or $voiceHasErrors -or -not $voiceHasOutput) {
