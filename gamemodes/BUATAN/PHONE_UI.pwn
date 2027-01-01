@@ -174,8 +174,6 @@ stock PhoneUI_DeviceCheck(playerid)
         return Error(playerid,"You must be logged in to use your phone.");
     if(pData[playerid][pInjured]!=0)
         return Error(playerid,"Kamu tidak dapat menggunakan Phone saat injured.");
-    if(pData[playerid][pProgress]==1)
-        return Error(playerid,"Selesaikan aktivitas terlebih dahulu sebelum menggunakan Phone.");
     if(Inventory_Count(playerid,"Phone")<1)
         return Error(playerid,"You do not have a Phone in your inventory.");
     if(pData[playerid][pPhone]<=0)

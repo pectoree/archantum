@@ -1,13 +1,18 @@
-// Paginated 12-slot model catalog using the supplied skin.txt layout.
+// Paginated 11-slot model catalog using the supplied skin.txt layout.
 #define MODEL_CATALOG_PAGE_SIZE 11
 
 new bool:ModelCatalogOpen[MAX_PLAYERS],bool:ModelCatalogCreated[MAX_PLAYERS];
 new ModelCatalogType[MAX_PLAYERS],ModelCatalogPage[MAX_PLAYERS],ModelCatalogSelected[MAX_PLAYERS];
-new PlayerText:ModelCatalogPanel[MAX_PLAYERS],ModelCatalogFooter[MAX_PLAYERS],ModelCatalogTitle[MAX_PLAYERS];
+new PlayerText:ModelCatalogPanel[MAX_PLAYERS];
+new PlayerText:ModelCatalogFooter[MAX_PLAYERS];
+new PlayerText:ModelCatalogTitle[MAX_PLAYERS];
 new PlayerText:ModelCatalogSlotBG[MAX_PLAYERS][MODEL_CATALOG_PAGE_SIZE];
 new PlayerText:ModelCatalogPreview[MAX_PLAYERS][MODEL_CATALOG_PAGE_SIZE];
 new PlayerText:ModelCatalogId[MAX_PLAYERS][MODEL_CATALOG_PAGE_SIZE];
-new PlayerText:ModelCatalogPrev[MAX_PLAYERS],ModelCatalogNext[MAX_PLAYERS],ModelCatalogClose[MAX_PLAYERS],ModelCatalogPageText[MAX_PLAYERS];
+new PlayerText:ModelCatalogPrev[MAX_PLAYERS];
+new PlayerText:ModelCatalogNext[MAX_PLAYERS];
+new PlayerText:ModelCatalogClose[MAX_PLAYERS];
+new PlayerText:ModelCatalogPageText[MAX_PLAYERS];
 
 stock ModelCatalog_Min(type)
 {
@@ -103,17 +108,17 @@ stock ModelCatalog_Render(playerid)
         PlayerTextDrawSetString(playerid,ModelCatalogTitle[playerid],"SKIN CATALOG");
     else
         PlayerTextDrawSetString(playerid,ModelCatalogTitle[playerid],"VEHICLE CATALOG");
-    new min=ModelCatalog_Min(ModelCatalogType[playerid]);
-    new max=ModelCatalog_Max(ModelCatalogType[playerid]);
-    new total=(max-min)+1;
+    new modelMin=ModelCatalog_Min(ModelCatalogType[playerid]);
+    new modelMax=ModelCatalog_Max(ModelCatalogType[playerid]);
+    new total=(modelMax-modelMin)+1;
     new pages=(total+MODEL_CATALOG_PAGE_SIZE-1)/MODEL_CATALOG_PAGE_SIZE;
     if(ModelCatalogPage[playerid]>=pages) ModelCatalogPage[playerid]=pages-1;
     if(ModelCatalogPage[playerid]<0) ModelCatalogPage[playerid]=0;
 
     for(new i;i<MODEL_CATALOG_PAGE_SIZE;i++)
     {
-        new modelid=min+(ModelCatalogPage[playerid]*MODEL_CATALOG_PAGE_SIZE)+i;
-        if(modelid<=max)
+        new modelid=modelMin+(ModelCatalogPage[playerid]*MODEL_CATALOG_PAGE_SIZE)+i;
+        if(modelid<=modelMax)
         {
             PlayerTextDrawSetPreviewModel(playerid,ModelCatalogPreview[playerid][i],modelid);
             PlayerTextDrawSetPreviewRot(playerid,ModelCatalogPreview[playerid][i],0.0,0.0,0.0,1.0);
