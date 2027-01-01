@@ -116,6 +116,7 @@ forward PhoneDevice_Show(playerid);
 forward PhoneDevice_Hide(playerid);
 forward PhoneDevice_HandleClick(playerid,Text:clickedid);
 forward PhoneDevice_HandlePlayerClick(playerid,PlayerText:clicked);
+forward PhoneDevice_Reset(playerid);
 forward ModelCatalog_Open(playerid,type);
 forward ModelCatalog_Close(playerid);
 forward ModelCatalog_Reset(playerid);
