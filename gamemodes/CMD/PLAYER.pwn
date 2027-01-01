@@ -2956,6 +2956,13 @@ CMD:phone(playerid, params[])
     return PhoneUI_Open(playerid);
 }
 
+CMD:hidephone(playerid, params[])
+{
+    #pragma unused params
+    if(!PhoneDeviceVisible[playerid]) return Error(playerid,"Phone is not open.");
+    return PhoneUI_CloseMain(playerid);
+}
+
 forward DownloadTwitter(playerid);
 public DownloadTwitter(playerid)
 {
