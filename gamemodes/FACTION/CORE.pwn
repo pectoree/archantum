@@ -1848,7 +1848,7 @@ public FactionCore_OnInvoiceList(playerid,dbid)
     FC_InvoiceHistoryCount[playerid]=0;
     new rows=cache_num_rows(),list[4096],line[256],fac[48],employee[32],service[64],stateText[20];
     if(!rows) return Error(playerid,"Belum ada invoice.");
-    format(list,sizeof(list),"ID\\tFaction\\tStatus\\tAmount\\n");
+    format(list,sizeof(list),"ID\tFaction\tStatus\tAmount\n");
     for(new i;i<rows&&i<FC_MAX_LIST;i++)
     {
         new id,amount,status;
@@ -1863,7 +1863,7 @@ public FactionCore_OnInvoiceList(playerid,dbid)
         else if(status==1) format(stateText,sizeof(stateText),"Accepted");
         else if(status==2) format(stateText,sizeof(stateText),"Paid");
         else format(stateText,sizeof(stateText),"Cancelled");
-        format(line,sizeof(line),"%d\\t%s\\t%s\\t%s\\n",id,fac,stateText,FormatMoney(amount));
+        format(line,sizeof(line),"%d\t%s\t%s\t%s\n",id,fac,stateText,FormatMoney(amount));
         strcat(list,line);
         FC_InvoiceHistoryCount[playerid]++;
     }

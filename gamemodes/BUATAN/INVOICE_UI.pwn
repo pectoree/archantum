@@ -788,11 +788,4 @@ stock InvoiceUI_Disconnect(playerid)
     InvoiceUI_CurrentStatus[playerid]=0;
     return 1;
 }
-hook OnPlayerConnect(playerid)
-{
-    InvoiceUI_Created[playerid]=false;
-    InvoiceUI_OpenState[playerid]=false;
-    InvoiceUI_CurrentId[playerid]=0;
-    InvoiceUI_CurrentStatus[playerid]=0;
-    return 1;
-}
+
