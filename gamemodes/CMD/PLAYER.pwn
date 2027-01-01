@@ -3790,17 +3790,20 @@ public Player_OnMyCertificates(playerid,playerdbid)
 CMD:skinlist(playerid, params[])
 {
     #pragma unused params
+    if(!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk membuka skin catalog.");
     return ModelCatalog_Open(playerid,MODEL_CATALOG_SKIN);
 }
 
 CMD:vehlist(playerid, params[])
 {
     #pragma unused params
+    if(!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk membuka vehicle catalog.");
     return ModelCatalog_Open(playerid,MODEL_CATALOG_VEHICLE);
 }
 
 CMD:vehiclelist(playerid, params[])
 {
     #pragma unused params
+    if(!pData[playerid][IsLoggedIn]) return Error(playerid,"Kamu harus login untuk membuka vehicle catalog.");
     return ModelCatalog_Open(playerid,MODEL_CATALOG_VEHICLE);
 }

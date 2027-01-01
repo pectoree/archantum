@@ -3,7 +3,6 @@ public OnPlayerClickPlayerTextDraw(playerid, PlayerText:playertextid)
     if(playertextid==PlayerText:INVALID_TEXT_DRAW && ModelCatalog_Close(playerid)) return 1;
     if(ModelCatalog_HandleClick(playerid,playertextid)) return 1;
     if(PhoneDevice_HandlePlayerClick(playerid,playertextid)) return 1;
-    if(PhoneUI_HandleClick(playerid,playertextid)) return 1;
     if(InventoryUI_HandleClick(playerid,playertextid)) return 1;
     if(InvoiceUI_HandleClick(playerid,playertextid)) return 1;
     if(SpecUI_HandleClick(playerid,playertextid)) return 1;

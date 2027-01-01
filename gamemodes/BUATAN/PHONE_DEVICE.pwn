@@ -1,7 +1,7 @@
 // Archantum Phone device shell based on the supplied tdphone.txt layout.
 new Text:PhoneMeiza[183];
 new bool:PhoneDeviceReady;
-new bool:PhoneDeviceVisible[MAX_PLAYERS],bool:PhoneDevicePlayerCreated[MAX_PLAYERS];
+new bool:PhoneDeviceVisible[MAX_PLAYERS],bool:PhoneDevicePlayerCreated[MAX_PLAYERS],bool:PhoneDeviceAttached[MAX_PLAYERS];
 new PlayerText:PhoneDeviceAppLabel[MAX_PLAYERS][12];
 new PlayerText:PhoneDevicePrev[MAX_PLAYERS],PhoneDeviceNext[MAX_PLAYERS],PhoneDevicePage[MAX_PLAYERS];
 
@@ -1939,6 +1939,12 @@ stock PhoneDevice_Render(playerid)
 stock PhoneDevice_Show(playerid)
 {
     if(!PhoneDeviceReady) PhoneDevice_Init();
+    if(!IsPlayerAttachedObjectSlotUsed(playerid,9))
+    {
+        SetPlayerAttachedObject(playerid,9,18871,5,0.056,0.039,-0.015,-18.100,-108.600,93.000,1.0,1.0,1.0);
+        PhoneDeviceAttached[playerid]=true;
+    }
+    ApplyAnimation(playerid,"CASINO","cards_loop",4.1,0,0,0,1,0,1);
     for(new i;i<183;i++) TextDrawShowForPlayer(playerid,PhoneMeiza[i]);
     TextDrawHideForPlayer(playerid,PhoneMeiza[80]);
     TextDrawHideForPlayer(playerid,PhoneMeiza[81]);
@@ -1960,6 +1966,10 @@ stock PhoneDevice_Hide(playerid)
     PlayerTextDrawHide(playerid,PhoneDevicePage[playerid]);
     PlayerTextDrawHide(playerid,PhoneDeviceNext[playerid]);
     CancelSelectTextDraw(playerid);
+    if(PhoneDeviceAttached[playerid] && IsPlayerAttachedObjectSlotUsed(playerid,9))
+        RemovePlayerAttachedObject(playerid,9);
+    PhoneDeviceAttached[playerid]=false;
+    ClearAnimations(playerid);
     PhoneDeviceVisible[playerid]=false;
     PhoneUIMainOpen[playerid]=false;
     return 1;
@@ -2002,6 +2012,8 @@ stock PhoneDevice_Reset(playerid)
     PhoneDevicePlayerCreated[playerid]=false;
     PhoneDeviceVisible[playerid]=false;
     PhoneUIMainOpen[playerid]=false;
+    PhoneUIMainPage[playerid]=0;
+    PhoneDeviceAttached[playerid]=false;
     return 1;
 }
 

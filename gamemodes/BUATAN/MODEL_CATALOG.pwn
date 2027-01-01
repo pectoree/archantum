@@ -1,9 +1,9 @@
 // Paginated 12-slot model catalog using the supplied skin.txt layout.
-#define MODEL_CATALOG_PAGE_SIZE 12
+#define MODEL_CATALOG_PAGE_SIZE 11
 
 new bool:ModelCatalogOpen[MAX_PLAYERS],bool:ModelCatalogCreated[MAX_PLAYERS];
 new ModelCatalogType[MAX_PLAYERS],ModelCatalogPage[MAX_PLAYERS],ModelCatalogSelected[MAX_PLAYERS];
-new PlayerText:ModelCatalogPanel[MAX_PLAYERS],ModelCatalogTitle[MAX_PLAYERS];
+new PlayerText:ModelCatalogPanel[MAX_PLAYERS],ModelCatalogFooter[MAX_PLAYERS],ModelCatalogTitle[MAX_PLAYERS];
 new PlayerText:ModelCatalogSlotBG[MAX_PLAYERS][MODEL_CATALOG_PAGE_SIZE];
 new PlayerText:ModelCatalogPreview[MAX_PLAYERS][MODEL_CATALOG_PAGE_SIZE];
 new PlayerText:ModelCatalogId[MAX_PLAYERS][MODEL_CATALOG_PAGE_SIZE];
@@ -26,6 +26,13 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawUseBox(playerid,ModelCatalogPanel[playerid],1);
     PlayerTextDrawBoxColor(playerid,ModelCatalogPanel[playerid],0x0E1117E8);
     PlayerTextDrawSetShadow(playerid,ModelCatalogPanel[playerid],0);
+
+    ModelCatalogFooter[playerid]=CreatePlayerTextDraw(playerid,173.0,351.6,"_");
+    PlayerTextDrawLetterSize(playerid,ModelCatalogFooter[playerid],0.0,4.15);
+    PlayerTextDrawTextSize(playerid,ModelCatalogFooter[playerid],468.7,406.8);
+    PlayerTextDrawUseBox(playerid,ModelCatalogFooter[playerid],1);
+    PlayerTextDrawBoxColor(playerid,ModelCatalogFooter[playerid],0x17202DE8);
+    PlayerTextDrawSetShadow(playerid,ModelCatalogFooter[playerid],0);
 
     ModelCatalogTitle[playerid]=CreatePlayerTextDraw(playerid,320.0,91.0,"MODEL CATALOG");
     PlayerTextDrawAlignment(playerid,ModelCatalogTitle[playerid],2);
@@ -67,10 +74,10 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawColor(playerid,ModelCatalogPrev[playerid],0xD69E36FF);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogPrev[playerid],1);
 
-    ModelCatalogPageText[playerid]=CreatePlayerTextDraw(playerid,320.0,355.0,"1 / 1");
+    ModelCatalogPageText[playerid]=CreatePlayerTextDraw(playerid,320.0,384.0,"1 / 1");
     PlayerTextDrawAlignment(playerid,ModelCatalogPageText[playerid],2);
     PlayerTextDrawFont(playerid,ModelCatalogPageText[playerid],1);
-    PlayerTextDrawLetterSize(playerid,ModelCatalogPageText[playerid],0.16,0.7);
+    PlayerTextDrawLetterSize(playerid,ModelCatalogPageText[playerid],0.14,0.65);
     PlayerTextDrawColor(playerid,ModelCatalogPageText[playerid],0xF5F7FAFF);
 
     ModelCatalogNext[playerid]=CreatePlayerTextDraw(playerid,386.4,352.5,"Next >>");
@@ -130,6 +137,7 @@ stock ModelCatalog_Render(playerid)
     format(pageLabel,sizeof(pageLabel),"%d / %d",ModelCatalogPage[playerid]+1,pages);
     PlayerTextDrawSetString(playerid,ModelCatalogPageText[playerid],pageLabel);
     PlayerTextDrawShow(playerid,ModelCatalogPanel[playerid]);
+    PlayerTextDrawShow(playerid,ModelCatalogFooter[playerid]);
     PlayerTextDrawShow(playerid,ModelCatalogTitle[playerid]);
     PlayerTextDrawShow(playerid,ModelCatalogPrev[playerid]);
     PlayerTextDrawShow(playerid,ModelCatalogPageText[playerid]);
@@ -157,6 +165,7 @@ stock ModelCatalog_Close(playerid)
         PlayerTextDrawHide(playerid,ModelCatalogId[playerid][i]);
     }
     PlayerTextDrawHide(playerid,ModelCatalogPanel[playerid]);
+    PlayerTextDrawHide(playerid,ModelCatalogFooter[playerid]);
     PlayerTextDrawHide(playerid,ModelCatalogTitle[playerid]);
     PlayerTextDrawHide(playerid,ModelCatalogPrev[playerid]);
     PlayerTextDrawHide(playerid,ModelCatalogPageText[playerid]);
@@ -212,6 +221,7 @@ stock ModelCatalog_Reset(playerid)
     if(ModelCatalogCreated[playerid])
     {
         PlayerTextDrawDestroy(playerid,ModelCatalogPanel[playerid]);
+        PlayerTextDrawDestroy(playerid,ModelCatalogFooter[playerid]);
         PlayerTextDrawDestroy(playerid,ModelCatalogTitle[playerid]);
         for(new i;i<MODEL_CATALOG_PAGE_SIZE;i++)
         {

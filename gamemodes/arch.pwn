@@ -107,7 +107,6 @@ forward PhoneUI_Init();
 forward PhoneUI_OpenGPS(playerid);
 forward PhoneUI_Disconnect(playerid);
 forward PhoneUI_Open(playerid);
-forward PhoneUI_HandleClick(playerid,PlayerText:clicked);
 forward PhoneUI_CloseMain(playerid);
 forward PhoneUI_SendSMS(playerid,params[]);
 forward PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
@@ -5517,6 +5516,7 @@ public EVF_OnPlayerKeyStateChange(playerid, newkeys, oldkeys)
     }
     // Inventory world drops: hold ALT (KEY_WALK) while crouching.
     if((newkeys & KEY_WALK) && (newkeys & KEY_CROUCH) &&
+        (!(oldkeys & KEY_WALK) || !(oldkeys & KEY_CROUCH)) &&
         pData[playerid][pInjured] == 0)
     {
         if(Inventory_TryPickupNearbyDrop(playerid))
