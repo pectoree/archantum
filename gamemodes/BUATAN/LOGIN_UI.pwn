@@ -1,4 +1,6 @@
-// Modern Archantum login panel. Existing UCP password and PIN handlers remain authoritative.
+// Modern Archantum login panel. TextDraw Login performs password verification.
+#define LOGIN_UI_PASSWORD 0x7E41
+new LoginUIPendingPassword[MAX_PLAYERS][65];
 new PlayerText: ModernLogin[MAX_PLAYERS][40];
 new bool:LoginUICreated[MAX_PLAYERS];
 
@@ -422,7 +424,10 @@ stock LoginUI_Show(playerid)
     if(!LoginUICreated[playerid]) LoginUI_Create(playerid);
     PlayerTextDrawSetString(playerid, ModernLogin[playerid][14], "Archantum");
     PlayerTextDrawSetString(playerid, ModernLogin[playerid][33], pData[playerid][pName]);
-    PlayerTextDrawSetString(playerid, ModernLogin[playerid][34], "********");
+    if(strlen(LoginUIPendingPassword[playerid])>0)
+        PlayerTextDrawSetString(playerid, ModernLogin[playerid][34], "********");
+    else
+        PlayerTextDrawSetString(playerid, ModernLogin[playerid][34], "Tap to enter password");
     PlayerTextDrawSetString(playerid, ModernLogin[playerid][35], "Forgot password?");
     for(new i; i < 40; i++) PlayerTextDrawShow(playerid, ModernLogin[playerid][i]);
     SelectTextDraw(playerid, 0xD69E36FF);
@@ -431,15 +436,78 @@ stock LoginUI_Show(playerid)
 
 stock LoginUI_Hide(playerid)
 {
-    if(!LoginUICreated[playerid]) return 1;
-    CancelSelectTextDraw(playerid);
-    for(new i;i<40;i++) PlayerTextDrawDestroy(playerid,ModernLogin[playerid][i]);
-    LoginUICreated[playerid]=false;
+    if(LoginUICreated[playerid])
+    {
+        CancelSelectTextDraw(playerid);
+        for(new i;i<40;i++) PlayerTextDrawDestroy(playerid,ModernLogin[playerid][i]);
+        LoginUICreated[playerid]=false;
+    }
+    LoginUIPendingPassword[playerid][0]=EOS;
     return 1;
+}
+stock LoginUI_Reset(playerid)
+{
+    LoginUI_Hide(playerid);
+    LoginUIPendingPassword[playerid][0]=EOS;
+    return 1;
+}
+stock LoginUI_SetPassword(playerid,const password[])
+{
+    if(isnull(password)) return Error(playerid,"Password tidak boleh kosong.");
+    if(strlen(password)>64) return Error(playerid,"Password terlalu panjang.");
+    format(LoginUIPendingPassword[playerid],65,"%s",password);
+    if(LoginUICreated[playerid])
+        PlayerTextDrawSetString(playerid,ModernLogin[playerid][34],"********");
+    return LoginUI_Show(playerid);
+}
+stock LoginUI_VerifyPassword(playerid)
+{
+    if(strlen(LoginUIPendingPassword[playerid])<1)
+    {
+        Info(playerid,"Masukkan password melalui kolom Password terlebih dahulu.");
+        return LoginUI_Show(playerid);
+    }
+    new hashed_pass[65];
+    SHA256_PassHash(LoginUIPendingPassword[playerid],pData[playerid][pSalt],hashed_pass,sizeof(hashed_pass));
+    if(strcmp(hashed_pass,pData[playerid][pPassword])==0)
+    {
+        new query[512];
+        printf("[LOGIN] %s(%d) berhasil login melalui TextDraw.",pData[playerid][pName],playerid);
+        mysql_format(g_SQL,query,sizeof(query),
+            "INSERT INTO loglogin (username,reg_id,password,time) VALUES('%e',%d,'[REDACTED]',CURRENT_TIMESTAMP())",
+            pData[playerid][pName],pData[playerid][pUcpID]);
+        mysql_tquery(g_SQL,query);
+        LoginUI_Hide(playerid);
+        return MySQL_LoadUcpCharacter(playerid);
+    }
+    LoginUIPendingPassword[playerid][0]=EOS;
+    pData[playerid][pAttemps]++;
+    if(pData[playerid][pAttemps]>=3)
+    {
+        LoginUI_Hide(playerid);
+        ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,
+            "Account Login","You have mistyped your password too often (3 times).","Okay","");
+        return KickEx(playerid);
+    }
+    Info(playerid,"Password salah. Percobaan %d/3.",pData[playerid][pAttemps]);
+    return LoginUI_Show(playerid);
+}
+stock LoginUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
+{
+    #pragma unused listitem
+    if(dialogid!=LOGIN_UI_PASSWORD) return 0;
+    if(!response) return LoginUI_Show(playerid);
+    if(!strlen(inputtext))
+    {
+        Error(playerid,"Password tidak boleh kosong.");
+        return LoginUI_Show(playerid);
+    }
+    return LoginUI_SetPassword(playerid,inputtext);
 }
 
 stock LoginUI_HandleClick(playerid, PlayerText:clicked)
 {
+    if(!LoginUICreated[playerid]) return 0;
     if(clicked == ModernLogin[playerid][10])
     {
         LoginUI_Hide(playerid);
@@ -448,18 +516,19 @@ stock LoginUI_HandleClick(playerid, PlayerText:clicked)
     }
     if(clicked == ModernLogin[playerid][35])
     {
-        ShowPlayerDialog(playerid, DIALOG_UNUSED, DIALOG_STYLE_MSGBOX,
+        ShowPlayerDialog(playerid,DIALOG_UNUSED,DIALOG_STYLE_MSGBOX,
             "Archantum | Password Recovery",
             "Untuk reset password UCP, hubungi pengelola melalui kanal resmi Archantum. Jangan pernah membagikan PIN atau password kepada pemain lain.",
-            "Close", "");
+            "Close","");
         return 1;
     }
-    if(clicked == ModernLogin[playerid][33] || clicked == ModernLogin[playerid][34] || clicked == ModernLogin[playerid][39])
+    if(clicked == ModernLogin[playerid][34])
     {
-        new prompt[256];
-        format(prompt, sizeof(prompt), "Archantum Account\\nUCP: %s\\nMasukkan password UCP kamu:", pData[playerid][pName]);
-        ShowPlayerDialog(playerid, UCP_LOGIN, DIALOG_STYLE_PASSWORD, "Archantum | Login", prompt, "Login", "Abort");
-        return 1;
+        return ShowPlayerDialog(playerid,LOGIN_UI_PASSWORD,DIALOG_STYLE_PASSWORD,
+            "Archantum | Password","Masukkan password UCP. Setelah disimpan, tekan tombol LOGIN pada TextDraw.",
+            "Set","Back");
     }
+    if(clicked == ModernLogin[playerid][39])
+        return LoginUI_VerifyPassword(playerid);
     return 0;
 }
