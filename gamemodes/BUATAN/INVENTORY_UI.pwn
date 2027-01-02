@@ -1,5 +1,5 @@
 // Archantum inventory TextDraw. Backend capacity and data stay in InventoryData.
-#define INV_UI_AMOUNT 0x7E30
+#define INV_UI_AMOUNT 0x7E60
 #define INV_UI_PAGE_SIZE 20
 new bool:InventoryUI_Created[MAX_PLAYERS],bool:InventoryUI_OpenState[MAX_PLAYERS];
 new InventoryUI_Page[MAX_PLAYERS],InventoryUI_SelectedSlot[MAX_PLAYERS],InventoryUI_Amount[MAX_PLAYERS];
