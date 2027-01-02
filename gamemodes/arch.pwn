@@ -118,6 +118,7 @@ forward PhoneUI_SendSMS(playerid,params[]);
 forward PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
 forward PhoneDevice_Init();
 forward PhoneDevice_Show(playerid);
+forward PhoneDevice_Render(playerid);
 forward PhoneDevice_Hide(playerid);
 forward PhoneDevice_HandleClick(playerid,Text:clickedid);
 forward PhoneDevice_HandlePlayerClick(playerid,PlayerText:clicked);
