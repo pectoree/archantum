@@ -211,7 +211,7 @@ public PhoneUI_OnAppsLoaded(playerid,playerdbid)
         else if(!strcmp(key,"service",true)) PhoneUIInstalled[playerid][PUI_INST_SERVICE]=true;
         else if(!strcmp(key,"myfaction",true)) PhoneUIInstalled[playerid][PUI_INST_MYFACTION]=true;
     }
-    if(PhoneDeviceVisible[playerid]) return PhoneDevice_Render(playerid);
+    if(PhoneUIMainOpen[playerid]) return PhoneDevice_Render(playerid);
     return PhoneUI_ShowMain(playerid);
 }
 stock PhoneUI_Open(playerid)
@@ -689,7 +689,9 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         GetPlayerPos(playerid,x,y,z);
         SetPlayerRaceCheckpoint(otherid,1,x,y,z,0.0,0.0,0.0,3.5);
         Info(otherid,"%s telah membagikan lokasi kepadamu.",ReturnName(playerid));
-        Info(playerid,"Lokasi berhasil dibagikan kepada %s.",ReturnName(otherid));
+        new shareMessage[128];
+        format(shareMessage,sizeof(shareMessage),"Lokasi berhasil dibagikan kepada %s.",ReturnName(otherid));
+        Info(playerid,shareMessage);
         return 1;
     }
     if(dialogid==PHONE_UI_MAIN)
