@@ -16484,7 +16484,7 @@ public OnDialogResponse(playerid, dialogid, response, listitem, inputtext[])
                         pData[i][pUsePhone] != 0 && pData[i][pTwtIns] > 0 &&
                         pData[i][pTogTwitter] != 0 && Inventory_Count(i,"Phone") > 0)
 					{
-						PlayerPlaySound(i,5201,0.0,0.0,0.0);
+						PlayerPlaySound(i,6003,0.0,0.0,0.0);
 						SendClientMessageEx(i, COLOR_WHITEP, ""LB_E"[ARCHWITTER] @%s: %s", pData[playerid][pTwittername], inputtext);
 					}
 				}
