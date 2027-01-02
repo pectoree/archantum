@@ -5,6 +5,7 @@ new bool:PhoneDeviceVisible[MAX_PLAYERS],bool:PhoneDevicePlayerCreated[MAX_PLAYE
 new PlayerText:PhoneDeviceAppIcon[MAX_PLAYERS][20];
 new PlayerText:PhoneDeviceAppLabel[MAX_PLAYERS][20];
 new PhoneDevicePowerLastTick[MAX_PLAYERS];
+new PhoneDevicePowerTapCount[MAX_PLAYERS];
 
 stock PhoneDevice_Init()
 {
@@ -1951,6 +1952,8 @@ stock PhoneDevice_Render(playerid)
             new texture[40],appid=PhoneUIAppMap[playerid][i];
             PhoneDevice_AppTexture(appid,texture,sizeof(texture));
             PlayerTextDrawSetString(playerid,PhoneDeviceAppIcon[playerid][i],texture);
+            PlayerTextDrawColor(playerid,PhoneDeviceAppIcon[playerid][i],
+                pData[playerid][pUsePhone]?0xFFFFFFFF:0x7F8790AA);
             PlayerTextDrawSetString(playerid,PhoneDeviceAppLabel[playerid][i],PhoneUIAppLabel[playerid][i]);
             PlayerTextDrawShow(playerid,PhoneDeviceAppIcon[playerid][i]);
             PlayerTextDrawShow(playerid,PhoneDeviceAppLabel[playerid][i]);
@@ -1975,6 +1978,8 @@ stock PhoneDevice_Show(playerid)
         SetPlayerAttachedObject(playerid,9,18871,5,0.056,0.039,-0.015,-18.100,-108.600,93.000,1.0,1.0,1.0);
         PhoneDeviceAttached[playerid]=true;
     }
+    PhoneDevicePowerLastTick[playerid]=0;
+    PhoneDevicePowerTapCount[playerid]=0;
     ApplyAnimation(playerid,"CASINO","cards_loop",4.1,0,0,0,1,0,1);
     ARHUD_Hide(playerid);
     for(new i;i<183;i++) TextDrawShowForPlayer(playerid,PhoneMeiza[i]);
@@ -2012,20 +2017,29 @@ stock PhoneDevice_HandleClick(playerid,Text:clickedid)
     if(clickedid==PhoneMeiza[133])
     {
         new tick=GetTickCount();
-        if(PhoneDevicePowerLastTick[playerid] && tick>=PhoneDevicePowerLastTick[playerid] &&
-            tick-PhoneDevicePowerLastTick[playerid]<=1500)
-        {
-            PhoneDevicePowerLastTick[playerid]=0;
-            new body[192];
-            if(pData[playerid][pUsePhone])
-                format(body,sizeof(body),"Ponsel akan dimatikan.\nServer tidak menerima durasi tekan 5 detik, jadi Power memakai ketukan ganda.\n\nLanjutkan?");
-            else
-                format(body,sizeof(body),"Ponsel akan dinyalakan.\nServer tidak menerima durasi tekan 5 detik, jadi Power memakai ketukan ganda.\n\nLanjutkan?");
-            return ShowPlayerDialog(playerid,PHONE_UI_POWER,DIALOG_STYLE_MSGBOX,"Phone | Power",body,"Power","Batal");
-        }
+        if(PhoneDevicePowerLastTick[playerid]==0 ||
+            tick<PhoneDevicePowerLastTick[playerid] ||
+            tick-PhoneDevicePowerLastTick[playerid]>3000)
+            PhoneDevicePowerTapCount[playerid]=0;
+
         PhoneDevicePowerLastTick[playerid]=tick;
-        Info(playerid,"Ketuk tombol Power sekali lagi untuk membuka petunjuk daya.");
-        return 1;
+        PhoneDevicePowerTapCount[playerid]++;
+        if(PhoneDevicePowerTapCount[playerid]<5)
+        {
+            Info(playerid,"Power: %d/5 ketukan. Ketuk tombol Power lima kali untuk mengubah status.",
+                PhoneDevicePowerTapCount[playerid]);
+            return 1;
+        }
+
+        PhoneDevicePowerTapCount[playerid]=0;
+        PhoneDevicePowerLastTick[playerid]=0;
+        pData[playerid][pUsePhone]=!pData[playerid][pUsePhone];
+        if(pData[playerid][pUsePhone])
+            Info(playerid,"Ponsel berhasil dinyalakan.");
+        else
+            Info(playerid,"Ponsel dimatikan. Pengaturan tetap bisa dibuka untuk menyalakan kembali.");
+
+        return PhoneDevice_Render(playerid);
     }
     return 0;
 }
@@ -2047,6 +2061,7 @@ stock PhoneDevice_Reset(playerid)
     PhoneUIMainPage[playerid]=0;
     PhoneDeviceAttached[playerid]=false;
     PhoneDevicePowerLastTick[playerid]=0;
+    PhoneDevicePowerTapCount[playerid]=0;
     return 1;
 }
 
