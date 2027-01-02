@@ -2,9 +2,12 @@
 #define INV_UI_AMOUNT 0x7E60
 #define INV_UI_PAGE_SIZE 20
 new bool:InventoryUI_Created[MAX_PLAYERS],bool:InventoryUI_OpenState[MAX_PLAYERS];
+new bool:InventoryUI_BackpackPage[MAX_PLAYERS];
+new InventoryUI_BackpackId[MAX_PLAYERS];
 new InventoryUI_Page[MAX_PLAYERS],InventoryUI_SelectedSlot[MAX_PLAYERS],InventoryUI_Amount[MAX_PLAYERS];
 new InventoryUI_SlotMap[MAX_PLAYERS][INV_UI_PAGE_SIZE];
 new PlayerText:Inv_PagePrev[MAX_PLAYERS],PlayerText:Inv_PageNext[MAX_PLAYERS];
+new PlayerText:Inv_TabPlayer[MAX_PLAYERS],PlayerText:Inv_TabBackpack[MAX_PLAYERS];
 
 /* 
     Author : Sambabee
@@ -814,6 +817,24 @@ stock InventoryUI_Create(playerid)
     PlayerTextDrawTextSize(playerid, Inv_PageNext[playerid], 14.0, 13.0);
     PlayerTextDrawSetSelectable(playerid, Inv_PageNext[playerid], 1);
 
+    Inv_TabPlayer[playerid]=CreatePlayerTextDraw(playerid,263.0,91.0,"PLAYER");
+    PlayerTextDrawFont(playerid,Inv_TabPlayer[playerid],1);
+    PlayerTextDrawLetterSize(playerid,Inv_TabPlayer[playerid],0.18,0.9);
+    PlayerTextDrawTextSize(playerid,Inv_TabPlayer[playerid],310.0,105.0);
+    PlayerTextDrawUseBox(playerid,Inv_TabPlayer[playerid],1);
+    PlayerTextDrawBoxColor(playerid,Inv_TabPlayer[playerid],0xD69E36EE);
+    PlayerTextDrawColor(playerid,Inv_TabPlayer[playerid],0xF5F7FAFF);
+    PlayerTextDrawSetSelectable(playerid,Inv_TabPlayer[playerid],1);
+
+    Inv_TabBackpack[playerid]=CreatePlayerTextDraw(playerid,335.0,91.0,"BACKPACK");
+    PlayerTextDrawFont(playerid,Inv_TabBackpack[playerid],1);
+    PlayerTextDrawLetterSize(playerid,Inv_TabBackpack[playerid],0.18,0.9);
+    PlayerTextDrawTextSize(playerid,Inv_TabBackpack[playerid],397.0,105.0);
+    PlayerTextDrawUseBox(playerid,Inv_TabBackpack[playerid],1);
+    PlayerTextDrawBoxColor(playerid,Inv_TabBackpack[playerid],0x202A36EE);
+    PlayerTextDrawColor(playerid,Inv_TabBackpack[playerid],0xF5F7FAFF);
+    PlayerTextDrawSetSelectable(playerid,Inv_TabBackpack[playerid],1);
+
     InventoryUI_Created[playerid]=true;
     return 1;
 }
@@ -844,26 +865,55 @@ stock InventoryUI_Hide(playerid)
         PlayerTextDrawDestroy(playerid,Inv_BtnClose[playerid]);
         PlayerTextDrawDestroy(playerid,Inv_PagePrev[playerid]);
         PlayerTextDrawDestroy(playerid,Inv_PageNext[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_TabPlayer[playerid]);
+        PlayerTextDrawDestroy(playerid,Inv_TabBackpack[playerid]);
         InventoryUI_Created[playerid]=false;
     }
     InventoryUI_OpenState[playerid]=false;
     return 1;
 }
+stock InventoryUI_HasBackpack(playerid)
+{
+    return (Inventory_GetItemID(playerid,"Backpack")!=-1 ||
+        Inventory_GetItemID(playerid,"Tas")!=-1);
+}
+stock InventoryUI_GetBackpackId(playerid)
+{
+    new bagSlot=Inventory_GetItemID(playerid,"Backpack");
+    if(bagSlot==-1) bagSlot=Inventory_GetItemID(playerid,"Tas");
+    if(bagSlot==-1) return 0;
+    return InventoryData[playerid][bagSlot][invID];
+}
 stock InventoryUI_Render(playerid)
 {
     if(!InventoryUI_Created[playerid]) InventoryUI_Create(playerid);
-    new weight=Inventory_GetWeight(playerid),name[32],shortName[20],amountText[16],weightText[48];
-    new Float:ratio=float(weight)/80000.0;
+    new name[32],shortName[20],amountText[16],weightText[48];
+    new capacity,maxWeight,weight=0;
+    if(InventoryUI_BackpackPage[playerid])
+    {
+        capacity=MAX_BACKPACK_SLOTS;
+        maxWeight=50000;
+        for(new slot;slot<MAX_BACKPACK_SLOTS;slot++)
+            if(ItemStorageSlotQuantity[playerid][slot]>0)
+                weight+=Inventory_GetItemWeight(ItemStorageSlotItem[playerid][slot])*
+                    ItemStorageSlotQuantity[playerid][slot];
+    }
+    else
+    {
+        capacity=MAX_INVENTORY_BASE;
+        maxWeight=80000;
+        weight=Inventory_GetWeight(playerid);
+    }
+    new Float:ratio=float(weight)/float(maxWeight);
     if(ratio<0.0) ratio=0.0;
     if(ratio>1.0) ratio=1.0;
     new Float:fillX=250.0+(252.0*ratio);
     PlayerTextDrawTextSize(playerid,Inv_WeightFill[playerid],fillX,0.0);
-    format(weightText,sizeof(weightText),"%.2f / 80.00 KG",float(weight)/1000.0);
+    format(weightText,sizeof(weightText),"%.2f / %.2f KG",float(weight)/1000.0,float(maxWeight)/1000.0);
     PlayerTextDrawSetString(playerid,Inv_WeightText[playerid],weightText);
     PlayerTextDrawSetPreviewModel(playerid,Inv_CharPreview[playerid],GetPlayerSkin(playerid));
     PlayerTextDrawSetString(playerid,Inv_NameText[playerid],pData[playerid][pName]);
 
-    new capacity=Inventory_GetSlotCapacity(playerid);
     new pageCount=(capacity+INV_UI_PAGE_SIZE-1)/INV_UI_PAGE_SIZE;
     if(InventoryUI_Page[playerid]>=pageCount) InventoryUI_Page[playerid]=pageCount-1;
     if(InventoryUI_Page[playerid]<0) InventoryUI_Page[playerid]=0;
@@ -872,38 +922,87 @@ stock InventoryUI_Render(playerid)
     {
         new slot=(InventoryUI_Page[playerid]*INV_UI_PAGE_SIZE)+i;
         InventoryUI_SlotMap[playerid][i]=slot;
-        PlayerTextDrawShow(playerid,Inv_SlotBG[playerid][i]);
-        PlayerTextDrawShow(playerid,Inv_SlotBar[playerid][i]);
-        PlayerTextDrawShow(playerid,Inv_SlotAmount[playerid][i]);
-        PlayerTextDrawShow(playerid,Inv_SlotName[playerid][i]);
-        if(slot<Inventory_GetSlotCapacity(playerid)&&InventoryData[playerid][slot][invExists]&&InventoryData[playerid][slot][invQuantity]>0)
+        if(slot<capacity)
         {
-            strunpack(name,InventoryData[playerid][slot][invItem]);
-            format(shortName,sizeof(shortName),"%.16s",name);
-            format(amountText,sizeof(amountText),"%dx",InventoryData[playerid][slot][invQuantity]);
-            PlayerTextDrawSetString(playerid,Inv_SlotName[playerid][i],shortName);
-            PlayerTextDrawSetString(playerid,Inv_SlotAmount[playerid][i],amountText);
-            PlayerTextDrawSetPreviewModel(playerid,Inv_SlotModel[playerid][i],InventoryData[playerid][slot][invModel]);
-            PlayerTextDrawSetPreviewRot(playerid,Inv_SlotModel[playerid][i],-10.0,0.0,-15.0,1.0);
-            PlayerTextDrawShow(playerid,Inv_SlotModel[playerid][i]);
-            PlayerTextDrawBoxColor(playerid,Inv_SlotBar[playerid][i],0xD69E36FF);
+            PlayerTextDrawShow(playerid,Inv_SlotBG[playerid][i]);
+            PlayerTextDrawShow(playerid,Inv_SlotBar[playerid][i]);
+            PlayerTextDrawShow(playerid,Inv_SlotAmount[playerid][i]);
+            PlayerTextDrawShow(playerid,Inv_SlotName[playerid][i]);
+            new bool:hasItem=false;
+            if(InventoryUI_BackpackPage[playerid])
+            {
+                if(ItemStorageSlotQuantity[playerid][slot]>0)
+                {
+                    format(name,sizeof(name),"%s",ItemStorageSlotItem[playerid][slot]);
+                    format(amountText,sizeof(amountText),"%dx",ItemStorageSlotQuantity[playerid][slot]);
+                    PlayerTextDrawSetPreviewModel(playerid,Inv_SlotModel[playerid][i],ItemStorageSlotModel[playerid][slot]);
+                    hasItem=true;
+                }
+            }
+            else if(InventoryData[playerid][slot][invExists]&&InventoryData[playerid][slot][invQuantity]>0)
+            {
+                strunpack(name,InventoryData[playerid][slot][invItem]);
+                format(amountText,sizeof(amountText),"%dx",InventoryData[playerid][slot][invQuantity]);
+                PlayerTextDrawSetPreviewModel(playerid,Inv_SlotModel[playerid][i],InventoryData[playerid][slot][invModel]);
+                hasItem=true;
+            }
+            if(hasItem)
+            {
+                format(shortName,sizeof(shortName),"%.16s",name);
+                PlayerTextDrawSetString(playerid,Inv_SlotName[playerid][i],shortName);
+                PlayerTextDrawSetString(playerid,Inv_SlotAmount[playerid][i],amountText);
+                PlayerTextDrawSetPreviewRot(playerid,Inv_SlotModel[playerid][i],-10.0,0.0,-15.0,1.0);
+                PlayerTextDrawShow(playerid,Inv_SlotModel[playerid][i]);
+                PlayerTextDrawBoxColor(playerid,Inv_SlotBar[playerid][i],0xD69E36FF);
+            }
+            else
+            {
+                PlayerTextDrawSetString(playerid,Inv_SlotName[playerid][i],"");
+                PlayerTextDrawSetString(playerid,Inv_SlotAmount[playerid][i],"");
+                PlayerTextDrawHide(playerid,Inv_SlotModel[playerid][i]);
+                PlayerTextDrawBoxColor(playerid,Inv_SlotBar[playerid][i],0x1A243099);
+            }
+            if(slot==InventoryUI_SelectedSlot[playerid])
+                PlayerTextDrawBoxColor(playerid,Inv_SlotBG[playerid][i],0xD69E3677);
+            else
+                PlayerTextDrawBoxColor(playerid,Inv_SlotBG[playerid][i],0x202A3699);
         }
         else
         {
-            PlayerTextDrawSetString(playerid,Inv_SlotName[playerid][i],"");
-            PlayerTextDrawSetString(playerid,Inv_SlotAmount[playerid][i],"");
+            PlayerTextDrawHide(playerid,Inv_SlotBG[playerid][i]);
+            PlayerTextDrawHide(playerid,Inv_SlotBar[playerid][i]);
+            PlayerTextDrawHide(playerid,Inv_SlotAmount[playerid][i]);
+            PlayerTextDrawHide(playerid,Inv_SlotName[playerid][i]);
             PlayerTextDrawHide(playerid,Inv_SlotModel[playerid][i]);
-            PlayerTextDrawBoxColor(playerid,Inv_SlotBar[playerid][i],0x1A243099);
         }
-        if(slot==InventoryUI_SelectedSlot[playerid])
-            PlayerTextDrawBoxColor(playerid,Inv_SlotBG[playerid][i],0xD69E3677);
-        else
-            PlayerTextDrawBoxColor(playerid,Inv_SlotBG[playerid][i],0x202A3699);
     }
-    PlayerTextDrawColor(playerid,Inv_PagePrev[playerid],
-        InventoryUI_Page[playerid]>0?0xF5F7FAFF:0xA8B0BEAA);
-    PlayerTextDrawColor(playerid,Inv_PageNext[playerid],
-        InventoryUI_Page[playerid]<pageCount-1?0xF5F7FAFF:0xA8B0BEAA);
+
+    if(InventoryUI_BackpackPage[playerid])
+    {
+        PlayerTextDrawSetString(playerid,Inv_BtnUse[playerid]," TAKE");
+        PlayerTextDrawHide(playerid,Inv_BtnAmount[playerid]);
+        PlayerTextDrawHide(playerid,Inv_BtnGive[playerid]);
+        PlayerTextDrawHide(playerid,Inv_BtnDrop[playerid]);
+        PlayerTextDrawHide(playerid,Inv_PagePrev[playerid]);
+        PlayerTextDrawHide(playerid,Inv_PageNext[playerid]);
+        PlayerTextDrawBoxColor(playerid,Inv_TabPlayer[playerid],0x202A36EE);
+        PlayerTextDrawBoxColor(playerid,Inv_TabBackpack[playerid],0xD69E36EE);
+    }
+    else
+    {
+        PlayerTextDrawSetString(playerid,Inv_BtnUse[playerid],"  USE");
+        PlayerTextDrawShow(playerid,Inv_BtnAmount[playerid]);
+        PlayerTextDrawShow(playerid,Inv_BtnGive[playerid]);
+        PlayerTextDrawShow(playerid,Inv_BtnDrop[playerid]);
+        PlayerTextDrawShow(playerid,Inv_PagePrev[playerid]);
+        PlayerTextDrawShow(playerid,Inv_PageNext[playerid]);
+        PlayerTextDrawColor(playerid,Inv_PagePrev[playerid],InventoryUI_Page[playerid]>0?0xF5F7FAFF:0xA8B0BEAA);
+        PlayerTextDrawColor(playerid,Inv_PageNext[playerid],InventoryUI_Page[playerid]<pageCount-1?0xF5F7FAFF:0xA8B0BEAA);
+        PlayerTextDrawBoxColor(playerid,Inv_TabPlayer[playerid],0xD69E36EE);
+        PlayerTextDrawBoxColor(playerid,Inv_TabBackpack[playerid],0x202A36EE);
+    }
+    PlayerTextDrawColor(playerid,Inv_TabBackpack[playerid],
+        InventoryUI_HasBackpack(playerid)?0xF5F7FAFF:0x77808AFF);
 
     PlayerTextDrawShow(playerid,Inv_CharBG[playerid]);
     PlayerTextDrawShow(playerid,Inv_CharPreview[playerid]);
@@ -912,13 +1011,46 @@ stock InventoryUI_Render(playerid)
     PlayerTextDrawShow(playerid,Inv_WeightBG[playerid]);
     PlayerTextDrawShow(playerid,Inv_WeightFill[playerid]);
     PlayerTextDrawShow(playerid,Inv_WeightText[playerid]);
-    PlayerTextDrawShow(playerid,Inv_BtnAmount[playerid]);
     PlayerTextDrawShow(playerid,Inv_BtnUse[playerid]);
-    PlayerTextDrawShow(playerid,Inv_BtnGive[playerid]);
-    PlayerTextDrawShow(playerid,Inv_BtnDrop[playerid]);
     PlayerTextDrawShow(playerid,Inv_BtnClose[playerid]);
-    PlayerTextDrawShow(playerid,Inv_PagePrev[playerid]);
-    PlayerTextDrawShow(playerid,Inv_PageNext[playerid]);
+    PlayerTextDrawShow(playerid,Inv_TabPlayer[playerid]);
+    PlayerTextDrawShow(playerid,Inv_TabBackpack[playerid]);
+    return 1;
+}
+stock InventoryUI_OnBackpackLoaded(playerid,ownerid)
+{
+    if(!InventoryUI_OpenState[playerid] || !InventoryUI_BackpackPage[playerid] ||
+        InventoryUI_BackpackId[playerid]!=ownerid) return 0;
+    InventoryUI_Render(playerid);
+    SelectTextDraw(playerid,0xD69E36FF);
+    return 1;
+}
+stock InventoryUI_OpenBackpackPage(playerid)
+{
+    if(!InventoryUI_HasBackpack(playerid))
+        return Error(playerid,"Halaman Backpack hanya tersedia jika kamu membawa Backpack.");
+    new bagid=InventoryUI_GetBackpackId(playerid);
+    if(bagid<1) return Error(playerid,"ID Backpack tidak valid. Hubungi administrator.");
+    InventoryUI_BackpackId[playerid]=bagid;
+    InventoryUI_BackpackPage[playerid]=true;
+    InventoryUI_BackpackPage[playerid]=false;
+    InventoryUI_BackpackId[playerid]=0;
+    InventoryUI_Page[playerid]=0;
+    InventoryUI_SelectedSlot[playerid]=-1;
+    InventoryUI_Amount[playerid]=1;
+    for(new i;i<MAX_BACKPACK_SLOTS;i++)
+    {
+        ItemStorageSlotItem[playerid][i][0]=EOS;
+        ItemStorageSlotModel[playerid][i]=0;
+        ItemStorageSlotQuantity[playerid][i]=0;
+    }
+    InventoryUI_Render(playerid);
+    if(!ItemStorage_Open(playerid,ITEM_STORAGE_BACKPACK,bagid,false))
+    {
+        InventoryUI_BackpackPage[playerid]=false;
+        InventoryUI_Render(playerid);
+        return 1;
+    }
     return 1;
 }
 stock InventoryUI_Open(playerid)
@@ -938,7 +1070,17 @@ stock InventoryUI_Open(playerid)
 }
 stock InventoryUI_SelectSlot(playerid,slot)
 {
-    if(slot<0||slot>=Inventory_GetSlotCapacity(playerid)||!InventoryData[playerid][slot][invExists]||
+    if(InventoryUI_BackpackPage[playerid])
+    {
+        if(slot<0||slot>=MAX_BACKPACK_SLOTS||ItemStorageSlotQuantity[playerid][slot]<1)
+        {
+            InventoryUI_SelectedSlot[playerid]=-1;
+            InventoryUI_Amount[playerid]=1;
+            InventoryUI_Render(playerid);
+            return Error(playerid,"Slot Backpack kosong.");
+        }
+    }
+    else if(slot<0||slot>=MAX_INVENTORY_BASE||!InventoryData[playerid][slot][invExists]||
         InventoryData[playerid][slot][invQuantity]<1)
     {
         InventoryUI_SelectedSlot[playerid]=-1;
@@ -953,7 +1095,13 @@ stock InventoryUI_SelectSlot(playerid,slot)
 stock InventoryUI_RequireSelection(playerid)
 {
     new slot=InventoryUI_SelectedSlot[playerid];
-    if(slot<0||slot>=Inventory_GetSlotCapacity(playerid)||!InventoryData[playerid][slot][invExists]||
+    if(InventoryUI_BackpackPage[playerid])
+    {
+        if(slot<0||slot>=MAX_BACKPACK_SLOTS||ItemStorageSlotQuantity[playerid][slot]<1)
+            return Error(playerid,"Pilih item Backpack terlebih dahulu.");
+        return 1;
+    }
+    if(slot<0||slot>=MAX_INVENTORY_BASE||!InventoryData[playerid][slot][invExists]||
         InventoryData[playerid][slot][invQuantity]<1)
         return Error(playerid,"Pilih item terlebih dahulu.");
     return 1;
@@ -963,8 +1111,21 @@ stock InventoryUI_HandleClick(playerid,PlayerText:clicked)
     if(!InventoryUI_OpenState[playerid]) return 0;
     if(clicked==Inv_BtnClose[playerid])
         return InventoryUI_Hide(playerid);
+    if(clicked==Inv_TabPlayer[playerid])
+    {
+        InventoryUI_BackpackPage[playerid]=false;
+        InventoryUI_Page[playerid]=0;
+        InventoryUI_SelectedSlot[playerid]=-1;
+        InventoryUI_Amount[playerid]=1;
+        InventoryUI_Render(playerid);
+        SelectTextDraw(playerid,0xD69E36FF);
+        return 1;
+    }
+    if(clicked==Inv_TabBackpack[playerid])
+        return InventoryUI_OpenBackpackPage(playerid);
     if(clicked==Inv_PagePrev[playerid])
     {
+        if(InventoryUI_BackpackPage[playerid]) return 1;
         if(InventoryUI_Page[playerid]>0)
         {
             InventoryUI_Page[playerid]--;
@@ -976,7 +1137,8 @@ stock InventoryUI_HandleClick(playerid,PlayerText:clicked)
     }
     if(clicked==Inv_PageNext[playerid])
     {
-        new pageCount=(MAX_INVENTORY+INV_UI_PAGE_SIZE-1)/INV_UI_PAGE_SIZE;
+        if(InventoryUI_BackpackPage[playerid]) return 1;
+        new pageCount=(MAX_INVENTORY_BASE+INV_UI_PAGE_SIZE-1)/INV_UI_PAGE_SIZE;
         if(InventoryUI_Page[playerid]<pageCount-1)
         {
             InventoryUI_Page[playerid]++;
@@ -992,6 +1154,7 @@ stock InventoryUI_HandleClick(playerid,PlayerText:clicked)
 
     if(clicked==Inv_BtnAmount[playerid])
     {
+        if(InventoryUI_BackpackPage[playerid]) return 1;
         if(!InventoryUI_RequireSelection(playerid)) return 1;
         new slot=InventoryUI_SelectedSlot[playerid],message[128];
         format(message,sizeof(message),"Jumlah item yang akan dijatuhkan (1-%d):",InventoryData[playerid][slot][invQuantity]);
@@ -1000,6 +1163,15 @@ stock InventoryUI_HandleClick(playerid,PlayerText:clicked)
     if(clicked==Inv_BtnUse[playerid])
     {
         if(!InventoryUI_RequireSelection(playerid)) return 1;
+        if(InventoryUI_BackpackPage[playerid])
+        {
+            new slot=InventoryUI_SelectedSlot[playerid];
+            ItemStorageSelectedSlot[playerid]=slot;
+            format(ItemStoragePendingItem[playerid],32,"%s",ItemStorageSlotItem[playerid][slot]);
+            ItemStoragePendingModel[playerid]=ItemStorageSlotModel[playerid][slot];
+            ItemStorageDirection[playerid]=ITEM_STORAGE_WITHDRAW;
+            return ItemStorage_ShowAmount(playerid);
+        }
         new slot=InventoryUI_SelectedSlot[playerid],name[32];
         strunpack(name,InventoryData[playerid][slot][invItem]);
         InventoryDialogSelectedSlot[playerid]=slot;
@@ -1009,6 +1181,7 @@ stock InventoryUI_HandleClick(playerid,PlayerText:clicked)
     }
     if(clicked==Inv_BtnGive[playerid])
     {
+        if(InventoryUI_BackpackPage[playerid]) return 1;
         if(!InventoryUI_RequireSelection(playerid)) return 1;
         new slot=InventoryUI_SelectedSlot[playerid];
         InventoryDialogSelectedSlot[playerid]=slot;
@@ -1019,6 +1192,7 @@ stock InventoryUI_HandleClick(playerid,PlayerText:clicked)
     }
     if(clicked==Inv_BtnDrop[playerid])
     {
+        if(InventoryUI_BackpackPage[playerid]) return 1;
         if(!InventoryUI_RequireSelection(playerid)) return 1;
         new slot=InventoryUI_SelectedSlot[playerid],quantity=InventoryUI_Amount[playerid];
         if(quantity<1||quantity>InventoryData[playerid][slot][invQuantity])
@@ -1061,6 +1235,8 @@ stock InventoryUI_Disconnect(playerid)
     InventoryUI_OpenState[playerid]=false;
     InventoryUI_Created[playerid]=false;
     InventoryUI_Page[playerid]=0;
+    InventoryUI_BackpackPage[playerid]=false;
+    InventoryUI_BackpackId[playerid]=0;
     InventoryUI_SelectedSlot[playerid]=-1;
     InventoryUI_Amount[playerid]=1;
     return 1;
