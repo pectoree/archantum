@@ -85,297 +85,109 @@ stock ARHUD_DestroyLegacy(playerid)
 stock ARHUD_Create(playerid)
 {
     if(ArchHUDCreated[playerid]) return 1;
-    // HBE template, 26 player TextDraws.
-    ArchHBE[playerid][0] = CreatePlayerTextDraw(playerid, 164.000, 353.000, "_");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][0], 26.000, 37.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][0], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][0], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][0], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][0], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][0], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][0], 5);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][0], 0);
-    PlayerTextDrawSetPreviewModel(playerid, ArchHBE[playerid][0], 2751);
-    PlayerTextDrawSetPreviewRot(playerid, ArchHBE[playerid][0], -85.000, 0.000, 0.000, 1.000);
-    PlayerTextDrawSetPreviewVehCol(playerid, ArchHBE[playerid][0], 0, 0);
+    // Compact five-row HBE: fixed icon/label/bar/value columns.
+    ArchHBE[playerid][0]=CreatePlayerTextDraw(playerid,12.0,352.0,"LD_SPAC:white");
+    PlayerTextDrawFont(playerid,ArchHBE[playerid][0],4);
+    PlayerTextDrawTextSize(playerid,ArchHBE[playerid][0],230.0,94.0);
+    PlayerTextDrawColor(playerid,ArchHBE[playerid][0],0x0A1118E8);
+    PlayerTextDrawSetShadow(playerid,ArchHBE[playerid][0],0);
+    PlayerTextDrawSetOutline(playerid,ArchHBE[playerid][0],0);
+    PlayerTextDrawBackgroundColor(playerid,ArchHBE[playerid][0],255);
+    PlayerTextDrawSetProportional(playerid,ArchHBE[playerid][0],1);
+    PlayerTextDrawSetSelectable(playerid,ArchHBE[playerid][0],0);
 
-    ArchHBE[playerid][1] = CreatePlayerTextDraw(playerid, 167.000, 357.000, "_");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][1], 20.000, 30.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][1], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][1], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][1], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][1], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][1], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][1], 5);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][1], 0);
-    PlayerTextDrawSetPreviewModel(playerid, ArchHBE[playerid][1], 2751);
-    PlayerTextDrawSetPreviewRot(playerid, ArchHBE[playerid][1], -85.000, 0.000, 0.000, 1.000);
-    PlayerTextDrawSetPreviewVehCol(playerid, ArchHBE[playerid][1], 0, 0);
+    for(new row;row<5;row++)
+    {
+        new base=1+(row*5);
+        new Float:y=360.0+(float(row)*17.0);
+        new texture[32],label[16],barColor;
+        switch(row)
+        {
+            case 0:
+            {
+                format(texture,sizeof(texture),"HUD:radar_girlfriend");
+                format(label,sizeof(label),"HEALTH");
+                barColor=0xE74C3CFF;
+            }
+            case 1:
+            {
+                format(texture,sizeof(texture),"HUD:radar_tshirt");
+                format(label,sizeof(label),"ARMOR");
+                barColor=0x4AA3D8FF;
+            }
+            case 2:
+            {
+                format(texture,sizeof(texture),"HUD:radar_burgerShot");
+                format(label,sizeof(label),"HUNGER");
+                barColor=0xD69E36FF;
+            }
+            case 3:
+            {
+                format(texture,sizeof(texture),"HUD:radar_diner");
+                format(label,sizeof(label),"THIRST");
+                barColor=0x3498DBFF;
+            }
+            case 4:
+            {
+                format(texture,sizeof(texture),"HUD:radar_waypoint");
+                format(label,sizeof(label),"STRESS");
+                barColor=0x9B59B6FF;
+            }
+        }
 
-    ArchHBE[playerid][2] = CreatePlayerTextDraw(playerid, 185.000, 379.000, "LD_SPAC:white");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][2], 57.000, 3.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][2], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][2], 0x1A2430FF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][2], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][2], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][2], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][2], 4);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][2], 1);
+        ArchHBE[playerid][base]=CreatePlayerTextDraw(playerid,84.0,y+4.0,"LD_SPAC:white");
+        PlayerTextDrawFont(playerid,ArchHBE[playerid][base],4);
+        PlayerTextDrawTextSize(playerid,ArchHBE[playerid][base],105.0,5.0);
+        PlayerTextDrawColor(playerid,ArchHBE[playerid][base],0x263442FF);
+        PlayerTextDrawSetShadow(playerid,ArchHBE[playerid][base],0);
+        PlayerTextDrawSetOutline(playerid,ArchHBE[playerid][base],0);
+        PlayerTextDrawBackgroundColor(playerid,ArchHBE[playerid][base],255);
+        PlayerTextDrawSetProportional(playerid,ArchHBE[playerid][base],1);
+        PlayerTextDrawSetSelectable(playerid,ArchHBE[playerid][base],0);
 
-    ArchHBE[playerid][3] = CreatePlayerTextDraw(playerid, 185.000, 379.000, "LD_SPAC:white");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][3], 57.000, 3.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][3], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][3], 0xFF0000FF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][3], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][3], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][3], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][3], 4);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][3], 1);
+        ArchHBE[playerid][base+1]=CreatePlayerTextDraw(playerid,84.0,y+4.0,"LD_SPAC:white");
+        PlayerTextDrawFont(playerid,ArchHBE[playerid][base+1],4);
+        PlayerTextDrawTextSize(playerid,ArchHBE[playerid][base+1],105.0,5.0);
+        PlayerTextDrawColor(playerid,ArchHBE[playerid][base+1],barColor);
+        PlayerTextDrawSetShadow(playerid,ArchHBE[playerid][base+1],0);
+        PlayerTextDrawSetOutline(playerid,ArchHBE[playerid][base+1],0);
+        PlayerTextDrawBackgroundColor(playerid,ArchHBE[playerid][base+1],255);
+        PlayerTextDrawSetProportional(playerid,ArchHBE[playerid][base+1],1);
+        PlayerTextDrawSetSelectable(playerid,ArchHBE[playerid][base+1],0);
 
-    ArchHBE[playerid][4] = CreatePlayerTextDraw(playerid, 164.000, 376.000, "_");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][4], 26.000, 37.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][4], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][4], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][4], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][4], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][4], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][4], 5);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][4], 0);
-    PlayerTextDrawSetPreviewModel(playerid, ArchHBE[playerid][4], 2751);
-    PlayerTextDrawSetPreviewRot(playerid, ArchHBE[playerid][4], -85.000, 0.000, 0.000, 1.000);
-    PlayerTextDrawSetPreviewVehCol(playerid, ArchHBE[playerid][4], 0, 0);
+        ArchHBE[playerid][base+2]=CreatePlayerTextDraw(playerid,23.0,y,"LD_SPAC:white");
+        PlayerTextDrawFont(playerid,ArchHBE[playerid][base+2],4);
+        PlayerTextDrawTextSize(playerid,ArchHBE[playerid][base+2],9.0,9.0);
+        PlayerTextDrawColor(playerid,ArchHBE[playerid][base+2],0xFFFFFFFF);
+        PlayerTextDrawSetShadow(playerid,ArchHBE[playerid][base+2],0);
+        PlayerTextDrawSetOutline(playerid,ArchHBE[playerid][base+2],0);
+        PlayerTextDrawBackgroundColor(playerid,ArchHBE[playerid][base+2],255);
+        PlayerTextDrawSetString(playerid,ArchHBE[playerid][base+2],texture);
+        PlayerTextDrawSetSelectable(playerid,ArchHBE[playerid][base+2],0);
 
-    ArchHBE[playerid][5] = CreatePlayerTextDraw(playerid, 167.000, 380.000, "_");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][5], 20.000, 30.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][5], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][5], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][5], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][5], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][5], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][5], 5);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][5], 0);
-    PlayerTextDrawSetPreviewModel(playerid, ArchHBE[playerid][5], 2751);
-    PlayerTextDrawSetPreviewRot(playerid, ArchHBE[playerid][5], -85.000, 0.000, 0.000, 1.000);
-    PlayerTextDrawSetPreviewVehCol(playerid, ArchHBE[playerid][5], 0, 0);
+        ArchHBE[playerid][base+3]=CreatePlayerTextDraw(playerid,38.0,y+0.5,label);
+        PlayerTextDrawFont(playerid,ArchHBE[playerid][base+3],1);
+        PlayerTextDrawLetterSize(playerid,ArchHBE[playerid][base+3],0.135,0.76);
+        PlayerTextDrawColor(playerid,ArchHBE[playerid][base+3],0xE8EDF2FF);
+        PlayerTextDrawSetShadow(playerid,ArchHBE[playerid][base+3],0);
+        PlayerTextDrawSetOutline(playerid,ArchHBE[playerid][base+3],0);
+        PlayerTextDrawBackgroundColor(playerid,ArchHBE[playerid][base+3],255);
+        PlayerTextDrawSetProportional(playerid,ArchHBE[playerid][base+3],1);
+        PlayerTextDrawSetSelectable(playerid,ArchHBE[playerid][base+3],0);
 
-    ArchHBE[playerid][6] = CreatePlayerTextDraw(playerid, 185.000, 404.000, "LD_SPAC:white");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][6], 57.000, 3.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][6], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][6], 0x1A2430FF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][6], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][6], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][6], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][6], 4);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][6], 1);
+        ArchHBE[playerid][base+4]=CreatePlayerTextDraw(playerid,198.0,y+0.5,"100");
+        PlayerTextDrawFont(playerid,ArchHBE[playerid][base+4],1);
+        PlayerTextDrawLetterSize(playerid,ArchHBE[playerid][base+4],0.14,0.76);
+        PlayerTextDrawAlignment(playerid,ArchHBE[playerid][base+4],3);
+        PlayerTextDrawColor(playerid,ArchHBE[playerid][base+4],0xFFFFFFFF);
+        PlayerTextDrawSetShadow(playerid,ArchHBE[playerid][base+4],0);
+        PlayerTextDrawSetOutline(playerid,ArchHBE[playerid][base+4],0);
+        PlayerTextDrawBackgroundColor(playerid,ArchHBE[playerid][base+4],255);
+        PlayerTextDrawSetProportional(playerid,ArchHBE[playerid][base+4],1);
+        PlayerTextDrawSetSelectable(playerid,ArchHBE[playerid][base+4],0);
+    }
 
-    ArchHBE[playerid][7] = CreatePlayerTextDraw(playerid, 185.000, 404.000, "LD_SPAC:white");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][7], 57.000, 3.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][7], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][7], 0x000000FF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][7], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][7], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][7], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][7], 4);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][7], 1);
-
-    ArchHBE[playerid][8] = CreatePlayerTextDraw(playerid, 176.000, 405.000, "_");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][8], 26.000, 37.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][8], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][8], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][8], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][8], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][8], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][8], 5);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][8], 0);
-    PlayerTextDrawSetPreviewModel(playerid, ArchHBE[playerid][8], 2751);
-    PlayerTextDrawSetPreviewRot(playerid, ArchHBE[playerid][8], -85.000, 0.000, 31.000, 1.000);
-    PlayerTextDrawSetPreviewVehCol(playerid, ArchHBE[playerid][8], 0, 0);
-
-    ArchHBE[playerid][9] = CreatePlayerTextDraw(playerid, 179.000, 409.000, "_");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][9], 20.000, 30.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][9], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][9], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][9], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][9], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][9], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][9], 5);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][9], 0);
-    PlayerTextDrawSetPreviewModel(playerid, ArchHBE[playerid][9], 2751);
-    PlayerTextDrawSetPreviewRot(playerid, ArchHBE[playerid][9], -85.000, 0.000, 31.000, 1.000);
-    PlayerTextDrawSetPreviewVehCol(playerid, ArchHBE[playerid][9], 0, 0);
-
-    ArchHBE[playerid][10] = CreatePlayerTextDraw(playerid, 199.000, 405.000, "_");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][10], 26.000, 37.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][10], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][10], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][10], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][10], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][10], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][10], 5);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][10], 0);
-    PlayerTextDrawSetPreviewModel(playerid, ArchHBE[playerid][10], 2751);
-    PlayerTextDrawSetPreviewRot(playerid, ArchHBE[playerid][10], -85.000, 0.000, 31.000, 1.000);
-    PlayerTextDrawSetPreviewVehCol(playerid, ArchHBE[playerid][10], 0, 0);
-
-    ArchHBE[playerid][11] = CreatePlayerTextDraw(playerid, 202.000, 409.000, "_");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][11], 20.000, 30.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][11], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][11], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][11], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][11], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][11], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][11], 5);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][11], 0);
-    PlayerTextDrawSetPreviewModel(playerid, ArchHBE[playerid][11], 2751);
-    PlayerTextDrawSetPreviewRot(playerid, ArchHBE[playerid][11], -85.000, 0.000, 31.000, 1.000);
-    PlayerTextDrawSetPreviewVehCol(playerid, ArchHBE[playerid][11], 0, 0);
-
-    ArchHBE[playerid][12] = CreatePlayerTextDraw(playerid, 221.000, 406.000, "_");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][12], 26.000, 37.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][12], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][12], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][12], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][12], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][12], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][12], 5);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][12], 0);
-    PlayerTextDrawSetPreviewModel(playerid, ArchHBE[playerid][12], 2751);
-    PlayerTextDrawSetPreviewRot(playerid, ArchHBE[playerid][12], -85.000, 0.000, 31.000, 1.000);
-    PlayerTextDrawSetPreviewVehCol(playerid, ArchHBE[playerid][12], 0, 0);
-
-    ArchHBE[playerid][13] = CreatePlayerTextDraw(playerid, 224.000, 410.000, "_");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][13], 20.000, 30.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][13], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][13], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][13], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][13], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][13], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][13], 5);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][13], 0);
-    PlayerTextDrawSetPreviewModel(playerid, ArchHBE[playerid][13], 2751);
-    PlayerTextDrawSetPreviewRot(playerid, ArchHBE[playerid][13], -85.000, 0.000, 31.000, 1.000);
-    PlayerTextDrawSetPreviewVehCol(playerid, ArchHBE[playerid][13], 0, 0);
-
-    ArchHBE[playerid][14] = CreatePlayerTextDraw(playerid, 173.000, 370.000, "HUD:radar_girlfriend");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][14], 8.000, 9.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][14], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][14], 0xFF0000FF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][14], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][14], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][14], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][14], 4);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][14], 1);
-
-    ArchHBE[playerid][15] = CreatePlayerTextDraw(playerid, 173.000, 391.000, "HUD:radar_tshirt");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][15], 8.000, 10.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][15], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][15], 0xFFFFFFFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][15], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][15], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][15], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][15], 4);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][15], 1);
-
-    ArchHBE[playerid][16] = CreatePlayerTextDraw(playerid, 186.000, 400.000, "HUD:radar_burgerShot");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][16], 7.000, 6.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][16], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][16], 0xD2691EFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][16], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][16], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][16], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][16], 4);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][16], 1);
-
-    ArchHBE[playerid][17] = CreatePlayerTextDraw(playerid, 209.000, 399.000, "HUD:radar_diner");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][17], 7.000, 8.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][17], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][17], 0x4169E1FF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][17], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][17], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][17], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][17], 4);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][17], 1);
-
-    ArchHBE[playerid][18] = CreatePlayerTextDraw(playerid, 231.000, 399.000, "HUD:radar_waypoint");
-    PlayerTextDrawTextSize(playerid, ArchHBE[playerid][18], 8.000, 11.000);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][18], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][18], 0xD69E36FF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][18], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][18], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][18], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][18], 4);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][18], 1);
-
-    ArchHBE[playerid][19] = CreatePlayerTextDraw(playerid, 187.000, 369.000, "Health");
-    PlayerTextDrawLetterSize(playerid, ArchHBE[playerid][19], 0.170, 0.899);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][19], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][19], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][19], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][19], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][19], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][19], 1);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][19], 1);
-
-    ArchHBE[playerid][20] = CreatePlayerTextDraw(playerid, 186.000, 395.000, "Armor");
-    PlayerTextDrawLetterSize(playerid, ArchHBE[playerid][20], 0.170, 0.899);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][20], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][20], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][20], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][20], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][20], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][20], 1);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][20], 1);
-
-    ArchHBE[playerid][21] = CreatePlayerTextDraw(playerid, 234.000, 371.000, "100");
-    PlayerTextDrawLetterSize(playerid, ArchHBE[playerid][21], 0.150, 0.699);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][21], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][21], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][21], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][21], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][21], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][21], 1);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][21], 1);
-
-    ArchHBE[playerid][22] = CreatePlayerTextDraw(playerid, 234.000, 397.000, "100");
-    PlayerTextDrawLetterSize(playerid, ArchHBE[playerid][22], 0.150, 0.699);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][22], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][22], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][22], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][22], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][22], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][22], 1);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][22], 1);
-
-    ArchHBE[playerid][23] = CreatePlayerTextDraw(playerid, 186.000, 421.000, "100");
-    PlayerTextDrawLetterSize(playerid, ArchHBE[playerid][23], 0.150, 0.699);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][23], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][23], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][23], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][23], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][23], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][23], 1);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][23], 1);
-
-    ArchHBE[playerid][24] = CreatePlayerTextDraw(playerid, 209.000, 422.000, "100");
-    PlayerTextDrawLetterSize(playerid, ArchHBE[playerid][24], 0.150, 0.699);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][24], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][24], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][24], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][24], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][24], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][24], 1);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][24], 1);
-
-    ArchHBE[playerid][25] = CreatePlayerTextDraw(playerid, 231.000, 422.000, "100");
-    PlayerTextDrawLetterSize(playerid, ArchHBE[playerid][25], 0.150, 0.699);
-    PlayerTextDrawAlignment(playerid, ArchHBE[playerid][25], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][25], 0xF5F7FAFF);
-    PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][25], 0);
-    PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][25], 0);
-    PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][25], 0x00000000);
-    PlayerTextDrawFont(playerid, ArchHBE[playerid][25], 1);
-    PlayerTextDrawSetProportional(playerid, ArchHBE[playerid][25], 1);
-// Speedometer template, 15 player TextDraws.
+    // Speedometer template, 15 player TextDraws.
     ArchSpeed[playerid][0] = CreatePlayerTextDraw(playerid, 483.000, 367.000, "0");
     PlayerTextDrawLetterSize(playerid, ArchSpeed[playerid][0], 0.418, 3.198);
     PlayerTextDrawAlignment(playerid, ArchSpeed[playerid][0], 1);
@@ -913,18 +725,20 @@ stock ARHUD_Update(playerid)
     if(hunger<0) hunger=0; else if(hunger>100) hunger=100;
     if(thirst<0) thirst=0; else if(thirst>100) thirst=100;
     if(stress<0) stress=0; else if(stress>100) stress=100;
-    new value[8];
-    format(value,sizeof(value),"%d",hp);
-    PlayerTextDrawSetString(playerid,ArchHBE[playerid][21],value);
-    format(value,sizeof(value),"%d",ap);
-    PlayerTextDrawSetString(playerid,ArchHBE[playerid][22],value);
-    format(value,sizeof(value),"%d",hunger);
-    PlayerTextDrawSetString(playerid,ArchHBE[playerid][23],value);
-    format(value,sizeof(value),"%d",thirst);
-    PlayerTextDrawSetString(playerid,ArchHBE[playerid][24],value);
-    format(value,sizeof(value),"%d",stress);
-    PlayerTextDrawSetString(playerid,ArchHBE[playerid][25],value);
-    PlayerTextDrawTextSize(playerid,ArchHBE[playerid][3],57.0*float(hp)/100.0,3.0);
+    new values[5],value[8];
+    values[0]=hp;
+    values[1]=ap;
+    values[2]=hunger;
+    values[3]=thirst;
+    values[4]=stress;
+    for(new row;row<5;row++)
+    {
+        new base=1+(row*5);
+        format(value,sizeof(value),"%d",values[row]);
+        PlayerTextDrawSetString(playerid,ArchHBE[playerid][base+4],value);
+        PlayerTextDrawTextSize(playerid,ArchHBE[playerid][base+1],
+            105.0*float(values[row])/100.0,5.0);
+    }
     PlayerTextDrawSetString(playerid,UI_STATSSAMBA[playerid][3],pData[playerid][pName]);
     new statsValue[64], jobLabel[32], hour, minute, second;
     if(pData[playerid][pJob] > 0)
