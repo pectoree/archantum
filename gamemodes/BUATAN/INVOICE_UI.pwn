@@ -680,7 +680,7 @@ stock InvoiceUI_Show(playerid)
 {
     if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return 0;
     // Keep the invoice card clear of the phone shell and the persistent HUD.
-    if(PhoneDeviceVisible[playerid]) PhoneDevice_Hide(playerid);
+    PhoneDevice_Hide(playerid);
     ARHUD_Hide(playerid);
     InvoiceUI_Create(playerid);
     for(new i;i<66;i++) PlayerTextDrawShow(playerid,InvoiceUI_TD[playerid][i]);
