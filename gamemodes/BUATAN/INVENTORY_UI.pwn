@@ -1033,8 +1033,6 @@ stock InventoryUI_OpenBackpackPage(playerid)
     if(bagid<1) return Error(playerid,"ID Backpack tidak valid. Hubungi administrator.");
     InventoryUI_BackpackId[playerid]=bagid;
     InventoryUI_BackpackPage[playerid]=true;
-    InventoryUI_BackpackPage[playerid]=false;
-    InventoryUI_BackpackId[playerid]=0;
     InventoryUI_Page[playerid]=0;
     InventoryUI_SelectedSlot[playerid]=-1;
     InventoryUI_Amount[playerid]=1;
@@ -1059,6 +1057,8 @@ stock InventoryUI_Open(playerid)
         return Error(playerid,"Kamu harus login untuk membuka Inventory.");
     if(InventoryTransferBusy[playerid])
         return Error(playerid,"Inventory sedang memproses transaksi.");
+    InventoryUI_BackpackPage[playerid]=false;
+    InventoryUI_BackpackId[playerid]=0;
     InventoryUI_Page[playerid]=0;
     InventoryUI_SelectedSlot[playerid]=-1;
     InventoryUI_Amount[playerid]=1;
