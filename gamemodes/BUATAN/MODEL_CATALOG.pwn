@@ -24,7 +24,7 @@ stock ModelCatalog_Create(playerid)
 {
     if(ModelCatalogCreated[playerid]) return 1;
 
-    ModelCatalogTD[playerid][0], = CreatePlayerTextDraw(playerid,89.900017, 106.599998, "_");
+    ModelCatalogTD[playerid][0] = CreatePlayerTextDraw(playerid,89.900017, 106.599998, "_");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][0], 0.000000, 22.095238);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][0], 551.700439, 338.600006);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][0], 1);
@@ -38,7 +38,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][0], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][0], 0);
 
-    ModelCatalogTD[playerid][1], = CreatePlayerTextDraw(playerid,113.099800, 116.700005, "_~w~");
+    ModelCatalogTD[playerid][1] = CreatePlayerTextDraw(playerid,113.099800, 116.700005, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][1], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][1], 176.300598, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][1], 1);
@@ -52,7 +52,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][1], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][1], 0);
 
-    ModelCatalogTD[playerid][2], = CreatePlayerTextDraw(playerid,184.300797, 116.500000, "_~w~");
+    ModelCatalogTD[playerid][2] = CreatePlayerTextDraw(playerid,184.300797, 116.500000, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][2], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][2], 247.500732, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][2], 1);
@@ -66,7 +66,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][2], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][2], 0);
 
-    ModelCatalogTD[playerid][3], = CreatePlayerTextDraw(playerid,253.100769, 116.699997, "_~w~");
+    ModelCatalogTD[playerid][3] = CreatePlayerTextDraw(playerid,253.100769, 116.699997, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][3], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][3], 316.300629, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][3], 1);
@@ -80,7 +80,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][3], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][3], 0);
 
-    ModelCatalogTD[playerid][4], = CreatePlayerTextDraw(playerid,323.100800, 116.699989, "_~w~");
+    ModelCatalogTD[playerid][4] = CreatePlayerTextDraw(playerid,323.100800, 116.699989, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][4], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][4], 386.300751, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][4], 1);
@@ -94,7 +94,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][4], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][4], 0);
 
-    ModelCatalogTD[playerid][5], = CreatePlayerTextDraw(playerid,393.100800, 116.699989, "_~w~");
+    ModelCatalogTD[playerid][5] = CreatePlayerTextDraw(playerid,393.100800, 116.699989, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][5], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][5], 456.300751, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][5], 1);
@@ -108,7 +108,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][5], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][5], 0);
 
-    ModelCatalogTD[playerid][6], = CreatePlayerTextDraw(playerid,463.300781, 116.699997, "_~w~");
+    ModelCatalogTD[playerid][6] = CreatePlayerTextDraw(playerid,463.300781, 116.699997, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][6], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][6], 526.497925, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][6], 1);
@@ -122,7 +122,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][6], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][6], 0);
 
-    ModelCatalogTD[playerid][7], = CreatePlayerTextDraw(playerid,113.099998, 226.600006, "_~w~");
+    ModelCatalogTD[playerid][7] = CreatePlayerTextDraw(playerid,113.099998, 226.600006, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][7], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][7], 176.300201, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][7], 1);
@@ -136,7 +136,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][7], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][7], 0);
 
-    ModelCatalogTD[playerid][8], = CreatePlayerTextDraw(playerid,183.099976, 226.600006, "_~w~");
+    ModelCatalogTD[playerid][8] = CreatePlayerTextDraw(playerid,183.099976, 226.600006, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][8], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][8], 246.300186, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][8], 1);
@@ -150,7 +150,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][8], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][8], 0);
 
-    ModelCatalogTD[playerid][9], = CreatePlayerTextDraw(playerid,253.100006, 226.600006, "_~w~");
+    ModelCatalogTD[playerid][9] = CreatePlayerTextDraw(playerid,253.100006, 226.600006, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][9], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][9], 316.300140, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][9], 1);
@@ -164,7 +164,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][9], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][9], 0);
 
-    ModelCatalogTD[playerid][10], = CreatePlayerTextDraw(playerid,323.099945, 226.600006, "_~w~");
+    ModelCatalogTD[playerid][10] = CreatePlayerTextDraw(playerid,323.099945, 226.600006, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][10], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][10], 386.300079, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][10], 1);
@@ -178,7 +178,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][10], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][10], 0);
 
-    ModelCatalogTD[playerid][11], = CreatePlayerTextDraw(playerid,393.100006, 226.600006, "_~w~");
+    ModelCatalogTD[playerid][11] = CreatePlayerTextDraw(playerid,393.100006, 226.600006, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][11], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][11], 456.300140, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][11], 1);
@@ -192,7 +192,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][11], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][11], 0);
 
-    ModelCatalogTD[playerid][12], = CreatePlayerTextDraw(playerid,463.099976, 226.600006, "_~w~");
+    ModelCatalogTD[playerid][12] = CreatePlayerTextDraw(playerid,463.099976, 226.600006, "_~w~");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][12], 0.000000, 9.352381);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][12], 526.299438, 232.199997);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][12], 1);
@@ -206,7 +206,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][12], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][12], 0);
 
-    ModelCatalogTD[playerid][13], = CreatePlayerTextDraw(playerid,173.000000, 351.600006, "_");
+    ModelCatalogTD[playerid][13] = CreatePlayerTextDraw(playerid,173.000000, 351.600006, "_");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][13], 0.000000, 4.150000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][13], 468.700012, 406.800018);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][13], 1);
@@ -220,7 +220,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][13], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][13], 0);
 
-    ModelCatalogTD[playerid][14], = CreatePlayerTextDraw(playerid,179.300003, 357.599945, "_");
+    ModelCatalogTD[playerid][14] = CreatePlayerTextDraw(playerid,179.300003, 357.599945, "_");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][14], 0.000000, 3.050000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][14], 270.399994, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][14], 1);
@@ -234,7 +234,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][14], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][14], 0);
 
-    ModelCatalogTD[playerid][15], = CreatePlayerTextDraw(playerid,370.100006, 357.699951, "_");
+    ModelCatalogTD[playerid][15] = CreatePlayerTextDraw(playerid,370.100006, 357.699951, "_");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][15], 0.000000, 3.050000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][15], 461.200043, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][15], 1);
@@ -248,7 +248,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][15], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][15], 0);
 
-    ModelCatalogTD[playerid][16], = CreatePlayerTextDraw(playerid,295.399994, 356.899994, "_");
+    ModelCatalogTD[playerid][16] = CreatePlayerTextDraw(playerid,295.399994, 356.899994, "_");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][16], 0.000000, 3.080000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][16], 344.899994, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][16], 1);
@@ -262,7 +262,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][16], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][16], 0);
 
-    ModelCatalogTD[playerid][17], = CreatePlayerTextDraw(playerid,190.899994, 353.200012, "<<Prev");
+    ModelCatalogTD[playerid][17] = CreatePlayerTextDraw(playerid,190.899994, 353.200012, "<<Prev");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][17], 0.637000, 1.650000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][17], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][17], 1);
@@ -276,7 +276,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][17], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][17], 1);
 
-    ModelCatalogTD[playerid][18], = CreatePlayerTextDraw(playerid,386.399994, 352.500000, "Next>>");
+    ModelCatalogTD[playerid][18] = CreatePlayerTextDraw(playerid,386.399994, 352.500000, "Next>>");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][18], 0.637000, 1.650000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][18], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][18], 1);
@@ -290,7 +290,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][18], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][18], 1);
 
-    ModelCatalogTD[playerid][19], = CreatePlayerTextDraw(playerid,307.399994, 351.500000, "X");
+    ModelCatalogTD[playerid][19] = CreatePlayerTextDraw(playerid,307.399994, 351.500000, "X");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][19], 1.250000, 1.850000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][19], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][19], 1);
@@ -304,7 +304,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][19], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][19], 1);
 
-    ModelCatalogTD[playerid][20], = CreatePlayerTextDraw(playerid,113.400009, 117.000008, "New Textdraw");
+    ModelCatalogTD[playerid][20] = CreatePlayerTextDraw(playerid,113.400009, 117.000008, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][20], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][20], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][20], 1);
@@ -321,7 +321,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][20], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][20], 1, 1);
 
-    ModelCatalogTD[playerid][21], = CreatePlayerTextDraw(playerid,184.399918, 116.499992, "New Textdraw");
+    ModelCatalogTD[playerid][21] = CreatePlayerTextDraw(playerid,184.399918, 116.499992, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][21], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][21], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][21], 1);
@@ -338,7 +338,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][21], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][21], 1, 1);
 
-    ModelCatalogTD[playerid][22], = CreatePlayerTextDraw(playerid,253.100037, 117.000008, "New Textdraw");
+    ModelCatalogTD[playerid][22] = CreatePlayerTextDraw(playerid,253.100037, 117.000008, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][22], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][22], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][22], 1);
@@ -355,7 +355,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][22], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][22], 1, 1);
 
-    ModelCatalogTD[playerid][23], = CreatePlayerTextDraw(playerid,323.000031, 117.099998, "New Textdraw");
+    ModelCatalogTD[playerid][23] = CreatePlayerTextDraw(playerid,323.000031, 117.099998, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][23], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][23], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][23], 1);
@@ -372,7 +372,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][23], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][23], 1, 1);
 
-    ModelCatalogTD[playerid][24], = CreatePlayerTextDraw(playerid,393.000031, 117.000008, "New Textdraw");
+    ModelCatalogTD[playerid][24] = CreatePlayerTextDraw(playerid,393.000031, 117.000008, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][24], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][24], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][24], 1);
@@ -389,7 +389,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][24], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][24], 1, 1);
 
-    ModelCatalogTD[playerid][25], = CreatePlayerTextDraw(playerid,463.100006, 117.000008, "New Textdraw");
+    ModelCatalogTD[playerid][25] = CreatePlayerTextDraw(playerid,463.100006, 117.000008, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][25], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][25], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][25], 1);
@@ -406,7 +406,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][25], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][25], 1, 1);
 
-    ModelCatalogTD[playerid][26], = CreatePlayerTextDraw(playerid,113.300011, 226.100006, "New Textdraw");
+    ModelCatalogTD[playerid][26] = CreatePlayerTextDraw(playerid,113.300011, 226.100006, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][26], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][26], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][26], 1);
@@ -423,7 +423,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][26], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][26], 1, 1);
 
-    ModelCatalogTD[playerid][27], = CreatePlayerTextDraw(playerid,183.499969, 226.100006, "New Textdraw");
+    ModelCatalogTD[playerid][27] = CreatePlayerTextDraw(playerid,183.499969, 226.100006, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][27], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][27], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][27], 1);
@@ -440,7 +440,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][27], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][27], 1, 1);
 
-    ModelCatalogTD[playerid][28], = CreatePlayerTextDraw(playerid,253.399948, 226.100006, "New Textdraw");
+    ModelCatalogTD[playerid][28] = CreatePlayerTextDraw(playerid,253.399948, 226.100006, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][28], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][28], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][28], 1);
@@ -457,7 +457,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][28], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][28], 1, 1);
 
-    ModelCatalogTD[playerid][29], = CreatePlayerTextDraw(playerid,323.000061, 226.099945, "New Textdraw");
+    ModelCatalogTD[playerid][29] = CreatePlayerTextDraw(playerid,323.000061, 226.099945, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][29], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][29], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][29], 1);
@@ -474,7 +474,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][29], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][29], 1, 1);
 
-    ModelCatalogTD[playerid][30], = CreatePlayerTextDraw(playerid,393.000031, 226.100006, "New Textdraw");
+    ModelCatalogTD[playerid][30] = CreatePlayerTextDraw(playerid,393.000031, 226.100006, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][30], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][30], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][30], 1);
@@ -491,7 +491,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][30], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][30], 1, 1);
 
-    ModelCatalogTD[playerid][31], = CreatePlayerTextDraw(playerid,463.200012, 226.099991, "New Textdraw");
+    ModelCatalogTD[playerid][31] = CreatePlayerTextDraw(playerid,463.200012, 226.099991, "New Textdraw");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][31], 0.300000, 1.500000);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][31], 63.000000, 99.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][31], 1);
@@ -508,7 +508,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetPreviewRot(playerid,ModelCatalogTD[playerid][31], 0.000000, 0.000000, 0.000000, 1.000000);
     PlayerTextDrawSetPreviewVehCol(playerid,ModelCatalogTD[playerid][31], 1, 1);
 
-    ModelCatalogTD[playerid][32], = CreatePlayerTextDraw(playerid,125.099998, 194.500000, "ID:0");
+    ModelCatalogTD[playerid][32] = CreatePlayerTextDraw(playerid,125.099998, 194.500000, "ID:0");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][32], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][32], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][32], 1);
@@ -522,7 +522,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][32], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][32], 0);
 
-    ModelCatalogTD[playerid][33], = CreatePlayerTextDraw(playerid,195.300003, 194.500015, "ID:1");
+    ModelCatalogTD[playerid][33] = CreatePlayerTextDraw(playerid,195.300003, 194.500015, "ID:1");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][33], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][33], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][33], 1);
@@ -536,7 +536,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][33], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][33], 0);
 
-    ModelCatalogTD[playerid][34], = CreatePlayerTextDraw(playerid,264.399994, 194.500015, "ID:2");
+    ModelCatalogTD[playerid][34] = CreatePlayerTextDraw(playerid,264.399994, 194.500015, "ID:2");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][34], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][34], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][34], 1);
@@ -550,7 +550,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][34], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][34], 0);
 
-    ModelCatalogTD[playerid][35], = CreatePlayerTextDraw(playerid,333.500000, 194.499985, "ID:3");
+    ModelCatalogTD[playerid][35] = CreatePlayerTextDraw(playerid,333.500000, 194.499985, "ID:3");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][35], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][35], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][35], 1);
@@ -564,7 +564,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][35], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][35], 0);
 
-    ModelCatalogTD[playerid][36], = CreatePlayerTextDraw(playerid,405.100006, 194.500015, "ID:4");
+    ModelCatalogTD[playerid][36] = CreatePlayerTextDraw(playerid,405.100006, 194.500015, "ID:4");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][36], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][36], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][36], 1);
@@ -578,7 +578,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][36], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][36], 0);
 
-    ModelCatalogTD[playerid][37], = CreatePlayerTextDraw(playerid,476.000000, 194.400024, "ID:5");
+    ModelCatalogTD[playerid][37] = CreatePlayerTextDraw(playerid,476.000000, 194.400024, "ID:5");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][37], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][37], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][37], 1);
@@ -592,7 +592,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][37], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][37], 0);
 
-    ModelCatalogTD[playerid][38], = CreatePlayerTextDraw(playerid,123.699997, 304.700012, "ID:6");
+    ModelCatalogTD[playerid][38] = CreatePlayerTextDraw(playerid,123.699997, 304.700012, "ID:6");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][38], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][38], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][38], 1);
@@ -606,7 +606,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][38], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][38], 0);
 
-    ModelCatalogTD[playerid][39], = CreatePlayerTextDraw(playerid,195.000000, 305.299988, "ID:7");
+    ModelCatalogTD[playerid][39] = CreatePlayerTextDraw(playerid,195.000000, 305.299988, "ID:7");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][39], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][39], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][39], 1);
@@ -620,7 +620,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][39], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][39], 0);
 
-    ModelCatalogTD[playerid][40], = CreatePlayerTextDraw(playerid,265.200012, 305.600006, "ID:8");
+    ModelCatalogTD[playerid][40] = CreatePlayerTextDraw(playerid,265.200012, 305.600006, "ID:8");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][40], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][40], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][40], 1);
@@ -634,7 +634,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][40], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][40], 0);
 
-    ModelCatalogTD[playerid][41], = CreatePlayerTextDraw(playerid,335.100006, 305.799988, "ID:9");
+    ModelCatalogTD[playerid][41] = CreatePlayerTextDraw(playerid,335.100006, 305.799988, "ID:9");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][41], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][41], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][41], 1);
@@ -648,7 +648,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][41], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][41], 0);
 
-    ModelCatalogTD[playerid][42], = CreatePlayerTextDraw(playerid,404.899994, 305.399994, "ID:10");
+    ModelCatalogTD[playerid][42] = CreatePlayerTextDraw(playerid,404.899994, 305.399994, "ID:10");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][42], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][42], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][42], 1);
@@ -662,7 +662,7 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][42], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][42], 0);
 
-    ModelCatalogTD[playerid][43], = CreatePlayerTextDraw(playerid,474.899994, 305.500000, "ID:11");
+    ModelCatalogTD[playerid][43] = CreatePlayerTextDraw(playerid,474.899994, 305.500000, "ID:11");
     PlayerTextDrawLetterSize(playerid,ModelCatalogTD[playerid][43], 0.735058, 0.914286);
     PlayerTextDrawTextSize(playerid,ModelCatalogTD[playerid][43], 0.000000, 0.000000);
     PlayerTextDrawAlignment(playerid,ModelCatalogTD[playerid][43], 1);
