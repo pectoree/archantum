@@ -1227,7 +1227,7 @@ stock InventoryUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
     InventoryUI_Amount[playerid]=amount;
     new amountMessage[64];
     format(amountMessage,sizeof(amountMessage),"Jumlah untuk Drop diatur ke %d.",amount);
-    Info(playerid,amountMessage);
+    SendClientMessageEx(playerid,COLOR_WHITEP,amountMessage);
     InventoryUI_Render(playerid);
     SelectTextDraw(playerid,0xD69E36FF);
     return 1;
