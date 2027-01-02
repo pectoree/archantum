@@ -491,7 +491,7 @@ stock LoginUI_VerifyPassword(playerid)
     }
     new failMessage[64];
     format(failMessage,sizeof(failMessage),"Password salah. Percobaan %d/3.",pData[playerid][pAttemps]);
-    Info(playerid,failMessage);
+    SendClientMessageEx(playerid,COLOR_WHITEP,failMessage);
     return LoginUI_Show(playerid);
 }
 stock LoginUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
