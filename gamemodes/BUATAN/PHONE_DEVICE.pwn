@@ -2030,7 +2030,7 @@ stock PhoneDevice_HandleClick(playerid,Text:clickedid)
             format(powerMessage,sizeof(powerMessage),
                 "Power: %d/5 ketukan. Ketuk tombol Power lima kali untuk mengubah status.",
                 PhoneDevicePowerTapCount[playerid]);
-            Info(playerid,powerMessage);
+            SendClientMessageEx(playerid,COLOR_WHITEP,powerMessage);
             return 1;
         }
 
