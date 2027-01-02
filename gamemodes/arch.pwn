@@ -85,6 +85,8 @@ forward LoginUI_Create(playerid);
 forward LoginUI_Show(playerid);
 forward LoginUI_Hide(playerid);
 forward LoginUI_HandleClick(playerid, PlayerText:clicked);
+forward LoginUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[]);
+forward LoginUI_Reset(playerid);
 forward RegisterUI_Create(playerid);
 forward RegisterUI_SetName(playerid,const name[]);
 forward RegisterUI_Show(playerid);
