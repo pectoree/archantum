@@ -3467,6 +3467,12 @@ function SpawnTimer(playerid)
 	SetPlayerArmourEx(playerid, pData[playerid][pArmour]);
 	SetPlayerFightingStyle(playerid, pData[playerid][pFightingStyle]);
 	pData[playerid][pSpawned] = 1;
+    if(GetPVarInt(playerid,"NewCitizenWelcomePending")==1)
+    {
+        DeletePVar(playerid,"NewCitizenWelcomePending");
+        InfoTD_MSG(playerid,8000,"~y~WARGA BARU~n~~w~Selamat datang di Archantum Roleplay!");
+        PlayerPlaySound(playerid,5201,0.0,0.0,0.0);
+    }
 	TogglePlayerControllable(playerid, 1);
 	SetCameraBehindPlayer(playerid);
 	AttachPlayerToys(playerid);
