@@ -211,6 +211,7 @@ public PhoneUI_OnAppsLoaded(playerid,playerdbid)
         else if(!strcmp(key,"service",true)) PhoneUIInstalled[playerid][PUI_INST_SERVICE]=true;
         else if(!strcmp(key,"myfaction",true)) PhoneUIInstalled[playerid][PUI_INST_MYFACTION]=true;
     }
+    if(PhoneDeviceVisible[playerid]) return PhoneDevice_Render(playerid);
     return PhoneUI_ShowMain(playerid);
 }
 stock PhoneUI_Open(playerid)
@@ -220,6 +221,8 @@ stock PhoneUI_Open(playerid)
     new query[256];
     mysql_format(g_SQL,query,sizeof(query),
         "SELECT app_key FROM arch_phone_apps WHERE owner_id=%d",pData[playerid][pID]);
+    // Open the physical interface immediately; the database callback refreshes app states.
+    PhoneUI_ShowMain(playerid);
     mysql_tquery(g_SQL,query,"PhoneUI_OnAppsLoaded","dd",playerid,pData[playerid][pID]);
     return 1;
 }
@@ -518,8 +521,12 @@ stock PhoneUI_SendSMS(playerid,params[])
 }
 stock PhoneUI_ShowSettings(playerid)
 {
+    new powerLabel[24],list[96];
+    if(pData[playerid][pUsePhone]) format(powerLabel,sizeof(powerLabel),"Power: ON");
+    else format(powerLabel,sizeof(powerLabel),"Power: OFF");
+    format(list,sizeof(list),"%s\nAbout Phone\nApp Store",powerLabel);
     return ShowPlayerDialog(playerid,PHONE_UI_SETTINGS,DIALOG_STYLE_LIST,
-        "Phone | Settings","About Phone\nApp Store","Select","Back");
+        "Phone | Settings",list,"Select","Back");
 }
 stock PhoneUI_ShowAbout(playerid)
 {
@@ -627,22 +634,21 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         if(!response) return PhoneUI_ShowMain(playerid);
         switch(listitem)
         {
-            case 0: return PhoneUI_ShowAbout(playerid);
-            case 1: return PhoneUI_ShowStore(playerid);
+            case 0:
+            {
+                pData[playerid][pUsePhone]=!pData[playerid][pUsePhone];
+                if(pData[playerid][pUsePhone])
+                {
+                    Info(playerid,"Ponsel berhasil dinyalakan melalui Settings.");
+                    return PhoneUI_ShowMain(playerid);
+                }
+                Info(playerid,"Ponsel dimatikan. Settings tetap tersedia.");
+                return PhoneUI_ShowSettings(playerid);
+            }
+            case 1: return PhoneUI_ShowAbout(playerid);
+            case 2: return PhoneUI_ShowStore(playerid);
         }
         return PhoneUI_ShowSettings(playerid);
-    }
-    if(dialogid==PHONE_UI_POWER)
-    {
-        if(!response) return PhoneUI_ShowMain(playerid);
-        pData[playerid][pUsePhone] = !pData[playerid][pUsePhone];
-        if(pData[playerid][pUsePhone])
-        {
-            Info(playerid,"Ponsel berhasil dinyalakan.");
-            return PhoneUI_ShowMain(playerid);
-        }
-        Info(playerid,"Ponsel berhasil dimatikan.");
-        return PhoneDevice_Hide(playerid);
     }
     if(dialogid==PHONE_UI_ABOUT)
     {
