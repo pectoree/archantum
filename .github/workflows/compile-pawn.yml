@@ -213,15 +213,19 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $packageRoot = Join-Path $PWD "build/faction-patch"
-          $compileLog = Get-Content "build/gamemodes/arch.log" -Raw
           $files = @(
-            "gamemodes/BUATAN/MODEL_CATALOG.pwn",
-            "gamemodes/BUATAN/PAYTOLL.pwn",
-            "gamemodes/DATA/ARHUD.pwn",
-            "gamemodes/CMD/ADMIN.pwn",
             "gamemodes/arch.pwn",
+            "gamemodes/CMD/PLAYER.pwn",
+            "gamemodes/DATA/DIALOG.pwn",
+            "gamemodes/DATA/FUNCTION.pwn",
+            "gamemodes/DATA/ARHUD.pwn",
             "gamemodes/DATA/ANNOUNCEMENT.pwn",
-            "gamemodes/DATA/AUTO_TOW.pwn"
+            "gamemodes/DATA/AUTO_TOW.pwn",
+            "gamemodes/FACTION/CORE.pwn",
+            "gamemodes/BUATAN/MODEL_CATALOG.pwn",
+            "gamemodes/BUATAN/PHONE_DEVICE.pwn",
+            "gamemodes/BUATAN/PHONE_UI.pwn",
+            "gamemodes/BUATAN/INVOICE_UI.pwn"
           )
           foreach ($file in $files) {
             if (-not (Test-Path $file)) { throw "Patch source is missing: $file" }
@@ -229,35 +233,42 @@ jobs:
             New-Item -ItemType Directory -Force -Path (Split-Path $destination -Parent) | Out-Null
             Copy-Item $file $destination -Force
           }
-          Copy-Item "build/gamemodes/arch.amx" (Join-Path $packageRoot "gamemodes/arch.amx") -Force
-          $voiceAmxTarget = Join-Path $packageRoot "filterscripts/voice.amx"
-          New-Item -ItemType Directory -Force -Path (Split-Path $voiceAmxTarget -Parent) | Out-Null
-          Copy-Item "build/filterscripts/voice.amx" $voiceAmxTarget -Force
+          $amxTarget = Join-Path $packageRoot "gamemodes/arch.amx"
+          New-Item -ItemType Directory -Force -Path (Split-Path $amxTarget -Parent) | Out-Null
+          Copy-Item "build/gamemodes/arch.amx" $amxTarget -Force
+          $voiceTarget = Join-Path $packageRoot "filterscripts/voice.amx"
+          New-Item -ItemType Directory -Force -Path (Split-Path $voiceTarget -Parent) | Out-Null
+          Copy-Item "build/filterscripts/voice.amx" $voiceTarget -Force
           $compileLog = Get-Content "build/gamemodes/arch.log" -Raw
           $voiceCompileLog = Get-Content "build/filterscripts/voice.log" -Raw
           @(
-            "Archantum UI and Auto Tow update",
+            "Archantum 10-point UI and notification revision",
             "Branch: $env:GITHUB_REF_NAME",
             "Commit: $env:GITHUB_SHA",
             "Workflow run: $env:GITHUB_RUN_ID",
-            "Gamemode compile: SUCCESS (Pawn Community 3.10.10)",
-            "Source files: 7 project files plus compiled gamemodes/arch.amx.",
-            "Catalog: 12 PlayerTextDraw previews in a 6x2 grid; source skin.txt upload was truncated, only visible slot geometry could be matched.",
-            "Pickup: PC ALT+crouch retained; Android secondary-action fallback added; physical Android runtime test not performed.",
-            "HUD: Sambabee logo and 32-element stats TextDraw installed with dynamic player, job, ping and time fields.",
-            "Announcement: supplied 8 TextDraw design integrated into /ann with timed hide.",
-            "Auto Tow: supplied 17 TextDraw design, /ainsurance minute countdown, persistent vehicle state reused through existing Insurance claim path.",
-            "Toll: supplied 32 TextDraw design integrated with existing payment handler; price is current server cost.",
+            "Compiler: Pawn Community 3.10.10",
+            "Gamemode compile: SUCCESS",
+            "Included source files: 12 source files, gamemodes/arch.amx, filterscripts/voice.amx.",
+            "Skin and vehicle catalog: full supplied 44-TextDraw layout; 12 model previews and 12 ID labels; model IDs shown on each slot; vehicles rotated to a three-quarter angle; skins retain the full-body preview scale.",
+            "Phone: 19 distinct app icons in one 4x5 grid; no Next/Prev navigation and no Legacy section. Missing APKs display an install notice and App Store remains a separate app.",
+            "Phone power: phone starts OFF after relog; /togphone removed; double tap on the existing power button opens a confirmation/help dialog. SA-MP TextDraw click callbacks do not provide press-duration events, so a true 5-second hold is not measurable server-side.",
+            "HUD: temporary Sambabee logo removed; previous health, armour, hunger, thirst, fuel and vehicle-health colors restored. Speedometer reads live vehicle speed, fuel and vehicle health.",
+            "Phone layering: phone hides HUD while open; HUD is restored when phone closes. Invoice card hides phone/HUD and restores HUD after closing.",
+            "New citizen: first successful character spawn displays the existing welcome InfoTD message. R22TDON found in the old GitHub branch is an obsolete UCP login panel, so it was not substituted for the active LoginUI.",
+            "Toll: payment TextDraw only opens on the vehicle horn control (KEY_CROUCH while driving); no automatic payment panel on area entry.",
+            "Invoice: existing 66-TextDraw invoice card retained and layered above other UI. No separate original invoice asset was present in the attached project files, so no unverified redesign was substituted.",
+            "Notification sound: /ann, /ainsurance start/completion, Archwitter, incoming SMS, call alerts and incoming faction invoice use the established 6003 notification sound where applicable.",
             "Compiler output:",
             $compileLog.Trim(),
-            "Production hosting: NOT DEPLOYED from this branch; server restart and live deployment remain unverified.",
-            "Database migration: none required for these seven UI/vehicle-state changes.",
-            "Runtime Android/PC UI, toll payment, Auto Tow DB behavior and /claimpv: NOT VERIFIED in live server."
+            "Voice compile output:",
+            $voiceCompileLog.Trim(),
+            "Production hosting: NOT DEPLOYED from this branch. The production workflow is restricted to main; live server upload and restart are not verified.",
+            "Runtime testing: Android/PC visual tests, long-press behaviour, phone icon sprite availability, model-preview rendering, toll charging and invoice interaction have not been tested on a live client/server."
           ) | Set-Content (Join-Path $packageRoot "logs.txt") -Encoding utf8
           $patchZip = Join-Path $PWD "ARCHANTUM_FACTION_PATCH.zip"
           if (Test-Path $patchZip) { Remove-Item $patchZip -Force }
           Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $patchZip -CompressionLevel Optimal
-          if (-not (Test-Path $patchZip)) { throw "Faction patch ZIP was not created." }
+          if (-not (Test-Path $patchZip)) { throw "Archantum revision patch ZIP was not created." }
 
       - name: Upload changed sources and compiled AMX
         uses: actions/upload-artifact@v4
