@@ -1003,6 +1003,7 @@ stock InventoryUI_Render(playerid)
     }
     PlayerTextDrawColor(playerid,Inv_TabBackpack[playerid],
         InventoryUI_HasBackpack(playerid)?0xF5F7FAFF:0x77808AFF);
+    PlayerTextDrawSetSelectable(playerid,Inv_TabBackpack[playerid],InventoryUI_HasBackpack(playerid));
 
     PlayerTextDrawShow(playerid,Inv_CharBG[playerid]);
     PlayerTextDrawShow(playerid,Inv_CharPreview[playerid]);
@@ -1224,7 +1225,9 @@ stock InventoryUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         return ShowPlayerDialog(playerid,INV_UI_AMOUNT,DIALOG_STYLE_INPUT,
             "Inventory | Amount","Jumlah tidak valid untuk item yang dipilih.","Set","Cancel");
     InventoryUI_Amount[playerid]=amount;
-    Info(playerid,"Jumlah untuk Drop diatur ke %d.",amount);
+    new amountMessage[64];
+    format(amountMessage,sizeof(amountMessage),"Jumlah untuk Drop diatur ke %d.",amount);
+    Info(playerid,amountMessage);
     InventoryUI_Render(playerid);
     SelectTextDraw(playerid,0xD69E36FF);
     return 1;
