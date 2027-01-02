@@ -212,7 +212,7 @@ public PhoneUI_OnAppsLoaded(playerid,playerdbid)
         else if(!strcmp(key,"myfaction",true)) PhoneUIInstalled[playerid][PUI_INST_MYFACTION]=true;
     }
     if(PhoneUIMainOpen[playerid]) return PhoneDevice_Render(playerid);
-    return PhoneUI_ShowMain(playerid);
+    return 1;
 }
 stock PhoneUI_Open(playerid)
 {
@@ -643,6 +643,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
                     return PhoneUI_ShowMain(playerid);
                 }
                 Info(playerid,"Ponsel dimatikan. Settings tetap tersedia.");
+                PhoneDevice_Render(playerid);
                 return PhoneUI_ShowSettings(playerid);
             }
             case 1: return PhoneUI_ShowAbout(playerid);
