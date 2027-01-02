@@ -271,6 +271,8 @@ public ItemStorage_OnSlotsLoaded(playerid, type, ownerid)
                 !ItemStorage_IsFarmAllowedItem(ItemStorageSlotItem[playerid][i]) && i + 1 > displaySlots)
                 displaySlots = i + 1;
     ItemStorageDisplaySlotCount[playerid] = displaySlots;
+    if(type==ITEM_STORAGE_BACKPACK && InventoryUI_OnBackpackLoaded(playerid,ownerid))
+        return 1;
     new capacity = ItemStorage_GetCapacity(playerid, type, ownerid);
     new dialog[4096], line[160], title[96];
     if(type == ITEM_STORAGE_FARM)
