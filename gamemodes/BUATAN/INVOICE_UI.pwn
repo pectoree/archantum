@@ -678,7 +678,10 @@ stock InvoiceUI_Create(playerid)
 }
 stock InvoiceUI_Show(playerid)
 {
-    if(!IsPlayerConnected(playerid)) return 0;
+    if(!IsPlayerConnected(playerid)||!pData[playerid][IsLoggedIn]) return 0;
+    // Keep the invoice card clear of the phone shell and the persistent HUD.
+    if(PhoneDeviceVisible[playerid]) PhoneDevice_Hide(playerid);
+    ARHUD_Hide(playerid);
     InvoiceUI_Create(playerid);
     for(new i;i<66;i++) PlayerTextDrawShow(playerid,InvoiceUI_TD[playerid][i]);
     InvoiceUI_OpenState[playerid]=true;
@@ -691,6 +694,11 @@ stock InvoiceUI_Hide(playerid)
         for(new i;i<66;i++) PlayerTextDrawHide(playerid,InvoiceUI_TD[playerid][i]);
     if(InvoiceUI_OpenState[playerid]) CancelSelectTextDraw(playerid);
     InvoiceUI_OpenState[playerid]=false;
+    if(IsPlayerConnected(playerid)&&pData[playerid][IsLoggedIn]&&pData[playerid][pHBEMode]>0)
+    {
+        ARHUD_Show(playerid);
+        if(GetPlayerState(playerid)==PLAYER_STATE_DRIVER) ARHUD_ShowSpeed(playerid);
+    }
     return 1;
 }
 stock InvoiceUI_Open(playerid,invoiceid)
