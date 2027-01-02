@@ -2026,8 +2026,11 @@ stock PhoneDevice_HandleClick(playerid,Text:clickedid)
         PhoneDevicePowerTapCount[playerid]++;
         if(PhoneDevicePowerTapCount[playerid]<5)
         {
-            Info(playerid,"Power: %d/5 ketukan. Ketuk tombol Power lima kali untuk mengubah status.",
+            new powerMessage[104];
+            format(powerMessage,sizeof(powerMessage),
+                "Power: %d/5 ketukan. Ketuk tombol Power lima kali untuk mengubah status.",
                 PhoneDevicePowerTapCount[playerid]);
+            Info(playerid,powerMessage);
             return 1;
         }
 
