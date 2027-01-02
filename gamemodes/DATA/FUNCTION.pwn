@@ -444,6 +444,7 @@ function OnPlayerRegister(playerid)
 	if(GetPVarInt(playerid,"NewCharFirstSpawnPending")==1)
 	{
 		DeletePVar(playerid,"NewCharFirstSpawnPending");
+		SetPVarInt(playerid,"NewCitizenWelcomePending",1);
 		ShowPlayerDialog(playerid,DIALOG_FIRST_SPAWN,DIALOG_STYLE_LIST,
 			"First Spawn","Market Station\nUnity Station\nGlen Park","Select","Cancel");
 	}
