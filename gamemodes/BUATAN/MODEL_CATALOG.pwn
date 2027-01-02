@@ -1,6 +1,4 @@
 // Full 44-TextDraw model catalog cloned from the supplied project asset.
-#define MODEL_CATALOG_SKIN 0
-#define MODEL_CATALOG_VEHICLE 1
 #define MODEL_CATALOG_PAGE_SIZE 12
 #define MODEL_CATALOG_TD_COUNT 44
 static const ModelCatalogPreviewIndex[12] = {20,21,22,23,24,25,26,27,28,29,30,31};
