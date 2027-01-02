@@ -489,7 +489,9 @@ stock LoginUI_VerifyPassword(playerid)
             "Account Login","You have mistyped your password too often (3 times).","Okay","");
         return KickEx(playerid);
     }
-    Info(playerid,"Password salah. Percobaan %d/3.",pData[playerid][pAttemps]);
+    new failMessage[64];
+    format(failMessage,sizeof(failMessage),"Password salah. Percobaan %d/3.",pData[playerid][pAttemps]);
+    Info(playerid,failMessage);
     return LoginUI_Show(playerid);
 }
 stock LoginUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
