@@ -125,7 +125,7 @@ stock ARHUD_Create(playerid)
     ArchHBE[playerid][3] = CreatePlayerTextDraw(playerid, 185.000, 379.000, "LD_SPAC:white");
     PlayerTextDrawTextSize(playerid, ArchHBE[playerid][3], 57.000, 3.000);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][3], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][3], 0xD69E36FF);
+    PlayerTextDrawColor(playerid, ArchHBE[playerid][3], 0xFF0000FF);
     PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][3], 0);
     PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][3], 0);
     PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][3], 0x00000000);
@@ -171,7 +171,7 @@ stock ARHUD_Create(playerid)
     ArchHBE[playerid][7] = CreatePlayerTextDraw(playerid, 185.000, 404.000, "LD_SPAC:white");
     PlayerTextDrawTextSize(playerid, ArchHBE[playerid][7], 57.000, 3.000);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][7], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][7], 0xD69E36FF);
+    PlayerTextDrawColor(playerid, ArchHBE[playerid][7], 0x000000FF);
     PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][7], 0);
     PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][7], 0);
     PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][7], 0x00000000);
@@ -259,7 +259,7 @@ stock ARHUD_Create(playerid)
     ArchHBE[playerid][14] = CreatePlayerTextDraw(playerid, 173.000, 370.000, "HUD:radar_girlfriend");
     PlayerTextDrawTextSize(playerid, ArchHBE[playerid][14], 8.000, 9.000);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][14], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][14], 0xD69E36FF);
+    PlayerTextDrawColor(playerid, ArchHBE[playerid][14], 0xFF0000FF);
     PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][14], 0);
     PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][14], 0);
     PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][14], 0x00000000);
@@ -269,7 +269,7 @@ stock ARHUD_Create(playerid)
     ArchHBE[playerid][15] = CreatePlayerTextDraw(playerid, 173.000, 391.000, "HUD:radar_tshirt");
     PlayerTextDrawTextSize(playerid, ArchHBE[playerid][15], 8.000, 10.000);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][15], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][15], 0xD69E36FF);
+    PlayerTextDrawColor(playerid, ArchHBE[playerid][15], 0xFFFFFFFF);
     PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][15], 0);
     PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][15], 0);
     PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][15], 0x00000000);
@@ -279,7 +279,7 @@ stock ARHUD_Create(playerid)
     ArchHBE[playerid][16] = CreatePlayerTextDraw(playerid, 186.000, 400.000, "HUD:radar_burgerShot");
     PlayerTextDrawTextSize(playerid, ArchHBE[playerid][16], 7.000, 6.000);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][16], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][16], 0xD69E36FF);
+    PlayerTextDrawColor(playerid, ArchHBE[playerid][16], 0xD2691EFF);
     PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][16], 0);
     PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][16], 0);
     PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][16], 0x00000000);
@@ -289,7 +289,7 @@ stock ARHUD_Create(playerid)
     ArchHBE[playerid][17] = CreatePlayerTextDraw(playerid, 209.000, 399.000, "HUD:radar_diner");
     PlayerTextDrawTextSize(playerid, ArchHBE[playerid][17], 7.000, 8.000);
     PlayerTextDrawAlignment(playerid, ArchHBE[playerid][17], 1);
-    PlayerTextDrawColor(playerid, ArchHBE[playerid][17], 0xD69E36FF);
+    PlayerTextDrawColor(playerid, ArchHBE[playerid][17], 0x4169E1FF);
     PlayerTextDrawSetShadow(playerid, ArchHBE[playerid][17], 0);
     PlayerTextDrawSetOutline(playerid, ArchHBE[playerid][17], 0);
     PlayerTextDrawBackgroundColor(playerid, ArchHBE[playerid][17], 0x00000000);
@@ -388,7 +388,7 @@ stock ARHUD_Create(playerid)
     ArchSpeed[playerid][1] = CreatePlayerTextDraw(playerid, 505.000, 355.000, "KM/H");
     PlayerTextDrawLetterSize(playerid, ArchSpeed[playerid][1], 0.319, 1.498);
     PlayerTextDrawAlignment(playerid, ArchSpeed[playerid][1], 1);
-    PlayerTextDrawColor(playerid, ArchSpeed[playerid][1], 0xD69E36FF);
+    PlayerTextDrawColor(playerid, ArchSpeed[playerid][1], 0xFFFFFFFF);
     PlayerTextDrawSetShadow(playerid, ArchSpeed[playerid][1], 1);
     PlayerTextDrawSetOutline(playerid, ArchSpeed[playerid][1], 1);
     PlayerTextDrawBackgroundColor(playerid, ArchSpeed[playerid][1], 14147363);
@@ -434,7 +434,7 @@ stock ARHUD_Create(playerid)
     ArchSpeed[playerid][6] = CreatePlayerTextDraw(playerid, 557.000, 355.000, "LD_BUM:blkdot");
     PlayerTextDrawTextSize(playerid, ArchSpeed[playerid][6], 16.000, 80.000);
     PlayerTextDrawAlignment(playerid, ArchSpeed[playerid][6], 1);
-    PlayerTextDrawColor(playerid, ArchSpeed[playerid][6], 0xD69E36FF);
+    PlayerTextDrawColor(playerid, ArchSpeed[playerid][6], 0xD2691EBE);
     PlayerTextDrawSetShadow(playerid, ArchSpeed[playerid][6], 0);
     PlayerTextDrawSetOutline(playerid, ArchSpeed[playerid][6], 0);
     PlayerTextDrawBackgroundColor(playerid, ArchSpeed[playerid][6], 255);
@@ -443,7 +443,7 @@ stock ARHUD_Create(playerid)
     ArchSpeed[playerid][7] = CreatePlayerTextDraw(playerid, 581.000, 360.000, "LD_BUM:blkdot");
     PlayerTextDrawTextSize(playerid, ArchSpeed[playerid][7], 16.000, 75.000);
     PlayerTextDrawAlignment(playerid, ArchSpeed[playerid][7], 1);
-    PlayerTextDrawColor(playerid, ArchSpeed[playerid][7], 0xD69E36FF);
+    PlayerTextDrawColor(playerid, ArchSpeed[playerid][7], 0xFF0000BE);
     PlayerTextDrawSetShadow(playerid, ArchSpeed[playerid][7], 0);
     PlayerTextDrawSetOutline(playerid, ArchSpeed[playerid][7], 0);
     PlayerTextDrawBackgroundColor(playerid, ArchSpeed[playerid][7], 255);
@@ -963,18 +963,23 @@ stock ARHUD_UpdateSpeed(playerid)
     if(!ArchSpeedVisible[playerid] || GetPlayerState(playerid)!=PLAYER_STATE_DRIVER) return 0;
     new vehicleid=GetPlayerVehicleID(playerid);
     if(!IsValidVehicle(vehicleid)) return ARHUD_HideSpeed(playerid);
-    new speedText[8];
+    new speedText[8],fuelText[16],vehicleHealthText[16];
     format(speedText,sizeof(speedText),"%d",GetVehicleSpeed(vehicleid));
     PlayerTextDrawSetString(playerid,ArchSpeed[playerid][0],speedText);
     PlayerTextDrawSetString(playerid,ArchSpeed[playerid][1],"KM/H");
 
-    // Read live vehicle telemetry; do not leave the fuel/health bars permanently full.
+    // Use the existing vehicle telemetry values and retain the former fuel/health palette.
     new Float:fuel=GetVehicleFuel(vehicleid),Float:vehicleHealth;
     GetVehicleHealth(vehicleid,vehicleHealth);
     if(fuel<0.0) fuel=0.0;
     if(fuel>100.0) fuel=100.0;
     if(vehicleHealth<0.0) vehicleHealth=0.0;
     if(vehicleHealth>1000.0) vehicleHealth=1000.0;
+
+    format(fuelText,sizeof(fuelText),"%dL",floatround(fuel));
+    format(vehicleHealthText,sizeof(vehicleHealthText),"%d",floatround(vehicleHealth));
+    PlayerTextDrawSetString(playerid,ArchSpeed[playerid][2],fuelText);
+    PlayerTextDrawSetString(playerid,ArchSpeed[playerid][3],vehicleHealthText);
 
     new Float:fuelHeight=80.0*(fuel/100.0);
     new Float:healthHeight=75.0*(vehicleHealth/1000.0);
