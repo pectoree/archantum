@@ -1933,7 +1933,12 @@ public FactionCore_OnCreateInvoice(playerid,targetid,senderdbid,targetdbid)
         return 1;
     }
     Info(playerid,"Invoice #%d berhasil dikirim kepada %s.",id,ReturnName(targetid)); InfoTD_MSG(playerid,3500,"~g~INVOICE SENT");
-    if(IsPlayerConnected(targetid)&&pData[targetid][pID]==targetdbid) { Info(targetid,"%s mengirim invoice baru. Gunakan /accept invoice.",ReturnName(playerid)); InfoTD_MSG(targetid,3500,"~y~NEW INVOICE"); }
+    if(IsPlayerConnected(targetid)&&pData[targetid][pID]==targetdbid)
+    {
+        Info(targetid,"%s mengirim invoice baru. Gunakan /accept invoice.",ReturnName(playerid));
+        InfoTD_MSG(targetid,3500,"~y~NEW INVOICE");
+        PlayerPlaySound(targetid,6003,0.0,0.0,0.0);
+    }
     FactionCore_Log(pData[playerid][pFaction],senderdbid,"INVOICE_CREATE","Invoice baru dibuat"); return 1;
 }
 forward FactionCore_OnAcceptInvoice(playerid,invoiceid);
