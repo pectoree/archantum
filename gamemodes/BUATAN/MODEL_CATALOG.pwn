@@ -722,13 +722,20 @@ stock ModelCatalog_Render(playerid)
         }
     }
 
-    for(new i;i<MODEL_CATALOG_TD_COUNT;i++)
+    for(new td;td<MODEL_CATALOG_TD_COUNT;td++)
     {
-        // All static template elements are redrawn each page; slot previews/IDs
-        // are refreshed above with the currently selected model IDs.
-        if(i!=MODEL_CATALOG_PREV_INDEX && i!=MODEL_CATALOG_NEXT_INDEX &&
-            i!=MODEL_CATALOG_CLOSE_INDEX)
-            PlayerTextDrawShow(playerid,ModelCatalogTD[playerid][i]);
+        new bool:isDynamicSlot=false;
+        for(new slot;slot<MODEL_CATALOG_PAGE_SIZE;slot++)
+        {
+            if(td==ModelCatalogPreviewIndex[slot] || td==ModelCatalogIdIndex[slot])
+            {
+                isDynamicSlot=true;
+                break;
+            }
+        }
+        if(!isDynamicSlot && td!=MODEL_CATALOG_PREV_INDEX &&
+            td!=MODEL_CATALOG_NEXT_INDEX && td!=MODEL_CATALOG_CLOSE_INDEX)
+            PlayerTextDrawShow(playerid,ModelCatalogTD[playerid][td]);
     }
     PlayerTextDrawShow(playerid,ModelCatalogTD[playerid][MODEL_CATALOG_PREV_INDEX]);
     PlayerTextDrawShow(playerid,ModelCatalogTD[playerid][MODEL_CATALOG_NEXT_INDEX]);
