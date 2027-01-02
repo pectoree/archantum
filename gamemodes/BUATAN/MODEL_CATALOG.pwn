@@ -676,8 +676,6 @@ stock ModelCatalog_Create(playerid)
     PlayerTextDrawSetProportional(playerid,ModelCatalogTD[playerid][43], 1);
     PlayerTextDrawSetSelectable(playerid,ModelCatalogTD[playerid][43], 0);
 
-    return 1;
-
     ModelCatalogCreated[playerid]=true;
     return 1;
 }
