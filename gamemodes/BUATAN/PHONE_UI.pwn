@@ -692,7 +692,7 @@ stock PhoneUI_HandleDialog(playerid,dialogid,response,listitem,inputtext[])
         Info(otherid,"%s telah membagikan lokasi kepadamu.",ReturnName(playerid));
         new shareMessage[128];
         format(shareMessage,sizeof(shareMessage),"Lokasi berhasil dibagikan kepada %s.",ReturnName(otherid));
-        Info(playerid,shareMessage);
+        SendClientMessageEx(playerid,COLOR_WHITEP,shareMessage);
         return 1;
     }
     if(dialogid==PHONE_UI_MAIN)
